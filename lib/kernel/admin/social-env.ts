@@ -31,8 +31,14 @@ export const SOCIAL_ENV_KEYS = [
 
 export type SocialEnvKey = (typeof SOCIAL_ENV_KEYS)[number];
 
-/** LinkedIn REST sürüm başlığı (YYYYMM). Env boşsa bu değer kullanılır. */
-export const DEFAULT_LINKEDIN_API_VERSION = "202611";
+/**
+ * LinkedIn REST sürüm başlığı (YYYYMM) tavanı. Env boşsa bu değer kullanılır.
+ * Yalnız LinkedIn'in **yayımladığı** ay yazılır: yayımlanmamış ay (`202611`)
+ * `426 NONEXISTENT_VERSION` döndürür. Yayımlanmış en yeni ay `202610`
+ * (destek penceresi 2027-10-15). LinkedIn yeni ay yayımlayınca bu sabit güncellenir;
+ * env daha yenisini istese bile başlık bu tavana iner.
+ */
+export const DEFAULT_LINKEDIN_API_VERSION = "202610";
 
 export type SocialCredentials = {
   linkedinAccessToken: string | null;
@@ -146,15 +152,34 @@ export function readLinkedInApiVersion(raw: string | undefined): string {
   if (value) {
     const normalized = normalizeLinkedInApiVersion(value);
     if (normalized) {
-      return normalized;
+      return clampLinkedInApiVersion(normalized);
     }
   }
   return DEFAULT_LINKEDIN_API_VERSION;
 }
 
+/**
+ * Yayımlanmamış gelecek ay 426 `NONEXISTENT_VERSION` üretir (LinkedIn "latest"
+ * diye bir takma ad tanımaz, ileri tarihi de reddeder). Bu yüzden env'deki sürüm
+ * yalnız **aşağı** doğru serbesttir; yayımlanmış tavana indirilir.
+ */
+function clampLinkedInApiVersion(version: string): string {
+  return version > DEFAULT_LINKEDIN_API_VERSION ? DEFAULT_LINKEDIN_API_VERSION : version;
+}
+
 /** Her kaynak için LinkedIn sürümünü güvenli YYYYMM formatına indirger. */
 export function sanitizeLinkedInApiVersion(raw: string | undefined): string {
   return readLinkedInApiVersion(raw);
+}
+
+/**
+ * `426 NONEXISTENT_VERSION` yanıtının Türkçe karşılığı.
+ * LinkedIn'in gövdesi (`{"status":426,"code":"NONEXISTENT_VERSION",...}`) kartta
+ * çevrilmeden görünüyordu; oysa sorun jeton değil **başlıktaki ay**. Yayımlanmamış
+ * veya destekten düşmüş ay 426 döndürür ve aynı başlıkla her deneme de düşer.
+ */
+export function linkedInVersionRejectedReason(version: string): string {
+  return `LinkedIn sürüm başlığı reddedildi (426 NONEXISTENT_VERSION): ${version} yayımlanmış/desteklenen bir ay değil. Jeton değil sürüm sorunu: LINKEDIN_API_VERSION değerini yayımlanmış bir YYYYMM yapın (kod varsayılanı ${DEFAULT_LINKEDIN_API_VERSION}).`;
 }
 
 function normalizeLinkedInApiVersion(raw: string): string | null {

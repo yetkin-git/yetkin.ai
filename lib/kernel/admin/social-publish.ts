@@ -2,7 +2,7 @@ import { createHmac, randomBytes } from "node:crypto";
 import type { SocialPlatform } from "@/lib/kernel/admin/social-desk";
 import { publishTextIssue, splitXFlood } from "@/lib/kernel/admin/social-desk";
 import type { SocialCredentials } from "@/lib/kernel/admin/social-env";
-import { sanitizeLinkedInApiVersion } from "@/lib/kernel/admin/social-env";
+import { linkedInVersionRejectedReason, sanitizeLinkedInApiVersion } from "@/lib/kernel/admin/social-env";
 
 const GRAPH = "https://graph.facebook.com/v21.0";
 const LINKEDIN_POSTS = "https://api.linkedin.com/rest/posts";
@@ -207,6 +207,12 @@ async function publishLinkedIn(
   });
   const text = await response.text();
   const secrets = [token, org];
+  if (response.status === 426) {
+    return failOutcome({
+      attempted: true,
+      reason: linkedInVersionRejectedReason(linkedinVersion),
+    });
+  }
   if (!response.ok) {
     return platformHttpFailure({
       platform: "LinkedIn",

@@ -171,11 +171,24 @@ describe("sosyal yayın masası", () => {
   it("LinkedIn API sürümü env'den okunur; boşsa varsayılan kullanılır", () => {
     expect(readLinkedInApiVersion(undefined)).toBe(DEFAULT_LINKEDIN_API_VERSION);
     expect(readLinkedInApiVersion("202510")).toBe("202510");
-    expect(readLinkedInApiVersion("20261101")).toBe("202611");
+    expect(readLinkedInApiVersion("20261101")).toBe(DEFAULT_LINKEDIN_API_VERSION);
     expect(readLinkedInApiVersion("20261301")).toBe(DEFAULT_LINKEDIN_API_VERSION);
     expect(readLinkedInApiVersion("bad")).toBe(DEFAULT_LINKEDIN_API_VERSION);
     expect(readSocialCredentials({ LINKEDIN_API_VERSION: "202509" }).linkedinApiVersion).toBe(
       "202509",
+    );
+  });
+
+  it("yayımlanmamış gelecek ay 426 üretmesin diye yayımlanmış tavana iner", () => {
+    // LinkedIn "latest" takma adı tanımaz; yayımlanmamış ay da 426 NONEXISTENT_VERSION döndürür.
+    expect(readLinkedInApiVersion("209912")).toBe(DEFAULT_LINKEDIN_API_VERSION);
+    expect(readLinkedInApiVersion("20991201")).toBe(DEFAULT_LINKEDIN_API_VERSION);
+    // Tavan gelecekte olamaz: LinkedIn henüz yaşanmamış bir ayın sürümünü yayımlamaz.
+    const now = new Date();
+    const currentMonth = `${now.getUTCFullYear()}${String(now.getUTCMonth() + 1).padStart(2, "0")}`;
+    expect(DEFAULT_LINKEDIN_API_VERSION <= currentMonth).toBe(true);
+    expect(readLinkedInApiVersion(DEFAULT_LINKEDIN_API_VERSION)).toBe(
+      DEFAULT_LINKEDIN_API_VERSION,
     );
   });
 
@@ -283,7 +296,44 @@ describe("sosyal yayın masası", () => {
       },
     );
     expect(postedWithLegacy).toMatchObject({ ok: true, externalPostId: "urn:li:share:2" });
-    expect(seenVersion).toBe("202611");
+    expect(seenVersion).toBe(DEFAULT_LINKEDIN_API_VERSION);
+  });
+
+  it("LinkedIn 426'yı ham gövde yerine sürüm hatası olarak anlatır", async () => {
+    const body = JSON.stringify({
+      status: 426,
+      code: "NONEXISTENT_VERSION",
+      message: "Version 20261101 is not active",
+    });
+    const creds = {
+      ...emptyCreds(),
+      linkedinAccessToken: TOKEN,
+      linkedinOrganizationId: "12345678",
+    };
+    const denied = await publishSocialDraft(
+      draftOf("LINKEDIN"),
+      creds,
+      async () => new Response(body, { status: 426 }),
+    );
+    expect(denied.ok).toBe(false);
+    expect(denied.attempted).toBe(true);
+    expect(denied.reason).toContain("426");
+    expect(denied.reason).toContain("LINKEDIN_API_VERSION");
+    expect(denied.reason).not.toContain("NONEXISTENT_VERSION\":\"");
+    expect(denied.reason).not.toContain(TOKEN);
+
+    const health = await verifyConnection(
+      "LINKEDIN",
+      creds,
+      async () => new Response(body, { status: 426 }),
+    );
+    expect(health.ok).toBe(false);
+    if (!health.ok) {
+      expect(health.attempted).toBe(true);
+      expect(health.reason).toContain("sürüm");
+      expect(health.reason).toContain(DEFAULT_LINKEDIN_API_VERSION);
+      expect(health.reason).not.toContain("is not active");
+    }
   });
 
   it("X imzası sırrı taşımaz ve kimlik dönerse yayını kabul eder", async () => {
@@ -776,7 +826,7 @@ describe("sosyal yayın masası", () => {
       expect(denied.reason).toContain("süresi dolmuş");
     }
     expect(calls).toBe(1);
-    expect(seenVerifyVersion).toBe("202611");
+    expect(seenVerifyVersion).toBe(DEFAULT_LINKEDIN_API_VERSION);
 
     const missing = await verifyConnection("X", emptyCreds(), async () => {
       throw new Error("ağa çıkılmamalı");

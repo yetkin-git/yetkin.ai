@@ -9,7 +9,7 @@ import type {
   SocialPlatform,
 } from "@/lib/kernel/admin/social-desk";
 import type { SocialCredentials } from "@/lib/kernel/admin/social-env";
-import { sanitizeLinkedInApiVersion } from "@/lib/kernel/admin/social-env";
+import { linkedInVersionRejectedReason, sanitizeLinkedInApiVersion } from "@/lib/kernel/admin/social-env";
 import { buildOAuth1Authorization, type SocialFetch } from "@/lib/kernel/admin/social-publish";
 
 const GRAPH = "https://graph.facebook.com/v21.0";
@@ -89,6 +89,13 @@ async function verifyLinkedIn(
     });
     if (response.ok) {
       return { ok: true, attempted: true };
+    }
+    if (response.status === 426) {
+      return {
+        ok: false,
+        attempted: true,
+        reason: linkedInVersionRejectedReason(linkedinVersion),
+      };
     }
     const raw = await response.text();
     return {

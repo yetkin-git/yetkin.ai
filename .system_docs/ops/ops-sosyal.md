@@ -17,6 +17,7 @@ Rotasyon sonrası `/admin/social` bağlantı kartları yeşil olmalı. Kart “B
 ## API sürüm yükseltmeleri
 
 1. **LinkedIn:** `LINKEDIN_API_VERSION` (YYYYMM). Boşsa kod varsayılanı. LinkedIn sürümleri ~1 yıl desteklenir; destek penceresi kapanmadan `.env` güncelle.
+   Başlık **koddaki yayımlanmış tavana** (`DEFAULT_LINKEDIN_API_VERSION`, `lib/kernel/admin/social-env.ts`) indirilir. Yayımlanmamış gelecek ay (örn. `202611`) `426 NONEXISTENT_VERSION` döndürür; bu yüzden env'e yazıp beklemek işe yaramaz — yeni ay yayımlandığında sabit commit'lenir.
 2. **Meta Graph:** kodda `graph.facebook.com/v21.0`. Meta sürüm duyurusunda `lib/kernel/admin/social-publish.ts` Graph sabiti güncellenir.
 3. Canlı doğrulama: LinkedIn `GET /rest/organizationalEntityAcls`, X `GET /2/users/me`, Meta `GET /{page}?fields=id` — `verifyConnection` aynı uçları kullanır.
 
@@ -87,6 +88,7 @@ en fazla 3 sayfa (`pagination_token`). Aynı mention ikinci kez satır açmaz (`
 | Belirti | İlk adım | Kod / log |
 |---------|----------|-----------|
 | Kart yeşil, yayın 401/403 | Jetonu yenile; `verifyConnection` sonucuna bak | `social.publish.failed` |
+| Kart “sağlık 426: NONEXISTENT_VERSION” | Jeton değil **sürüm** hatası: `LinkedIn-Version` başlığı yayımlanmamış/destekten düşmüş ay. `DEFAULT_LINKEDIN_API_VERSION` değerini yayımlanmış aya çek (env daha ilerisini istese bile kod tavana indirir) | `sanitizeLinkedInApiVersion` |
 | Instagram “BLOCKED: görsel” | `R2_*` + `NEXT_PUBLIC_MEDIA_BASE_URL` dolu mu? `imagePrompt` var mı? | `social-image.ts` |
 | Instagram “kap hazır değil” | 5 yoklama × 1.5 s aşıldı; Graph sürümü / IG kullanıcı kimliği | `social-publish` kap yoklaması |
 | X “kısmi yayın” | Durum `PARTIAL`; `external_post_id` canlı id’leri tutar. Tekrar bas → yalnız eksik tweet | `PARTIAL` |
