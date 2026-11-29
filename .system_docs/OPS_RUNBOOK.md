@@ -40,6 +40,10 @@ Faz 0: Akademi Canlı T3 Testi Prosedürü `ops/ops-db.md` içindedir. Akademi v
 
 İmza veya olay anahtarı boşsa Inngest serve açılmaz; uç 503 döner. Sahte yeşil basılmaz. `npm run ops:runtime-readiness` bu çıkışı okur.
 
+## §5.2 Sosyal medya masası
+
+Elle onay + isteğe bağlı zamanlı otonom. Jeton rotasyonu, LinkedIn/Meta sürüm, şalter/tavan ve olay müdahalesi [`ops/ops-sosyal.md`](ops/ops-sosyal.md).
+
 ## §6 Dron
 
 CORS, hop sicili, Closed Testing, 426. Ayrıntı [`ops/ops-dron.md`](ops/ops-dron.md).
@@ -93,4 +97,5 @@ Postgres yedeği yalnız lab loopback `yetkin_rail_lab` içindir. Hosted dump bu
 | Veritabanı | [`ops/ops-db.md`](ops/ops-db.md) |
 | PayTR | [`ops/ops-paytr.md`](ops/ops-paytr.md) |
 | Inngest | [`ops/ops-inngest.md`](ops/ops-inngest.md) |
+| Sosyal | [`ops/ops-sosyal.md`](ops/ops-sosyal.md) |
 | Dron | [`ops/ops-dron.md`](ops/ops-dron.md) |

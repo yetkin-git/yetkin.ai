@@ -21,6 +21,13 @@ export const inngest = new Inngest({ id: "yetkin-rail" });
  */
 export const OUTREACH_STEP_GAP = "45s";
 
+/**
+ * Sosyal otonom yayın turu penceresi. Cron 10 dk'da bir çalışır; olay kimliği
+ * bu pencereyle birlikte üretilir ki Inngest idempotency'si yeniden denemeyi
+ * kalıcı olarak kilitlemesin.
+ */
+const SOCIAL_DISPATCH_WINDOW_MS = 10 * 60 * 1000;
+
 export const INNGEST_EVENTS = {
   PAYTR_CLEARING_REQUESTED: "payments/paytr.clearing-requested",
   ESCROW_TIMEOUT_REQUESTED: "escrow/timeout-requested",
@@ -29,6 +36,7 @@ export const INNGEST_EVENTS = {
   ACADEMY_RECEIPT_REQUESTED: "academy/receipt-requested",
   TRENDYOL_STOCK_PUSH_REQUESTED: "commerce/trendyol.stock-push-requested",
   HEPSIBURADA_STOCK_PUSH_REQUESTED: "commerce/hepsiburada.stock-push-requested",
+  SOCIAL_PUBLISH_REQUESTED: "social/publish-requested",
 } as const;
 
 export const paytrClearingScan = inngest.createFunction(
@@ -832,6 +840,159 @@ export const outreachDailySend = inngest.createFunction(
   },
 );
 
+/**
+ * Her 10 dk — zamanı gelmiş, autoApproved sosyal taslakları yayınlar.
+ *
+ * - `SOCIAL_AUTOPUBLISH_ENABLED` kapalıysa **tek platform çağrısı yok**.
+ * - Günlük tavan (`SOCIAL_DAILY_LIMIT`, varsayılan 4) dolunca temiz çıkar.
+ * - Adaylar tekil olaya bölünür; `socialPublishSingle` idempotent çalışır.
+ */
+export const socialPublishDue = inngest.createFunction(
+  {
+    id: "social-publish-due",
+    name: "Sosyal otonom zamanlı yayın",
+    triggers: [{ cron: "TZ=Europe/Istanbul */10 * * * *" }],
+  },
+  async ({ step }) => {
+    const gate = await step.run("read-social-gate", async () => {
+      const { readSocialAutopublishGate } = await import(
+        "@/lib/kernel/jobs/social-publish-hook"
+      );
+      return readSocialAutopublishGate();
+    });
+
+    if (gate.skip) {
+      const { logEvent } = await import("@/lib/kernel/observability/log");
+      logEvent({
+        level: "info",
+        event: "social.cron.skipped",
+        reason: gate.reason,
+        applied: false,
+      });
+      return { skipped: true as const, reason: gate.reason, considered: 0, published: 0 };
+    }
+
+    const ids = await step.run("list-due-social", async () => {
+      const { listDueSocialIdsForAutopublish } = await import(
+        "@/lib/kernel/jobs/social-publish-hook"
+      );
+      return listDueSocialIdsForAutopublish(Math.min(gate.remaining, 10));
+    });
+
+    if (ids.length === 0) {
+      const { logEvent } = await import("@/lib/kernel/observability/log");
+      logEvent({
+        level: "info",
+        event: "social.cron.skipped",
+        reason: "no_due_drafts",
+        applied: false,
+      });
+      return { skipped: true as const, reason: "no_due_drafts", considered: 0, published: 0 };
+    }
+
+    await step.sendEvent(
+      "dispatch-social-publish-events",
+      ids.map((id) => ({
+        name: INNGEST_EVENTS.SOCIAL_PUBLISH_REQUESTED,
+        // Olay kimliği tur penceresiyle sınırlıdır. Kalıcı `social-publish:${id}`
+        // Inngest idempotency'sinde 24 saat kilitler ve RETRY/PARTIAL satırın
+        // yeniden denemesi **hiç** çalışmazdı.
+        attemptKey: `social-publish:${id}:${Math.floor(Date.now() / SOCIAL_DISPATCH_WINDOW_MS)}`,
+        data: { id },
+      })),
+    );
+
+    return { skipped: false as const, considered: ids.length, published: 0, dispatched: ids.length };
+  },
+);
+
+export const socialPublishSingle = inngest.createFunction(
+  {
+    id: "social-publish-single",
+    name: "Sosyal otonom tekil yayın",
+    /**
+     * Idempotency `event.data.attemptKey` üzerinedir, `id` üzerine değil.
+     * `event.data.id` olsaydı aynı satırın 24 saat içindeki her yeniden denemesi
+     * Inngest tarafından sessizce yutulurdu; RETRY ve PARTIAL asla ilerlemezdi.
+     */
+    idempotency: "event.data.attemptKey",
+    triggers: [{ event: INNGEST_EVENTS.SOCIAL_PUBLISH_REQUESTED }],
+  },
+  async ({ event, step }) => {
+    const id = String((event.data as { id?: string }).id ?? "").trim();
+    if (!id) {
+      return { skipped: true, reason: "missing_id", published: false };
+    }
+
+    const gate = await step.run("recheck-social-gate", async () => {
+      const { readSocialAutopublishGate } = await import(
+        "@/lib/kernel/jobs/social-publish-hook"
+      );
+      return readSocialAutopublishGate();
+    });
+    if (gate.skip) {
+      return { skipped: true, reason: gate.reason, published: false };
+    }
+
+    const outcome = await step.run(`publish-social-${id}`, async () => {
+      const { notifySocialPublishSingle } = await import(
+        "@/lib/kernel/jobs/social-publish-hook"
+      );
+      return notifySocialPublishSingle(id);
+    });
+
+    // Ayrıntılı social.publish.ok/failed satırı publishSocialQueueItem içinde düşer.
+    const { logEvent } = await import("@/lib/kernel/observability/log");
+    logEvent({
+      level: outcome.published ? "info" : "warn",
+      event: "social.autopublish.step",
+      reason: outcome.reason || outcome.skipped || outcome.status,
+      purpose: outcome.status,
+      applied: outcome.published,
+      requestId: `autopublish:${id}`,
+    });
+    return outcome;
+  },
+);
+
+/**
+ * Her 15 dk — X mention poller (`X_BEARER_TOKEN`).
+ * Bearer yoksa ağ çağrısı yok; aynı mention.id ikinci kez satır açmaz.
+ */
+export const socialXMentionsPoll = inngest.createFunction(
+  {
+    id: "social-x-mentions-poll",
+    name: "Sosyal X mention poller",
+    triggers: [{ cron: "TZ=Europe/Istanbul */15 * * * *" }],
+  },
+  async ({ step }) => {
+    const outcome = await step.run("poll-x-mentions", async () => {
+      const { runSocialXMentionsPoll } = await import("@/lib/kernel/jobs/social-inbound-hook");
+      return runSocialXMentionsPoll();
+    });
+
+    const { logEvent } = await import("@/lib/kernel/observability/log");
+    if ("skipped" in outcome && outcome.skipped) {
+      logEvent({
+        level: "info",
+        event: "social.x.mentions.skipped",
+        reason: outcome.skipped,
+        applied: false,
+      });
+      return outcome;
+    }
+    logEvent({
+      level: outcome.ok ? "info" : "warn",
+      event: outcome.ok ? "social.x.mentions.ok" : "social.x.mentions.failed",
+      reason: outcome.ok
+        ? `created=${outcome.created} replayed=${outcome.replayed} fetched=${outcome.fetched}`
+        : outcome.reason,
+      applied: outcome.ok && outcome.created > 0,
+    });
+    return outcome;
+  },
+);
+
 export const kernelInngestFunctions = [
   paytrClearingScan,
   paytrClearingSingle,
@@ -857,6 +1018,9 @@ export const kernelInngestFunctions = [
   tetkikReportsCleanup,
   kurumsalApplicationRetention,
   outreachDailySend,
+  socialPublishDue,
+  socialPublishSingle,
+  socialXMentionsPoll,
 ];
 
 export function inngestNotConfiguredResponse(requestId?: string) {

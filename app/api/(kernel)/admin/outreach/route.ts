@@ -110,8 +110,8 @@ export async function PATCH(request: Request) {
     if (!parsed.ok) {
       throw new BadRequestError(parsed.reason);
     }
-    await updateOutreachSettings({ actorUserId: session.id, ...parsed.value });
-    return jsonOk({ settings: parsed.value }, 200, undefined, request);
+    const settings = await updateOutreachSettings({ actorUserId: session.id, ...parsed.value });
+    return jsonOk({ settings }, 200, undefined, request);
   } catch (error) {
     return jsonFromUnknown(error, 400, undefined, request);
   }

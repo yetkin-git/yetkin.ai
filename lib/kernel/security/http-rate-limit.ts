@@ -79,6 +79,13 @@ export const HTTP_RATE_LIMITS = {
     limit: 20,
     windowMs: TEN_MINUTES_MS,
   },
+  /**
+   * Sosyal masa yazmaları. Her çağrı platform/LLM'e çıkar; çift tık ve kazara
+   * tekrar LLM tavanını yiyordu. IP başına 10 dakikada 30 yeterli.
+   */
+  socialWriteIp: { keyPrefix: "social-write-ip", limit: 30, windowMs: TEN_MINUTES_MS },
+  /** Meta yorum webhook'u — imza doğrulaması öncesi gövde patlamasını keser. */
+  socialWebhookIp: { keyPrefix: "social-webhook-ip", limit: 120, windowMs: TEN_MINUTES_MS },
 } as const;
 
 export const HTTP_RATE_LIMIT_ERROR = "Çok fazla istek. Biraz sonra yeniden dene.";
@@ -214,6 +221,21 @@ export function matchEdgeRateLimit(
   }
   if (path === "/api/admin/funnel" || path === "/api/admin/ai-models") {
     return HTTP_RATE_LIMITS.adminIp;
+  }
+  // Sosyal masa Super Admin yazar; LLM ve platform çağrısı tetikler (O-09).
+  if (
+    (path === "/api/admin/social" ||
+      path === "/api/admin/social/publish" ||
+      path === "/api/admin/social/reply" ||
+      path === "/api/admin/social/inbound") &&
+    verb !== "GET" &&
+    verb !== "HEAD"
+  ) {
+    return HTTP_RATE_LIMITS.socialWriteIp;
+  }
+  // Meta yorum webhook'u imzalıdır; yine de istem dışı gövde patlamasını kes.
+  if (path === "/api/webhooks/meta/comments" && verb === "POST") {
+    return HTTP_RATE_LIMITS.socialWebhookIp;
   }
   return null;
 }

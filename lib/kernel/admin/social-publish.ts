@@ -7,7 +7,18 @@ const GRAPH = "https://graph.facebook.com/v21.0";
 const LINKEDIN_POSTS = "https://api.linkedin.com/rest/posts";
 const X_TWEETS = "https://api.twitter.com/2/tweets";
 
+/** Instagram kap yoklaması: 5 tur × 1.5 s ≈ 6 s. */
+export const IG_CONTAINER_POLL_ATTEMPTS = 5;
+export const IG_CONTAINER_POLL_DELAY_MS = 1500;
+
 export type SocialFetch = typeof fetch;
+
+export type SocialPublishSleep = (ms: number) => Promise<void>;
+
+export type SocialPublishOptions = {
+  sleep?: SocialPublishSleep;
+  igPollDelayMs?: number;
+};
 
 export type SocialPublishInput = {
   platform: SocialPlatform;
@@ -15,14 +26,52 @@ export type SocialPublishInput = {
   body: string;
   imageUrl: string | null;
   targetUrl: string;
+  /** X flood devamı: daha önce canlıya giden tweet kimlikleri (virgülle). */
+  existingExternalPostIds?: string | null;
 };
 
 export type SocialPublishOutcome = {
   ok: boolean;
   attempted: boolean;
+  /** X flood'un bir kısmı canlıda; yeniden denemede yalnız eksikler atılır. */
+  partial: boolean;
+  /** Platform 429 / Retry-After — kuyruk RETRY durumuna çekilir. */
+  rateLimited: boolean;
+  retryAfterMs: number | null;
   reason: string;
   externalPostId: string | null;
 };
+
+function failOutcome(input: {
+  attempted: boolean;
+  reason: string;
+  externalPostId?: string | null;
+  partial?: boolean;
+  rateLimited?: boolean;
+  retryAfterMs?: number | null;
+}): SocialPublishOutcome {
+  return {
+    ok: false,
+    attempted: input.attempted,
+    partial: input.partial ?? false,
+    rateLimited: input.rateLimited ?? false,
+    retryAfterMs: input.retryAfterMs ?? null,
+    reason: input.reason,
+    externalPostId: input.externalPostId ?? null,
+  };
+}
+
+function okOutcome(externalPostId: string): SocialPublishOutcome {
+  return {
+    ok: true,
+    attempted: true,
+    partial: false,
+    rateLimited: false,
+    retryAfterMs: null,
+    reason: "",
+    externalPostId,
+  };
+}
 
 type MetaPage = {
   pageId: string;
@@ -34,10 +83,11 @@ export async function publishSocialDraft(
   draft: SocialPublishInput,
   creds: SocialCredentials,
   fetchImpl: SocialFetch = fetch,
+  options: SocialPublishOptions = {},
 ): Promise<SocialPublishOutcome> {
   const issue = publishTextIssue(draft.platform, draft.body);
   if (issue) {
-    return { ok: false, attempted: false, reason: issue, externalPostId: null };
+    return failOutcome({ attempted: false, reason: issue });
   }
   if (draft.platform === "LINKEDIN") {
     return publishLinkedIn(draft, creds, fetchImpl);
@@ -46,18 +96,16 @@ export async function publishSocialDraft(
     return publishX(draft, creds, fetchImpl);
   }
   if (draft.platform === "INSTAGRAM" && !draft.imageUrl) {
-    return {
-      ok: false,
+    return failOutcome({
       attempted: false,
       reason: "Instagram görsel URL ister. Görselsiz paylaşım yazılmaz.",
-      externalPostId: null,
-    };
+    });
   }
-  return publishMeta(draft, creds, fetchImpl);
+  return publishMeta(draft, creds, fetchImpl, options);
 }
 
 export function buildOAuth1Authorization(input: {
-  method: "POST";
+  method: "GET" | "POST";
   url: string;
   consumerKey: string;
   consumerSecret: string;
@@ -80,7 +128,7 @@ export function buildOAuth1Authorization(input: {
     .sort()
     .map((key) => `${rfc3986(key)}=${rfc3986(oauth[key]!)}`)
     .join("&");
-  const base = `POST&${rfc3986(input.url)}&${rfc3986(paramString)}`;
+  const base = `${input.method}&${rfc3986(input.url)}&${rfc3986(paramString)}`;
   const signingKey = `${rfc3986(input.consumerSecret)}&${rfc3986(input.tokenSecret)}`;
   const signature = createHmac("sha1", signingKey).update(base).digest("base64");
   const header: Record<string, string> = { ...oauth, oauth_signature: signature };
@@ -91,6 +139,27 @@ export function buildOAuth1Authorization(input: {
   return `OAuth ${rendered}`;
 }
 
+export function parseExternalPostIds(raw: string | null | undefined): string[] {
+  if (!raw) {
+    return [];
+  }
+  return raw
+    .split(",")
+    .map((part) => part.trim())
+    .filter((part) => part.length > 0);
+}
+
+/** X flood kimlikleri virgülle birleşir; şema `VarChar(500)` ile hizalı. */
+export const SOCIAL_EXTERNAL_POST_ID_MAX = 500;
+
+export function joinExternalPostIds(ids: readonly string[]): string {
+  const joined = ids.join(",");
+  // Kesme yalnız şema tavanında (eski daha kısa tavan flood kimliğini ortadan kesiyordu).
+  return joined.length <= SOCIAL_EXTERNAL_POST_ID_MAX
+    ? joined
+    : joined.slice(0, SOCIAL_EXTERNAL_POST_ID_MAX);
+}
+
 async function publishLinkedIn(
   draft: SocialPublishInput,
   creds: SocialCredentials,
@@ -99,12 +168,10 @@ async function publishLinkedIn(
   const token = creds.linkedinAccessToken;
   const org = creds.linkedinOrganizationId;
   if (!token || !org) {
-    return {
-      ok: false,
+    return failOutcome({
       attempted: false,
       reason: "LinkedIn: Anahtar Eksik (LINKEDIN_ACCESS_TOKEN, LINKEDIN_ORGANIZATION_ID).",
-      externalPostId: null,
-    };
+    });
   }
   const author = org.startsWith("urn:li:") ? org : `urn:li:organization:${org}`;
   const payload: Record<string, unknown> = {
@@ -131,7 +198,7 @@ async function publishLinkedIn(
       Authorization: `Bearer ${token}`,
       "Content-Type": "application/json",
       "X-Restli-Protocol-Version": "2.0.0",
-      "LinkedIn-Version": "202411",
+      "LinkedIn-Version": creds.linkedinApiVersion,
     },
     body: JSON.stringify(payload),
     signal: AbortSignal.timeout(15_000),
@@ -139,25 +206,24 @@ async function publishLinkedIn(
   const text = await response.text();
   const secrets = [token, org];
   if (!response.ok) {
-    return {
-      ok: false,
-      attempted: true,
-      reason: `LinkedIn ${response.status}: ${scrub(text || "Platform hata ayrıntısı vermedi.", secrets)}`,
-      externalPostId: null,
-    };
+    return platformHttpFailure({
+      platform: "LinkedIn",
+      status: response.status,
+      raw: text,
+      secrets,
+      retryAfter: response.headers.get("Retry-After"),
+    });
   }
   const headerId = response.headers.get("x-restli-id");
   const bodyId = readJsonId(text);
   const externalPostId = headerId || bodyId;
   if (!externalPostId) {
-    return {
-      ok: false,
+    return failOutcome({
       attempted: true,
       reason: "LinkedIn kimlik döndürmedi. Yayınlandı sayılmaz.",
-      externalPostId: null,
-    };
+    });
   }
-  return { ok: true, attempted: true, reason: "", externalPostId };
+  return okOutcome(externalPostId);
 }
 
 async function publishX(
@@ -170,17 +236,24 @@ async function publishX(
   const token = creds.xAccessToken;
   const tokenSecret = creds.xAccessTokenSecret;
   if (!key || !secret || !token || !tokenSecret) {
-    return {
-      ok: false,
+    return failOutcome({
       attempted: false,
       reason: "X: Anahtar Eksik (X_API_KEY, X_API_SECRET, X_ACCESS_TOKEN, X_ACCESS_TOKEN_SECRET).",
-      externalPostId: null,
-    };
+    });
   }
   const secrets = [key, secret, token, tokenSecret];
-  const ids: string[] = [];
-  let previous: string | null = null;
-  for (const text of splitXFlood(draft.body)) {
+  const parts = splitXFlood(draft.body);
+  const ids = parseExternalPostIds(draft.existingExternalPostIds);
+  if (ids.length > parts.length) {
+    return failOutcome({
+      attempted: false,
+      reason: "X: Kayıtlı kimlik sayısı flood parçalarından fazla. Metni veya kimliği düzelt.",
+      externalPostId: joinExternalPostIds(ids),
+    });
+  }
+  let previous: string | null = ids[ids.length - 1] ?? null;
+  for (let index = ids.length; index < parts.length; index += 1) {
+    const text = parts[index]!;
     const payload: Record<string, unknown> = { text };
     if (previous) {
       payload.reply = { in_reply_to_tweet_id: previous };
@@ -203,33 +276,56 @@ async function publishX(
     });
     const raw = await response.text();
     if (!response.ok) {
-      const reason = `X ${response.status}: ${scrub(raw || "Platform hata ayrıntısı vermedi.", secrets)}`;
-      return {
-        ok: false,
+      const rateLimited = response.status === 429;
+      const retryAfterMs = rateLimited
+        ? (parseRetryAfterMs(response.headers.get("Retry-After")) ?? defaultBackoffMs(1))
+        : null;
+      const platformReason = `X ${response.status}: ${scrub(raw || "Platform hata ayrıntısı vermedi.", secrets)}`;
+      const joined = joinExternalPostIds(ids);
+      if (ids.length > 0) {
+        return failOutcome({
+          attempted: true,
+          partial: true,
+          rateLimited,
+          retryAfterMs,
+          reason: `X kısmi yayın (${joined}). ${platformReason}`,
+          externalPostId: joined,
+        });
+      }
+      return failOutcome({
         attempted: true,
-        reason: ids.length > 0 ? `X kısmi yayın (${ids.join(", ")}). ${reason}` : reason,
-        externalPostId: ids[0] ?? null,
-      };
+        rateLimited,
+        retryAfterMs,
+        reason: platformReason,
+      });
     }
     const id = readDataId(raw);
     if (!id) {
-      return {
-        ok: false,
+      const joined = joinExternalPostIds(ids);
+      if (ids.length > 0) {
+        return failOutcome({
+          attempted: true,
+          partial: true,
+          reason: `X kısmi yayın (${joined}). Kimlik dönmedi; kalan parçalar atılmadı.`,
+          externalPostId: joined,
+        });
+      }
+      return failOutcome({
         attempted: true,
         reason: "X kimlik döndürmedi. Yayınlandı sayılmaz.",
-        externalPostId: ids[0] ?? null,
-      };
+      });
     }
     ids.push(id);
     previous = id;
   }
-  return { ok: true, attempted: true, reason: "", externalPostId: ids.join(",").slice(0, 200) };
+  return okOutcome(joinExternalPostIds(ids));
 }
 
 async function publishMeta(
   draft: SocialPublishInput,
   creds: SocialCredentials,
   fetchImpl: SocialFetch,
+  options: SocialPublishOptions,
 ): Promise<SocialPublishOutcome> {
   const resolved = await resolveMetaPage(creds, fetchImpl);
   if (!resolved.ok) {
@@ -252,40 +348,35 @@ async function publishMeta(
     });
     const raw = await response.text();
     if (!response.ok) {
-      return {
-        ok: false,
-        attempted: true,
-        reason: `Facebook ${response.status}: ${scrub(raw || "Platform hata ayrıntısı vermedi.", secrets)}`,
-        externalPostId: null,
-      };
+      return platformHttpFailure({
+        platform: "Facebook",
+        status: response.status,
+        raw,
+        secrets,
+        retryAfter: response.headers.get("Retry-After"),
+      });
     }
     const id = readJsonId(raw);
     if (!id) {
-      return {
-        ok: false,
+      return failOutcome({
         attempted: true,
         reason: "Facebook kimlik döndürmedi. Yayınlandı sayılmaz.",
-        externalPostId: null,
-      };
+      });
     }
-    return { ok: true, attempted: true, reason: "", externalPostId: id };
+    return okOutcome(id);
   }
   const igUserId = page.igUserId;
   if (!igUserId) {
-    return {
-      ok: false,
+    return failOutcome({
       attempted: true,
       reason: "Instagram işletme hesabı bulunamadı. META_INSTAGRAM_USER_ID yok.",
-      externalPostId: null,
-    };
+    });
   }
   if (!draft.imageUrl) {
-    return {
-      ok: false,
+    return failOutcome({
       attempted: true,
       reason: "Instagram görsel URL ister. Görselsiz paylaşım yazılmaz.",
-      externalPostId: null,
-    };
+    });
   }
   const container = await fetchImpl(`${GRAPH}/${encodeURIComponent(igUserId)}/media`, {
     method: "POST",
@@ -299,25 +390,29 @@ async function publishMeta(
   });
   const containerRaw = await container.text();
   if (!container.ok) {
-    return {
-      ok: false,
-      attempted: true,
-      reason: `Instagram ${container.status}: ${scrub(containerRaw || "Kap oluşturulamadı.", secrets)}`,
-      externalPostId: null,
-    };
+    return platformHttpFailure({
+      platform: "Instagram",
+      status: container.status,
+      raw: containerRaw || "Kap oluşturulamadı.",
+      secrets,
+      retryAfter: container.headers.get("Retry-After"),
+    });
   }
   const creationId = readJsonId(containerRaw);
   if (!creationId) {
-    return {
-      ok: false,
+    return failOutcome({
       attempted: true,
       reason: "Instagram kap kimliği dönmedi. Yayınlandı sayılmaz.",
-      externalPostId: null,
-    };
+    });
   }
-  const ready = await containerReady(creationId, page.pageToken, creds.metaAppSecret, fetchImpl);
+  const ready = await containerReady(creationId, page.pageToken, creds.metaAppSecret, fetchImpl, options);
   if (!ready.ok) {
-    return { ok: false, attempted: true, reason: ready.reason, externalPostId: null };
+    return failOutcome({
+      attempted: true,
+      rateLimited: ready.rateLimited ?? false,
+      retryAfterMs: ready.retryAfterMs ?? null,
+      reason: ready.reason,
+    });
   }
   const published = await fetchImpl(`${GRAPH}/${encodeURIComponent(igUserId)}/media_publish`, {
     method: "POST",
@@ -327,23 +422,22 @@ async function publishMeta(
   });
   const publishedRaw = await published.text();
   if (!published.ok) {
-    return {
-      ok: false,
-      attempted: true,
-      reason: `Instagram ${published.status}: ${scrub(publishedRaw || "Yayın kimliği dönmedi.", secrets)}`,
-      externalPostId: null,
-    };
+    return platformHttpFailure({
+      platform: "Instagram",
+      status: published.status,
+      raw: publishedRaw || "Yayın kimliği dönmedi.",
+      secrets,
+      retryAfter: published.headers.get("Retry-After"),
+    });
   }
   const id = readJsonId(publishedRaw);
   if (!id) {
-    return {
-      ok: false,
+    return failOutcome({
       attempted: true,
       reason: "Instagram yayın kimliği dönmedi. Yayınlandı sayılmaz.",
-      externalPostId: null,
-    };
+    });
   }
-  return { ok: true, attempted: true, reason: "", externalPostId: id };
+  return okOutcome(id);
 }
 
 async function resolveMetaPage(
@@ -363,13 +457,11 @@ async function resolveMetaPage(
   if (!creds.metaAdsAccessToken) {
     return {
       ok: false,
-      outcome: {
-        ok: false,
+      outcome: failOutcome({
         attempted: false,
         reason:
           "Meta: Anahtar Eksik (META_PAGE_ID, META_PAGE_ACCESS_TOKEN, META_INSTAGRAM_USER_ID). META_ADS_ACCESS_TOKEN de yok.",
-        externalPostId: null,
-      },
+      }),
     };
   }
   const proof = creds.metaAppSecret
@@ -388,24 +480,23 @@ async function resolveMetaPage(
   if (!response.ok) {
     return {
       ok: false,
-      outcome: {
-        ok: false,
-        attempted: true,
-        reason: `Meta ${response.status}: ${scrub(raw || "Sayfa listesi alınamadı.", secrets)}`,
-        externalPostId: null,
-      },
+      outcome: platformHttpFailure({
+        platform: "Meta",
+        status: response.status,
+        raw: raw || "Sayfa listesi alınamadı.",
+        secrets,
+        retryAfter: response.headers.get("Retry-After"),
+      }),
     };
   }
   const page = readFirstPage(raw);
   if (!page) {
     return {
       ok: false,
-      outcome: {
-        ok: false,
+      outcome: failOutcome({
         attempted: true,
         reason: "Meta reklam anahtarı sayfa döndürmedi. Organik yayın yazılmaz.",
-        externalPostId: null,
-      },
+      }),
     };
   }
   secrets.push(page.pageToken);
@@ -424,9 +515,23 @@ async function containerReady(
   token: string,
   appSecret: string | null,
   fetchImpl: SocialFetch,
-): Promise<{ ok: true } | { ok: false; reason: string }> {
+  options: SocialPublishOptions,
+): Promise<
+  | { ok: true }
+  | { ok: false; reason: string; rateLimited?: boolean; retryAfterMs?: number | null }
+> {
   const proof = appSecret ? `&appsecret_proof=${appSecretProof(appSecret, token)}` : "";
-  for (let attempt = 0; attempt < 3; attempt += 1) {
+  const sleepImpl = options.sleep ?? defaultSleep;
+  const delayMs = options.igPollDelayMs ?? IG_CONTAINER_POLL_DELAY_MS;
+  let lastStatus: string | null = null;
+  let rateLimitRetries = 0;
+  const maxRateLimitRetries = 3;
+  let lastRetryAfterMs: number | null = null;
+
+  for (let attempt = 0; attempt < IG_CONTAINER_POLL_ATTEMPTS; attempt += 1) {
+    if (attempt > 0) {
+      await sleepImpl(delayMs);
+    }
     const response = await fetchImpl(
       `${GRAPH}/${encodeURIComponent(creationId)}?fields=status_code${proof}`,
       {
@@ -435,19 +540,101 @@ async function containerReady(
         signal: AbortSignal.timeout(15_000),
       },
     );
+
+    if (response.status === 429) {
+      rateLimitRetries += 1;
+      lastRetryAfterMs =
+        parseRetryAfterMs(response.headers.get("Retry-After")) ?? defaultBackoffMs(rateLimitRetries);
+      if (rateLimitRetries > maxRateLimitRetries) {
+        return {
+          ok: false,
+          rateLimited: true,
+          retryAfterMs: lastRetryAfterMs,
+          reason: "Instagram kap durumu 429: hız tavanı aşıldı. Yayınlandı sayılmaz.",
+        };
+      }
+      await sleepImpl(lastRetryAfterMs);
+      attempt -= 1;
+      continue;
+    }
+
     const raw = await response.text();
     if (!response.ok) {
-      return { ok: false, reason: `Instagram kap durumu ${response.status}: ${scrub(raw, [token])}` };
+      return {
+        ok: false,
+        reason: `Instagram kap durumu ${response.status}: ${scrub(raw, [token])}`,
+      };
     }
+
     const status = readStatusCode(raw);
+    lastStatus = status;
     if (status === "FINISHED" || status === "PUBLISHED") {
       return { ok: true };
     }
     if (status === "ERROR" || status === "EXPIRED") {
       return { ok: false, reason: `Instagram kabı ${status}. Yayınlandı sayılmaz.` };
     }
+    if (status === "IN_PROGRESS") {
+      continue;
+    }
+    return {
+      ok: false,
+      reason: `Instagram kabı bilinmeyen durum: ${status ?? "yok"}. Yayınlandı sayılmaz.`,
+    };
   }
-  return { ok: false, reason: "Instagram kabı hazır değil. Yayınlandı sayılmaz." };
+
+  return {
+    ok: false,
+    reason: `Instagram kabı hazır değil (${IG_CONTAINER_POLL_ATTEMPTS} yoklama, son: ${lastStatus ?? "yok"}). Yayınlandı sayılmaz.`,
+  };
+}
+
+export function parseRetryAfterMs(raw: string | null): number | null {
+  if (!raw) {
+    return null;
+  }
+  const trimmed = raw.trim();
+  if (/^\d+$/u.test(trimmed)) {
+    const seconds = Number(trimmed);
+    if (!Number.isFinite(seconds) || seconds < 0) {
+      return null;
+    }
+    return Math.min(Math.floor(seconds * 1000), 60_000);
+  }
+  const when = Date.parse(trimmed);
+  if (!Number.isFinite(when)) {
+    return null;
+  }
+  return Math.min(Math.max(when - Date.now(), 0), 60_000);
+}
+
+export function defaultBackoffMs(attempt: number): number {
+  const safe = Math.max(1, Math.min(attempt, 6));
+  return Math.min(60_000, 1000 * 2 ** (safe - 1));
+}
+
+function platformHttpFailure(input: {
+  platform: string;
+  status: number;
+  raw: string;
+  secrets: string[];
+  retryAfter: string | null;
+}): SocialPublishOutcome {
+  const rateLimited = input.status === 429;
+  return failOutcome({
+    attempted: true,
+    rateLimited,
+    retryAfterMs: rateLimited
+      ? (parseRetryAfterMs(input.retryAfter) ?? defaultBackoffMs(1))
+      : null,
+    reason: `${input.platform} ${input.status}: ${scrub(input.raw || "Platform hata ayrıntısı vermedi.", input.secrets)}`,
+  });
+}
+
+function defaultSleep(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 }
 
 function graphBody(fields: Record<string, string>, token: string, appSecret: string | null): string {

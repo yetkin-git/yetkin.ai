@@ -38,9 +38,22 @@ export default async function AdminSocialPage() {
       ) : !isAdmin || board?.access === "forbidden" ? (
         <Forbidden message={ADMIN_SEN.forbidden} />
       ) : board?.access === "unavailable" ? (
-        <AdminSocialDesk connections={board.connections} items={[]} unavailable />
+        <AdminSocialDesk
+          connections={board.connections}
+          items={[]}
+          queue={board.queue}
+          inbound={board.inbound}
+          autonomy={board.autonomy}
+          unavailable
+        />
       ) : board?.access === "ok" ? (
-        <AdminSocialDesk connections={board.board.connections} items={board.board.items} />
+        <AdminSocialDesk
+          connections={board.board.connections}
+          items={board.board.items}
+          queue={board.board.queue}
+          inbound={board.board.inbound}
+          autonomy={board.board.autonomy}
+        />
       ) : null}
     </RoomFrame>
   );

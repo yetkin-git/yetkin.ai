@@ -49,6 +49,7 @@ describe("sistem belge kapsaması", () => {
     expect(corpus).toContain("AKADEMI_URETIM_ANAYASASI.md");
     expect(corpus).toContain("ops/ops-paytr.md");
     expect(corpus).toContain("ops/ops-inngest.md");
+    expect(corpus).toContain("ops/ops-sosyal.md");
     expect(existsSync(join(ROOT, ".system_docs", RETIRED_SYSTEM_DOC))).toBe(false);
   });
 });

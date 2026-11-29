@@ -8,31 +8,36 @@ import type { SocialKeyReport } from "@/lib/kernel/admin/social-desk";
 /**
  * Sosyal anahtar adları. Kök `.env.local` ve `yetkin_muze/.env.local`.
  * Değer istemciye ve günlüğe yazılmaz. Müze dosyası yalnız boş process.env boşluğunu doldurur.
+ * `.env.example` sosyal bloğu ile birebir tutulur (ölü anahtar yok).
  */
 export const SOCIAL_ENV_KEYS = [
   "LINKEDIN_CLIENT_ID",
-  "LINKEDIN_CLIENT_SECRET",
   "LINKEDIN_ORGANIZATION_ID",
   "LINKEDIN_ACCESS_TOKEN",
+  "LINKEDIN_API_VERSION",
   "X_API_KEY",
   "X_API_SECRET",
   "X_ACCESS_TOKEN",
   "X_ACCESS_TOKEN_SECRET",
   "X_BEARER_TOKEN",
   "META_ADS_ACCESS_TOKEN",
-  "META_ADS_ACCOUNT_ID",
-  "META_ADS_APP_ID",
   "META_APP_SECRET",
+  "META_WEBHOOK_VERIFY_TOKEN",
   "META_PAGE_ID",
   "META_PAGE_ACCESS_TOKEN",
   "META_INSTAGRAM_USER_ID",
+  "SOCIAL_ORIGIN",
 ] as const;
 
 export type SocialEnvKey = (typeof SOCIAL_ENV_KEYS)[number];
 
+/** LinkedIn REST sürüm başlığı (YYYYMM). Env boşsa bu değer kullanılır. */
+export const DEFAULT_LINKEDIN_API_VERSION = "202511";
+
 export type SocialCredentials = {
   linkedinAccessToken: string | null;
   linkedinOrganizationId: string | null;
+  linkedinApiVersion: string;
   xApiKey: string | null;
   xApiSecret: string | null;
   xAccessToken: string | null;
@@ -87,6 +92,10 @@ export function loadMergedSocialEnv(): Record<SocialEnvKey, string | undefined> 
   return mergeSocialEnv(process.env, readMuzeSocialFile());
 }
 
+/**
+ * Anahtar varlığı raporu. `env` birleşik torba olmalı (GEMINI_API_KEY dahil edilebilir).
+ * Değer istemciye yazılmaz — yalnız eksik adlar.
+ */
 export function socialKeyReport(env: Record<string, string | undefined>): SocialKeyReport {
   return {
     linkedinMissing: missing(env, [
@@ -110,7 +119,8 @@ export function socialKeyReport(env: Record<string, string | undefined>): Social
     linkedinClientPresent: secretOf(env.LINKEDIN_CLIENT_ID, TOKEN_MIN) != null,
     xBearerPresent: secretOf(env.X_BEARER_TOKEN, TOKEN_MIN) != null,
     metaAdsPresent: secretOf(env.META_ADS_ACCESS_TOKEN, TOKEN_MIN) != null,
-    geminiPresent: sanitizeGeminiApiKey(process.env.GEMINI_API_KEY) != null,
+    metaAppSecretPresent: secretOf(env.META_APP_SECRET, TOKEN_MIN) != null,
+    geminiPresent: sanitizeGeminiApiKey(env.GEMINI_API_KEY ?? process.env.GEMINI_API_KEY) != null,
   };
 }
 
@@ -118,6 +128,7 @@ export function readSocialCredentials(env: Record<string, string | undefined>): 
   return {
     linkedinAccessToken: secretOf(env.LINKEDIN_ACCESS_TOKEN, TOKEN_MIN),
     linkedinOrganizationId: secretOf(env.LINKEDIN_ORGANIZATION_ID, ID_MIN),
+    linkedinApiVersion: readLinkedInApiVersion(env.LINKEDIN_API_VERSION),
     xApiKey: secretOf(env.X_API_KEY, TOKEN_MIN),
     xApiSecret: secretOf(env.X_API_SECRET, TOKEN_MIN),
     xAccessToken: secretOf(env.X_ACCESS_TOKEN, TOKEN_MIN),
@@ -128,6 +139,14 @@ export function readSocialCredentials(env: Record<string, string | undefined>): 
     metaPageAccessToken: secretOf(env.META_PAGE_ACCESS_TOKEN, TOKEN_MIN),
     metaInstagramUserId: secretOf(env.META_INSTAGRAM_USER_ID, ID_MIN),
   };
+}
+
+export function readLinkedInApiVersion(raw: string | undefined): string {
+  const value = unwrapEnvValue(raw);
+  if (value && /^\d{6}$/u.test(value)) {
+    return value;
+  }
+  return DEFAULT_LINKEDIN_API_VERSION;
 }
 
 function readMuzeSocialFile(): Record<string, string> {

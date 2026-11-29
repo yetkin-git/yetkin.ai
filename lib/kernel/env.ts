@@ -27,21 +27,29 @@ const envSchema = z.object({
   GEMINI_API_KEY: z.string().optional(),
   GOOGLE_API_KEY: z.string().optional(),
   LINKEDIN_CLIENT_ID: z.string().optional(),
-  LINKEDIN_CLIENT_SECRET: z.string().optional(),
   LINKEDIN_ORGANIZATION_ID: z.string().optional(),
   LINKEDIN_ACCESS_TOKEN: z.string().optional(),
+  LINKEDIN_API_VERSION: z.string().optional(),
   X_API_KEY: z.string().optional(),
   X_API_SECRET: z.string().optional(),
   X_ACCESS_TOKEN: z.string().optional(),
   X_ACCESS_TOKEN_SECRET: z.string().optional(),
   X_BEARER_TOKEN: z.string().optional(),
   META_ADS_ACCESS_TOKEN: z.string().optional(),
-  META_ADS_ACCOUNT_ID: z.string().optional(),
-  META_ADS_APP_ID: z.string().optional(),
   META_APP_SECRET: z.string().optional(),
+  /** Meta yorum webhook abonelik doğrulaması (`hub.verify_token`). */
+  META_WEBHOOK_VERIFY_TOKEN: z.string().optional(),
   META_PAGE_ID: z.string().optional(),
   META_PAGE_ACCESS_TOKEN: z.string().optional(),
   META_INSTAGRAM_USER_ID: z.string().optional(),
+  /** Sosyal CTA kökeni. Boşsa NEXT_PUBLIC_APP_URL veya https://yetkin.ai. */
+  SOCIAL_ORIGIN: z.string().optional(),
+  /** Sosyal otonom yayın şalteri. `1`/`true` değilse zamanlanmış satır ağa çıkmaz. */
+  SOCIAL_AUTOPUBLISH_ENABLED: z.string().optional(),
+  /** Günlük otonom yayın tavanı (TRT günü). Boşsa 4. */
+  SOCIAL_DAILY_LIMIT: z.string().optional(),
+  /** Platform başına saatlik otonom tavan. Boşsa 1. */
+  SOCIAL_PLATFORM_HOURLY_LIMIT: z.string().optional(),
   OPENAI_API_KEY: z.string().optional(),
   ANTHROPIC_API_KEY: z.string().optional(),
   AI_PLATFORM_DAILY_CAP_MINOR: z.string().optional(),

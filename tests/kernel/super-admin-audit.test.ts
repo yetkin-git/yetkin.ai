@@ -77,10 +77,28 @@ describe("süper yönetici günlüğü", () => {
     const outreach = read("prisma/migrations/20261127210000_outreach_engine/migration.sql");
     // Hedef listesi içe aktarma `outreach_import` eylemini ekler.
     const outreachImport = read("prisma/migrations/20261127223000_outreach_import_audit/migration.sql");
-    const actionSql = `${sql}\n${b2b.slice(b2b.lastIndexOf("super_admin_audit_logs_action_known"))}\n${bind.slice(bind.lastIndexOf("super_admin_audit_logs_action_known"))}\n${employer}\n${offerStatus}\n${outreach.slice(outreach.lastIndexOf("super_admin_audit_logs_action_known"))}\n${outreachImport}`;
+    // Sosyal masa T3 `social.publish` / `social.edit` eylemlerini ekler.
+    const socialResilience = read(
+      "prisma/migrations/20261129140000_social_resilience_t3/migration.sql",
+    );
+    // T4 kuyruk arşivi `social.archive` eylemini ekler.
+    const socialArchive = read(
+      "prisma/migrations/20261129180000_social_queue_archived/migration.sql",
+    );
+    // R-04 otonom yayın `social.publish.auto` eylemini ekler.
+    const socialAutoAudit = read(
+      "prisma/migrations/20261129210000_social_external_id_and_auto_audit/migration.sql",
+    );
+    const actionSql = `${sql}\n${b2b.slice(b2b.lastIndexOf("super_admin_audit_logs_action_known"))}\n${bind.slice(bind.lastIndexOf("super_admin_audit_logs_action_known"))}\n${employer}\n${offerStatus}\n${outreach.slice(outreach.lastIndexOf("super_admin_audit_logs_action_known"))}\n${outreachImport}\n${socialResilience}\n${socialArchive}\n${socialAutoAudit}`;
     for (const action of SUPER_ADMIN_AUDIT_ACTIONS) {
       expect(actionSql).toContain(`'${action}'`);
     }
+    expect(SUPER_ADMIN_AUDIT_ACTIONS).toContain("social.publish");
+    expect(SUPER_ADMIN_AUDIT_ACTIONS).toContain("social.publish.auto");
+    expect(SUPER_ADMIN_AUDIT_ACTIONS).toContain("social.edit");
+    expect(SUPER_ADMIN_AUDIT_ACTIONS).toContain("social.archive");
+    expect(socialAutoAudit).toContain("VARCHAR(500)");
+    expect(socialAutoAudit).toContain("external_post_id");
     expect(sql).toContain("BEFORE UPDATE OR DELETE");
     expect(sql).toContain("super_admin_audit_logs is append-only");
     expect(sql).not.toContain("CREATE TYPE");

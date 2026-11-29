@@ -55,19 +55,15 @@ async function sealAudit(input: {
   }
 }
 
-/** Ayar yaması. Şalter veya tavan değişimi denetim mührü bırakır. */
+/** Ayar yaması. Şalter veya tavan değişimi denetim mührü bırakır. Dönüş, yazılan satırdır. */
 export async function updateOutreachSettings(input: {
   actorUserId: string;
   isEnabled?: boolean;
   dailyLimit?: number;
   sendHourTrt?: number;
-}): Promise<void> {
+}): Promise<{ isEnabled: boolean; dailyLimit: number; sendHourTrt: number }> {
   const prisma = getPrisma();
-  const current = await prisma.outreachSettings.findUnique({
-    where: { id: OUTREACH_SETTINGS_ID },
-    select: { isEnabled: true, dailyLimit: true, sendHourTrt: true },
-  });
-  await prisma.outreachSettings.upsert({
+  const saved = await prisma.outreachSettings.upsert({
     where: { id: OUTREACH_SETTINGS_ID },
     create: {
       id: OUTREACH_SETTINGS_ID,
@@ -83,11 +79,12 @@ export async function updateOutreachSettings(input: {
       ...(input.sendHourTrt !== undefined ? { sendHourTrt: input.sendHourTrt } : {}),
       updatedBy: input.actorUserId,
     },
+    select: { isEnabled: true, dailyLimit: true, sendHourTrt: true },
   });
   const detail = [
-    `engine=${(input.isEnabled ?? current?.isEnabled ?? false) ? "on" : "off"}`,
-    `limit=${input.dailyLimit ?? current?.dailyLimit ?? 15}`,
-    `hour=${input.sendHourTrt ?? current?.sendHourTrt ?? 9}TRT`,
+    `engine=${saved.isEnabled ? "on" : "off"}`,
+    `limit=${saved.dailyLimit}`,
+    `hour=${saved.sendHourTrt}TRT`,
   ].join(" · ");
   await sealAudit({
     actorUserId: input.actorUserId,
@@ -95,6 +92,7 @@ export async function updateOutreachSettings(input: {
     target: OUTREACH_SETTINGS_ID,
     detail,
   });
+  return saved;
 }
 
 /**

@@ -3,7 +3,35 @@
  * Anahtar değeri burada okunmaz ve dönmez. Şablon, ölçülmemiş sonucu yazmaz.
  */
 
-export const SOCIAL_ORIGIN = "https://yetkin.ai";
+import type { SocialInboundView } from "@/lib/kernel/admin/social-inbound";
+
+export const DEFAULT_SOCIAL_ORIGIN = "https://yetkin.ai";
+
+/** Staging/canlı köken. `SOCIAL_ORIGIN` veya `NEXT_PUBLIC_APP_URL`; yoksa canlı. */
+export function resolveSocialOrigin(
+  env: Record<string, string | undefined> = process.env,
+): string {
+  for (const raw of [env.SOCIAL_ORIGIN, env.NEXT_PUBLIC_APP_URL]) {
+    const value = typeof raw === "string" ? raw.trim() : "";
+    if (!value) {
+      continue;
+    }
+    try {
+      const url = new URL(value);
+      if (url.protocol === "https:") {
+        return url.origin;
+      }
+      if (url.protocol === "http:" && (url.hostname === "localhost" || url.hostname === "127.0.0.1")) {
+        return url.origin;
+      }
+    } catch {
+      // geçersiz — sonraki adaya
+    }
+  }
+  return DEFAULT_SOCIAL_ORIGIN;
+}
+
+export const SOCIAL_ORIGIN = resolveSocialOrigin();
 
 export const SOCIAL_MODULES = [
   "AI_TEZGAH",
@@ -19,17 +47,42 @@ export const SOCIAL_PLATFORMS = ["LINKEDIN", "INSTAGRAM", "FACEBOOK", "X"] as co
 
 export type SocialPlatform = (typeof SOCIAL_PLATFORMS)[number];
 
-export const SOCIAL_POST_STATUSES = ["DRAFT", "PUBLISHED", "FAILED"] as const;
+export const SOCIAL_POST_STATUSES = [
+  "DRAFT",
+  "PUBLISHING",
+  "PUBLISHED",
+  "PARTIAL",
+  "FAILED",
+  "BLOCKED",
+  "RETRY",
+  "ARCHIVED",
+] as const;
 
 export type SocialPostStatus = (typeof SOCIAL_POST_STATUSES)[number];
 
-export const SOCIAL_MODULE_LINKS: Record<SocialModule, string> = {
-  AI_TEZGAH: `${SOCIAL_ORIGIN}/tezgah`,
-  COMMERCE: `${SOCIAL_ORIGIN}/e-ticaret`,
-  TUBITAK_1507: `${SOCIAL_ORIGIN}/tezgah?tool=grant`,
-  WEB_TETKIK: `${SOCIAL_ORIGIN}/tezgah?tool=tetkik`,
-  CAREER_COACH: `${SOCIAL_ORIGIN}/career`,
-};
+/** Yayın claim'ine açık durumlar (PUBLISHING/PUBLISHED/ARCHIVED hariç). */
+export const SOCIAL_PUBLISHABLE_STATUSES = ["DRAFT", "FAILED", "PARTIAL", "BLOCKED", "RETRY"] as const;
+
+/** Platform 429 sonrası en fazla deneme (claim sayacı). */
+export const SOCIAL_MAX_PUBLISH_ATTEMPTS = 3;
+
+export const SOCIAL_QUEUE_PAGE_SIZE_DEFAULT = 20;
+export const SOCIAL_QUEUE_PAGE_SIZE_MAX = 50;
+
+export type SocialPublishableStatus = (typeof SOCIAL_PUBLISHABLE_STATUSES)[number];
+
+export function buildSocialModuleLinks(origin: string = SOCIAL_ORIGIN): Record<SocialModule, string> {
+  return {
+    AI_TEZGAH: `${origin}/tezgah`,
+    COMMERCE: `${origin}/e-ticaret`,
+    /** Kamuya açık hibe vitrini — `/tezgah?tool=grant` `/panel/hibe`'ye düşer. */
+    TUBITAK_1507: `${origin}/hibe`,
+    WEB_TETKIK: `${origin}/tezgah?tool=tetkik`,
+    CAREER_COACH: `${origin}/career`,
+  };
+}
+
+export const SOCIAL_MODULE_LINKS: Record<SocialModule, string> = buildSocialModuleLinks();
 
 export const SOCIAL_MODULE_LABELS: Record<SocialModule, string> = {
   AI_TEZGAH: "AI Tezgâh",
@@ -53,8 +106,71 @@ export const SOCIAL_BODY_LIMIT: Record<SocialPlatform, number> = {
   X: 280,
 };
 
-const OVERCLAIM =
-  /kesin hibe|kesin uygun|onayland[ıi]|%100 uygun|yüzde yüz uygun|garanti eder|iş vaadi|müşteri kazand/i;
+/** X tek tweet ağırlıklı sınır; her URL 23 sayılır. */
+export const SOCIAL_X_TWEET_LIMIT = 280;
+/** X flood üst sınırı. */
+export const SOCIAL_X_MAX_PARTS = 6;
+/** X t.co sarmalı: uzunluk ne olursa olsun her bağlantı 23 sayılır. */
+export const SOCIAL_X_URL_WEIGHT = 23;
+
+const X_URL_PATTERN = /https?:\/\/[^\s<>"']+/gu;
+
+/**
+ * X ağırlıklı uzunluk. Kod noktası saymaz:
+ * - bağlantı 23
+ * - geniş/karma (emoji, CJK, tam genişlik) 2
+ * - diğer 1
+ */
+export function xWeightedLength(text: string): number {
+  let total = 0;
+  const withoutUrls = text.replace(X_URL_PATTERN, () => {
+    total += SOCIAL_X_URL_WEIGHT;
+    return "";
+  });
+  for (const char of withoutUrls) {
+    const code = char.codePointAt(0) ?? 0;
+    total += isWideCodePoint(code) ? 2 : 1;
+  }
+  return total;
+}
+
+function isWideCodePoint(code: number): boolean {
+  return (
+    (code >= 0x1100 && code <= 0x115f) ||
+    (code >= 0x2e80 && code <= 0x303e) ||
+    (code >= 0x3041 && code <= 0x33ff) ||
+    (code >= 0x3400 && code <= 0x4dbf) ||
+    (code >= 0x4e00 && code <= 0x9fff) ||
+    (code >= 0xa000 && code <= 0xa4cf) ||
+    (code >= 0xac00 && code <= 0xd7a3) ||
+    (code >= 0xf900 && code <= 0xfaff) ||
+    (code >= 0xfe30 && code <= 0xfe6f) ||
+    (code >= 0xff00 && code <= 0xff60) ||
+    (code >= 0xffe0 && code <= 0xffe6) ||
+    (code >= 0x1f000 && code <= 0x1faff) ||
+    (code >= 0x1f300 && code <= 0x1f9ff) ||
+    (code >= 0x20000 && code <= 0x3fffd)
+  );
+}
+
+/**
+ * Ölçülmemiş sonuç vaadi. `onaylandı` yalnız hibe/başvuru bağlamında yasaktır;
+ * "ödeme onaylandı" gibi meşru cümleyi bloklamaz.
+ */
+const OVERCLAIM = new RegExp(
+  [
+    "kesin hibe",
+    "kesin uygun",
+    "%100 uygun",
+    "yüzde yüz uygun",
+    "garanti eder",
+    "iş vaadi",
+    "müşteri kazand",
+    "(?:hibe|başvuru|proje|destek|uygunluk|dosya)[^.!?\\n]{0,40}onayland[ıi]",
+    "onayland[ıi][^.!?\\n]{0,20}(?:hibe|başvuru|proje)",
+  ].join("|"),
+  "iu",
+);
 
 export type SocialDraft = {
   module: SocialModule;
@@ -68,9 +184,21 @@ export type SocialDraft = {
 export type SocialConnectionCard = {
   id: "linkedin" | "meta" | "x" | "gemini";
   label: string;
-  state: "connected" | "missing";
+  /** missing = anahtar yok; blocked = jeton süresiz/bozuk; connected = varlık + sağlık OK. */
+  state: "connected" | "missing" | "blocked";
   detail: string;
 };
+
+export type SocialConnectionHealth = {
+  linkedin: SocialConnectionHealthStatus;
+  meta: SocialConnectionHealthStatus;
+  x: SocialConnectionHealthStatus;
+};
+
+export type SocialConnectionHealthStatus =
+  | { ok: true }
+  | { ok: false; reason: string }
+  | { ok: null; reason: "skipped" };
 
 export type SocialKeyReport = {
   linkedinMissing: string[];
@@ -80,6 +208,8 @@ export type SocialKeyReport = {
   linkedinClientPresent: boolean;
   xBearerPresent: boolean;
   metaAdsPresent: boolean;
+  /** false iken appsecret_proof sessizce atlanır — kartta uyarı basılır. */
+  metaAppSecretPresent: boolean;
   geminiPresent: boolean;
 };
 
@@ -95,12 +225,43 @@ export type SocialQueueItemView = {
   status: SocialPostStatus;
   externalPostId: string | null;
   lastError: string;
+  scheduledAt: string | null;
+  autoApproved: boolean;
+  attempts: number;
+  nextRetryAt: string | null;
   createdAt: string;
+};
+
+export type SocialQueueQuery = {
+  status?: SocialPostStatus | "ALL";
+  platform?: SocialPlatform | "ALL";
+  page?: number;
+  pageSize?: number;
+  /** true ise ARCHIVED dahil (yalnız status=ALL iken). */
+  includeArchived?: boolean;
+};
+
+export type SocialQueuePage = {
+  items: SocialQueueItemView[];
+  page: number;
+  pageSize: number;
+  total: number;
+  status: SocialPostStatus | "ALL";
+  platform: SocialPlatform | "ALL";
 };
 
 export type SocialBoardView = {
   connections: SocialConnectionCard[];
   items: SocialQueueItemView[];
+  queue: SocialQueuePage;
+  inbound: SocialInboundView[];
+  autonomy: {
+    enabled: boolean;
+    dailyLimit: number;
+    publishedToday: number;
+    remaining: number;
+    platformHourlyLimit: number;
+  };
 };
 
 export type SocialEdit = {
@@ -110,6 +271,11 @@ export type SocialEdit = {
   imageUrl: string | null;
   imagePrompt: string;
   targetUrl: string;
+};
+
+export type SocialScheduleEdit = {
+  id: string;
+  scheduledAt: string;
 };
 
 type Pack = {
@@ -155,15 +321,15 @@ const PACKS: Record<SocialModule, Pack> = {
   TUBITAK_1507: {
     title: "TÜBİTAK 1507 dosyası, uydurma uygunluk yok",
     linkedin:
-      "TÜBİTAK 1507 KOBİ Ar-Ge başlangıç dosyası için iskelet tezgahta hazırlanır. Uygunluk cümlesi, çağrı metni olmadan yazılmaz. Hibe kararı kurumundur. Bu paylaşım onay iddiası taşımaz.\n\n1507 masası: https://yetkin.ai/tezgah?tool=grant",
+      "TÜBİTAK 1507 KOBİ Ar-Ge başlangıç dosyası için iskelet tezgahta hazırlanır. Uygunluk cümlesi, çağrı metni olmadan yazılmaz. Hibe kararı kurumundur. Bu paylaşım onay iddiası taşımaz.\n\n1507 masası: https://yetkin.ai/hibe",
     instagram:
-      "1507 dosyasını toplarken uygunluk cümlesi uydurulmaz. Karar kurumundur. İskelet tezgahta durur.\n\nhttps://yetkin.ai/tezgah?tool=grant\n\n#KOBİ #ArGe #TÜBİTAK",
+      "1507 dosyasını toplarken uygunluk cümlesi uydurulmaz. Karar kurumundur. İskelet tezgahta durur.\n\nhttps://yetkin.ai/hibe\n\n#KOBİ #ArGe #TÜBİTAK",
     facebook:
-      "Hibe dosyası için proje iskeleti hazırlanır. Kurumun kararı burada yazılmaz. Çağrı satırını sen kontrol edersin.\n\nhttps://yetkin.ai/tezgah?tool=grant",
+      "Hibe dosyası için proje iskeleti hazırlanır. Kurumun kararı burada yazılmaz. Çağrı satırını sen kontrol edersin.\n\nhttps://yetkin.ai/hibe",
     tweets: [
       "TÜBİTAK 1507 dosyasında uygunluk cümlesi uydurulmaz. Çağrı metni kaynak ister.",
       "Proje iskeleti tezgahta hazırlanır. Hibe kararı kurumundur.",
-      "1507 masası: https://yetkin.ai/tezgah?tool=grant",
+      "1507 masası: https://yetkin.ai/hibe",
     ],
     imagePrompt: "Sade çalışma masası, dosya klasörü ve açık mavi ekran. Mühür veya onay damgası yok.",
   },
@@ -207,6 +373,39 @@ export function isSocialPlatform(value: unknown): value is SocialPlatform {
   return typeof value === "string" && (SOCIAL_PLATFORMS as readonly string[]).includes(value);
 }
 
+export function isSocialPostStatus(value: unknown): value is SocialPostStatus {
+  return typeof value === "string" && (SOCIAL_POST_STATUSES as readonly string[]).includes(value);
+}
+
+export function parseSocialQueueQuery(input: {
+  status?: string | null;
+  platform?: string | null;
+  page?: string | null;
+  pageSize?: string | null;
+  includeArchived?: string | null;
+}): SocialQueueQuery {
+  const statusRaw = typeof input.status === "string" ? input.status.trim().toUpperCase() : "";
+  const platformRaw = typeof input.platform === "string" ? input.platform.trim().toUpperCase() : "";
+  const page = Math.max(1, Number.parseInt(input.page ?? "1", 10) || 1);
+  const pageSizeRaw = Number.parseInt(input.pageSize ?? String(SOCIAL_QUEUE_PAGE_SIZE_DEFAULT), 10);
+  const pageSize = Math.min(
+    SOCIAL_QUEUE_PAGE_SIZE_MAX,
+    Math.max(1, Number.isFinite(pageSizeRaw) ? pageSizeRaw : SOCIAL_QUEUE_PAGE_SIZE_DEFAULT),
+  );
+  return {
+    status: statusRaw === "ALL" || statusRaw === "" ? "ALL" : isSocialPostStatus(statusRaw) ? statusRaw : "ALL",
+    platform:
+      platformRaw === "ALL" || platformRaw === ""
+        ? "ALL"
+        : isSocialPlatform(platformRaw)
+          ? platformRaw
+          : "ALL",
+    page,
+    pageSize,
+    includeArchived: input.includeArchived === "1" || input.includeArchived === "true",
+  };
+}
+
 export function isYetkinHttpsUrl(value: string): boolean {
   try {
     const url = new URL(value);
@@ -229,12 +428,30 @@ export function socialCopyIsHonest(text: string): boolean {
   return !OVERCLAIM.test(text);
 }
 
+/** Bölücü satır: yalnız `---` (kenar boşluklarına toleranslı). */
+const X_FLOOD_SEPARATOR = /^[ \t]*---[ \t]*$/u;
+
 export function splitXFlood(body: string): string[] {
-  const parts = body
-    .split(/\n\s*---\s*\n/)
-    .map((part) => part.trim())
-    .filter((part) => part.length > 0);
-  return parts.length > 0 ? parts : [body.trim()].filter((part) => part.length > 0);
+  // Ardışık bölücüler (`---` / `---`) tek bölücü sayılır; aksi hâlde literal
+  // `---` yayınlanan tweet'e sızıyordu.
+  const parts: string[] = [];
+  let current: string[] = [];
+  for (const line of body.split(/\r?\n/u)) {
+    if (X_FLOOD_SEPARATOR.test(line)) {
+      parts.push(current.join("\n").trim());
+      current = [];
+      continue;
+    }
+    current.push(line);
+  }
+  parts.push(current.join("\n").trim());
+  const kept = parts.filter((part) => hasTweetBody(part));
+  return kept.length > 0 ? kept : [body.trim()].filter((part) => hasTweetBody(part));
+}
+
+/** Boşluk/noktalama dışında en az bir harf veya rakam taşıyan parça. */
+function hasTweetBody(part: string): boolean {
+  return /[\p{L}\p{N}]/u.test(part);
 }
 
 export function joinXFlood(tweets: readonly string[]): string {
@@ -294,12 +511,13 @@ export function publishTextIssue(platform: SocialPlatform, body: string): string
   }
   if (platform === "X") {
     const parts = splitXFlood(trimmed);
-    if (parts.length > 6) {
-      return "X flood en fazla 6 tweet.";
+    if (parts.length > SOCIAL_X_MAX_PARTS) {
+      return `X flood en fazla ${SOCIAL_X_MAX_PARTS} tweet.`;
     }
-    for (const part of parts) {
-      if ([...part].length > SOCIAL_BODY_LIMIT.X) {
-        return "X metni 280 karakteri aşıyor.";
+    for (const [index, part] of parts.entries()) {
+      const weight = xWeightedLength(part);
+      if (weight > SOCIAL_X_TWEET_LIMIT) {
+        return `X ${index + 1}. tweet ${weight} ağırlıklı karakter; sınır ${SOCIAL_X_TWEET_LIMIT}.`;
       }
     }
     return null;
@@ -382,8 +600,26 @@ export function detectReplyModule(inbound: string): SocialModule | null {
   return null;
 }
 
+/** Serbest yorum kutusu: metin ipucu kullanıcı seçiminden önce gelir (yapıştırılan metin asıl sinyaldir). */
 export function resolveReplyModule(inbound: string, selected: SocialModule | null): SocialModule {
   return detectReplyModule(inbound) ?? selected ?? "AI_TEZGAH";
+}
+
+/**
+ * Gelen kutu satırı: operatörün o satır için seçtiği modül önceliklidir.
+ * Seçim yoksa metinden tahmin, o da yoksa mevcut satır değeri.
+ */
+export function resolveInboundReplyModule(input: {
+  selected: SocialModule | null;
+  stored: SocialModule | null;
+  inbound: string;
+}): SocialModule {
+  return (
+    input.selected ??
+    detectReplyModule(input.inbound) ??
+    input.stored ??
+    "AI_TEZGAH"
+  );
 }
 
 export function composeSocialReply(input: {
@@ -423,7 +659,10 @@ export function acceptModelReply(module: SocialModule, raw: string): string | nu
   return draft;
 }
 
-export function socialConnectionCards(report: SocialKeyReport): SocialConnectionCard[] {
+export function socialConnectionCards(
+  report: SocialKeyReport,
+  health?: SocialConnectionHealth | null,
+): SocialConnectionCard[] {
   const linkedinExtra =
     report.linkedinClientPresent && report.linkedinMissing.includes("LINKEDIN_ACCESS_TOKEN")
       ? "LINKEDIN_CLIENT_ID yayın jetonu değildir."
@@ -433,14 +672,20 @@ export function socialConnectionCards(report: SocialKeyReport): SocialConnection
       ? "X_BEARER_TOKEN okuma içindir; yayın OAuth 1.0a ister."
       : "";
   const metaMissing = unique([...report.facebookMissing, ...report.instagramMissing]);
-  const metaExtra =
-    report.metaAdsPresent && metaMissing.length > 0
-      ? "META_ADS_ACCESS_TOKEN organik sayfa anahtarı değildir. Yayın denemesinde Graph sayfa listesi sorulur."
-      : "";
+  const metaExtras: string[] = [];
+  if (report.metaAdsPresent && metaMissing.length > 0) {
+    metaExtras.push(
+      "META_ADS_ACCESS_TOKEN organik sayfa anahtarı değildir. Yayın denemesinde Graph sayfa listesi sorulur.",
+    );
+  }
+  if (!report.metaAppSecretPresent) {
+    metaExtras.push("META_APP_SECRET yok — jeton bağlama kanıtı gönderilmiyor.");
+  }
+  const metaExtra = metaExtras.join(" ");
   return [
-    card("linkedin", "LinkedIn", report.linkedinMissing, linkedinExtra),
-    card("meta", "Meta", metaMissing, metaExtra),
-    card("x", "X", report.xMissing, xExtra),
+    card("linkedin", "LinkedIn", report.linkedinMissing, linkedinExtra, health?.linkedin),
+    card("meta", "Meta", metaMissing, metaExtra, health?.meta),
+    card("x", "X", report.xMissing, xExtra, health?.x),
     card("gemini", "Gemini", report.geminiPresent ? [] : ["GEMINI_API_KEY"], ""),
   ];
 }
@@ -487,18 +732,73 @@ export function validateSocialEdit(input: unknown): { ok: true; value: SocialEdi
   };
 }
 
+export const SOCIAL_SCHEDULE_MAX_AHEAD_MS = 90 * 24 * 60 * 60 * 1000;
+
+export function validateSocialSchedule(
+  input: unknown,
+  now: Date = new Date(),
+): { ok: true; value: SocialScheduleEdit } | { ok: false; reason: string } {
+  if (!input || typeof input !== "object") {
+    return { ok: false, reason: "Zamanlama gövdesi yok." };
+  }
+  const row = input as Record<string, unknown>;
+  const id = typeof row.id === "string" ? row.id.trim() : "";
+  if (id.length < 8 || id.length > 40) {
+    return { ok: false, reason: "Taslak kimliği yok." };
+  }
+  const raw = typeof row.scheduledAt === "string" ? row.scheduledAt.trim() : "";
+  if (!raw) {
+    return { ok: false, reason: "Zamanlama tarihi yok." };
+  }
+  const parsed = Date.parse(raw);
+  if (!Number.isFinite(parsed)) {
+    return { ok: false, reason: "Zamanlama tarihi geçersiz." };
+  }
+  // Geçmiş tarih "hemen yayınla" gizli kapısıdır; otonom iş 10 dk içinde alır.
+  if (parsed <= now.getTime()) {
+    return { ok: false, reason: "Zamanlama gelecekte olmalı. Hemen yayın için «Onayla ve Yayınla»." };
+  }
+  if (parsed > now.getTime() + SOCIAL_SCHEDULE_MAX_AHEAD_MS) {
+    return { ok: false, reason: "Zamanlama en fazla 90 gün sonrası olabilir." };
+  }
+  return {
+    ok: true,
+    value: {
+      id,
+      scheduledAt: new Date(parsed).toISOString(),
+    },
+  };
+}
+
 function card(
   id: SocialConnectionCard["id"],
   label: string,
   missing: string[],
   extra: string,
+  health?: SocialConnectionHealthStatus,
 ): SocialConnectionCard {
-  const state = missing.length === 0 ? "connected" : "missing";
-  const base = state === "connected" ? "Yayın anahtarları duruyor." : `Eksik: ${missing.join(", ")}.`;
+  if (missing.length > 0) {
+    const base = `Eksik: ${missing.join(", ")}.`;
+    return {
+      id,
+      label,
+      state: "missing",
+      detail: extra ? `${base} ${extra}` : base,
+    };
+  }
+  if (health && health.ok === false) {
+    return {
+      id,
+      label,
+      state: "blocked",
+      detail: health.reason,
+    };
+  }
+  const base = "Yayın anahtarları duruyor.";
   return {
     id,
     label,
-    state,
+    state: "connected",
     detail: extra ? `${base} ${extra}` : base,
   };
 }

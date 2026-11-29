@@ -347,6 +347,22 @@ export function parseOutreachSettingsPatch(input: unknown):
   return { ok: true, value };
 }
 
+/**
+ * PATCH `/api/admin/outreach` başarı gövdesindeki kalıcı şalter.
+ * Boolean değilse istemci tahmini uygulamaz; `false` açıkça kapalıdır.
+ */
+export function readOutreachSwitchState(data: unknown): boolean | null {
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    return null;
+  }
+  const settings = (data as { settings?: unknown }).settings;
+  if (!settings || typeof settings !== "object" || Array.isArray(settings)) {
+    return null;
+  }
+  const isEnabled = (settings as { isEnabled?: unknown }).isEnabled;
+  return typeof isEnabled === "boolean" ? isEnabled : null;
+}
+
 export function isOutreachVertical(value: unknown): value is OutreachVertical {
   return typeof value === "string" && (OUTREACH_VERTICALS as readonly string[]).includes(value);
 }

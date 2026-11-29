@@ -14,6 +14,7 @@ export const SYSTEM_DOC_FILES = [
   "ops/ops-dron.md",
   "ops/ops-paytr.md",
   "ops/ops-inngest.md",
+  "ops/ops-sosyal.md",
 ] as const;
 
 export const RETIRED_SYSTEM_DOC = "STORAGE_CONTRACT.md";

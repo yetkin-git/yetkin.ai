@@ -26,6 +26,7 @@ Bu klasör kalıcı anayasa ve sistem belgeleridir. Ürün kodu buradaki markdow
 | `ops/ops-dron.md` | Native CORS, hop sicili, 426. `**33 kayıt**` sayacı burada da durur. | `scripts/dron-new.ts` |
 | `ops/ops-paytr.md` | Merchant ≠ Split, HMAC, canlı tanık. | `app/api/(kernel)/cron/paytr-reconcile` |
 | `ops/ops-inngest.md` | Çift anahtar, valör, 503 çıkış. | `app/api/inngest` |
+| `ops/ops-sosyal.md` | Jeton rotasyonu, sürüm, otonom şalter/tavan, olay müdahalesi. | `lib/kernel/admin/social-write.ts` |
 
 Geçmiş değerleme ve tur raporları `archived/docs_history/` içindedir. Canlı rapor dizisi `docs/` altındadır.
 Klasörde mükerrer ev tutulmaz: aynı bilgiyi ikinci kez yazan dosya açılmaz, var olan kısaltılır.

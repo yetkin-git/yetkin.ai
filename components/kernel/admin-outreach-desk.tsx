@@ -4,12 +4,14 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { cn } from "@/components/ui/cn";
 import { INPUT_SURFACE_CLASS } from "@/components/ui/input";
 import { ADMIN_SEN } from "@/lib/copy/sen-voice/admin";
 import {
   OUTREACH_DAILY_LIMIT_MAX,
   OUTREACH_DAILY_LIMIT_MIN,
   OUTREACH_VERTICALS,
+  readOutreachSwitchState,
   type OutreachBoardView,
   type OutreachDraftStatus,
   type OutreachDraftView,
@@ -92,6 +94,7 @@ export function AdminOutreachDesk({ board }: { board: OutreachBoardView }) {
             type="button"
             role="switch"
             aria-checked={isEnabled}
+            aria-label={isEnabled ? copy.switchOn : copy.switchOff}
             disabled={pending}
             onClick={() =>
               void run(async () => {
@@ -101,20 +104,35 @@ export function AdminOutreachDesk({ board }: { board: OutreachBoardView }) {
                   setError(parsed.error);
                   return;
                 }
-                setIsEnabled(next);
-                setNotice(next ? copy.switchOn : copy.switchOff);
+                const confirmed = readOutreachSwitchState(parsed.data);
+                if (confirmed === null) {
+                  setError(copy.failed);
+                  return;
+                }
+                setIsEnabled(confirmed);
+                setNotice(confirmed ? copy.switchOn : copy.switchOff);
                 router.refresh();
               })
             }
-            className={`relative inline-flex h-7 w-12 items-center rounded-full transition ${
-              isEnabled ? "bg-[var(--ink)]" : "bg-[var(--border)]"
-            }`}
+            className="inline-flex items-center gap-3 rounded-full border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-1.5 text-sm font-semibold text-[var(--foreground)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--safir)] disabled:opacity-60"
           >
+            <span>{isEnabled ? copy.switchOn : copy.switchOff}</span>
             <span
-              className={`inline-block h-5 w-5 transform rounded-full bg-white transition ${
-                isEnabled ? "translate-x-6" : "translate-x-1"
-              }`}
-            />
+              aria-hidden="true"
+              className={cn(
+                "relative h-7 w-12 shrink-0 overflow-hidden rounded-full",
+                isEnabled
+                  ? "bg-[var(--emerald)]"
+                  : "bg-[color-mix(in_srgb,var(--foreground)_32%,var(--surface))]",
+              )}
+            >
+              <span
+                className={cn(
+                  "absolute top-1 h-5 w-5 rounded-full bg-white shadow-sm ring-1 ring-black/15",
+                  isEnabled ? "right-1" : "left-1",
+                )}
+              />
+            </span>
           </button>
           <p className="mt-2 text-sm text-[var(--muted)]">
             {isEnabled ? copy.switchOn : copy.switchOff} · {copy.switchHint}

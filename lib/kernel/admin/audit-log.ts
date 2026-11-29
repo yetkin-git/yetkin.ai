@@ -27,6 +27,14 @@ export const SUPER_ADMIN_AUDIT_ACTIONS = [
   "outreach_send",
   /** Kurumsal hedef listesi içe aktarma. Adres dökümü yazılmaz; sayaç yazılır. */
   "outreach_import",
+  /** Sosyal masa canlı yayın — jeton yazılmaz. */
+  "social.publish",
+  /** Otonom cron yayını — aktör `SUPER_ADMIN_USER_ID` (manuel `social.publish` değil). */
+  "social.publish.auto",
+  /** Sosyal masa taslak düzenleme. */
+  "social.edit",
+  /** Sosyal kuyruk arşivi. */
+  "social.archive",
 ] as const;
 
 /** Mühür satırı açılmazsa yazma geri alınır. Sessiz geçiş yoktur. */

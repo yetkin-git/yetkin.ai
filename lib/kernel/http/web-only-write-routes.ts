@@ -180,12 +180,13 @@ const NAMED_ROUTES: readonly WebBffRouteRecord[] = [
   ),
   ...verbs(
     "admin-social",
-    ["GET", "POST", "PATCH"],
+    ["GET", "POST", "PATCH", "DELETE"],
     "/api/admin/social",
     "admin",
     true,
     "Sosyal yayın masası. Super Admin. Anahtar yoksa yayın yazılmaz. Native hop değildir.",
-  ),  ...verbs(
+  ),
+  ...verbs(
     "admin-social-publish",
     ["POST"],
     "/api/admin/social/publish",
@@ -200,6 +201,22 @@ const NAMED_ROUTES: readonly WebBffRouteRecord[] = [
     "admin",
     true,
     "Sosyal yorum taslağı. Kendiliğinden gitmez. Native hop değildir.",
+  ),
+  ...verbs(
+    "admin-social-inbound",
+    ["POST"],
+    "/api/admin/social/inbound",
+    "admin",
+    true,
+    "Sosyal gelen kutu taslak ve elle gönder. Taslak onaylanmadan platforma yazılmaz. Native hop değildir.",
+  ),
+  ...verbs(
+    "hmac-meta-comments",
+    ["GET", "POST"],
+    "/api/webhooks/meta/comments",
+    "hmac",
+    true,
+    "Meta yorum webhook. GET hub.challenge; POST X-Hub-Signature-256 timingSafeEqual. İmzasız gövde 403. v1 hop satırı yoktur.",
   ),
   ...verbs(
     "admin-ai-models",

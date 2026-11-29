@@ -1,5 +1,9 @@
 import "server-only";
 
+/**
+ * Sosyal kuyruk yazma. Operatör runbook: `.system_docs/ops/ops-sosyal.md`.
+ */
+
 import { getPrisma } from "@/lib/kernel/db";
 import {
   BadRequestError,
@@ -7,37 +11,286 @@ import {
   NotFoundError,
   ServiceUnavailableError,
 } from "@/lib/kernel/http/errors";
-import type { SocialDraft, SocialEdit, SocialPostStatus } from "@/lib/kernel/admin/social-desk";
-import { publishTextIssue } from "@/lib/kernel/admin/social-desk";
+import type {
+  SocialDraft,
+  SocialEdit,
+  SocialPlatform,
+  SocialPostStatus,
+  SocialScheduleEdit,
+} from "@/lib/kernel/admin/social-desk";
+import {
+  isSocialPlatform,
+  isSocialPostStatus,
+  publishTextIssue,
+  SOCIAL_MAX_PUBLISH_ATTEMPTS,
+  SOCIAL_PUBLISHABLE_STATUSES,
+  SOCIAL_QUEUE_PAGE_SIZE_DEFAULT,
+  SOCIAL_QUEUE_PAGE_SIZE_MAX,
+  type SocialQueueItemView,
+  type SocialQueueQuery,
+} from "@/lib/kernel/admin/social-desk";
+import { writeSuperAdminAudit } from "@/lib/kernel/admin/audit-log";
+import { bindSuperAdminAuditWriter } from "@/lib/kernel/admin/prisma-super-admin-audit";
 import { loadMergedSocialEnv, readSocialCredentials } from "@/lib/kernel/admin/social-env";
-import { publishSocialDraft, type SocialPublishOutcome } from "@/lib/kernel/admin/social-publish";
+import {
+  SOCIAL_PUBLISH_REQUESTED_COUNT_KEY,
+  socialDailyLimit,
+  socialDayStartUtc,
+  socialHourStartUtc,
+  socialPlatformHourlyLimit,
+} from "@/lib/kernel/admin/social-policy";
+import {
+  defaultBackoffMs,
+  publishSocialDraft,
+  type SocialPublishOutcome,
+} from "@/lib/kernel/admin/social-publish";
+import { generateSocialImage } from "@/lib/kernel/admin/social-image";
+import { verifyConnection } from "@/lib/kernel/admin/social-verify";
+import { logEvent } from "@/lib/kernel/observability/log";
 
+/** Takılı PUBLISHING satırları bu süreden sonra FAILED'a çekilir. */
+export const STALE_PUBLISHING_MS = 10 * 60 * 1000;
+
+const DRAFT_UPSERT_STATUSES = ["DRAFT", "FAILED", "RETRY", "BLOCKED"] as const;
+
+const DELETABLE_STATUSES = ["DRAFT", "FAILED", "BLOCKED", "RETRY", "ARCHIVED"] as const;
+
+export function normalizeSocialQueueQuery(query: SocialQueueQuery = {}): {
+  status: SocialPostStatus | "ALL";
+  platform: SocialPlatform | "ALL";
+  page: number;
+  pageSize: number;
+  includeArchived: boolean;
+} {
+  const page = Math.max(1, query.page ?? 1);
+  const pageSize = Math.min(
+    SOCIAL_QUEUE_PAGE_SIZE_MAX,
+    Math.max(1, query.pageSize ?? SOCIAL_QUEUE_PAGE_SIZE_DEFAULT),
+  );
+  const status =
+    query.status && (query.status === "ALL" || isSocialPostStatus(query.status))
+      ? query.status
+      : "ALL";
+  const platform =
+    query.platform && (query.platform === "ALL" || isSocialPlatform(query.platform))
+      ? query.platform
+      : "ALL";
+  return {
+    status,
+    platform,
+    page,
+    pageSize,
+    includeArchived: Boolean(query.includeArchived) || status === "ARCHIVED",
+  };
+}
+
+export function toSocialQueueItemView(row: {
+  id: string;
+  module: string;
+  platform: string;
+  title: string;
+  body: string;
+  imageUrl: string | null;
+  imagePrompt: string;
+  targetUrl: string;
+  status: string;
+  externalPostId: string | null;
+  lastError: string;
+  scheduledAt: Date | null;
+  autoApproved: boolean;
+  attempts: number;
+  nextRetryAt: Date | null;
+  createdAt: Date;
+}): SocialQueueItemView {
+  return {
+    id: row.id,
+    module: row.module as SocialQueueItemView["module"],
+    platform: row.platform as SocialPlatform,
+    title: row.title,
+    body: row.body,
+    imageUrl: row.imageUrl,
+    imagePrompt: row.imagePrompt,
+    targetUrl: row.targetUrl,
+    status: row.status as SocialPostStatus,
+    externalPostId: row.externalPostId,
+    lastError: row.lastError,
+    scheduledAt: row.scheduledAt ? row.scheduledAt.toISOString() : null,
+    autoApproved: row.autoApproved,
+    attempts: row.attempts,
+    nextRetryAt: row.nextRetryAt ? row.nextRetryAt.toISOString() : null,
+    createdAt: row.createdAt.toISOString(),
+  };
+}
+
+/** Durum/platform süzgeci + sayfalama. Varsayılan: ARCHIVED hariç. */
+export async function listSocialQueuePage(query: SocialQueueQuery = {}): Promise<{
+  items: SocialQueueItemView[];
+  page: number;
+  pageSize: number;
+  total: number;
+  status: SocialPostStatus | "ALL";
+  platform: SocialPlatform | "ALL";
+}> {
+  const normalized = normalizeSocialQueueQuery(query);
+  const where: {
+    status?: SocialPostStatus | { not: "ARCHIVED" };
+    platform?: SocialPlatform;
+  } = {};
+  if (normalized.status !== "ALL") {
+    where.status = normalized.status;
+  } else if (!normalized.includeArchived) {
+    where.status = { not: "ARCHIVED" };
+  }
+  if (normalized.platform !== "ALL") {
+    where.platform = normalized.platform;
+  }
+  const prisma = getPrisma();
+  const [total, rows] = await Promise.all([
+    prisma.socialPostQueueItem.count({ where }),
+    prisma.socialPostQueueItem.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      skip: (normalized.page - 1) * normalized.pageSize,
+      take: normalized.pageSize,
+    }),
+  ]);
+  return {
+    items: rows.map(toSocialQueueItemView),
+    page: normalized.page,
+    pageSize: normalized.pageSize,
+    total,
+    status: normalized.status,
+    platform: normalized.platform,
+  };
+}
+
+export async function archiveSocialQueueItem(
+  id: string,
+  actorUserId?: string,
+): Promise<{ id: string; status: "ARCHIVED" }> {
+  const prisma = getPrisma();
+  const row = await prisma.socialPostQueueItem.findUnique({ where: { id } });
+  if (!row) {
+    throw new NotFoundError("Taslak yok.");
+  }
+  if (row.status === "PUBLISHING") {
+    throw new ConflictError("Yayınlanan satır arşivlenemez.");
+  }
+  // Yayındaki satır arşivlenirse günlük/saatlik tavan sayacından düşer (tavan atlatma).
+  if (row.status === "PUBLISHED" || row.status === "PARTIAL") {
+    throw new ConflictError("Canlıya gitmiş satır arşivlenemez. Kayıt iz olarak kalır.");
+  }
+  if (row.status === "ARCHIVED") {
+    return { id, status: "ARCHIVED" };
+  }
+  const updated = await prisma.socialPostQueueItem.updateMany({
+    where: { id, status: { notIn: ["PUBLISHING", "PUBLISHED", "PARTIAL"] } },
+    data: { status: "ARCHIVED", lastError: "", nextRetryAt: null, autoApproved: false },
+  });
+  if (updated.count === 0) {
+    throw new ConflictError("Bu satır arşivlenemez.");
+  }
+  if (actorUserId) {
+    await sealSocialAudit({
+      actorUserId,
+      action: "social.archive",
+      target: id,
+      detail: `platform=${row.platform}; from=${row.status}`,
+    });
+  }
+  return { id, status: "ARCHIVED" };
+}
+
+/** Sert silme: yalnız taslak/başarısız/arşiv. Yayında veya yayınlanırken yasak. */
+export async function deleteSocialQueueItem(id: string): Promise<{ id: string; deleted: true }> {
+  const prisma = getPrisma();
+  const row = await prisma.socialPostQueueItem.findUnique({ where: { id } });
+  if (!row) {
+    throw new NotFoundError("Taslak yok.");
+  }
+  if (!(DELETABLE_STATUSES as readonly string[]).includes(row.status)) {
+    throw new ConflictError("Yalnız taslak, başarısız veya arşiv satırı silinir.");
+  }
+  // Canlı gönderim izi silinirse tavan sayacı ve denetim zinciri kopar.
+  if (row.externalPostId || row.publishedAt) {
+    throw new ConflictError("Canlıya gitmiş satır silinmez. Arşivleyin.");
+  }
+  const deleted = await prisma.socialPostQueueItem.deleteMany({
+    where: { id, status: { in: [...DELETABLE_STATUSES] } },
+  });
+  if (deleted.count === 0) {
+    throw new ConflictError("Bu satır silinemedi.");
+  }
+  return { id, deleted: true };
+}
+
+export type SocialPublishOptions = {
+  enforcePlatformHourlyLimit?: boolean;
+  actorUserId?: string;
+  requestId?: string;
+};
+
+/**
+ * Aynı gün + aynı (module, platform) için mükerrer DRAFT birikmez;
+ * güncellenebilir satır varsa üzerine yazar.
+ */
 export async function createSocialDrafts(actorUserId: string, drafts: SocialDraft[]): Promise<number> {
   const prisma = getPrisma();
+  const dayStart = socialDayStartUtc();
   try {
-    await prisma.$transaction(
-      drafts.map((draft) =>
-        prisma.socialPostQueueItem.create({
-          data: {
+    await prisma.$transaction(async (tx) => {
+      for (const draft of drafts) {
+        const existing = await tx.socialPostQueueItem.findFirst({
+          where: {
             module: draft.module,
             platform: draft.platform,
-            title: draft.title,
-            body: draft.body,
-            imagePrompt: draft.imagePrompt,
-            targetUrl: draft.targetUrl,
-            status: "DRAFT",
-            actorUserId,
+            createdAt: { gte: dayStart },
+            status: { in: [...DRAFT_UPSERT_STATUSES] },
           },
-        }),
-      ),
-    );
+          orderBy: { createdAt: "desc" },
+        });
+        if (existing) {
+          await tx.socialPostQueueItem.update({
+            where: { id: existing.id },
+            data: {
+              title: draft.title,
+              body: draft.body,
+              imagePrompt: draft.imagePrompt,
+              targetUrl: draft.targetUrl,
+              status: "DRAFT",
+              lastError: "",
+              actorUserId,
+              nextRetryAt: null,
+              attempts: 0,
+              autoApproved: false,
+              scheduledAt: null,
+              externalPostId: null,
+              publishedAt: null,
+            },
+          });
+        } else {
+          await tx.socialPostQueueItem.create({
+            data: {
+              module: draft.module,
+              platform: draft.platform,
+              title: draft.title,
+              body: draft.body,
+              imagePrompt: draft.imagePrompt,
+              targetUrl: draft.targetUrl,
+              status: "DRAFT",
+              actorUserId,
+            },
+          });
+        }
+      }
+    });
   } catch {
     throw new ServiceUnavailableError("Sosyal masa yazılamadı.");
   }
   return drafts.length;
 }
 
-export async function saveSocialDraft(edit: SocialEdit): Promise<void> {
+export async function saveSocialDraft(edit: SocialEdit, actorUserId?: string): Promise<void> {
   const prisma = getPrisma();
   const row = await prisma.socialPostQueueItem.findUnique({ where: { id: edit.id } });
   if (!row) {
@@ -46,8 +299,15 @@ export async function saveSocialDraft(edit: SocialEdit): Promise<void> {
   if (row.status === "PUBLISHED") {
     throw new ConflictError("Yayınlanmış satır değişmez.");
   }
-  await prisma.socialPostQueueItem.update({
-    where: { id: edit.id },
+  if (row.status === "PUBLISHING") {
+    throw new ConflictError("Yayınlanan satır değişmez.");
+  }
+  if (row.status === "ARCHIVED") {
+    throw new ConflictError("Arşiv satırı değişmez.");
+  }
+  // Bayat sekme ezmesi: eşzamanlı yayın ya da düzenleme arasında gövde yazılmaz.
+  const updated = await prisma.socialPostQueueItem.updateMany({
+    where: { id: edit.id, status: { in: ["DRAFT", "FAILED", "PARTIAL", "BLOCKED", "RETRY"] } },
     data: {
       title: edit.title,
       body: edit.body,
@@ -57,13 +317,31 @@ export async function saveSocialDraft(edit: SocialEdit): Promise<void> {
       lastError: "",
     },
   });
+  if (updated.count === 0) {
+    const current = await prisma.socialPostQueueItem.findUnique({ where: { id: edit.id } });
+    if (current?.status === "PUBLISHED") {
+      throw new ConflictError("Satır bu arada yayınlandı. Düzenleme yazılmadı.");
+    }
+    throw new ConflictError("Satır değişti. Sayfayı yenileyip tekrar deneyin.");
+  }
+  if (actorUserId) {
+    await sealSocialAudit({
+      actorUserId,
+      action: "social.edit",
+      target: edit.id,
+      detail: `platform=${row.platform}; module=${row.module}`,
+    });
+  }
 }
 
-export async function publishSocialQueueItem(edit: SocialEdit): Promise<{
-  published: boolean;
-  status: SocialPostStatus;
-  reason: string;
-  externalPostId: string | null;
+/**
+ * Zamanlama: `autoApproved` açılır; cron `scheduledAt` gelince alır.
+ * Geçmiş tarih gizli "hemen yayınla" kapısıdır; yalnız gelecek kabul edilir.
+ */
+export async function scheduleSocialQueueItem(edit: SocialScheduleEdit): Promise<{
+  id: string;
+  scheduledAt: string;
+  autoApproved: boolean;
 }> {
   const prisma = getPrisma();
   const row = await prisma.socialPostQueueItem.findUnique({ where: { id: edit.id } });
@@ -71,31 +349,301 @@ export async function publishSocialQueueItem(edit: SocialEdit): Promise<{
     throw new NotFoundError("Taslak yok.");
   }
   if (row.status === "PUBLISHED") {
-    throw new ConflictError("Bu satır zaten yayında.");
+    throw new ConflictError("Yayınlanmış satır zamanlanamaz.");
   }
-  const issue = publishTextIssue(row.platform, edit.body);
-  await prisma.socialPostQueueItem.update({
-    where: { id: edit.id },
+  if (row.status === "PUBLISHING") {
+    throw new ConflictError("Yayınlanan satır zamanlanamaz.");
+  }
+  if (row.status === "ARCHIVED") {
+    throw new ConflictError("Arşiv satırı zamanlanamaz.");
+  }
+  const scheduledAt = new Date(edit.scheduledAt);
+  if (!Number.isFinite(scheduledAt.getTime())) {
+    throw new BadRequestError("Zamanlama tarihi geçersiz.");
+  }
+  const nextStatus: SocialPostStatus =
+    row.status === "BLOCKED" || row.status === "RETRY" ? "DRAFT" : (row.status as SocialPostStatus);
+  const updated = await prisma.socialPostQueueItem.updateMany({
+    where: { id: edit.id, status: { notIn: ["PUBLISHING", "PUBLISHED", "ARCHIVED"] } },
     data: {
+      scheduledAt,
+      autoApproved: true,
+      lastError: "",
+      status: nextStatus,
+    },
+  });
+  if (updated.count === 0) {
+    throw new ConflictError("Bu satır zamanlanamaz. Durum değişti; yenileyip tekrar deneyin.");
+  }
+  return {
+    id: edit.id,
+    scheduledAt: scheduledAt.toISOString(),
+    autoApproved: true,
+  };
+}
+
+/** Cron için: onaylı + zamanı gelmiş satırlar (yeniden deneme penceresi dahil). */
+export async function listDueSocialPublishIds(limit: number): Promise<string[]> {
+  const take = Math.max(0, Math.min(limit, 20));
+  if (take === 0) {
+    return [];
+  }
+  const now = new Date();
+  const rows = await getPrisma().socialPostQueueItem.findMany({
+    where: {
+      autoApproved: true,
+      scheduledAt: { lte: now },
+      status: { in: ["DRAFT", "FAILED", "PARTIAL", "BLOCKED", "RETRY"] },
+      OR: [{ nextRetryAt: null }, { nextRetryAt: { lte: now } }],
+    },
+    // `PARTIAL` sonra gelir: kısmi yayının eksik parçaları yeni satırı aç bırakmasın.
+    orderBy: [{ scheduledAt: "asc" }, { createdAt: "asc" }],
+    take,
+    select: { id: true, status: true },
+  });
+  return rows.map((row) => row.id);
+}
+
+export async function publishSocialQueueItem(
+  edit: SocialEdit,
+  options: SocialPublishOptions = {},
+): Promise<{
+  published: boolean;
+  status: SocialPostStatus;
+  reason: string;
+  externalPostId: string | null;
+  nextRetryAt?: string | null;
+}> {
+  const prisma = getPrisma();
+  const requestId = options.requestId;
+  const row = await prisma.socialPostQueueItem.findUnique({ where: { id: edit.id } });
+  if (!row) {
+    throw new NotFoundError("Taslak yok.");
+  }
+  if (row.status === "PUBLISHED" || row.status === "PARTIAL") {
+    // Ağ yeniden denemesi veya çift tık: ikinci platform çağrısı yapılmaz.
+    // Kısmi yayında kalan parçalar varsa `resumeExternalId` ile devam edilir.
+    const resume = row.platform === "X" ? row.externalPostId : null;
+    const remaining = row.status === "PARTIAL" && row.platform === "X" && resume;
+    if (!remaining) {
+      return {
+        published: row.status === "PUBLISHED",
+        status: row.status as SocialPostStatus,
+        reason:
+          row.status === "PUBLISHED"
+            ? "Bu satır zaten yayında."
+            : "Kısmi yayın kayıtlı. Eksik parça yok veya platform devamı desteklemiyor.",
+        externalPostId: row.externalPostId,
+      };
+    }
+  }
+  if (row.status === "PUBLISHING") {
+    const ageMs = Date.now() - row.updatedAt.getTime();
+    if (ageMs < STALE_PUBLISHING_MS) {
+      throw new ConflictError("Bu satır şu an yayınlanıyor.");
+    }
+  }
+
+  const issue = publishTextIssue(row.platform, edit.body);
+  if (issue) {
+    await prisma.socialPostQueueItem.update({
+      where: { id: edit.id },
+      data: {
+        title: edit.title,
+        body: edit.body,
+        imageUrl: edit.imageUrl,
+        imagePrompt: edit.imagePrompt,
+        targetUrl: edit.targetUrl,
+        lastError: issue,
+      },
+    });
+    throw new BadRequestError(issue);
+  }
+
+  if (row.platform === "INSTAGRAM" && !edit.imageUrl && edit.imagePrompt.trim().length < 8) {
+    const reason =
+      "Instagram görsel ister. Görsel URL veya görsel üretim açıklaması girin; görselsiz paylaşım yazılmaz.";
+    await prisma.socialPostQueueItem.update({
+      where: { id: edit.id },
+      data: {
+        title: edit.title,
+        body: edit.body,
+        imageUrl: edit.imageUrl,
+        imagePrompt: edit.imagePrompt,
+        targetUrl: edit.targetUrl,
+        lastError: reason,
+      },
+    });
+    return { published: false, status: row.status as SocialPostStatus, reason, externalPostId: null };
+  }
+
+  if (row.attempts >= SOCIAL_MAX_PUBLISH_ATTEMPTS) {
+    const reason = `En fazla ${SOCIAL_MAX_PUBLISH_ATTEMPTS} yayın denemesi aşıldı.`;
+    await prisma.socialPostQueueItem.update({
+      where: { id: edit.id },
+      data: { status: "FAILED", lastError: reason, nextRetryAt: null },
+    });
+    logPublishAttempt({
+      requestId,
+      platform: row.platform,
+      status: "FAILED",
+      published: false,
+      attempted: false,
+      reason,
+    });
+    return { published: false, status: "FAILED", reason, externalPostId: row.externalPostId };
+  }
+
+  // Anahtar yok / deneme yapılmadıysa bu duruma geri döner (PUBLISHING asla kalmaz).
+  const fallbackStatus: SocialPostStatus =
+    row.status === "PARTIAL"
+      ? "PARTIAL"
+      : row.status === "FAILED" || row.status === "PUBLISHING" || row.status === "RETRY"
+        ? "FAILED"
+        : "DRAFT";
+  const resumeExternalId =
+    row.platform === "X" && (row.status === "PARTIAL" || Boolean(row.externalPostId))
+      ? row.externalPostId
+      : null;
+
+  // Takılı PUBLISHING → FAILED (güvenli toparlanma), sonra claim.
+  const staleBefore = new Date(Date.now() - STALE_PUBLISHING_MS);
+  await prisma.socialPostQueueItem.updateMany({
+    where: { id: edit.id, status: "PUBLISHING", updatedAt: { lt: staleBefore } },
+    data: {
+      status: "FAILED",
+      lastError: "Yayın takılı kaldı (zaman aşımı). Tekrar denenebilir.",
+    },
+  });
+
+  const creds = readSocialCredentials(loadMergedSocialEnv());
+  const health = await verifyConnection(row.platform, creds);
+  if (!health.ok) {
+    const reason = health.reason.slice(0, 500);
+    const status: SocialPostStatus = health.attempted ? "BLOCKED" : fallbackStatus;
+    const nextAttempts = row.attempts + 1;
+    await prisma.socialPostQueueItem.update({
+      where: { id: edit.id },
+      data: {
+        title: edit.title,
+        body: edit.body,
+        imageUrl: edit.imageUrl,
+        imagePrompt: edit.imagePrompt,
+        targetUrl: edit.targetUrl,
+        status,
+        lastError: reason,
+        lastAttemptAt: new Date(),
+        attempts: nextAttempts,
+      },
+    });
+    logPublishAttempt({
+      requestId,
+      platform: row.platform,
+      status,
+      published: false,
+      attempted: health.attempted,
+      reason,
+    });
+    return { published: false, status, reason, externalPostId: resumeExternalId };
+  }
+
+  if (options.enforcePlatformHourlyLimit) {
+    const hourly = await countPlatformPublishedSince(row.platform, socialHourStartUtc());
+    if (hourly >= socialPlatformHourlyLimit()) {
+      const reason = "Platform saatlik tavan doldu. Yayın ertelendi.";
+      const nextRetryAt = new Date(Date.now() + 60 * 60 * 1000);
+      await prisma.socialPostQueueItem.update({
+        where: { id: edit.id },
+        data: {
+          lastError: reason,
+          nextRetryAt,
+          lastAttemptAt: new Date(),
+          status: "RETRY",
+        },
+      });
+      logPublishAttempt({
+        requestId,
+        platform: row.platform,
+        status: "RETRY",
+        published: false,
+        attempted: false,
+        reason: "platform_hourly_limit_reached",
+      });
+      return {
+        published: false,
+        status: "RETRY",
+        reason: "platform_hourly_limit_reached",
+        externalPostId: resumeExternalId,
+        nextRetryAt: nextRetryAt.toISOString(),
+      };
+    }
+  }
+
+  const claimed = await prisma.socialPostQueueItem.updateMany({
+    where: {
+      id: edit.id,
+      status: { in: [...SOCIAL_PUBLISHABLE_STATUSES] },
+    },
+    data: {
+      status: "PUBLISHING",
       title: edit.title,
       body: edit.body,
       imageUrl: edit.imageUrl,
       imagePrompt: edit.imagePrompt,
       targetUrl: edit.targetUrl,
-      lastError: issue ?? "",
+      lastError: "",
+      lastAttemptAt: new Date(),
+      attempts: { increment: 1 },
+      nextRetryAt: null,
     },
   });
-  if (issue) {
-    throw new BadRequestError(issue);
+  if (claimed.count === 0) {
+    const current = await prisma.socialPostQueueItem.findUnique({ where: { id: edit.id } });
+    if (!current) {
+      throw new NotFoundError("Taslak yok.");
+    }
+    if (current.status === "PUBLISHED") {
+      throw new ConflictError("Bu satır zaten yayında.");
+    }
+    if (current.status === "PUBLISHING") {
+      throw new ConflictError("Bu satır şu an yayınlanıyor.");
+    }
+    throw new ConflictError("Bu satır yayın için uygun değil.");
   }
-  if (row.platform === "INSTAGRAM" && !edit.imageUrl) {
-    const reason = "Instagram görsel URL ister. Görselsiz paylaşım yazılmaz.";
-    await prisma.socialPostQueueItem.update({
-      where: { id: edit.id },
-      data: { lastError: reason },
+
+  const attemptNumber = row.attempts + 1;
+  let publishImageUrl = edit.imageUrl;
+  let imageNote = "";
+  // Instagram görselsiz yayınlanmaz. imagePrompt varsa görsel üretilip kovaya yazılır.
+  if (row.platform === "INSTAGRAM" && !publishImageUrl) {
+    const generated = await generateSocialImage({
+      prompt: edit.imagePrompt,
+      actorId: options.actorUserId ?? process.env.SUPER_ADMIN_USER_ID ?? "social-desk",
     });
-    return { published: false, status: row.status, reason, externalPostId: null };
+    if (!generated.ok) {
+      const reason = generated.reason.slice(0, 500);
+      await prisma.socialPostQueueItem.updateMany({
+        where: { id: edit.id, status: "PUBLISHING" },
+        data: {
+          status: "BLOCKED",
+          lastError: reason,
+          nextRetryAt: null,
+        },
+      });
+      logPublishAttempt({
+        requestId,
+        platform: row.platform,
+        status: "BLOCKED",
+        published: false,
+        attempted: generated.attempted,
+        reason: "instagram_image_unavailable",
+      });
+      return { published: false, status: "BLOCKED", reason, externalPostId: resumeExternalId };
+    }
+    publishImageUrl = generated.imageUrl;
+    imageNote = ` Görsel üretildi (${generated.model}).`;
   }
+
   let outcome: SocialPublishOutcome;
   try {
     outcome = await publishSocialDraft(
@@ -103,49 +651,365 @@ export async function publishSocialQueueItem(edit: SocialEdit): Promise<{
         platform: row.platform,
         title: edit.title,
         body: edit.body,
-        imageUrl: edit.imageUrl,
+        imageUrl: publishImageUrl,
         targetUrl: edit.targetUrl,
+        existingExternalPostIds: resumeExternalId,
       },
-      readSocialCredentials(loadMergedSocialEnv()),
+      creds,
     );
   } catch {
     const reason = "Yayın çağrısı tamamlanamadı.";
-    await prisma.socialPostQueueItem.update({
-      where: { id: edit.id },
-      data: { status: "FAILED", lastError: reason },
-    });
-    return { published: false, status: "FAILED", reason, externalPostId: null };
-  }
-  if (!outcome.ok) {
-    const status: SocialPostStatus = outcome.attempted ? "FAILED" : row.status;
-    await prisma.socialPostQueueItem.update({
-      where: { id: edit.id },
+    await prisma.socialPostQueueItem.updateMany({
+      where: { id: edit.id, status: "PUBLISHING" },
       data: {
-        status,
+        status: "FAILED",
+        lastError: reason,
+        externalPostId: resumeExternalId,
+      },
+    });
+    logPublishAttempt({
+      requestId,
+      platform: row.platform,
+      status: "FAILED",
+      published: false,
+      attempted: true,
+      reason,
+    });
+    return { published: false, status: "FAILED", reason, externalPostId: resumeExternalId };
+  }
+
+  if (outcome.ok) {
+    await prisma.socialPostQueueItem.updateMany({
+      where: { id: edit.id, status: "PUBLISHING" },
+      data: {
+        status: "PUBLISHED",
+        externalPostId: outcome.externalPostId,
+        imageUrl: publishImageUrl,
+        lastError: "",
+        publishedAt: new Date(),
+        nextRetryAt: null,
+      },
+    });
+    logPublishAttempt({
+      requestId,
+      platform: row.platform,
+      status: "PUBLISHED",
+      published: true,
+      attempted: outcome.attempted,
+      reason: "",
+    });
+    const actorUserId = options.actorUserId?.trim() ?? "";
+    const autoActor = process.env.SUPER_ADMIN_USER_ID?.trim() ?? "";
+    if (actorUserId) {
+      await sealSocialAudit({
+        actorUserId,
+        action: "social.publish",
+        target: edit.id,
+        detail: `platform=${row.platform}; externalPostId=${outcome.externalPostId ?? ""}`,
+      });
+    } else if (autoActor) {
+      // Otonom cron actor vermez; env tanımlıysa ayrı eylemle iz satırı açılır (sahte manuel yayın değil).
+      await sealSocialAudit({
+        actorUserId: autoActor,
+        action: "social.publish.auto",
+        target: edit.id,
+        detail: `platform=${row.platform}; externalPostId=${outcome.externalPostId ?? ""}`,
+      });
+    }
+    return {
+      published: true,
+      status: "PUBLISHED",
+      reason: "",
+      externalPostId: outcome.externalPostId,
+    };
+  }
+
+  if (outcome.partial && outcome.externalPostId) {
+    await prisma.socialPostQueueItem.updateMany({
+      where: { id: edit.id, status: "PUBLISHING" },
+      data: {
+        status: "PARTIAL",
         lastError: outcome.reason.slice(0, 500),
         externalPostId: outcome.externalPostId,
+        publishedAt: row.publishedAt ?? new Date(),
+        nextRetryAt: outcome.rateLimited
+          ? new Date(Date.now() + (outcome.retryAfterMs ?? defaultBackoffMs(attemptNumber)))
+          : null,
       },
+    });
+    logPublishAttempt({
+      requestId,
+      platform: row.platform,
+      status: "PARTIAL",
+      published: false,
+      attempted: outcome.attempted,
+      reason: outcome.reason,
     });
     return {
       published: false,
-      status,
+      status: "PARTIAL",
       reason: outcome.reason,
       externalPostId: outcome.externalPostId,
     };
   }
-  await prisma.socialPostQueueItem.update({
-    where: { id: edit.id },
+
+  if (outcome.rateLimited && attemptNumber < SOCIAL_MAX_PUBLISH_ATTEMPTS) {
+    const retryAfterMs = outcome.retryAfterMs ?? defaultBackoffMs(attemptNumber);
+    const nextRetryAt = new Date(Date.now() + retryAfterMs);
+    await prisma.socialPostQueueItem.updateMany({
+      where: { id: edit.id, status: "PUBLISHING" },
+      data: {
+        status: "RETRY",
+        lastError: `${outcome.reason.slice(0, 400)}${imageNote}`.slice(0, 500),
+        externalPostId: outcome.externalPostId ?? resumeExternalId,
+        imageUrl: publishImageUrl,
+        nextRetryAt,
+      },
+    });
+    logPublishAttempt({
+      requestId,
+      platform: row.platform,
+      status: "RETRY",
+      published: false,
+      attempted: outcome.attempted,
+      reason: outcome.reason,
+    });
+    return {
+      published: false,
+      status: "RETRY",
+      reason: outcome.reason,
+      externalPostId: outcome.externalPostId ?? resumeExternalId,
+      nextRetryAt: nextRetryAt.toISOString(),
+    };
+  }
+
+  const status: SocialPostStatus = outcome.attempted ? "FAILED" : fallbackStatus;
+  await prisma.socialPostQueueItem.updateMany({
+    where: { id: edit.id, status: "PUBLISHING" },
     data: {
-      status: "PUBLISHED",
-      externalPostId: outcome.externalPostId,
-      lastError: "",
-      publishedAt: new Date(),
+      status,
+      lastError: `${outcome.reason.slice(0, 400)}${imageNote}`.slice(0, 500),
+      externalPostId: outcome.externalPostId ?? resumeExternalId,
+      imageUrl: publishImageUrl,
+      nextRetryAt: null,
     },
   });
+  logPublishAttempt({
+    requestId,
+    platform: row.platform,
+    status,
+    published: false,
+    attempted: outcome.attempted,
+    reason: outcome.reason,
+  });
   return {
-    published: true,
-    status: "PUBLISHED",
-    reason: "",
-    externalPostId: outcome.externalPostId,
+    published: false,
+    status,
+    reason: outcome.reason,
+    externalPostId: outcome.externalPostId ?? resumeExternalId,
   };
+}
+
+/** Inngest tekil adım: kuyruk satırını mevcut metinle otonom yayınlar. */
+export async function publishDueSocialQueueItem(id: string): Promise<{
+  published: boolean;
+  status: SocialPostStatus;
+  reason: string;
+  externalPostId: string | null;
+  skipped?: string;
+  nextRetryAt?: string | null;
+}> {
+  const row = await getPrisma().socialPostQueueItem.findUnique({ where: { id } });
+  if (!row) {
+    return {
+      published: false,
+      status: "FAILED",
+      reason: "Taslak yok.",
+      externalPostId: null,
+      skipped: "not_found",
+    };
+  }
+  if (!row.autoApproved || !row.scheduledAt || row.scheduledAt.getTime() > Date.now()) {
+    return {
+      published: false,
+      status: row.status as SocialPostStatus,
+      reason: "Henüz zamanı gelmedi.",
+      externalPostId: row.externalPostId,
+      skipped: "not_due",
+    };
+  }
+  if (row.nextRetryAt && row.nextRetryAt.getTime() > Date.now()) {
+    return {
+      published: false,
+      status: row.status as SocialPostStatus,
+      reason: "Yeniden deneme penceresi bekleniyor.",
+      externalPostId: row.externalPostId,
+      skipped: "retry_wait",
+      nextRetryAt: row.nextRetryAt.toISOString(),
+    };
+  }
+  // Günlük tavan tekil adımda yeniden okunur: cron listesi ile yayın arasında
+  // diğer adımlar tavanı doldurabilir.
+  const dailyLimit = socialDailyLimit();
+  const publishedToday = await countPublishedToday();
+  if (publishedToday >= dailyLimit) {
+    return {
+      published: false,
+      status: row.status as SocialPostStatus,
+      reason: "Günlük tavan doldu. Yayın ertelendi.",
+      externalPostId: row.externalPostId,
+      skipped: "daily_limit_reached",
+    };
+  }
+  // Atomik rezervasyon: iki eşzamanlı tekil adım aynı slotu yakamaz.
+  const reservation = await reserveSocialDailyPublish(dailyLimit);
+  if (!reservation.allowed) {
+    return {
+      published: false,
+      status: row.status as SocialPostStatus,
+      reason: "Günlük tavan doldu. Yayın ertelendi.",
+      externalPostId: row.externalPostId,
+      skipped: "daily_limit_reached",
+    };
+  }
+  const outcome = await publishSocialQueueItem(
+    {
+      id: row.id,
+      title: row.title,
+      body: row.body,
+      imageUrl: row.imageUrl,
+      imagePrompt: row.imagePrompt,
+      targetUrl: row.targetUrl,
+    },
+    { enforcePlatformHourlyLimit: true, requestId: `autopublish:${id}` },
+  );
+  // Deneme platforma hiç çıkmadıysa (anahtar yok, metin reddi, kilit) slot yakılmaz.
+  if (!outcome.published && outcome.status !== "PARTIAL" && outcome.status !== "PUBLISHED") {
+    await releaseSocialDailyPublish();
+  }
+  return outcome;
+}
+
+export async function countPublishedToday(): Promise<number> {
+  return getPrisma().socialPostQueueItem.count({
+    where: {
+      status: { in: ["PUBLISHED", "PARTIAL"] },
+      publishedAt: { gte: socialDayStartUtc() },
+    },
+  });
+}
+
+/**
+ * Günlük tavan rezervasyonu — **atomik** ve kuyruktan bağımsız.
+ *
+ * Neden kuyruk satırı yetmez: arşiv/silme `PUBLISHED` sayımını düşürür, yani
+ * tavan bir UI eylemle geri açılır. `funnel_daily_counters` `(day, step)` birincil
+ * anahtarı tek `INSERT … ON CONFLICT DO UPDATE … WHERE count < limit` ile
+ * yarışsız artırılır; tavan dolunca hiçbir satır yazılmaz.
+ */
+export async function reserveSocialDailyPublish(limit: number): Promise<{ allowed: boolean; used: number }> {
+  const prisma = getPrisma();
+  const day = socialDayStartUtc();
+  try {
+    const rows = await prisma.$queryRaw<Array<{ count: number }>>`
+      INSERT INTO "funnel_daily_counters" ("day", "step", "count")
+      VALUES (${day}::date, ${SOCIAL_PUBLISH_REQUESTED_COUNT_KEY}, 1)
+      ON CONFLICT ("day", "step") DO UPDATE
+        SET "count" = "funnel_daily_counters"."count" + 1
+        WHERE "funnel_daily_counters"."count" < ${limit}
+      RETURNING "count"
+    `;
+    const used = rows[0] ? Number(rows[0].count) : 0;
+    // Çakışma + WHERE false → hiç satır dönmez; o an tavan doludur.
+    return { allowed: rows.length > 0 && used <= limit, used };
+  } catch (error) {
+    // Sayaç yazılamazsa fail-closed: otonom yayın yapılmaz (uydurma izin yok).
+    logEvent({
+      level: "error",
+      event: "social.publish.reserve_failed",
+      errorName: error instanceof Error ? error.name : "Error",
+      reason: "daily_cap_unavailable",
+    });
+    return { allowed: false, used: 0 };
+  }
+}
+
+/** Rezervasyon sayacı bugünkü değeri. Okuma düşerse 0 döner (fail-open değil: tavan yine kuyruktan okunur). */
+export async function readSocialDailyReservations(): Promise<number> {
+  try {
+    const row = await getPrisma().funnelDailyCounter.findUnique({
+      where: {
+        day_step: { day: socialDayStartUtc(), step: SOCIAL_PUBLISH_REQUESTED_COUNT_KEY },
+      },
+      select: { count: true },
+    });
+    return row?.count ?? 0;
+  } catch {
+    return 0;
+  }
+}
+
+/** Rezervasyonu geri ver: deneme platforma hiç çıkmadıysa gün yakılmaz. */
+export async function releaseSocialDailyPublish(): Promise<void> {
+  try {
+    await getPrisma().$executeRaw`
+      UPDATE "funnel_daily_counters"
+         SET "count" = GREATEST("count" - 1, 0)
+       WHERE "day" = ${socialDayStartUtc()}::date
+         AND "step" = ${SOCIAL_PUBLISH_REQUESTED_COUNT_KEY}
+    `;
+  } catch {
+    // Geri verme hatası yayını düşürmez; gün bir slot eksik kalır (güvenli taraf).
+  }
+}
+
+async function countPlatformPublishedSince(
+  platform: string,
+  since: Date,
+): Promise<number> {
+  return getPrisma().socialPostQueueItem.count({
+    where: {
+      platform: platform as "LINKEDIN" | "INSTAGRAM" | "FACEBOOK" | "X",
+      status: { in: ["PUBLISHED", "PARTIAL"] },
+      publishedAt: { gte: since },
+    },
+  });
+}
+
+function logPublishAttempt(input: {
+  requestId?: string;
+  platform: string;
+  status: SocialPostStatus;
+  published: boolean;
+  attempted: boolean;
+  reason: string;
+}): void {
+  logEvent({
+    level: input.published ? "info" : "warn",
+    event: input.published ? "social.publish.ok" : "social.publish.failed",
+    requestId: input.requestId,
+    action: input.platform,
+    purpose: input.status,
+    applied: input.attempted,
+    reason: input.reason.slice(0, 200) || undefined,
+  });
+}
+
+async function sealSocialAudit(input: {
+  actorUserId: string;
+  action: "social.publish" | "social.publish.auto" | "social.edit" | "social.archive";
+  target: string;
+  detail: string;
+}): Promise<void> {
+  try {
+    await writeSuperAdminAudit(bindSuperAdminAuditWriter(getPrisma()), input);
+  } catch {
+    logEvent({
+      level: "error",
+      event: "admin.social.audit_missed",
+      action: input.action,
+      purpose: "seal",
+      reason: input.target.slice(0, 80),
+    });
+  }
 }

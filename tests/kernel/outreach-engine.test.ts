@@ -20,6 +20,7 @@ import {
   outreachImportNote,
   parseOutreachDraftEdit,
   parseOutreachSettingsPatch,
+  readOutreachSwitchState,
   planOutreachImport,
   readOutreachImportVertical,
   withUnsubscribeFooter,
@@ -230,7 +231,39 @@ describe("panel girişleri", () => {
     expect(parseOutreachSettingsPatch({ dailyLimit: 21 }).ok).toBe(false);
     expect(parseOutreachSettingsPatch({ sendHourTrt: 9 }).ok).toBe(true);
     expect(parseOutreachSettingsPatch({ sendHourTrt: 3 }).ok).toBe(false);
-    expect(parseOutreachSettingsPatch({}).ok).toBe(false);
+    expect(parseOutreachSettingsPatch({})).toEqual({ ok: false, reason: "Değişen ayar yok." });
+    expect(parseOutreachSettingsPatch({ isEnabled: false })).toEqual({
+      ok: true,
+      value: { isEnabled: false },
+    });
+    expect(parseOutreachSettingsPatch({ isEnabled: true })).toEqual({
+      ok: true,
+      value: { isEnabled: true },
+    });
+    expect(parseOutreachSettingsPatch({ isEnabled: "false" }).ok).toBe(false);
+  });
+
+  it("PATCH yanıtındaki şalter false değerini kapalı sayar", () => {
+    expect(readOutreachSwitchState({ settings: { isEnabled: false, dailyLimit: 15 } })).toBe(false);
+    expect(readOutreachSwitchState({ settings: { isEnabled: true } })).toBe(true);
+    expect(readOutreachSwitchState({ settings: {} })).toBeNull();
+    expect(readOutreachSwitchState({ isEnabled: false })).toBeNull();
+    expect(readOutreachSwitchState(null)).toBeNull();
+  });
+
+  it("kokpit şalteri açıkken de görünür kalır ve yanıtla kapanır", () => {
+    const desk = read("components/kernel/admin-outreach-desk.tsx");
+    expect(desk).toContain('role="switch"');
+    expect(desk).toContain("aria-checked={isEnabled}");
+    expect(desk).toContain("readOutreachSwitchState(parsed.data)");
+    expect(desk).toContain('isEnabled ? "right-1" : "left-1"');
+    expect(desk).toContain("bg-[var(--emerald)]");
+    expect(desk).not.toContain("var(--ink)");
+    expect(desk).not.toContain("translate-x-");
+    const route = read("app/api/(kernel)/admin/outreach/route.ts");
+    expect(route).toContain("const settings = await updateOutreachSettings");
+    expect(route).toContain("jsonOk({ settings }");
+    expect(read("lib/kernel/outreach/write.ts")).toContain("return saved");
   });
 
   it("taslak düzenlemesi ücretsiz adresi reddeder", () => {

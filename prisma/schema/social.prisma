@@ -10,8 +10,13 @@ enum SocialPlatform {
 
 enum SocialPostStatus {
   DRAFT
+  PUBLISHING
   PUBLISHED
+  PARTIAL
   FAILED
+  BLOCKED
+  RETRY
+  ARCHIVED
 }
 
 enum SocialModule {
@@ -20,6 +25,36 @@ enum SocialModule {
   TUBITAK_1507
   WEB_TETKIK
   CAREER_COACH
+}
+
+enum SocialInboundStatus {
+  NEW
+  DRAFT
+  SENDING
+  SENT
+  FAILED
+}
+
+/// Gelen yorum/mention. `external_id` platform kimliğidir; tekrar teslim satır açmaz.
+model SocialInboundMessage {
+  id               String              @id @default(cuid())
+  externalId       String              @unique @map("external_id") @db.VarChar(200)
+  platform         SocialPlatform
+  authorHandle     String              @default("") @map("author_handle") @db.VarChar(120)
+  text             String              @db.Text
+  receivedAt       DateTime            @map("received_at")
+  status           SocialInboundStatus @default(NEW)
+  parentExternalId String?             @map("parent_external_id") @db.VarChar(200)
+  replyDraft       String              @default("") @map("reply_draft") @db.Text
+  replyModule      SocialModule?       @map("reply_module")
+  replyExternalId  String?             @map("reply_external_id") @db.VarChar(200)
+  lastError        String              @default("") @map("last_error") @db.VarChar(500)
+  createdAt        DateTime            @default(now()) @map("created_at")
+  updatedAt        DateTime            @updatedAt @map("updated_at")
+
+  @@index([status, receivedAt])
+  @@index([receivedAt])
+  @@map("social_inbound_messages")
 }
 
 /// Kuyruk satırı. `actor_user_id` süper yönetici UUID'sidir; `user_id` değildir.
@@ -33,14 +68,20 @@ model SocialPostQueueItem {
   imagePrompt    String           @default("") @map("image_prompt") @db.VarChar(500)
   targetUrl      String           @map("target_url") @db.VarChar(300)
   status         SocialPostStatus @default(DRAFT)
-  externalPostId String?          @map("external_post_id") @db.VarChar(200)
+  externalPostId String?          @map("external_post_id") @db.VarChar(500)
   lastError      String           @default("") @map("last_error") @db.VarChar(500)
   actorUserId    String           @map("actor_user_id")
   publishedAt    DateTime?        @map("published_at")
+  scheduledAt    DateTime?        @map("scheduled_at")
+  attempts       Int              @default(0)
+  nextRetryAt    DateTime?        @map("next_retry_at")
+  lastAttemptAt  DateTime?        @map("last_attempt_at")
+  autoApproved   Boolean          @default(false) @map("auto_approved")
   createdAt      DateTime         @default(now()) @map("created_at")
   updatedAt      DateTime         @updatedAt @map("updated_at")
 
   @@index([status, createdAt])
+  @@index([status, scheduledAt])
   @@index([createdAt])
   @@map("social_post_queue_items")
 }

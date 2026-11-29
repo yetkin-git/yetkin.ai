@@ -84,6 +84,7 @@ export const ADMIN_SOCIAL_SURFACE_PATH = "/admin/social" as const;
 export const ADMIN_SOCIAL_PATH = "/api/admin/social" as const;
 export const ADMIN_SOCIAL_PUBLISH_PATH = "/api/admin/social/publish" as const;
 export const ADMIN_SOCIAL_REPLY_PATH = "/api/admin/social/reply" as const;
+export const ADMIN_SOCIAL_INBOUND_PATH = "/api/admin/social/inbound" as const;
 /** Admin sığınak yönlendirmeleri — canlı CTA hedefleri. */
 export const ADMIN_DASHBOARD_SHELTER_PATH = "/dashboard" as const;
 export const ADMIN_ACADEMY_SHELTER_PATH = "/academy" as const;
