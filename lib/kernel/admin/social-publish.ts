@@ -2,6 +2,7 @@ import { createHmac, randomBytes } from "node:crypto";
 import type { SocialPlatform } from "@/lib/kernel/admin/social-desk";
 import { publishTextIssue, splitXFlood } from "@/lib/kernel/admin/social-desk";
 import type { SocialCredentials } from "@/lib/kernel/admin/social-env";
+import { sanitizeLinkedInApiVersion } from "@/lib/kernel/admin/social-env";
 
 const GRAPH = "https://graph.facebook.com/v21.0";
 const LINKEDIN_POSTS = "https://api.linkedin.com/rest/posts";
@@ -192,13 +193,14 @@ async function publishLinkedIn(
       },
     },
   };
+  const linkedinVersion = sanitizeLinkedInApiVersion(creds.linkedinApiVersion);
   const response = await fetchImpl(LINKEDIN_POSTS, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${token}`,
       "Content-Type": "application/json",
       "X-Restli-Protocol-Version": "2.0.0",
-      "LinkedIn-Version": creds.linkedinApiVersion,
+      "LinkedIn-Version": linkedinVersion,
     },
     body: JSON.stringify(payload),
     signal: AbortSignal.timeout(15_000),

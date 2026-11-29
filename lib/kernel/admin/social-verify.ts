@@ -9,6 +9,7 @@ import type {
   SocialPlatform,
 } from "@/lib/kernel/admin/social-desk";
 import type { SocialCredentials } from "@/lib/kernel/admin/social-env";
+import { sanitizeLinkedInApiVersion } from "@/lib/kernel/admin/social-env";
 import { buildOAuth1Authorization, type SocialFetch } from "@/lib/kernel/admin/social-publish";
 
 const GRAPH = "https://graph.facebook.com/v21.0";
@@ -76,12 +77,13 @@ async function verifyLinkedIn(
     };
   }
   try {
+    const linkedinVersion = sanitizeLinkedInApiVersion(creds.linkedinApiVersion);
     const response = await fetchImpl(LINKEDIN_ACLS, {
       method: "GET",
       headers: {
         Authorization: `Bearer ${token}`,
         "X-Restli-Protocol-Version": "2.0.0",
-        "LinkedIn-Version": creds.linkedinApiVersion,
+        "LinkedIn-Version": linkedinVersion,
       },
       signal: AbortSignal.timeout(12_000),
     });

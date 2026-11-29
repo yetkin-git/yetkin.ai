@@ -272,6 +272,18 @@ describe("sosyal yayın masası", () => {
     );
     expect(posted).toMatchObject({ ok: true, externalPostId: "urn:li:share:1" });
     expect(seenVersion).toBe("202510");
+
+    const postedWithLegacy = await publishSocialDraft(
+      draftOf("LINKEDIN"),
+      { ...creds, linkedinApiVersion: "20261101" },
+      async (_url, init) => {
+        const headers = new Headers(init?.headers);
+        seenVersion = headers.get("LinkedIn-Version");
+        return new Response("", { status: 201, headers: { "x-restli-id": "urn:li:share:2" } });
+      },
+    );
+    expect(postedWithLegacy).toMatchObject({ ok: true, externalPostId: "urn:li:share:2" });
+    expect(seenVersion).toBe("202611");
   });
 
   it("X imzası sırrı taşımaz ve kimlik dönerse yayını kabul eder", async () => {
@@ -742,11 +754,19 @@ describe("sosyal yayın masası", () => {
     expect(JSON.stringify(cards)).not.toContain(TOKEN);
 
     let calls = 0;
+    let seenVerifyVersion: string | null = null;
     const denied = await verifyConnection(
       "LINKEDIN",
-      { ...emptyCreds(), linkedinAccessToken: TOKEN, linkedinOrganizationId: "12345678" },
-      async () => {
+      {
+        ...emptyCreds(),
+        linkedinAccessToken: TOKEN,
+        linkedinOrganizationId: "12345678",
+        linkedinApiVersion: "20261101",
+      },
+      async (_url, init) => {
         calls += 1;
+        const headers = new Headers(init?.headers);
+        seenVerifyVersion = headers.get("LinkedIn-Version");
         return new Response("unauthorized", { status: 401 });
       },
     );
@@ -756,6 +776,7 @@ describe("sosyal yayın masası", () => {
       expect(denied.reason).toContain("süresi dolmuş");
     }
     expect(calls).toBe(1);
+    expect(seenVerifyVersion).toBe("202611");
 
     const missing = await verifyConnection("X", emptyCreds(), async () => {
       throw new Error("ağa çıkılmamalı");

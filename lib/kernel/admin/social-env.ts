@@ -152,6 +152,11 @@ export function readLinkedInApiVersion(raw: string | undefined): string {
   return DEFAULT_LINKEDIN_API_VERSION;
 }
 
+/** Her kaynak için LinkedIn sürümünü güvenli YYYYMM formatına indirger. */
+export function sanitizeLinkedInApiVersion(raw: string | undefined): string {
+  return readLinkedInApiVersion(raw);
+}
+
 function normalizeLinkedInApiVersion(raw: string): string | null {
   const candidate = /^\d{8}$/u.test(raw) ? raw.slice(0, 6) : raw;
   if (!/^\d{6}$/u.test(candidate)) {
