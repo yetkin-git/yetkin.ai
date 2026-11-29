@@ -32,7 +32,7 @@ export const SOCIAL_ENV_KEYS = [
 export type SocialEnvKey = (typeof SOCIAL_ENV_KEYS)[number];
 
 /** LinkedIn REST sürüm başlığı (YYYYMM). Env boşsa bu değer kullanılır. */
-export const DEFAULT_LINKEDIN_API_VERSION = "202511";
+export const DEFAULT_LINKEDIN_API_VERSION = "202611";
 
 export type SocialCredentials = {
   linkedinAccessToken: string | null;

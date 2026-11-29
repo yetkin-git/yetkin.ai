@@ -29,7 +29,7 @@ vi.mock("@/lib/kernel/admin/social-env", () => ({
   readSocialCredentials: () => ({
     linkedinAccessToken: null,
     linkedinOrganizationId: null,
-    linkedinApiVersion: "202511",
+    linkedinApiVersion: "202611",
     xApiKey: "x-api-key-value-1234",
     xApiSecret: "x-api-secret-value-1234",
     xAccessToken: "x-access-token-value-1234",
