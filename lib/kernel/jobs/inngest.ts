@@ -37,6 +37,7 @@ export const INNGEST_EVENTS = {
   TRENDYOL_STOCK_PUSH_REQUESTED: "commerce/trendyol.stock-push-requested",
   HEPSIBURADA_STOCK_PUSH_REQUESTED: "commerce/hepsiburada.stock-push-requested",
   SOCIAL_PUBLISH_REQUESTED: "social/publish-requested",
+  SUPPORT_REPLY_REQUESTED: "support/reply-requested",
 } as const;
 
 export const paytrClearingScan = inngest.createFunction(
@@ -993,6 +994,29 @@ export const socialXMentionsPoll = inngest.createFunction(
   },
 );
 
+/**
+ * Destek AI yanıt — webhook / web formu kuyruğa atar; LLM burada konuşur.
+ * Idempotency threadId: aynı konuşma için 24s Inngest kilidi (çift L1 yok).
+ */
+export const supportReplyRequested = inngest.createFunction(
+  {
+    id: "support-reply-requested",
+    name: "Destek AI yanıt",
+    idempotency: "event.data.threadId",
+    triggers: [{ event: INNGEST_EVENTS.SUPPORT_REPLY_REQUESTED }],
+  },
+  async ({ event, step }) => {
+    return step.run("process-support-reply", async () => {
+      const { processSupportReplyRequested } = await import(
+        "@/lib/kernel/support/process"
+      );
+      const data = event.data as { threadId?: unknown; requestId?: unknown };
+      const threadId = typeof data.threadId === "string" ? data.threadId : "";
+      return processSupportReplyRequested({ threadId });
+    });
+  },
+);
+
 export const kernelInngestFunctions = [
   paytrClearingScan,
   paytrClearingSingle,
@@ -1021,6 +1045,7 @@ export const kernelInngestFunctions = [
   socialPublishDue,
   socialPublishSingle,
   socialXMentionsPoll,
+  supportReplyRequested,
 ];
 
 export function inngestNotConfiguredResponse(requestId?: string) {

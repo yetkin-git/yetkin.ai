@@ -21,7 +21,13 @@ import { loadAdminCatalogBoard } from "@/lib/kernel/admin/load";
 import { loadAdminFunnelBoard } from "@/lib/kernel/admin/funnel-load";
 import { loadAdminGa4Board } from "@/lib/kernel/telemetry/ga4-data-client";
 import { coerceFunnelRange } from "@/lib/kernel/admin/funnel-window";
-import { ADMIN_B2B_SURFACE_PATH, ADMIN_OPS_SURFACE_PATH, ADMIN_OUTREACH_SURFACE_PATH, ADMIN_SOCIAL_SURFACE_PATH } from "@/lib/kernel/admin/types";
+import {
+  ADMIN_B2B_SURFACE_PATH,
+  ADMIN_OPS_SURFACE_PATH,
+  ADMIN_OUTREACH_SURFACE_PATH,
+  ADMIN_SOCIAL_SURFACE_PATH,
+  ADMIN_SUPPORT_SURFACE_PATH,
+} from "@/lib/kernel/admin/types";
 import { resolveSuperAdminAccess } from "@/lib/kernel/auth/session";
 import { REQUIRED_CATALOG_DEFINITIONS } from "@/lib/kernel/pricing/catalog-definitions";
 import { AdminCatalogAmountForm } from "@/components/kernel/admin-catalog-amount-form";
@@ -86,6 +92,9 @@ export default async function AdminPage({
             </LinkButton>
             <LinkButton href={ADMIN_SOCIAL_SURFACE_PATH} variant="outline" size="sm">
               {copy.social.link}
+            </LinkButton>
+            <LinkButton href={ADMIN_SUPPORT_SURFACE_PATH} variant="outline" size="sm">
+              {copy.support.link}
             </LinkButton>
             <LinkButton href={ADMIN_OPS_SURFACE_PATH} variant="primary" size="sm">
               {copy.ops.link}

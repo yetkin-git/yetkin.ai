@@ -123,6 +123,10 @@ export default function GlobalError({
             <a href="/" style={PRIMARY_LINK_STYLE}>
               {copy.homeCta}
             </a>
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+            <a href={copy.supportHref} style={SECONDARY_BUTTON_STYLE}>
+              {copy.supportCta}
+            </a>
           </div>
           {error.digest ? (
             <p style={{ margin: "1rem 0 0", fontSize: "0.75rem", color: "#64748b" }}>

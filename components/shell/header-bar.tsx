@@ -87,6 +87,12 @@ export function HeaderBar({
           >
             Fiyatlar
           </Link>
+          <Link
+            href="/iletisim"
+            className="inline-flex min-h-11 items-center rounded-xl px-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
+          >
+            Destek
+          </Link>
           {userCluster}
         </div>
       </div>

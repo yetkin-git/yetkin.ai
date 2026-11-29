@@ -217,7 +217,7 @@ export const LEGAL_LAUNCH_SECTIONS: readonly LegalLaunchSection[] = [
           "Hesap ve verileriniz, kimlik doğrulama ve veritabanı hizmetleri sağlayan bulut altyapısında tutulur. Sunucuların bulunduğu ülke, ilgili hizmet sağlayıcısının kayıtlarında yer alır.",
           "Kart ödemesinde Yetkili Ödeme Kuruluşuna e-posta adresiniz, bağlantı IP’niz, sipariş numarası ve sepet tutarı iletilir.",
           "Kurumsal ilan başvurusu, sınav puanı ve SHA-256 doğrulama özeti yalnızca ilanı açan yetkili şirketle paylaşılır. Başvuru kamu dizinine basılmaz.",
-          "Hesap bildirimleri e-posta ile gönderilebilir. E-posta altyapısı yoksa bildirim atlanır; ödeme işleminiz durmaz. Üçüncü taraf pazarlama e-posta hizmeti kullanılmaz.",
+          "Hesap bildirimleri e-posta ile gönderilebilir. E-posta altyapısı yoksa bildirim atlanır; ödeme işleminiz durmaz. İşlemsel e-posta altyapısı (hesap bildirimi ve destek yazışması) üçüncü taraf iletilim hizmeti üzerinden yürür; üçüncü taraf pazarlama e-posta hizmeti kullanılmaz.",
         ],
       },
       {

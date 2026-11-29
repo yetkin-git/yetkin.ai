@@ -211,12 +211,28 @@ const NAMED_ROUTES: readonly WebBffRouteRecord[] = [
     "Sosyal gelen kutu taslak ve elle gönder. Taslak onaylanmadan platforma yazılmaz. Native hop değildir.",
   ),
   ...verbs(
+    "admin-support",
+    ["GET", "POST"],
+    "/api/admin/support",
+    "admin",
+    true,
+    "Destek masası kuyruk ve yazma. Super Admin. draft|send|close|ignore. Native hop değildir.",
+  ),
+  ...verbs(
     "hmac-meta-comments",
     ["GET", "POST"],
     "/api/webhooks/meta/comments",
     "hmac",
     true,
     "Meta yorum webhook. GET hub.challenge; POST X-Hub-Signature-256 timingSafeEqual. İmzasız gövde 403. v1 hop satırı yoktur.",
+  ),
+  ...verbs(
+    "hmac-resend-inbound",
+    ["POST"],
+    "/api/webhooks/resend/inbound",
+    "hmac",
+    true,
+    "Resend email.received inbound. Standard-Webhooks/Svix imza (SUPPORT_INBOUND_WEBHOOK_SECRET). AI işi Inngest kuyruğunda. v1 hop satırı yoktur.",
   ),
   ...verbs(
     "admin-ai-models",
@@ -1242,6 +1258,14 @@ const NAMED_ROUTES: readonly WebBffRouteRecord[] = [
     "product-write",
     true,
     "Kurumsal teklif kaydı. Oda açılmaz. Gönderim kuyruğuna düşmez. v1 hop satırı yoktur.",
+  ),
+  ...verbs(
+    "product-support-contact",
+    ["POST"],
+    "/api/support/contact",
+    "product-write",
+    true,
+    "Kamu web destek formu. Honeypot + IP rate limit. Destek konuşması açar. v1 hop satırı yoktur.",
   ),
   ...verbs(
     "product-kurumsal-ilan",

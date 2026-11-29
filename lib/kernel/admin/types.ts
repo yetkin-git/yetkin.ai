@@ -85,6 +85,9 @@ export const ADMIN_SOCIAL_PATH = "/api/admin/social" as const;
 export const ADMIN_SOCIAL_PUBLISH_PATH = "/api/admin/social/publish" as const;
 export const ADMIN_SOCIAL_REPLY_PATH = "/api/admin/social/reply" as const;
 export const ADMIN_SOCIAL_INBOUND_PATH = "/api/admin/social/inbound" as const;
+/** Destek masası. Yeni oda değildir; `/admin` sığınağının altıdır. */
+export const ADMIN_SUPPORT_SURFACE_PATH = "/admin/support" as const;
+export const ADMIN_SUPPORT_PATH = "/api/admin/support" as const;
 /** Admin sığınak yönlendirmeleri — canlı CTA hedefleri. */
 export const ADMIN_DASHBOARD_SHELTER_PATH = "/dashboard" as const;
 export const ADMIN_ACADEMY_SHELTER_PATH = "/academy" as const;

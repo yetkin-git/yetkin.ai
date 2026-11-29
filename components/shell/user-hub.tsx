@@ -4,7 +4,14 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import type { Route } from "next";
 import { usePathname } from "next/navigation";
-import { IconChevronDown, IconLogout, IconShield, IconUser, ROOM_ICONS } from "@/components/ui/icons";
+import {
+  IconChevronDown,
+  IconLogout,
+  IconMessage,
+  IconShield,
+  IconUser,
+  ROOM_ICONS,
+} from "@/components/ui/icons";
 import { cn } from "@/components/ui/cn";
 import { LinkButton } from "@/components/ui/link-button";
 import { AUTH_SEN } from "@/lib/copy/sen-voice/auth";
@@ -217,6 +224,34 @@ export function UserHub({
                 </li>
               );
             })}
+            <li>
+              <Link
+                href={"/iletisim" as Route}
+                role="menuitem"
+                onClick={() => setOpen(false)}
+                className={cn(
+                  "flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition",
+                  pathname === "/iletisim"
+                    ? "bg-[var(--safir-soft)] font-semibold text-[var(--safir-deep)]"
+                    : "text-[var(--foreground)] hover:bg-[var(--surface-muted)]",
+                )}
+              >
+                <span
+                  className={cn(
+                    "inline-flex h-8 w-8 items-center justify-center rounded-lg",
+                    pathname === "/iletisim"
+                      ? "bg-[var(--safir)] text-white"
+                      : "bg-[var(--surface-muted)] text-[var(--muted)]",
+                  )}
+                >
+                  <IconMessage className="h-4 w-4" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block font-medium">Destek</span>
+                  <span className="block text-[11px] text-[var(--muted)]">İletişim ve destek formu</span>
+                </span>
+              </Link>
+            </li>
             {showAdmin ? (
               <li>
                 <Link

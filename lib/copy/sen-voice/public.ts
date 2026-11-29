@@ -186,6 +186,8 @@ export const PUBLIC_SEN = {
     panelRetry: "Yeniden Dene",
     panelBack: "Panele Dön",
     homeCta: "Ana sayfa",
+    supportCta: "Destek",
+    supportHref: "/iletisim",
     codeLabel: "Kod:",
     rooms: {
       academy: "Akademi odası yüklenemedi. Tekrar dene veya kataloga dön.",

@@ -110,6 +110,21 @@ const envSchema = z.object({
   AUTH_RESEND_API_KEY: z.string().optional(),
   AUTH_EMAIL_HOOK_SECRET: z.string().optional(),
   /**
+   * Resend Inbound webhook sırı (`whsec_…`). AUTH_EMAIL_HOOK_SECRET ile paylaşılmaz.
+   * Boşsa gelen e-posta webhook'u imza doğrulayamaz (fail-closed 401).
+   */
+  SUPPORT_INBOUND_WEBHOOK_SECRET: z.string().optional(),
+  /** Destek yanıtı From. Boşsa `Yetkin Destek <destek@yetkin.ai>`. */
+  SUPPORT_MAIL_FROM: z.string().optional(),
+  /** `1`/`true` değilse L1 otomatik gönderim kapalı; taslak admin masasına düşer. */
+  SUPPORT_AUTO_REPLY_ENABLED: z.string().optional(),
+  /** Günlük L1 otomatik yanıt tavanı (TRT günü). Boşsa 40. */
+  SUPPORT_DAILY_AUTO_REPLY_LIMIT: z.string().optional(),
+  /** L1 güven eşiği 0–100. Boşsa 80. */
+  SUPPORT_AUTO_REPLY_CONFIDENCE: z.string().optional(),
+  /** Opsiyonel: L2 taslak eskalasyon uyarısı. Boşsa uyarı postası atılmaz. */
+  SUPPORT_NOTIFY_EMAIL: z.string().optional(),
+  /**
    * B2B outreach gönderen adresi. Transactional alan adından AYRIDIR
    * (ör. `ekip@iletisim.yetkin.ai`). Boşsa outreach gönderimi fail-closed durur.
    */

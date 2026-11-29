@@ -89,7 +89,11 @@ describe("süper yönetici günlüğü", () => {
     const socialAutoAudit = read(
       "prisma/migrations/20261129210000_social_external_id_and_auto_audit/migration.sql",
     );
-    const actionSql = `${sql}\n${b2b.slice(b2b.lastIndexOf("super_admin_audit_logs_action_known"))}\n${bind.slice(bind.lastIndexOf("super_admin_audit_logs_action_known"))}\n${employer}\n${offerStatus}\n${outreach.slice(outreach.lastIndexOf("super_admin_audit_logs_action_known"))}\n${outreachImport}\n${socialResilience}\n${socialArchive}\n${socialAutoAudit}`;
+    // Destek masası `support.draft` / `support.send` / `support.close` / `support.ignore`.
+    const supportAudit = read(
+      "prisma/migrations/20261129220000_support_threads/migration.sql",
+    );
+    const actionSql = `${sql}\n${b2b.slice(b2b.lastIndexOf("super_admin_audit_logs_action_known"))}\n${bind.slice(bind.lastIndexOf("super_admin_audit_logs_action_known"))}\n${employer}\n${offerStatus}\n${outreach.slice(outreach.lastIndexOf("super_admin_audit_logs_action_known"))}\n${outreachImport}\n${socialResilience}\n${socialArchive}\n${socialAutoAudit}\n${supportAudit}`;
     for (const action of SUPER_ADMIN_AUDIT_ACTIONS) {
       expect(actionSql).toContain(`'${action}'`);
     }
@@ -97,6 +101,10 @@ describe("süper yönetici günlüğü", () => {
     expect(SUPER_ADMIN_AUDIT_ACTIONS).toContain("social.publish.auto");
     expect(SUPER_ADMIN_AUDIT_ACTIONS).toContain("social.edit");
     expect(SUPER_ADMIN_AUDIT_ACTIONS).toContain("social.archive");
+    expect(SUPER_ADMIN_AUDIT_ACTIONS).toContain("support.draft");
+    expect(SUPER_ADMIN_AUDIT_ACTIONS).toContain("support.send");
+    expect(SUPER_ADMIN_AUDIT_ACTIONS).toContain("support.close");
+    expect(SUPER_ADMIN_AUDIT_ACTIONS).toContain("support.ignore");
     expect(socialAutoAudit).toContain("VARCHAR(500)");
     expect(socialAutoAudit).toContain("external_post_id");
     expect(sql).toContain("BEFORE UPDATE OR DELETE");

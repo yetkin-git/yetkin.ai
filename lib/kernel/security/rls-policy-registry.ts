@@ -109,6 +109,8 @@ export const RLS_FORCE_TABLES = [
   "social_post_queue_items",
   "stock_ledgers",
   "super_admin_audit_logs",
+  "support_messages",
+  "support_threads",
   "tezgah_credit_balances",
   "tezgah_daily_quotas",
   "tezgah_outputs",

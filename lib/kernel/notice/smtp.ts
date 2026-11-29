@@ -20,7 +20,44 @@ export type NoticeSmtpMail = {
   text: string;
   html?: string;
   fromName?: string;
+  /** Opsiyonel Reply-To adresi (CRLF temizlenir). */
+  replyTo?: string;
+  /**
+   * Ek SMTP başlıkları — `Reply-To`, `In-Reply-To`, `References`,
+   * `Auto-Submitted`, `X-Loop` vb. Anahtar/değer CRLF'den arındırılır.
+   */
+  headers?: Record<string, string>;
 };
+
+function sanitizeHeaderValue(value: string): string {
+  return value.replace(/[\r\n]+/g, " ").trim();
+}
+
+function formatOptionalHeaders(mail: NoticeSmtpMail): string[] {
+  const lines: string[] = [];
+  const seen = new Set<string>();
+  const push = (name: string, value: string) => {
+    const key = name.toLowerCase();
+    if (seen.has(key) || !value) {
+      return;
+    }
+    seen.add(key);
+    lines.push(`${name}: ${sanitizeHeaderValue(value)}`);
+  };
+  if (mail.replyTo?.trim()) {
+    push("Reply-To", quoteAddress(mail.replyTo));
+  }
+  if (mail.headers) {
+    for (const [name, value] of Object.entries(mail.headers)) {
+      const trimmedName = name.trim();
+      if (!trimmedName || /[\r\n:]/.test(trimmedName)) {
+        continue;
+      }
+      push(trimmedName, value);
+    }
+  }
+  return lines;
+}
 
 const SMTP_TIMEOUT_MS = 8_000;
 const CRLF = "\r\n";
@@ -227,6 +264,7 @@ export async function sendNoticeSmtp(config: NoticeSmtpConfig, mail: NoticeSmtpM
           `From: ${headerFrom}`,
           `To: ${to}`,
           `Subject: ${encodeSubject(mail.subject)}`,
+          ...formatOptionalHeaders(mail),
           ...mime,
           ".",
         ].join(CRLF);

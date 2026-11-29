@@ -32,6 +32,9 @@ export default function Error({
           <LinkButton href="/" variant="outline">
             {copy.homeCta}
           </LinkButton>
+          <LinkButton href={copy.supportHref} variant="outline">
+            {copy.supportCta}
+          </LinkButton>
         </div>
         {error.digest ? (
           <p className="mt-4 text-xs text-[var(--muted)]">

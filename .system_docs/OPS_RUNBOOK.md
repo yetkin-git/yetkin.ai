@@ -44,6 +44,10 @@ Faz 0: Akademi Canlı T3 Testi Prosedürü `ops/ops-db.md` içindedir. Akademi v
 
 Elle onay + isteğe bağlı zamanlı otonom. Jeton rotasyonu, LinkedIn/Meta sürüm, şalter/tavan ve olay müdahalesi [`ops/ops-sosyal.md`](ops/ops-sosyal.md).
 
+## §5.3 Destek masası
+
+Web formu + Resend Inbound. L1 otonom yanıt varsayılan kapalı. Döngü koruması, güven eşiği, günlük tavan ve L2 admin taslak [`ops/ops-destek.md`](ops/ops-destek.md).
+
 ## §6 Dron
 
 CORS, hop sicili, Closed Testing, 426. Ayrıntı [`ops/ops-dron.md`](ops/ops-dron.md).
@@ -98,4 +102,5 @@ Postgres yedeği yalnız lab loopback `yetkin_rail_lab` içindir. Hosted dump bu
 | PayTR | [`ops/ops-paytr.md`](ops/ops-paytr.md) |
 | Inngest | [`ops/ops-inngest.md`](ops/ops-inngest.md) |
 | Sosyal | [`ops/ops-sosyal.md`](ops/ops-sosyal.md) |
+| Destek | [`ops/ops-destek.md`](ops/ops-destek.md) |
 | Dron | [`ops/ops-dron.md`](ops/ops-dron.md) |

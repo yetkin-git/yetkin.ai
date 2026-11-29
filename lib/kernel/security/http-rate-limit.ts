@@ -86,6 +86,12 @@ export const HTTP_RATE_LIMITS = {
   socialWriteIp: { keyPrefix: "social-write-ip", limit: 30, windowMs: TEN_MINUTES_MS },
   /** Meta yorum webhook'u — imza doğrulaması öncesi gövde patlamasını keser. */
   socialWebhookIp: { keyPrefix: "social-webhook-ip", limit: 120, windowMs: TEN_MINUTES_MS },
+  /** Kamu web destek formu — IP başına. */
+  supportContactIp: { keyPrefix: "support-contact-ip", limit: 8, windowMs: TEN_MINUTES_MS },
+  /** Destek masası yazmaları — Super Admin; çift tık / burst. */
+  supportWriteIp: { keyPrefix: "support-write-ip", limit: 30, windowMs: TEN_MINUTES_MS },
+  /** Resend inbound webhook — imza doğrulaması öncesi gövde patlamasını keser. */
+  supportWebhookIp: { keyPrefix: "support-webhook-ip", limit: 120, windowMs: TEN_MINUTES_MS },
 } as const;
 
 export const HTTP_RATE_LIMIT_ERROR = "Çok fazla istek. Biraz sonra yeniden dene.";
@@ -236,6 +242,15 @@ export function matchEdgeRateLimit(
   // Meta yorum webhook'u imzalıdır; yine de istem dışı gövde patlamasını kes.
   if (path === "/api/webhooks/meta/comments" && verb === "POST") {
     return HTTP_RATE_LIMITS.socialWebhookIp;
+  }
+  if (path === "/api/support/contact" && verb === "POST") {
+    return HTTP_RATE_LIMITS.supportContactIp;
+  }
+  if (path === "/api/admin/support" && verb !== "GET" && verb !== "HEAD") {
+    return HTTP_RATE_LIMITS.supportWriteIp;
+  }
+  if (path === "/api/webhooks/resend/inbound" && verb === "POST") {
+    return HTTP_RATE_LIMITS.supportWebhookIp;
   }
   return null;
 }

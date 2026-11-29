@@ -35,6 +35,14 @@ export const SUPER_ADMIN_AUDIT_ACTIONS = [
   "social.edit",
   /** Sosyal kuyruk arşivi. */
   "social.archive",
+  /** Destek masası — taslak kaydı. */
+  "support.draft",
+  /** Destek masası — onaylı gönderim. */
+  "support.send",
+  /** Destek masası — konuşma kapatma. */
+  "support.close",
+  /** Destek masası — yok sayma. */
+  "support.ignore",
 ] as const;
 
 /** Mühür satırı açılmazsa yazma geri alınır. Sessiz geçiş yoktur. */

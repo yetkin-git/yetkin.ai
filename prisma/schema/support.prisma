@@ -1,0 +1,96 @@
+/// Destek konuşması — e-posta veya web formu. Sahiplik kolonu yoktur.
+enum SupportChannel {
+  EMAIL
+  WEB
+}
+
+enum SupportThreadStatus {
+  NEW
+  AI_SENT
+  AWAITING_ADMIN
+  DRAFT_READY
+  SENT
+  CLOSED
+  IGNORED
+}
+
+enum SupportSentiment {
+  NEGATIVE
+  NEUTRAL
+  POSITIVE
+}
+
+enum SupportDirection {
+  INBOUND
+  OUTBOUND
+}
+
+enum SupportMessageStatus {
+  RECEIVED
+  DRAFT
+  SENDING
+  SENT
+  FAILED
+  IGNORED
+}
+
+enum SupportActor {
+  AI
+  ADMIN
+  SYSTEM
+}
+
+/// Destek konuşması. Super Admin kuyruğu. PostgREST yazma politikası yok.
+model SupportThread {
+  id                  String               @id @default(cuid())
+  externalKey         String               @unique @map("external_key") @db.VarChar(200)
+  requesterEmail      String               @map("requester_email") @db.VarChar(320)
+  requesterName       String               @default("") @map("requester_name") @db.VarChar(120)
+  subject             String               @db.VarChar(300)
+  channel             SupportChannel
+  status              SupportThreadStatus  @default(NEW)
+  escalationReason    String               @default("") @map("escalation_reason") @db.VarChar(80)
+  sentiment           SupportSentiment?
+  aiReplyCount        Int                  @default(0) @map("ai_reply_count")
+  inboundCount        Int                  @default(0) @map("inbound_count")
+  fingerprint         String               @default("") @db.VarChar(64)
+  lastInboundAt       DateTime             @map("last_inbound_at")
+  lastOutboundAt      DateTime?            @map("last_outbound_at")
+  assignedAdminUserId String?              @map("assigned_admin_user_id") @db.VarChar(40)
+  closedAt            DateTime?            @map("closed_at")
+  createdAt           DateTime             @default(now()) @map("created_at")
+  updatedAt           DateTime             @updatedAt @map("updated_at")
+  messages            SupportMessage[]
+
+  @@index([status, lastInboundAt])
+  @@index([requesterEmail, lastInboundAt])
+  @@map("support_threads")
+}
+
+/// Destek mesajı — gelen / giden. `external_id` tekildir (tekrar teslim satır açmaz).
+model SupportMessage {
+  id           String               @id @default(cuid())
+  threadId     String               @map("thread_id")
+  thread       SupportThread        @relation(fields: [threadId], references: [id], onDelete: Restrict)
+  direction    SupportDirection
+  externalId   String               @unique @map("external_id") @db.VarChar(200)
+  fromEmail    String               @map("from_email") @db.VarChar(320)
+  toEmail      String               @map("to_email") @db.VarChar(320)
+  subject      String               @default("") @db.VarChar(300)
+  textBody     String               @map("text_body") @db.Text
+  status       SupportMessageStatus @default(RECEIVED)
+  actor        SupportActor         @default(SYSTEM)
+  aiDraft      String               @default("") @map("ai_draft") @db.Text
+  aiModel      String               @default("") @map("ai_model") @db.VarChar(80)
+  aiConfidence Int?                 @map("ai_confidence")
+  ignoreReason String               @default("") @map("ignore_reason") @db.VarChar(80)
+  lastError    String               @default("") @map("last_error") @db.VarChar(500)
+  receivedAt   DateTime             @map("received_at")
+  sentAt       DateTime?            @map("sent_at")
+  createdAt    DateTime             @default(now()) @map("created_at")
+  updatedAt    DateTime             @updatedAt @map("updated_at")
+
+  @@index([threadId, receivedAt])
+  @@index([status, createdAt])
+  @@map("support_messages")
+}

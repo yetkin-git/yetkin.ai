@@ -3,6 +3,7 @@ import { Card } from "@/components/ui/card";
 import { LinkButton } from "@/components/ui/link-button";
 import { PublicHero } from "@/components/ui/public-hero";
 import { LegalEntityColophon, LegalHonestyCard, LegalSupportEmailLine } from "@/components/legal/legal-section-articles";
+import { SupportContactForm } from "@/components/public/support-contact-form";
 import {
   LEGAL_ACTIVITY_SCOPE_BODY,
   LEGAL_DATA_CONTROLLER_SUMMARY,
@@ -74,6 +75,7 @@ export default function ContactPage() {
             Tahsilatın tek kanalı Yetkili Ödeme Kuruluşudur. Havale veya EFT ile tahsilat yapılmaz.
           </p>
         </Card>
+        <SupportContactForm />
         <Card title="Destek kanalları">
           <div className="space-y-3">
             <p>
