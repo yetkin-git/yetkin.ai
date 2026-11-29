@@ -171,6 +171,8 @@ describe("sosyal yayın masası", () => {
   it("LinkedIn API sürümü env'den okunur; boşsa varsayılan kullanılır", () => {
     expect(readLinkedInApiVersion(undefined)).toBe(DEFAULT_LINKEDIN_API_VERSION);
     expect(readLinkedInApiVersion("202510")).toBe("202510");
+    expect(readLinkedInApiVersion("20261101")).toBe("202611");
+    expect(readLinkedInApiVersion("20261301")).toBe(DEFAULT_LINKEDIN_API_VERSION);
     expect(readLinkedInApiVersion("bad")).toBe(DEFAULT_LINKEDIN_API_VERSION);
     expect(readSocialCredentials({ LINKEDIN_API_VERSION: "202509" }).linkedinApiVersion).toBe(
       "202509",

@@ -143,10 +143,25 @@ export function readSocialCredentials(env: Record<string, string | undefined>): 
 
 export function readLinkedInApiVersion(raw: string | undefined): string {
   const value = unwrapEnvValue(raw);
-  if (value && /^\d{6}$/u.test(value)) {
-    return value;
+  if (value) {
+    const normalized = normalizeLinkedInApiVersion(value);
+    if (normalized) {
+      return normalized;
+    }
   }
   return DEFAULT_LINKEDIN_API_VERSION;
+}
+
+function normalizeLinkedInApiVersion(raw: string): string | null {
+  const candidate = /^\d{8}$/u.test(raw) ? raw.slice(0, 6) : raw;
+  if (!/^\d{6}$/u.test(candidate)) {
+    return null;
+  }
+  const month = Number(candidate.slice(4, 6));
+  if (!Number.isInteger(month) || month < 1 || month > 12) {
+    return null;
+  }
+  return candidate;
 }
 
 function readMuzeSocialFile(): Record<string, string> {
