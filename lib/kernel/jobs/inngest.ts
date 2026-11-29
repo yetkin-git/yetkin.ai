@@ -37,6 +37,8 @@ export const INNGEST_EVENTS = {
   TRENDYOL_STOCK_PUSH_REQUESTED: "commerce/trendyol.stock-push-requested",
   HEPSIBURADA_STOCK_PUSH_REQUESTED: "commerce/hepsiburada.stock-push-requested",
   SOCIAL_PUBLISH_REQUESTED: "social/publish-requested",
+  /** L1 otomatik yorum/DM yanıtı — gelen kayıt kimliği ile. */
+  SOCIAL_AUTO_REPLY_REQUESTED: "social/auto-reply-requested",
   SUPPORT_REPLY_REQUESTED: "support/reply-requested",
 } as const;
 
@@ -873,6 +875,14 @@ export const socialPublishDue = inngest.createFunction(
       return { skipped: true as const, reason: gate.reason, considered: 0, published: 0 };
     }
 
+    // Aktif özel gün varsa birleştirici taslak sağlanır (mükerrer mühür basılmaz).
+    await step.run("ensure-special-day", async () => {
+      const { ensureSpecialDayDraftsForAutopublish } = await import(
+        "@/lib/kernel/jobs/social-publish-hook"
+      );
+      return ensureSpecialDayDraftsForAutopublish();
+    });
+
     const ids = await step.run("list-due-social", async () => {
       const { listDueSocialIdsForAutopublish } = await import(
         "@/lib/kernel/jobs/social-publish-hook"
@@ -995,6 +1005,41 @@ export const socialXMentionsPoll = inngest.createFunction(
 );
 
 /**
+ * L1 otomatik yanıt — Meta webhook ince kaydı buraya atar.
+ * Idempotency `event.data.inboundId`: aynı gelen kayıt için 24s Inngest kilidi (çift L1 yok).
+ * Kanal/Gemini şalteri kapalıysa iş **model çağırmaz**; satır admin onayında bekler.
+ *
+ * `event.data.id` **kullanılmaz**: o anahtar `socialPublishSingle` sicilindedir ve
+ * yayın yeniden denemesini 24 saat yutar (bkz. `social-desk.test.ts` mührü).
+ */
+export const socialAutoReplyRequested = inngest.createFunction(
+  {
+    id: "social-auto-reply-requested",
+    name: "Sosyal L1 otomatik yanıt",
+    idempotency: "event.data.inboundId",
+    triggers: [{ event: INNGEST_EVENTS.SOCIAL_AUTO_REPLY_REQUESTED }],
+  },
+  async ({ event, step }) => {
+    return step.run("process-social-auto-reply", async () => {
+      const { processSocialInboundAutoReply } = await import(
+        "@/lib/kernel/admin/social-inbound-write"
+      );
+      const data = event.data as { inboundId?: unknown };
+      const inboundId = typeof data.inboundId === "string" ? data.inboundId : "";
+      if (inboundId.length < 8) {
+        return {
+          id: inboundId,
+          action: "skipped" as const,
+          escalationReason: "none",
+          detail: "invalid_id",
+        };
+      }
+      return processSocialInboundAutoReply({ id: inboundId });
+    });
+  },
+);
+
+/**
  * Destek AI yanıt — webhook / web formu kuyruğa atar; LLM burada konuşur.
  * Idempotency threadId: aynı konuşma için 24s Inngest kilidi (çift L1 yok).
  */
@@ -1045,6 +1090,7 @@ export const kernelInngestFunctions = [
   socialPublishDue,
   socialPublishSingle,
   socialXMentionsPoll,
+  socialAutoReplyRequested,
   supportReplyRequested,
 ];
 

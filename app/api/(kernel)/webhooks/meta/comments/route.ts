@@ -4,7 +4,9 @@ import {
   verifyMetaHubChallenge,
   verifyMetaHubSignature,
 } from "@/lib/kernel/admin/social-inbound";
+import { queueSocialInboundAutoReply } from "@/lib/kernel/admin/social-inbound-queue";
 import { upsertSocialInboundMessages } from "@/lib/kernel/admin/social-inbound-write";
+import { readSocialSwitches } from "@/lib/kernel/admin/social-settings";
 import { loadMergedSocialEnv } from "@/lib/kernel/admin/social-env";
 import { jsonFail, jsonOk } from "@/lib/kernel/http/json";
 import { resolveRequestId } from "@/lib/kernel/http/request-id";
@@ -82,20 +84,71 @@ export async function POST(request: Request) {
     );
     const seeds = parseMetaCommentWebhook(payload, { selfIds });
     const result = await upsertSocialInboundMessages(seeds);
+
+    // L1 kapısı: kanal şalteri ve Gemini şalteri açıksa yeni kayıtlar kuyruğa düşer.
+    // Kapalıyken hiçbir model çağrısı yapılmaz; satır /admin/social kuyruğunda (L2) bekler.
+    let queued = 0;
+    if (result.created > 0) {
+      const switches = await readSocialSwitches();
+      const geminiOn = switches.channels.GEMINI;
+      const metaOn = switches.channels.META;
+      if (geminiOn && metaOn) {
+        const created = await listNewInboundIds(result.created);
+        for (const id of created) {
+          const queue = await queueSocialInboundAutoReply({ id, requestId });
+          if (queue.queued) {
+            queued += 1;
+          }
+        }
+      } else {
+        logEvent({
+          level: "info",
+          event: "social.meta.webhook.l1_skipped",
+          requestId,
+          reason: !metaOn ? "meta_channel_disabled" : "gemini_auto_reply_disabled",
+          applied: false,
+        });
+      }
+    }
+
     logEvent({
       level: "info",
       event: "social.meta.webhook.ok",
       requestId,
-      reason: `created=${result.created} replayed=${result.replayed}`,
+      reason: `created=${result.created} replayed=${result.replayed} queued=${queued}`,
       applied: result.created > 0,
     });
     return jsonOk(
-      { created: result.created, replayed: result.replayed, accepted: seeds.length },
+      {
+        created: result.created,
+        replayed: result.replayed,
+        accepted: seeds.length,
+        queued,
+      },
       200,
       requestId,
       request,
     );
   } catch {
     return jsonFail("Gelen kutu yazılamadı.", 503, requestId, request);
+  }
+}
+
+/**
+ * Bu teslimde açılan `NEW` satırların kimlikleri. `created` sayısı kadar en yeni
+ * kayıt alınır; `SENT`/`DRAFT` satırlar kuyruğa tekrar atılmaz (idempotent işleyici).
+ */
+async function listNewInboundIds(limit: number): Promise<string[]> {
+  try {
+    const { getPrisma } = await import("@/lib/kernel/db");
+    const rows = await getPrisma().socialInboundMessage.findMany({
+      where: { status: "NEW", autoReplied: false },
+      orderBy: { createdAt: "desc" },
+      take: Math.min(Math.max(limit, 1), 25),
+      select: { id: true },
+    });
+    return rows.map((row) => row.id);
+  } catch {
+    return [];
   }
 }

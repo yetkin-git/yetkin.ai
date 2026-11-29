@@ -43,6 +43,8 @@ export default async function AdminSocialPage() {
           items={[]}
           queue={board.queue}
           inbound={board.inbound}
+          settings={board.settings}
+          specialDays={board.specialDays}
           autonomy={board.autonomy}
           unavailable
         />
@@ -52,6 +54,8 @@ export default async function AdminSocialPage() {
           items={board.board.items}
           queue={board.board.queue}
           inbound={board.board.inbound}
+          settings={board.board.settings}
+          specialDays={board.board.specialDays}
           autonomy={board.board.autonomy}
         />
       ) : null}

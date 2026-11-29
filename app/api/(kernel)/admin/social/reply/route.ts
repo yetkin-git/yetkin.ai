@@ -1,5 +1,6 @@
 import { generateSocialReply } from "@/lib/kernel/admin/social-generate";
 import { isSocialModule, resolveReplyModule } from "@/lib/kernel/admin/social-desk";
+import { readSocialSwitches } from "@/lib/kernel/admin/social-settings";
 import { requireSuperAdmin } from "@/lib/kernel/auth/session";
 import { BadRequestError } from "@/lib/kernel/http/errors";
 import { jsonFromUnknown, jsonOk } from "@/lib/kernel/http/json";
@@ -25,8 +26,17 @@ export async function POST(request: Request) {
     const selected = isSocialModule(body.module) ? body.module : null;
     const socialModule = resolveReplyModule(inbound, selected);
     const reply = await generateSocialReply({ inbound, module: socialModule, userId: session.id });
+    // Serbest kutu yalnız taslak üretir; Gemini şalteri kapalıysa panel bunu görsün.
+    const switches = await readSocialSwitches();
     return jsonOk(
-      { draft: reply.draft, module: socialModule, source: reply.source, note: reply.note },
+      {
+        draft: reply.draft,
+        module: socialModule,
+        source: reply.source,
+        note: reply.note,
+        confidence: reply.confidence,
+        geminiEnabled: switches.channels.GEMINI,
+      },
       200,
       undefined,
       request,

@@ -4,6 +4,8 @@
  */
 
 import type { SocialInboundView } from "@/lib/kernel/admin/social-inbound";
+import type { SocialSwitchChannel, SocialSwitches } from "@/lib/kernel/admin/social-policy";
+import type { SocialSpecialDayOccurrence } from "@/lib/kernel/admin/social-special-days";
 
 export const DEFAULT_SOCIAL_ORIGIN = "https://yetkin.ai";
 
@@ -187,6 +189,25 @@ export type SocialConnectionCard = {
   /** missing = anahtar yok; blocked = jeton süresiz/bozuk; connected = varlık + sağlık OK. */
   state: "connected" | "missing" | "blocked";
   detail: string;
+  /**
+   * Panelden anlık değişen kanal şalteri. `false` iken bu kanala içerik
+   * üretilmez ve zamanlı yayın ağa çıkmaz — anahtar sağlığı yeşil olsa bile.
+   */
+  enabled: boolean;
+  /** Şalterin kalıcı kaynağı: panel satırı mı, env yedeği mi? */
+  switchSource: "database" | "env";
+};
+
+/** Panelden yazılabilen canlı şalter görünümü (jeton taşımaz). */
+export type SocialSwitchView = {
+  autopublishEnabled: boolean;
+  linkedinEnabled: boolean;
+  metaEnabled: boolean;
+  xEnabled: boolean;
+  geminiAutoReplyEnabled: boolean;
+  autoReplyConfidenceFloor: number;
+  specialDaysEnabled: boolean;
+  source: "database" | "env";
 };
 
 export type SocialConnectionHealth = {
@@ -255,6 +276,9 @@ export type SocialBoardView = {
   items: SocialQueueItemView[];
   queue: SocialQueuePage;
   inbound: SocialInboundView[];
+  settings: SocialSwitchView;
+  /** Yaklaşan / bugünkü özel günler (TRT). */
+  specialDays: SocialSpecialDayOccurrence[];
   autonomy: {
     enabled: boolean;
     dailyLimit: number;
@@ -501,6 +525,129 @@ export function composeBrandPackage(module: SocialModule): SocialDraft[] {
   return drafts;
 }
 
+/**
+ * Özel gün marka şablonu. Modül `AI_TEZGAH` (marka yüzü); hedef kök site.
+ * imagePrompt sonuna `özel-gün:{id}` mührü eklenir — mükerrer kutlama kapısı.
+ */
+export function composeSpecialDayPackage(day: SocialSpecialDayOccurrence): SocialDraft[] {
+  const targetUrl = SOCIAL_ORIGIN;
+  const seal = `özel-gün:${day.id}`;
+  const isMemorial = day.tone === "commemoration";
+  const title = isMemorial ? `${day.name} · saygıyla` : `${day.name} · yetkin.ai`;
+  const opening = isMemorial
+    ? `${day.name}'nü saygı ve birlikle anıyoruz.`
+    : `${day.name}'nüzü kutlarız.`;
+  const close = isMemorial
+    ? "Sessiz, birleştirici bir anmayla yanınızdayız."
+    : "Birlikte, saygıyla ve umutla.";
+  const imagePrompt = `Sade, abartısız ${day.name} görseli. Logo uydurma yok. ${seal}`;
+  const drafts: SocialDraft[] = [
+    {
+      module: "AI_TEZGAH",
+      platform: "LINKEDIN",
+      title,
+      body: `${opening}\n\n${close}\n\nSiyasi tartışma yok; yalnız saygı ve ortak gelecek.\n\n${targetUrl}`,
+      imagePrompt,
+      targetUrl,
+    },
+    {
+      module: "AI_TEZGAH",
+      platform: "INSTAGRAM",
+      title,
+      body: `${opening}\n\n${close}\n\n${targetUrl}\n\n#yetkinai`,
+      imagePrompt,
+      targetUrl,
+    },
+    {
+      module: "AI_TEZGAH",
+      platform: "FACEBOOK",
+      title,
+      body: `${opening}\n\n${close}\n\n${targetUrl}`,
+      imagePrompt,
+      targetUrl,
+    },
+    {
+      module: "AI_TEZGAH",
+      platform: "X",
+      title,
+      body: joinXFlood([
+        `${opening} ${close}`,
+        `Saygılı ve birleştirici bir gün dileriz.`,
+        targetUrl,
+      ]),
+      imagePrompt,
+      targetUrl,
+    },
+  ];
+  for (const draft of drafts) {
+    assertDraftShape(draft);
+  }
+  return drafts;
+}
+
+/** Model JSON → özel gün taslağı. Mühür yoksa imagePrompt'a eklenir. */
+export function acceptModelSpecialDayPack(
+  day: SocialSpecialDayOccurrence,
+  raw: string,
+): SocialDraft[] | null {
+  let parsed: unknown;
+  try {
+    const trimmed = raw.trim().replace(/^```(?:json)?/i, "").replace(/```$/u, "").trim();
+    parsed = JSON.parse(trimmed);
+  } catch {
+    return null;
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return null;
+  }
+  const posts = (parsed as { posts?: unknown }).posts;
+  if (!Array.isArray(posts)) {
+    return null;
+  }
+  const targetUrl = SOCIAL_ORIGIN;
+  const seal = `özel-gün:${day.id}`;
+  const byPlatform = new Map<SocialPlatform, SocialDraft>();
+  for (const row of posts) {
+    if (!row || typeof row !== "object") {
+      return null;
+    }
+    const record = row as Record<string, unknown>;
+    if (!isSocialPlatform(record.platform)) {
+      return null;
+    }
+    const title = typeof record.title === "string" ? record.title.trim() : "";
+    const body = typeof record.body === "string" ? record.body.trim() : "";
+    let imagePrompt = typeof record.imagePrompt === "string" ? record.imagePrompt.trim() : "";
+    if (title.length < 2 || title.length > 180 || body.length < 2) {
+      return null;
+    }
+    if (!body.includes(targetUrl)) {
+      return null;
+    }
+    if (!socialCopyIsHonest(`${title}\n${body}`)) {
+      return null;
+    }
+    if (publishTextIssue(record.platform, body)) {
+      return null;
+    }
+    if (!imagePrompt.includes(seal)) {
+      imagePrompt = `${imagePrompt} ${seal}`.trim().slice(0, 500);
+    }
+    byPlatform.set(record.platform, {
+      module: "AI_TEZGAH",
+      platform: record.platform,
+      title: title.slice(0, 180),
+      body,
+      imagePrompt: imagePrompt.slice(0, 500),
+      targetUrl,
+    });
+  }
+  if (byPlatform.size < 4) {
+    return null;
+  }
+  return SOCIAL_PLATFORMS.map((platform) => byPlatform.get(platform)!);
+}
+
 export function publishTextIssue(platform: SocialPlatform, body: string): string | null {
   const trimmed = body.trim();
   if (!trimmed) {
@@ -659,9 +806,54 @@ export function acceptModelReply(module: SocialModule, raw: string): string | nu
   return draft;
 }
 
+/**
+ * L1 kapısı sayı ister: yanıt metni **ve** güven. Model düz metin de dönebilir
+ * (geriye uyum) — o zaman güven `null` olur ve karar tablosu L2'ye düşürür.
+ * `confidence` 0–1 veya 0–100 kabul edilir; 0–100 tam sayıya indirgenir.
+ */
+export function acceptModelReplyPayload(
+  module: SocialModule,
+  raw: string,
+): { draft: string; confidence: number | null } | null {
+  const trimmed = raw.trim().replace(/^```(?:json)?/i, "").replace(/```$/u, "").trim();
+  let parsed: unknown = null;
+  try {
+    parsed = JSON.parse(trimmed) as unknown;
+  } catch {
+    // Düz metin yanıtı: metin kapısından geçerse kabul, güven yok.
+    const plain = acceptModelReply(module, trimmed);
+    return plain ? { draft: plain, confidence: null } : null;
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return null;
+  }
+  const row = parsed as Record<string, unknown>;
+  const candidate = typeof row.reply === "string" ? row.reply.trim() : "";
+  const draft = acceptModelReply(module, candidate);
+  if (!draft) {
+    return null;
+  }
+  return { draft, confidence: normalizeConfidence(row.confidence) };
+}
+
+/** 0–1 veya 0–100 → 0–100 tam sayı. Geçersizse `null` (fail-closed: L2). */
+function normalizeConfidence(raw: unknown): number | null {
+  if (typeof raw !== "number" || !Number.isFinite(raw)) {
+    return null;
+  }
+  if (raw >= 0 && raw <= 1) {
+    return Math.round(raw * 100);
+  }
+  if (raw >= 0 && raw <= 100) {
+    return Math.round(raw);
+  }
+  return null;
+}
+
 export function socialConnectionCards(
   report: SocialKeyReport,
   health?: SocialConnectionHealth | null,
+  switches?: SocialSwitches | null,
 ): SocialConnectionCard[] {
   const linkedinExtra =
     report.linkedinClientPresent && report.linkedinMissing.includes("LINKEDIN_ACCESS_TOKEN")
@@ -682,12 +874,30 @@ export function socialConnectionCards(
     metaExtras.push("META_APP_SECRET yok — jeton bağlama kanıtı gönderilmiyor.");
   }
   const metaExtra = metaExtras.join(" ");
+  const switchOf = (channel: SocialSwitchChannel): { enabled: boolean; source: "database" | "env" } => ({
+    enabled: switches?.channels[channel] ?? true,
+    source: switches?.source ?? "env",
+  });
   return [
-    card("linkedin", "LinkedIn", report.linkedinMissing, linkedinExtra, health?.linkedin),
-    card("meta", "Meta", metaMissing, metaExtra, health?.meta),
-    card("x", "X", report.xMissing, xExtra, health?.x),
-    card("gemini", "Gemini", report.geminiPresent ? [] : ["GEMINI_API_KEY"], ""),
+    card("linkedin", "LinkedIn", report.linkedinMissing, linkedinExtra, health?.linkedin, switchOf("LINKEDIN")),
+    card("meta", "Meta", metaMissing, metaExtra, health?.meta, switchOf("META")),
+    card("x", "X", report.xMissing, xExtra, health?.x, switchOf("X")),
+    card("gemini", "Gemini", report.geminiPresent ? [] : ["GEMINI_API_KEY"], "", undefined, switchOf("GEMINI")),
   ];
+}
+
+/** Panel şalter yaması görünümü. Jeton yok; yalnız bayrak ve eşik. */
+export function socialSwitchView(switches: SocialSwitches): SocialSwitchView {
+  return {
+    autopublishEnabled: switches.autopublishEnabled,
+    linkedinEnabled: switches.channels.LINKEDIN,
+    metaEnabled: switches.channels.META,
+    xEnabled: switches.channels.X,
+    geminiAutoReplyEnabled: switches.channels.GEMINI,
+    autoReplyConfidenceFloor: switches.autoReplyConfidenceFloor,
+    specialDaysEnabled: switches.specialDaysEnabled,
+    source: switches.source,
+  };
 }
 
 export function validateSocialEdit(input: unknown): { ok: true; value: SocialEdit } | { ok: false; reason: string } {
@@ -776,14 +986,22 @@ function card(
   missing: string[],
   extra: string,
   health?: SocialConnectionHealthStatus,
+  liveSwitch?: { enabled: boolean; source: "database" | "env" },
 ): SocialConnectionCard {
+  const offlineLine = liveSwitch && !liveSwitch.enabled ? "Şalter kapalı — bu kanala yayın yapılmaz." : "";
+  const withOffline = (detail: string): string => {
+    const parts = [detail, offlineLine].filter((part) => part.length > 0);
+    return parts.join(" ");
+  };
   if (missing.length > 0) {
     const base = `Eksik: ${missing.join(", ")}.`;
     return {
       id,
       label,
       state: "missing",
-      detail: extra ? `${base} ${extra}` : base,
+      detail: withOffline(extra ? `${base} ${extra}` : base),
+      enabled: liveSwitch?.enabled ?? true,
+      switchSource: liveSwitch?.source ?? "env",
     };
   }
   if (health && health.ok === false) {
@@ -791,7 +1009,9 @@ function card(
       id,
       label,
       state: "blocked",
-      detail: health.reason,
+      detail: withOffline(health.reason),
+      enabled: liveSwitch?.enabled ?? true,
+      switchSource: liveSwitch?.source ?? "env",
     };
   }
   const base = "Yayın anahtarları duruyor.";
@@ -799,7 +1019,9 @@ function card(
     id,
     label,
     state: "connected",
-    detail: extra ? `${base} ${extra}` : base,
+    detail: withOffline(extra ? `${base} ${extra}` : base),
+    enabled: liveSwitch?.enabled ?? true,
+    switchSource: liveSwitch?.source ?? "env",
   };
 }
 

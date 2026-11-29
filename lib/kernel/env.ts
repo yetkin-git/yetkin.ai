@@ -46,6 +46,17 @@ const envSchema = z.object({
   SOCIAL_ORIGIN: z.string().optional(),
   /** Sosyal otonom yayın şalteri. `1`/`true` değilse zamanlanmış satır ağa çıkmaz. */
   SOCIAL_AUTOPUBLISH_ENABLED: z.string().optional(),
+  /**
+   * Kanal şalterleri — **env yedeği**. Panelden yazılan `social_settings` satırı
+   * varsa o kazanır. Boş değer varsayılana düşer (LinkedIn/Meta/X açık, Gemini kapalı).
+   */
+  SOCIAL_LINKEDIN_ENABLED: z.string().optional(),
+  SOCIAL_META_ENABLED: z.string().optional(),
+  SOCIAL_X_ENABLED: z.string().optional(),
+  /** Gemini kapısı: içerik üretimi **ve** L1 otomatik yorum yanıtı. Boşsa kapalı. */
+  SOCIAL_GEMINI_AUTO_REPLY_ENABLED: z.string().optional(),
+  /** L1 otomatik yanıt güven eşiği 0–100. Boşsa 80. */
+  SOCIAL_AUTO_REPLY_CONFIDENCE: z.string().optional(),
   /** Günlük otonom yayın tavanı (TRT günü). Boşsa 4. */
   SOCIAL_DAILY_LIMIT: z.string().optional(),
   /** Platform başına saatlik otonom tavan. Boşsa 1. */

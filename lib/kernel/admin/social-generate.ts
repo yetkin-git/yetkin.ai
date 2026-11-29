@@ -11,15 +11,23 @@ import { AI_TOKEN_SOURCES } from "@/lib/kernel/ai/sources";
 import type { InvokeLlmInput } from "@/lib/kernel/ai/types";
 import { sanitizeGeminiApiKey } from "@/lib/kernel/ai/providers/gemini";
 import {
-  acceptModelReply,
+  acceptModelReplyPayload,
   acceptModelSocialPack,
+  acceptModelSpecialDayPack,
   composeBrandPackage,
   composeSocialReply,
+  composeSpecialDayPackage,
   SOCIAL_MODULE_LABELS,
   SOCIAL_MODULE_LINKS,
+  SOCIAL_ORIGIN,
   type SocialDraft,
   type SocialModule,
 } from "@/lib/kernel/admin/social-desk";
+import {
+  buildSpecialDayPromptBlock,
+  pickPrimarySpecialDay,
+  type SocialSpecialDayOccurrence,
+} from "@/lib/kernel/admin/social-special-days";
 
 export type SocialLlmFailClass =
   | "timeout"
@@ -141,15 +149,118 @@ export async function generateSocialPackage(input: {
   return { drafts: accepted, source: "gemini", note: "Gemini taslağı üretildi. Yayın kendiliğinden gitmez." };
 }
 
+/**
+ * Aktif özel gün için kutlama/anma paketi.
+ * `day` verilmezse TRT günündeki birincil özel gün seçilir; yoksa `null`.
+ */
+export async function generateSocialSpecialDayPackage(input: {
+  userId: string;
+  day?: SocialSpecialDayOccurrence | null;
+  invoke?: Invoke;
+}): Promise<{
+  drafts: SocialDraft[];
+  source: "gemini" | "template";
+  note: string;
+  day: SocialSpecialDayOccurrence;
+} | null> {
+  const day = input.day ?? pickPrimarySpecialDay();
+  if (!day) {
+    return null;
+  }
+  const fallback = composeSpecialDayPackage(day);
+  if (sanitizeGeminiApiKey(process.env.GEMINI_API_KEY) == null) {
+    return {
+      drafts: fallback,
+      source: "template",
+      note: socialGenerateFailNote("no-key"),
+      day,
+    };
+  }
+  const invoke = input.invoke ?? defaultInvoke;
+  let text = "";
+  let fail: SocialLlmFailClass | null = null;
+  try {
+    const result = await invoke({
+      role: "LITE_STREAM",
+      model: await resolveProductModel("textEasy"),
+      system: [
+        "yetkin.ai sosyal medya editörüsün. Türkçe yaz.",
+        buildSpecialDayPromptBlock(day),
+        "Uydurma metrik, kesin hibe, garanti ve iş vaadi yazma.",
+        `Her gövde bu linki aynen taşısın: ${SOCIAL_ORIGIN}`,
+        "LinkedIn profesyonel B2B. Instagram ve Facebook sıcak ve kısa. X en fazla 3 tweet, tweetler \\n---\\n ile ayrılır, her tweet 280 karakteri geçmez.",
+        'Yalnız JSON dön: {"posts":[{"platform":"LINKEDIN|INSTAGRAM|FACEBOOK|X","title":"","body":"","imagePrompt":""}]}',
+      ].join(" "),
+      user: JSON.stringify({
+        specialDay: day.name,
+        tone: day.tone,
+        targetUrl: SOCIAL_ORIGIN,
+      }),
+      temperature: 0.35,
+      maxOutputTokens: 1800,
+      responseJson: true,
+      timeoutMs: 25_000,
+      maxAttempts: 1,
+      rateLimit: {
+        identifier: input.userId,
+        scope: "admin-social-special-day",
+        limit: 20,
+        windowMs: 24 * 60 * 60_000,
+      },
+      billing: {
+        userId: input.userId,
+        source: AI_TOKEN_SOURCES.SUPPORT,
+        recordUsage: true,
+      },
+    });
+    if ("fail" in result) {
+      fail = result.fail;
+    } else {
+      text = result.text;
+    }
+  } catch (error) {
+    fail = classifySocialLlmFailure(error);
+  }
+  if (fail) {
+    return { drafts: fallback, source: "template", note: socialGenerateFailNote(fail), day };
+  }
+  const accepted = text ? acceptModelSpecialDayPack(day, text) : null;
+  if (!accepted) {
+    return {
+      drafts: fallback,
+      source: "template",
+      note: socialGenerateFailNote("invalid-output"),
+      day,
+    };
+  }
+  return {
+    drafts: accepted,
+    source: "gemini",
+    note: `${day.name} taslağı üretildi. Yayın kendiliğinden gitmez.`,
+    day,
+  };
+}
+
 export async function generateSocialReply(input: {
   inbound: string;
   module: SocialModule;
   userId: string;
   invoke?: Invoke;
-}): Promise<{ draft: string; source: "gemini" | "template"; note: string }> {
+}): Promise<{
+  draft: string;
+  source: "gemini" | "template";
+  note: string;
+  /** 0–100. Şablon yanıtta `null`: model yoksa L1 otomatik gönderim kapalıdır. */
+  confidence: number | null;
+}> {
   const fallback = composeSocialReply({ inbound: input.inbound, module: input.module });
   if (sanitizeGeminiApiKey(process.env.GEMINI_API_KEY) == null) {
-    return { draft: fallback.draft, source: "template", note: socialGenerateFailNote("no-key") };
+    return {
+      draft: fallback.draft,
+      source: "template",
+      note: socialGenerateFailNote("no-key"),
+      confidence: null,
+    };
   }
   const invoke = input.invoke ?? defaultInvoke;
   const targetUrl = SOCIAL_MODULE_LINKS[input.module];
@@ -163,11 +274,14 @@ export async function generateSocialReply(input: {
         "yetkin.ai yorum yanıt editörüsün. Kısa Türkçe taslak yaz.",
         "Uydurma fiyat, kesin hibe ve iş vaadi yazma.",
         `Gövde bu linki aynen taşısın: ${targetUrl}`,
+        'Yalnız JSON dön: {"reply":"","confidence":0}',
+        "confidence 0–100 tam sayı. Emin değilsen düşük yaz: düşük güven insan onayına düşer.",
         "Taslak kendiliğinden gönderilmez.",
       ].join(" "),
       user: input.inbound,
       temperature: 0.3,
       maxOutputTokens: 500,
+      responseJson: true,
       timeoutMs: 20_000,
       maxAttempts: 1,
       rateLimit: {
@@ -191,17 +305,28 @@ export async function generateSocialReply(input: {
     fail = classifySocialLlmFailure(error);
   }
   if (fail) {
-    return { draft: fallback.draft, source: "template", note: socialGenerateFailNote(fail) };
+    return {
+      draft: fallback.draft,
+      source: "template",
+      note: socialGenerateFailNote(fail),
+      confidence: null,
+    };
   }
-  const accepted = text ? acceptModelReply(input.module, text) : null;
+  const accepted = text ? acceptModelReplyPayload(input.module, text) : null;
   if (!accepted) {
     return {
       draft: fallback.draft,
       source: "template",
       note: socialGenerateFailNote("invalid-output"),
+      confidence: null,
     };
   }
-  return { draft: accepted, source: "gemini", note: "Taslak hazır. Kendiliğinden gitmez." };
+  return {
+    draft: accepted.draft,
+    source: "gemini",
+    note: "Taslak hazır. Kendiliğinden gitmez.",
+    confidence: accepted.confidence,
+  };
 }
 
 async function defaultInvoke(input: InvokeLlmInput): Promise<SocialLlmInvokeResult> {

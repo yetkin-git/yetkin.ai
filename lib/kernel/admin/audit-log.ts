@@ -35,6 +35,12 @@ export const SUPER_ADMIN_AUDIT_ACTIONS = [
   "social.edit",
   /** Sosyal kuyruk arşivi. */
   "social.archive",
+  /** Canlı şalter değişimi (otonom, kanal, Gemini). Anahtar değeri yazılmaz. */
+  "social.settings",
+  /** L1 otomatik yanıt gönderildi (insan onayı yok). */
+  "social.reply.auto",
+  /** L2 admin onayıyla gönderilen yanıt. */
+  "social.reply.admin",
   /** Destek masası — taslak kaydı. */
   "support.draft",
   /** Destek masası — onaylı gönderim. */

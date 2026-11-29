@@ -15,12 +15,18 @@ import {
 } from "@/lib/kernel/admin/social-desk";
 import { generateSocialReply } from "@/lib/kernel/admin/social-generate";
 import {
+  type SocialEscalationReason,
   type SocialInboundSeed,
   type SocialInboundStatus,
   type SocialInboundView,
 } from "@/lib/kernel/admin/social-inbound";
 import { loadMergedSocialEnv, readSocialCredentials } from "@/lib/kernel/admin/social-env";
 import { publishSocialInboundReply } from "@/lib/kernel/admin/social-inbound-reply";
+import { readSocialSwitches } from "@/lib/kernel/admin/social-settings";
+import { sealSocialReplyAudit } from "@/lib/kernel/admin/social-settings";
+import { decideSocialReply } from "@/lib/kernel/admin/social-triage";
+import type { SocialSwitches } from "@/lib/kernel/admin/social-policy";
+import { logEvent } from "@/lib/kernel/observability/log";
 
 export type SocialInboundUpsertResult = {
   created: number;
@@ -66,16 +72,6 @@ export async function upsertSocialInboundMessages(
   return { created, replayed };
 }
 
-/** Gelen mesaj listesi. `SENDING` takılı kalan satırlar görünür kalır (kilit süpürülür). */
-export async function listSocialInboundMessages(take = 40): Promise<SocialInboundView[]> {
-  await releaseStaleInboundSendings();
-  const rows = await getPrisma().socialInboundMessage.findMany({
-    orderBy: { receivedAt: "desc" },
-    take,
-  });
-  return rows.map(toView);
-}
-
 /** Çöken istek `SENDING` bırakırsa satır kilitli kalır; süre aşımında FAILED'a çekilir. */
 async function releaseStaleInboundSendings(): Promise<void> {
   const before = new Date(Date.now() - STALE_INBOUND_SENDING_MS);
@@ -92,11 +88,31 @@ async function releaseStaleInboundSendings(): Promise<void> {
   }
 }
 
+/**
+ * Gelen mesaj listesi. `SENDING` takılı kalan satırlar görünür kalır (kilit süpürülür).
+ * Sıra: bekleyenler (`NEW` → `DRAFT` → `FAILED` → `SENDING` → `SENT`) önce; bu yüzden
+ * panel "yorum kuyruğu" gibi okunur — admin onayı bekleyen satır en üstte durur.
+ */
+export async function listSocialInboundMessages(take = 40): Promise<SocialInboundView[]> {
+  await releaseStaleInboundSendings();
+  const rows = await getPrisma().socialInboundMessage.findMany({
+    orderBy: [{ status: "asc" }, { receivedAt: "desc" }],
+    take,
+  });
+  return rows.map(toView);
+}
+
 export async function draftSocialInboundReply(input: {
   id: string;
   module: SocialModule | null;
   userId: string;
-}): Promise<{ view: SocialInboundView; note: string; source: "gemini" | "template" }> {
+}): Promise<{
+  view: SocialInboundView;
+  note: string;
+  source: "gemini" | "template";
+  confidence: number | null;
+  escalationReason: string;
+}> {
   const prisma = getPrisma();
   const row = await prisma.socialInboundMessage.findUnique({ where: { id: input.id } });
   if (!row) {
@@ -122,6 +138,7 @@ export async function draftSocialInboundReply(input: {
     module: socialModule,
     userId: input.userId,
   });
+  // Taslak üretimi eskalasyon nedenini **ezmez**: L2 işareti admin onayına kadar durur.
   const updated = await prisma.socialInboundMessage.update({
     where: { id: row.id },
     data: {
@@ -129,9 +146,238 @@ export async function draftSocialInboundReply(input: {
       replyModule: socialModule,
       status: "DRAFT",
       lastError: "",
+      aiConfidence: reply.confidence,
     },
   });
-  return { view: toView(updated), note: reply.note, source: reply.source };
+  return {
+    view: toView(updated),
+    note: reply.note,
+    source: reply.source,
+    confidence: reply.confidence,
+    escalationReason: row.escalationReason,
+  };
+}
+
+/**
+ * L1 otomatik yanıt işleyici. Webhook / Inngest çağırır; route içinde LLM çalışmaz.
+ *
+ * Akış (destek masası `process.ts` disiplini):
+ * 1. Deterministik triyaj (`decideSocialReply`) → L2 ise **model çağrılmaz**, satır bekler.
+ * 2. L1 adayıysa Gemini yanıtı üretilir; güven eşiğin altındaysa tekrar L2.
+ * 3. L1 gönderimi başarılıysa `auto_replied` işaretlenir (aynı kayda ikinci AI yanıtı yok).
+ * 4. Platform gönderimi düşerse satır `DRAFT`'a iner ve L2'ye düşer: uydurma başarı yok.
+ *
+ * Idempotent: `SENT` / `DRAFT` / `SENDING` satırlar atlanır; aynı kayda iki kez yanıt gitmez.
+ */
+export async function processSocialInboundAutoReply(input: {
+  id: string;
+  switches?: SocialSwitches;
+  invoke?: Parameters<typeof generateSocialReply>[0]["invoke"];
+}): Promise<{
+  id: string;
+  action: "skipped" | "auto_send" | "hold_l2";
+  escalationReason: string;
+  detail: string;
+  sent?: boolean;
+}> {
+  const prisma = getPrisma();
+  const row = await prisma.socialInboundMessage.findUnique({ where: { id: input.id } });
+  if (!row) {
+    return { id: input.id, action: "skipped", escalationReason: "none", detail: "not_found" };
+  }
+  if (row.status === "SENT" || row.status === "SENDING" || row.autoReplied) {
+    return {
+      id: row.id,
+      action: "skipped",
+      escalationReason: row.escalationReason || "none",
+      detail: `status_${row.status}`,
+    };
+  }
+  const inbound = row.text.trim();
+  if (inbound.length < 2) {
+    return { id: row.id, action: "skipped", escalationReason: "none", detail: "empty_text" };
+  }
+
+  const switches = input.switches ?? (await readSocialSwitches());
+  const kind = row.externalId.includes(":dm:") ? "DM" : "COMMENT";
+
+  // Deterministik ön karar: DM / enjeksiyon / hassas / insan / olumsuz duygu → model hiç çağrılmaz.
+  const preflight = decideSocialReply({
+    text: inbound,
+    kind,
+    confidence: null,
+    source: "template",
+    switches,
+  });
+  if (preflight.action === "hold_l2" && isPreflightStopReason(preflight.reason)) {
+    await holdForAdmin(row.id, preflight.reason, preflight.detail);
+    return {
+      id: row.id,
+      action: "hold_l2",
+      escalationReason: preflight.reason,
+      detail: preflight.detail,
+    };
+  }
+
+  const socialModule = resolveInboundReplyModule({
+    selected: null,
+    stored: row.replyModule && isSocialModule(row.replyModule) ? row.replyModule : null,
+    inbound,
+  });
+  const generated = await generateSocialReply({
+    inbound,
+    module: socialModule,
+    userId: `social-inbound:${row.id}`,
+    invoke: input.invoke,
+  });
+
+  const decision = decideSocialReply({
+    text: inbound,
+    kind,
+    confidence: generated.confidence,
+    source: generated.source,
+    alreadyAutoReplied: row.autoReplied,
+    switches,
+  });
+
+  if (decision.action === "hold_l2") {
+    // Taslak **yine de** yazılır: admin onayı boş ekrandan değil hazır metinden başlar.
+    await holdForAdmin(row.id, decision.reason, decision.detail, {
+      replyDraft: generated.draft,
+      replyModule: socialModule,
+      aiConfidence: generated.confidence,
+    });
+    return { id: row.id, action: "hold_l2", escalationReason: decision.reason, detail: decision.detail };
+  }
+
+  // L1 gönderimi: koşullu claim — iki eşzamanlı adım platforma tek yazma çıkarır.
+  const claim = await prisma.socialInboundMessage.updateMany({
+    where: { id: row.id, status: "NEW", autoReplied: false },
+    data: {
+      status: "SENDING",
+      replyDraft: generated.draft,
+      replyModule: socialModule,
+      aiConfidence: generated.confidence,
+      escalationReason: "",
+      lastError: "",
+    },
+  });
+  if (claim.count === 0) {
+    return { id: row.id, action: "skipped", escalationReason: "none", detail: "claim_lost" };
+  }
+
+  const creds = readSocialCredentials(loadMergedSocialEnv());
+  const outcome = await publishSocialInboundReply(
+    {
+      platform: row.platform as SocialPlatform,
+      externalId: row.externalId,
+      parentExternalId: row.parentExternalId,
+      draft: generated.draft,
+    },
+    creds,
+  );
+
+  if (!outcome.ok) {
+    // Gönderim düştü: uydurma başarı yazılmaz. Satır taslak olarak admin onayına düşer.
+    await prisma.socialInboundMessage.update({
+      where: { id: row.id },
+      data: {
+        status: "DRAFT",
+        lastError: outcome.reason.slice(0, 500),
+        replyDraft: generated.draft,
+        replyModule: socialModule,
+        aiConfidence: generated.confidence,
+        escalationReason: outcome.attempted ? "low_confidence" : "none",
+      },
+    });
+    logEvent({
+      level: "warn",
+      event: "social.reply.auto_failed",
+      reason: outcome.reason.slice(0, 160),
+      applied: false,
+    });
+    return {
+      id: row.id,
+      action: "hold_l2",
+      escalationReason: outcome.attempted ? "low_confidence" : "none",
+      detail: "platform_failed",
+      sent: false,
+    };
+  }
+
+  await prisma.socialInboundMessage.update({
+    where: { id: row.id },
+    data: {
+      status: "SENT",
+      replyExternalId: outcome.externalReplyId,
+      autoReplied: true,
+      lastError: "",
+      escalationReason: "",
+    },
+  });
+  await sealSocialReplyAudit({
+    actorUserId: process.env.SUPER_ADMIN_USER_ID?.trim() ?? "",
+    action: "social.reply.auto",
+    target: row.externalId.slice(0, 180),
+    detail: `platform=${row.platform}; replyExternalId=${outcome.externalReplyId ?? ""}`,
+  });
+  logEvent({
+    level: "info",
+    event: "social.reply.auto_sent",
+    action: row.platform,
+    purpose: "L1",
+    applied: true,
+  });
+  return {
+    id: row.id,
+    action: "auto_send",
+    escalationReason: "none",
+    detail: decision.detail,
+    sent: true,
+  };
+}
+
+/**
+ * Model çağrısından **önce** durduran nedenler (deterministik filtre).
+ * `low_confidence` ve `none` burada değildir: onlar için önce taslak üretilir, sonra
+ * güven/eşik kapısı bakılır — admin onayı boş ekrandan değil hazır metinden başlar.
+ */
+function isPreflightStopReason(reason: SocialEscalationReason): boolean {
+  return (
+    reason === "dm_request" ||
+    reason === "prompt_injection" ||
+    reason === "human_request" ||
+    reason === "sensitive" ||
+    reason === "sentiment"
+  );
+}
+
+/** L2: satır admin onayına düşer. Taslak varsa korunur, yoksa boş kalır (admin üretir). */
+async function holdForAdmin(
+  id: string,
+  reason: SocialEscalationReason,
+  detail: string,
+  draft?: { replyDraft: string; replyModule: SocialModule; aiConfidence: number | null },
+): Promise<void> {
+  try {
+    await getPrisma().socialInboundMessage.updateMany({
+      where: { id, status: "NEW" },
+      data: {
+        ...(draft
+          ? {
+              status: "DRAFT",
+              replyDraft: draft.replyDraft,
+              replyModule: draft.replyModule,
+              aiConfidence: draft.aiConfidence,
+            }
+          : {}),
+        escalationReason: reason,
+        lastError: detail.slice(0, 500),
+      },
+    });
+  } catch {
+    // Bekleme yazısı düşerse satır NEW kalır; panelde yine görünür (admin onayı şart).
+  }
 }
 
 export async function sendSocialInboundReply(input: {
@@ -236,7 +482,15 @@ export async function sendSocialInboundReply(input: {
       replyModule: module,
       replyExternalId: outcome.externalReplyId,
       lastError: "",
+      escalationReason: "",
     },
+  });
+  // L2 kararı admin tarafından uygulandı: iz satırı yazılır (metin ve jeton yazılmaz).
+  await sealSocialReplyAudit({
+    actorUserId: process.env.SUPER_ADMIN_USER_ID?.trim() ?? "",
+    action: "social.reply.admin",
+    target: row.externalId.slice(0, 180),
+    detail: `platform=${row.platform}; replyExternalId=${outcome.externalReplyId ?? ""}`,
   });
   return { sent: true, view: toView(sent), reason: "", attempted: true };
 }
@@ -254,6 +508,9 @@ function toView(row: {
   replyModule: SocialModule | string | null;
   replyExternalId: string | null;
   lastError: string;
+  autoReplied?: boolean;
+  aiConfidence?: number | null;
+  escalationReason?: string;
 }): SocialInboundView {
   return {
     id: row.id,
@@ -268,6 +525,9 @@ function toView(row: {
     replyModule: (row.replyModule as SocialModule | null) ?? null,
     replyExternalId: row.replyExternalId,
     lastError: row.lastError,
+    autoReplied: row.autoReplied ?? false,
+    aiConfidence: row.aiConfidence ?? null,
+    escalationReason: row.escalationReason ?? "",
   };
 }
 

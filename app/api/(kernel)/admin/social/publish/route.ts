@@ -1,5 +1,6 @@
 import { publishSocialQueueItem } from "@/lib/kernel/admin/social-write";
 import { validateSocialEdit } from "@/lib/kernel/admin/social-desk";
+import { readSocialSwitches } from "@/lib/kernel/admin/social-settings";
 import { requireSuperAdmin } from "@/lib/kernel/auth/session";
 import { BadRequestError } from "@/lib/kernel/http/errors";
 import { jsonFromUnknown, jsonOk } from "@/lib/kernel/http/json";
@@ -19,6 +20,8 @@ export async function POST(request: Request) {
     const result = await publishSocialQueueItem(edit.value, {
       actorUserId: session.id,
       requestId: resolveRequestId(request),
+      // Kanal şalteri kapalıysa ağa çıkılmaz; sonuç dürüst `published:false` döner.
+      switches: await readSocialSwitches(),
     });
     // 200 + `published:false` "başarı" gibi okunuyordu. Gerçek durum kodu dönülür.
     const status = result.published ? 200 : result.status === "RETRY" ? 202 : 422;

@@ -4,8 +4,10 @@ import {
 } from "@/lib/kernel/admin/social-desk";
 import {
   draftSocialInboundReply,
+  processSocialInboundAutoReply,
   sendSocialInboundReply,
 } from "@/lib/kernel/admin/social-inbound-write";
+import { readSocialSwitches } from "@/lib/kernel/admin/social-settings";
 import { requireSuperAdmin } from "@/lib/kernel/auth/session";
 import { BadRequestError } from "@/lib/kernel/http/errors";
 import { jsonFromUnknown, jsonOk } from "@/lib/kernel/http/json";
@@ -18,9 +20,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /**
- * Gelen kutu taslak / elle gönder.
+ * Gelen kutu eylemleri.
  * `action: "draft"` — yanıt taslağı üretir (platforma yazmaz).
- * `action: "send"` — yalnız onaylı taslağı dış platforma yazar.
+ * `action: "send"` — yalnız onaylı taslağı dış platforma yazar (L2 admin onayı).
+ * `action: "auto"` — L1 kararını yeniden çalıştırır: şalter açıksa standart soruya
+ *   otomatik yanıt gönderir; hassas/insan/düşük güven ise satır L2'de kalır.
  */
 export async function POST(request: Request) {
   try {
@@ -31,10 +35,11 @@ export async function POST(request: Request) {
     }
     const action = typeof body.action === "string" ? body.action.trim() : "";
     const selected: SocialModule | null = isSocialModule(body.module) ? body.module : null;
+    const id = body.id.trim();
 
     if (action === "draft") {
       const result = await draftSocialInboundReply({
-        id: body.id.trim(),
+        id,
         module: selected,
         userId: session.id,
       });
@@ -43,6 +48,8 @@ export async function POST(request: Request) {
           item: result.view,
           note: result.note,
           source: result.source,
+          confidence: result.confidence,
+          escalationReason: result.escalationReason,
         },
         200,
         undefined,
@@ -53,7 +60,7 @@ export async function POST(request: Request) {
     if (action === "send") {
       const draft = typeof body.draft === "string" ? body.draft : undefined;
       const result = await sendSocialInboundReply({
-        id: body.id.trim(),
+        id,
         draft,
         module: selected,
       });
@@ -70,7 +77,26 @@ export async function POST(request: Request) {
       );
     }
 
-    throw new BadRequestError("action draft veya send olmalı.");
+    if (action === "auto") {
+      // L1 yeniden denenir: şalter DB satırından okunur (panelden yeni açılmış olabilir).
+      const result = await processSocialInboundAutoReply({
+        id,
+        switches: await readSocialSwitches(),
+      });
+      return jsonOk(
+        {
+          action: result.action,
+          escalationReason: result.escalationReason,
+          detail: result.detail,
+          sent: result.sent === true,
+        },
+        200,
+        undefined,
+        request,
+      );
+    }
+
+    throw new BadRequestError("action draft, send veya auto olmalı.");
   } catch (error) {
     return jsonFromUnknown(error, 400, undefined, request);
   }

@@ -107,6 +107,7 @@ export const RLS_FORCE_TABLES = [
   "sales_channels",
   "social_inbound_messages",
   "social_post_queue_items",
+  "social_settings",
   "stock_ledgers",
   "super_admin_audit_logs",
   "support_messages",

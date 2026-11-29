@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { AdminConfirmDialog } from "@/components/kernel/admin-confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { cn } from "@/components/ui/cn";
 import { INPUT_SURFACE_CLASS } from "@/components/ui/input";
 import { ADMIN_SEN } from "@/lib/copy/sen-voice/admin";
 import {
@@ -20,8 +21,10 @@ import {
   type SocialPostStatus,
   type SocialQueueItemView,
   type SocialQueuePage,
+  type SocialSwitchView,
 } from "@/lib/kernel/admin/social-desk";
 import type { SocialInboundView } from "@/lib/kernel/admin/social-inbound";
+import type { SocialSpecialDayOccurrence } from "@/lib/kernel/admin/social-special-days";
 import {
   ADMIN_SOCIAL_INBOUND_PATH,
   ADMIN_SOCIAL_PATH,
@@ -75,6 +78,20 @@ function connectionTitle(state: SocialConnectionCard["state"]): string {
   return copy.missing;
 }
 
+/** Kart kimliği → şalter yaması. Gemini kartı L1 otomatik yanıt kapısıdır. */
+function channelPatch(id: SocialConnectionCard["id"], next: boolean): Record<string, boolean> {
+  if (id === "linkedin") {
+    return { linkedinEnabled: next };
+  }
+  if (id === "meta") {
+    return { metaEnabled: next };
+  }
+  if (id === "x") {
+    return { xEnabled: next };
+  }
+  return { geminiAutoReplyEnabled: next };
+}
+
 function rowFingerprint(row: SocialQueueItemView): string {
   return JSON.stringify([
     row.id,
@@ -87,11 +104,59 @@ function rowFingerprint(row: SocialQueueItemView): string {
   ]);
 }
 
+/**
+ * Canlı şalter düğmesi. `aria-checked` taşır; tıklama geri bildirimi sunucudan
+ * doğrulanmış değerle yapılır (`readSocialSwitchesFromBoard`), istemci tahmini yoktur.
+ */
+function SwitchToggle({
+  checked,
+  label,
+  disabled = false,
+  onToggle,
+}: {
+  checked: boolean;
+  label: string;
+  disabled?: boolean;
+  onToggle: (next: boolean) => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      disabled={disabled}
+      onClick={() => onToggle(!checked)}
+      className="inline-flex items-center gap-3 rounded-full border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-1.5 text-sm font-semibold text-[var(--foreground)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--safir)] disabled:opacity-60"
+    >
+      <span>{checked ? copy.autonomySwitchOpen : copy.autonomySwitchClosed}</span>
+      <span
+        aria-hidden="true"
+        className={cn(
+          "relative h-7 w-12 shrink-0 overflow-hidden rounded-full",
+          checked
+            ? "bg-[var(--emerald)]"
+            : "bg-[color-mix(in_srgb,var(--foreground)_32%,var(--surface))]",
+        )}
+      >
+        <span
+          className={cn(
+            "absolute top-1 h-5 w-5 rounded-full bg-white shadow-sm ring-1 ring-black/15",
+            checked ? "right-1" : "left-1",
+          )}
+        />
+      </span>
+    </button>
+  );
+}
+
 export function AdminSocialDesk({
   connections,
   items,
   queue: initialQueue,
   inbound: inboundItems,
+  settings: initialSettings,
+  specialDays: initialSpecialDays = [],
   autonomy,
   unavailable = false,
 }: {
@@ -99,11 +164,16 @@ export function AdminSocialDesk({
   items: SocialQueueItemView[];
   queue?: SocialQueuePage;
   inbound: SocialInboundView[];
+  settings: SocialSwitchView;
+  specialDays?: SocialSpecialDayOccurrence[];
   autonomy: SocialBoardView["autonomy"];
   unavailable?: boolean;
 }) {
   const router = useRouter();
   const [packModule, setPackModule] = useState<SocialModule>("AI_TEZGAH");
+  const [settings, setSettings] = useState(initialSettings);
+  const [specialDays, setSpecialDays] = useState(initialSpecialDays);
+  const [floorDraft, setFloorDraft] = useState(String(initialSettings.autoReplyConfidenceFloor));
   const [rows, setRows] = useState(items);
   const [queueMeta, setQueueMeta] = useState<SocialQueuePage>(
     initialQueue ?? {
@@ -166,6 +236,38 @@ export function AdminSocialDesk({
   useEffect(() => {
     setInbox(inboundItems);
   }, [inboxSignature, inboundItems]);
+
+  useEffect(() => {
+    setSettings(initialSettings);
+    setFloorDraft(String(initialSettings.autoReplyConfidenceFloor));
+  }, [initialSettings]);
+
+  useEffect(() => {
+    setSpecialDays(initialSpecialDays);
+  }, [initialSpecialDays]);
+
+  /**
+   * Şalter yazımı. Sunucudan dönen **doğrulanmış** hâl uygulanır; istek düşerse
+   * arayüz eski değerde kalır (şalter gerçekten değişmedi).
+   */
+  async function saveSwitch(patch: Record<string, unknown>) {
+    await run("switch", async () => {
+      const parsed = await postJson(ADMIN_SOCIAL_PATH, "POST", { settings: patch });
+      if (!parsed.ok) {
+        setError(parsed.error);
+        return;
+      }
+      const saved = parsed.data.settings as SocialSwitchView | undefined;
+      if (!saved || typeof saved.autopublishEnabled !== "boolean") {
+        setError(copy.switchFailed);
+        return;
+      }
+      setSettings(saved);
+      setFloorDraft(String(saved.autoReplyConfidenceFloor));
+      setNotice(copy.switchSaved);
+      router.refresh();
+    });
+  }
 
   function hasUnsavedChanges(): boolean {
     for (const row of rows) {
@@ -277,9 +379,11 @@ export function AdminSocialDesk({
 
   const totalPages = Math.max(1, Math.ceil(queueMeta.total / queueMeta.pageSize) || 1);
   const packPending = pendingKey === "pack";
+  const specialDayPending = pendingKey === "special-day";
   const replyPending = pendingKey === "reply";
   const anyPending = pendingKey != null;
   const unsaved = hasUnsavedChanges();
+  const activeSpecialDay = specialDays.find((day) => day.active) ?? null;
 
   return (
     <div className="space-y-4">
@@ -287,13 +391,32 @@ export function AdminSocialDesk({
         {connections.map((card) => (
           <Card key={card.id} eyebrow={card.label} title={connectionTitle(card.state)} dense>
             <p className="text-sm text-[var(--muted)]">{card.detail}</p>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <SwitchToggle
+                checked={card.enabled}
+                label={`${card.label} ${copy.channelSwitchTitle}`}
+                disabled={anyPending || unavailable}
+                onToggle={(next) => void saveSwitch(channelPatch(card.id, next))}
+              />
+              <span className="text-xs text-[var(--muted)]">
+                {card.switchSource === "database" ? copy.switchSourceDb : copy.switchSourceEnv}
+              </span>
+            </div>
           </Card>
         ))}
       </div>
       <Card eyebrow={copy.autonomyEyebrow} title={copy.autonomyTitle} dense>
-        <p className="text-sm font-semibold">
-          {autonomy.enabled ? copy.autonomyOn : copy.autonomyOff}
-        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <SwitchToggle
+            checked={settings.autopublishEnabled}
+            label={copy.autonomySwitch}
+            disabled={anyPending || unavailable}
+            onToggle={(next) => void saveSwitch({ autopublishEnabled: next })}
+          />
+          <p className="text-sm font-semibold">
+            {settings.autopublishEnabled ? copy.autonomyOn : copy.autonomyOff}
+          </p>
+        </div>
         <p className="mt-1 text-sm text-[var(--muted)]">
           {copy.autonomyCount(autonomy.publishedToday, autonomy.dailyLimit)}
         </p>
@@ -301,6 +424,108 @@ export function AdminSocialDesk({
           {copy.autonomyHourly(autonomy.platformHourlyLimit)}
         </p>
         <p className="mt-2 text-xs text-[var(--muted)]">{copy.autonomyHint}</p>
+      </Card>
+      <Card eyebrow={copy.autoReplySwitchTitle} title={copy.channelSwitchTitle} dense>
+        <div className="flex flex-wrap items-center gap-3">
+          <SwitchToggle
+            checked={settings.geminiAutoReplyEnabled}
+            label={copy.autoReplySwitchTitle}
+            disabled={anyPending || unavailable}
+            onToggle={(next) => void saveSwitch({ geminiAutoReplyEnabled: next })}
+          />
+          <span className="text-xs text-[var(--muted)]">
+            {settings.source === "database" ? copy.switchSourceDb : copy.switchSourceEnv}
+          </span>
+        </div>
+        <p className="mt-2 text-xs text-[var(--muted)]">{copy.autoReplySwitchHint}</p>
+        <label className="mt-3 block text-sm">
+          {copy.autoReplyFloor}
+          <input
+            type="number"
+            min={0}
+            max={100}
+            className={INPUT_SURFACE_CLASS}
+            value={floorDraft}
+            disabled={anyPending || unavailable}
+            onChange={(event) => setFloorDraft(event.target.value)}
+          />
+        </label>
+        <div className="mt-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={anyPending || unavailable || floorDraft.trim().length === 0}
+            onClick={() => void saveSwitch({ autoReplyConfidenceFloor: Number(floorDraft) })}
+          >
+            {copy.autoReplyFloorSave}
+          </Button>
+        </div>
+      </Card>
+      <Card eyebrow={copy.specialDaysEyebrow} title={copy.specialDaysTitle} dense>
+        <div className="flex flex-wrap items-center gap-3">
+          <SwitchToggle
+            checked={settings.specialDaysEnabled}
+            label={copy.specialDaysSwitch}
+            disabled={anyPending || unavailable}
+            onToggle={(next) => void saveSwitch({ specialDaysEnabled: next })}
+          />
+          <span className="text-xs text-[var(--muted)]">
+            {settings.source === "database" ? copy.switchSourceDb : copy.switchSourceEnv}
+          </span>
+        </div>
+        <p className="mt-2 text-xs text-[var(--muted)]">{copy.specialDaysHint}</p>
+        {specialDays.length === 0 ? (
+          <p className="mt-3 text-sm text-[var(--muted)]">{copy.specialDaysEmpty}</p>
+        ) : (
+          <ul className="mt-3 space-y-2">
+            {specialDays.slice(0, 8).map((day) => (
+              <li key={`${day.id}-${day.date}`} className="text-sm">
+                <span className="font-semibold">{day.name}</span>
+                <span className="text-[var(--muted)]">
+                  {" · "}
+                  {day.date}
+                  {day.endDate !== day.date ? `–${day.endDate}` : ""}
+                  {" · "}
+                  {copy.specialDaysTone[day.tone]}
+                </span>
+                {day.active ? (
+                  <span className="ml-2 text-xs font-semibold text-[var(--emerald)]">
+                    {copy.specialDaysActive}
+                  </span>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="mt-3">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={
+              anyPending ||
+              unavailable ||
+              !settings.specialDaysEnabled ||
+              activeSpecialDay == null
+            }
+            onClick={() =>
+              void run("special-day", async () => {
+                const parsed = await postJson(ADMIN_SOCIAL_PATH, "POST", { specialDay: true });
+                if (!parsed.ok) {
+                  setError(parsed.error);
+                  return;
+                }
+                setNotice(
+                  typeof parsed.data.note === "string" ? parsed.data.note : copy.saved,
+                );
+                safeRefresh();
+              })
+            }
+          >
+            {specialDayPending ? copy.pending : copy.specialDaysGenerate}
+          </Button>
+        </div>
       </Card>
       {unavailable ? <p className="text-sm text-[var(--muted)]">{copy.unavailable}</p> : null}
       <Card eyebrow={copy.eyebrow} title={copy.generateTitle}>
@@ -332,7 +557,15 @@ export function AdminSocialDesk({
                   setError(parsed.error);
                   return;
                 }
-                setNotice(typeof parsed.data.note === "string" ? parsed.data.note : copy.saved);
+                const disabled = Array.isArray(parsed.data.disabled)
+                  ? parsed.data.disabled.map((value) => String(value))
+                  : [];
+                const base = typeof parsed.data.note === "string" ? parsed.data.note : copy.saved;
+                setNotice(
+                  disabled.length > 0
+                    ? `${base} ${copy.disabledChannels(disabled.join(", "))}`
+                    : base,
+                );
                 safeRefresh();
               })
             }
@@ -600,7 +833,16 @@ function InboundRow({
       <p className="text-sm font-semibold">
         {platformLabel} · {copy.inboundStatus[row.status]}
         {row.authorHandle ? ` · ${copy.inboxAuthor}: ${row.authorHandle}` : ""}
+        {row.autoReplied ? ` · ${copy.inboxAutoBadge}` : ""}
       </p>
+      {row.escalationReason ? (
+        <p className="text-xs text-[var(--muted)]" data-social-escalation={row.escalationReason}>
+          {copy.inboxEscalation(row.escalationReason)}
+        </p>
+      ) : null}
+      {row.aiConfidence != null ? (
+        <p className="text-xs text-[var(--muted)]">{copy.inboxConfidence(row.aiConfidence)}</p>
+      ) : null}
       <p className="text-sm whitespace-pre-wrap">{row.text}</p>
       {row.lastError ? (
         <p className="text-sm text-[var(--rose)]" role="alert">
@@ -670,6 +912,46 @@ function InboundRow({
         >
           {copy.inboxDraft}
         </Button>
+        {!locked && !sending && !row.autoReplied && row.status === "NEW" ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={pending}
+            onClick={() =>
+              void onRun(async () => {
+                setRowError(null);
+                const parsed = await postJson(ADMIN_SOCIAL_INBOUND_PATH, "POST", {
+                  id: row.id,
+                  action: "auto",
+                  module,
+                });
+                if (!parsed.ok) {
+                  reportRowError(parsed.error);
+                  return;
+                }
+                const action = typeof parsed.data.action === "string" ? parsed.data.action : "";
+                if (action === "auto_send" && parsed.data.sent === true) {
+                  onNotice(copy.inboxAutoSent);
+                } else if (action === "hold_l2") {
+                  const reason = typeof parsed.data.escalationReason === "string"
+                    ? parsed.data.escalationReason
+                    : "";
+                  onNotice(
+                    reason && reason !== "none"
+                      ? `${copy.inboxAutoHeld} ${copy.inboxEscalation(reason)}`
+                      : copy.inboxAutoHeld,
+                  );
+                } else {
+                  onNotice(copy.inboxAutoHeld);
+                }
+                refresh();
+              })
+            }
+          >
+            {copy.inboxAuto}
+          </Button>
+        ) : null}
         <Button
           type="button"
           size="sm"

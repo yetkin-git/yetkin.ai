@@ -28,14 +28,41 @@ Rotasyon sonrası `/admin/social` bağlantı kartları yeşil olmalı. Kart “B
 
 ## Otonom şalter ve tavan
 
-| Env | Anlam | Varsayılan |
-|-----|--------|------------|
-| `SOCIAL_AUTOPUBLISH_ENABLED` | `1`/`true` değilse zamanlanmış satır ağa çıkmaz | kapalı |
-| `SOCIAL_DAILY_LIMIT` | TRT günü toplam tavan | 4 |
-| `SOCIAL_PLATFORM_HOURLY_LIMIT` | Platform başına saatlik tavan | 1 |
-| `SOCIAL_ORIGIN` | Modül CTA kökeni (staging). Boşsa `NEXT_PUBLIC_APP_URL` veya `https://yetkin.ai` | canlı köken |
+Şalter **iki kaynaklıdır**: panelden yazılan `social_settings` satırı ve `.env` yedeği.
+Satır varsa **DB kazanır**; satır yoksa (veya okuma düşerse) env okunur. Panelden
+kapatılan kanal anında durur — deploy ve env değişikliği beklemez.
 
-Kapalı şalterde Inngest `socialPublishDue` **tek platform çağrısı yapmaz** (`skipped: engine_disabled`). Tavan dolunca `daily_limit_reached`. Panelde bugünkü sayaç ve tavan görünür.
+| Ayar | Tablo kolonu | Env yedeği | Varsayılan |
+|------|--------------|------------|------------|
+| Zamanlı otonom yayın | `autopublish_enabled` | `SOCIAL_AUTOPUBLISH_ENABLED` | kapalı |
+| LinkedIn kanalı | `linkedin_enabled` | `SOCIAL_LINKEDIN_ENABLED` | açık |
+| Meta (FB + IG) kanalı | `meta_enabled` | `SOCIAL_META_ENABLED` | açık |
+| X kanalı | `x_enabled` | `SOCIAL_X_ENABLED` | açık |
+| Gemini (üretim + L1 yanıt) | `gemini_auto_reply_enabled` | `SOCIAL_GEMINI_AUTO_REPLY_ENABLED` | kapalı |
+| L1 güven eşiği 0–100 | `auto_reply_confidence_floor` | `SOCIAL_AUTO_REPLY_CONFIDENCE` | 80 |
+| `SOCIAL_DAILY_LIMIT` | — (yalnız env) | `SOCIAL_DAILY_LIMIT` | 4 |
+| `SOCIAL_PLATFORM_HOURLY_LIMIT` | — (yalnız env) | `SOCIAL_PLATFORM_HOURLY_LIMIT` | 1 |
+| `SOCIAL_ORIGIN` | — (yalnız env) | `SOCIAL_ORIGIN` | canlı köken |
+
+Tek satır: `id = 'social-engine'`, `key = 'SOCIAL_SETTINGS'`. İkinci satır açılmaz
+(`social_settings_singleton_idx` benzersiz indeksi). Yazma `social.settings` denetim
+mührü bırakır; günlükte jeton ve metin **yoktur**. Env bayrağı tanınmayan bir değer
+taşıyorsa (`belki`) varsayılana düşer — yazım hatası kanal açmaz.
+
+### Kanal şalteri ne yapar
+
+| Kapı | Davranış |
+|------|----------|
+| İçerik paketi (`POST /api/admin/social`) | Kapalı kanala satır **yazılmaz**; yanıt `disabled` listesini döner, panel "Şalter kapalı, yazılmadı: …" basar |
+| Zamanlı yayın (`socialPublishDue`) | Kapalı kanalın satırı turdan düşer. Ağ çağrısı yok, durum bozulmaz → şalter açılınca satır yayınlanabilir |
+| Manuel yayın (`POST /api/admin/social/publish`) | `422` + `published:false` + `lastError` = "kanalı şalterde kapalı. Yayın denenmedi." Deneme sayacı **artmaz** |
+| Meta webhook L1 | Kanal **veya** Gemini kapalıysa hiç model çağrılmaz; satır `NEW` olarak `/admin/social` kuyruğunda (L2) bekler |
+
+**Uydurma başarı yazılmaz:** kapalı kanalda `PUBLISHED`, `published:true` veya deneme
+sayacı artışı yoktur.
+
+Kapalı şalterde `socialPublishDue` **tek platform çağrısı yapmaz** (`skipped: engine_disabled`).
+Tavan dolunca `daily_limit_reached`. Panelde bugünkü sayaç ve tavan görünür.
 
 Zamanlama: satırda `scheduledAt` + `autoApproved`. Cron `*/10 * * * *`. **Geçmiş tarih reddedilir** (gizli "hemen yayınla" kapısı); üst sınır 90 gün.
 
@@ -81,9 +108,59 @@ Gereken anahtarlar: `R2_BUCKET_NAME`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`
 çıkmasını sağlar (koşullu `updateMany`). Çöken istek 5 dakika sonra `FAILED`'a süpürülür.
 `SENT` satıra ikinci istek **platform çağrısı yapmaz**, ilk sonucu döner (`duplicate: true`).
 
+## Gelen etkileşim — L1 / L2 disiplini
+
+Sosyal gelen kutusu destek masasının (`ops-destek.md`) karar tablosunu izler. Karar
+`lib/kernel/admin/social-triage.ts` içindedir ve **saftır** (ağ/DB/LLM yok).
+
+| Koşul | Sonuç |
+|-------|-------|
+| Gemini şalteri açık + standart soru + güven ≥ eşik + ilk temas | **L1** otomatik yanıt gönderilir (`auto_replied=true`, `social.reply.auto` mührü) |
+| Şikâyet / iade / cayma / hukuk / KVKK | **L2** — model çağrılmaz, satır admin onayında |
+| İnsan / yönetici / avukat talebi | **L2** — `human_request` |
+| Olumsuz duygu ("rezalet", "berbat", "bir daha almam") | **L2** — `sentiment` |
+| Doğrudan mesaj (Messenger / IG Direct) | **L2** — `dm_request` (kanal sözleşmesi) |
+| Talimat kaçırma denemesi (`system:`, "kuralları yok say") | **L2** — `prompt_injection`, model hiç çağrılmaz |
+| Güven eşiğin altında veya model çıktısı kapıdan geçmedi | **L2** — `low_confidence`, taslak yine yazılır |
+| Aynı satırda AI yanıtı zaten var | **L2** — `followup` |
+
+**Fail-closed:** listede olmayan her durum L2'dir. Şablon yanıt (GEMINI_API_KEY yok)
+`confidence: null` taşır → L1'e **asla** aday olmaz; şablon metin onay olmadan canlıya gitmez.
+
+L1 gönderimi platformda düşerse satır `DRAFT`'a iner ve L2'ye düşer; `SENT` yazılmaz.
+
+### Türkçe kelime sınırı tuzağı
+
+Eşleştiriciler `\b` **kullanmaz**. `\b` yalnız ASCII `\w` üzerinde tanımlıdır, bu yüzden
+"**Ş**ikayetçiyim" gibi ASCII dışı harfle başlayan kelimede hiç eşleşmez ve gerçek şikâyet
+L1'e kaçardı. Yerine Unicode lookbehind (`WORD_START`) kullanılır ve ek alan gövdeler
+("şikayetçiyim", "iadeden", "insanlar", "yöneticiyle") eşleşir. Fazla eşleşme yalnız
+**L2'ye** iter — güvenli yön. Bu davranış `tests/kernel/social-settings-l1l2.test.ts`
+içinde mühürlüdür.
+
+### Akış
+
+```
+Meta webhook (imzalı)
+   ├─ parseMetaCommentWebhook → yorum + DM (is_echo ayıklanır, kendi kimliğimiz atılır)
+   ├─ upsertSocialInboundMessages (external_id tekil → tekrar teslim satır açmaz)
+   └─ meta + gemini şalteri açıksa → social/auto-reply-requested (Inngest)
+         └─ processSocialInboundAutoReply
+               ├─ deterministik ön karar → L2 (model çağrısı YOK)
+               ├─ generateSocialReply (JSON: reply + confidence)
+               ├─ decideSocialReply → L1 | L2
+               ├─ L1: koşullu claim (NEW + autoReplied:false) → platform → SENT
+               └─ L2: DRAFT + escalation_reason → /admin/social onayı
+```
+
+Panel: `/admin/social` → **Gelen Etkileşim / Yorum Kuyruğu**. Bekleyenler üstte
+(`status asc`). Her satırda `L1 otomatik` rozeti, güven sayısı ve L2 nedeni görünür.
+Panelden "L1 otomatik yanıtı dene" şalteri yeniden çalıştırır (panelden yeni açıldıysa
+aynı satır otomatik gönderilebilir).
+
 Kendi yanıtımız webhook'a geri düşerse gelen kutuya **yazılmaz**
-(`META_PAGE_ID` / `META_INSTAGRAM_USER_ID` yazar kimliği olarak ayıklanır) — sonsuz yanıt
-döngüsü kapalıdır.
+(`META_PAGE_ID` / `META_INSTAGRAM_USER_ID` yazar kimliği olarak ayıklanır; DM'de
+`is_echo` ayrıca elenir) — sonsuz yanıt döngüsü kapalıdır.
 
 X mention poller: `start_time` en yeni kayıttan 10 dk örtüşmeyle başlar, `max_results=100`,
 en fazla 3 sayfa (`pagination_token`). Aynı mention ikinci kez satır açmaz (`external_id` tekil).

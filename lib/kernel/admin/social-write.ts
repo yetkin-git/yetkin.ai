@@ -33,12 +33,19 @@ import { writeSuperAdminAudit } from "@/lib/kernel/admin/audit-log";
 import { bindSuperAdminAuditWriter } from "@/lib/kernel/admin/prisma-super-admin-audit";
 import { loadMergedSocialEnv, readSocialCredentials } from "@/lib/kernel/admin/social-env";
 import {
+  isSocialPlatformEnabled,
   SOCIAL_PUBLISH_REQUESTED_COUNT_KEY,
   socialDailyLimit,
   socialDayStartUtc,
   socialHourStartUtc,
   socialPlatformHourlyLimit,
+  type SocialSwitches,
 } from "@/lib/kernel/admin/social-policy";
+import { readSocialSwitches } from "@/lib/kernel/admin/social-settings";
+import {
+  specialDaySeal,
+  type SocialSpecialDayOccurrence,
+} from "@/lib/kernel/admin/social-special-days";
 import {
   defaultBackoffMs,
   publishSocialDraft,
@@ -228,18 +235,49 @@ export type SocialPublishOptions = {
   enforcePlatformHourlyLimit?: boolean;
   actorUserId?: string;
   requestId?: string;
+  /** Panel şalterleri. Verilmezse DB satırı (yoksa env yedeği) okunur. */
+  switches?: SocialSwitches;
+};
+
+export type SocialDraftCreateResult = {
+  /** Yazılan (veya güncellenen) taslak sayısı. */
+  created: number;
+  /** Şalteri kapalı olduğu için **hiç yazılmayan** platformlar. */
+  skipped: SocialPlatform[];
+  /** Şalteri kapalı olduğu için içerik üretiminden düşen platformlar. */
+  disabled: SocialPlatform[];
 };
 
 /**
  * Aynı gün + aynı (module, platform) için mükerrer DRAFT birikmez;
  * güncellenebilir satır varsa üzerine yazar.
+ *
+ * **Şalter kapısı:** kanal şalteri kapalıysa o platforma satır **yazılmaz**.
+ * Uydurma taslak basıp "üretildi" demek yerine kapalı kanal dürüstçe sayılır.
  */
-export async function createSocialDrafts(actorUserId: string, drafts: SocialDraft[]): Promise<number> {
+export async function createSocialDrafts(
+  actorUserId: string,
+  drafts: SocialDraft[],
+  options: { switches?: SocialSwitches } = {},
+): Promise<SocialDraftCreateResult> {
   const prisma = getPrisma();
   const dayStart = socialDayStartUtc();
+  const switches = options.switches ?? (await readSocialSwitches());
+  const writable: SocialDraft[] = [];
+  const disabled: SocialPlatform[] = [];
+  for (const draft of drafts) {
+    if (isSocialPlatformEnabled(draft.platform, switches)) {
+      writable.push(draft);
+    } else {
+      disabled.push(draft.platform);
+    }
+  }
+  if (writable.length === 0) {
+    return { created: 0, skipped: [], disabled };
+  }
   try {
     await prisma.$transaction(async (tx) => {
-      for (const draft of drafts) {
+      for (const draft of writable) {
         const existing = await tx.socialPostQueueItem.findFirst({
           where: {
             module: draft.module,
@@ -287,7 +325,113 @@ export async function createSocialDrafts(actorUserId: string, drafts: SocialDraf
   } catch {
     throw new ServiceUnavailableError("Sosyal masa yazılamadı.");
   }
-  return drafts.length;
+  return { created: writable.length, skipped: [], disabled };
+}
+
+/**
+ * Bugün (TRT) bu özel gün mührüyle satır var mı?
+ * ARCHIVED dışı her durum mükerrer sayılır — ikinci kutlama basılmaz.
+ */
+export async function hasSpecialDayDraftToday(dayId: string): Promise<boolean> {
+  const prisma = getPrisma();
+  const dayStart = socialDayStartUtc();
+  const seal = specialDaySeal(dayId);
+  const hit = await prisma.socialPostQueueItem.findFirst({
+    where: {
+      createdAt: { gte: dayStart },
+      status: { not: "ARCHIVED" },
+      imagePrompt: { contains: seal },
+    },
+    select: { id: true },
+  });
+  return hit != null;
+}
+
+export type SpecialDayDraftCreateResult =
+  | {
+      status: "created";
+      created: number;
+      disabled: SocialPlatform[];
+      day: SocialSpecialDayOccurrence;
+    }
+  | {
+      status: "skipped";
+      reason: "already_exists" | "disabled" | "no_channels";
+      day: SocialSpecialDayOccurrence | null;
+      created: number;
+      disabled: SocialPlatform[];
+    };
+
+/**
+ * Özel gün taslağı yazar. Aynı gün + aynı mühür varsa yazmaz (mükerrer kutlama yok).
+ * Modül paketi upsert'ına dokunmaz — ayrı satır açar (AI_TEZGAH paketini ezmez).
+ * Kanal şalteri kapalı platformlar düşer.
+ */
+export async function createSpecialDayDrafts(
+  actorUserId: string,
+  day: SocialSpecialDayOccurrence,
+  drafts: SocialDraft[],
+  options: { switches?: SocialSwitches } = {},
+): Promise<SpecialDayDraftCreateResult> {
+  const switches = options.switches ?? (await readSocialSwitches());
+  if (!switches.specialDaysEnabled) {
+    return { status: "skipped", reason: "disabled", day, created: 0, disabled: [] };
+  }
+  if (await hasSpecialDayDraftToday(day.id)) {
+    return { status: "skipped", reason: "already_exists", day, created: 0, disabled: [] };
+  }
+  const writable: SocialDraft[] = [];
+  const disabled: SocialPlatform[] = [];
+  for (const draft of drafts) {
+    if (isSocialPlatformEnabled(draft.platform, switches)) {
+      writable.push(draft);
+    } else {
+      disabled.push(draft.platform);
+    }
+  }
+  if (writable.length === 0) {
+    return { status: "skipped", reason: "no_channels", day, created: 0, disabled };
+  }
+  const prisma = getPrisma();
+  const seal = specialDaySeal(day.id);
+  const dayStart = socialDayStartUtc();
+  let created = 0;
+  try {
+    created = await prisma.$transaction(async (tx) => {
+      const existing = await tx.socialPostQueueItem.findFirst({
+        where: {
+          createdAt: { gte: dayStart },
+          status: { not: "ARCHIVED" },
+          imagePrompt: { contains: seal },
+        },
+        select: { id: true },
+      });
+      if (existing) {
+        return 0;
+      }
+      for (const draft of writable) {
+        await tx.socialPostQueueItem.create({
+          data: {
+            module: draft.module,
+            platform: draft.platform,
+            title: draft.title,
+            body: draft.body,
+            imagePrompt: draft.imagePrompt,
+            targetUrl: draft.targetUrl,
+            status: "DRAFT",
+            actorUserId,
+          },
+        });
+      }
+      return writable.length;
+    });
+  } catch {
+    throw new ServiceUnavailableError("Özel gün taslağı yazılamadı.");
+  }
+  if (created === 0) {
+    return { status: "skipped", reason: "already_exists", day, created: 0, disabled };
+  }
+  return { status: "created", created, disabled, day };
 }
 
 export async function saveSocialDraft(edit: SocialEdit, actorUserId?: string): Promise<void> {
@@ -383,7 +527,10 @@ export async function scheduleSocialQueueItem(edit: SocialScheduleEdit): Promise
 }
 
 /** Cron için: onaylı + zamanı gelmiş satırlar (yeniden deneme penceresi dahil). */
-export async function listDueSocialPublishIds(limit: number): Promise<string[]> {
+export async function listDueSocialPublishIds(
+  limit: number,
+  switches?: SocialSwitches,
+): Promise<string[]> {
   const take = Math.max(0, Math.min(limit, 20));
   if (take === 0) {
     return [];
@@ -399,9 +546,14 @@ export async function listDueSocialPublishIds(limit: number): Promise<string[]> 
     // `PARTIAL` sonra gelir: kısmi yayının eksik parçaları yeni satırı aç bırakmasın.
     orderBy: [{ scheduledAt: "asc" }, { createdAt: "asc" }],
     take,
-    select: { id: true, status: true },
+    select: { id: true, status: true, platform: true },
   });
-  return rows.map((row) => row.id);
+  // Kanal şalteri kapalıysa satır turdan **düşer**: ağ çağrısı yok, durum bozulmaz.
+  // Filtre sorguda değil burada: şalter okuması zaten tek yerde (`readSocialSwitches`).
+  if (!switches) {
+    return rows.map((row) => row.id);
+  }
+  return rows.filter((row) => isSocialPlatformEnabled(row.platform, switches)).map((row) => row.id);
 }
 
 export async function publishSocialQueueItem(
@@ -505,6 +657,39 @@ export async function publishSocialQueueItem(
     row.platform === "X" && (row.status === "PARTIAL" || Boolean(row.externalPostId))
       ? row.externalPostId
       : null;
+
+  // Kanal şalteri kapalıysa ağa **hiç** çıkılmaz; durum ve deneme sayacı korunur.
+  // Şalter açıldığında satır yayınlanabilir kalır (sahte başarı yazılmaz).
+  // Kapı, takılı `PUBLISHING` süpürücüsünden **önce** durur: gereksiz yazma yok.
+  const switches = options.switches ?? (await readSocialSwitches());
+  if (!isSocialPlatformEnabled(row.platform, switches)) {
+    const reason = `${row.platform} kanalı şalterde kapalı. Yayın denenmedi.`;
+    await prisma.socialPostQueueItem.update({
+      where: { id: edit.id },
+      data: {
+        title: edit.title,
+        body: edit.body,
+        imageUrl: edit.imageUrl,
+        imagePrompt: edit.imagePrompt,
+        targetUrl: edit.targetUrl,
+        lastError: reason,
+      },
+    });
+    logPublishAttempt({
+      requestId,
+      platform: row.platform,
+      status: fallbackStatus,
+      published: false,
+      attempted: false,
+      reason: "channel_disabled",
+    });
+    return {
+      published: false,
+      status: fallbackStatus,
+      reason,
+      externalPostId: resumeExternalId,
+    };
+  }
 
   // Takılı PUBLISHING → FAILED (güvenli toparlanma), sonra claim.
   const staleBefore = new Date(Date.now() - STALE_PUBLISHING_MS);
@@ -810,8 +995,14 @@ export async function publishSocialQueueItem(
   };
 }
 
-/** Inngest tekil adım: kuyruk satırını mevcut metinle otonom yayınlar. */
-export async function publishDueSocialQueueItem(id: string): Promise<{
+/**
+ * Inngest tekil adım: kuyruk satırını mevcut metinle otonom yayınlar.
+ * Kanal şalteri kapalıysa `channel_disabled` ile temiz çıkar (ağ çağrısı yok).
+ */
+export async function publishDueSocialQueueItem(
+  id: string,
+  options: { switches?: SocialSwitches } = {},
+): Promise<{
   published: boolean;
   status: SocialPostStatus;
   reason: string;
@@ -848,6 +1039,18 @@ export async function publishDueSocialQueueItem(id: string): Promise<{
       nextRetryAt: row.nextRetryAt.toISOString(),
     };
   }
+  // Kanal şalteri kapalıysa otonom tur **hiç** başlamaz: günlük slot yakılmaz,
+  // satır durumu bozulmaz. Şalter açılınca aynı satır yayınlanabilir kalır.
+  const switches = options.switches ?? (await readSocialSwitches());
+  if (!isSocialPlatformEnabled(row.platform, switches)) {
+    return {
+      published: false,
+      status: row.status as SocialPostStatus,
+      reason: `${row.platform} kanalı şalterde kapalı. Yayın denenmedi.`,
+      externalPostId: row.externalPostId,
+      skipped: "channel_disabled",
+    };
+  }
   // Günlük tavan tekil adımda yeniden okunur: cron listesi ile yayın arasında
   // diğer adımlar tavanı doldurabilir.
   const dailyLimit = socialDailyLimit();
@@ -881,7 +1084,7 @@ export async function publishDueSocialQueueItem(id: string): Promise<{
       imagePrompt: row.imagePrompt,
       targetUrl: row.targetUrl,
     },
-    { enforcePlatformHourlyLimit: true, requestId: `autopublish:${id}` },
+    { enforcePlatformHourlyLimit: true, requestId: `autopublish:${id}`, switches },
   );
   // Deneme platforma hiç çıkmadıysa (anahtar yok, metin reddi, kilit) slot yakılmaz.
   if (!outcome.published && outcome.status !== "PARTIAL" && outcome.status !== "PUBLISHED") {

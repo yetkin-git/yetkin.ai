@@ -4,16 +4,18 @@ import { isSupabaseUserId } from "@/lib/kernel/auth/ids";
 import { isSuperAdminActor, type SuperAdminActor } from "@/lib/kernel/auth/super-admin";
 import {
   socialConnectionCards,
+  socialSwitchView,
   type SocialBoardView,
   type SocialQueueQuery,
 } from "@/lib/kernel/admin/social-desk";
 import { loadMergedSocialEnv, readSocialCredentials, socialKeyReport } from "@/lib/kernel/admin/social-env";
 import {
   buildSocialAutonomyView,
-  isSocialAutopublishEnabled,
   socialDailyLimit,
   socialPlatformHourlyLimit,
 } from "@/lib/kernel/admin/social-policy";
+import { readSocialSwitches } from "@/lib/kernel/admin/social-settings";
+import { listUpcomingSpecialDays } from "@/lib/kernel/admin/social-special-days";
 import { countPublishedToday, listSocialQueuePage, readSocialDailyReservations } from "@/lib/kernel/admin/social-write";
 import { listSocialInboundMessages } from "@/lib/kernel/admin/social-inbound-write";
 import { verifySocialConnections } from "@/lib/kernel/admin/social-verify";
@@ -25,6 +27,8 @@ export type SocialBoardResult =
       access: "unavailable";
       connections: SocialBoardView["connections"];
       autonomy: SocialBoardView["autonomy"];
+      settings: SocialBoardView["settings"];
+      specialDays: SocialBoardView["specialDays"];
       inbound: SocialBoardView["inbound"];
       queue: SocialBoardView["queue"];
     }
@@ -42,7 +46,11 @@ export async function loadSocialBoard(
     ...env,
     GEMINI_API_KEY: process.env.GEMINI_API_KEY,
   });
-  const autonomy = await loadAutonomyView();
+  // Şalterler DB satırından (yoksa env yedeğinden) okunur; kartlar bayrağı taşır.
+  const switches = await readSocialSwitches();
+  const settings = socialSwitchView(switches);
+  const specialDays = listUpcomingSpecialDays(new Date(), 45);
+  const autonomy = await loadAutonomyView(switches.autopublishEnabled);
   let health = null;
   try {
     health = await verifySocialConnections(readSocialCredentials(env));
@@ -55,7 +63,7 @@ export async function loadSocialBoard(
     });
     health = null;
   }
-  const connections = socialConnectionCards(report, health);
+  const connections = socialConnectionCards(report, health, switches);
   const emptyQueue: SocialBoardView["queue"] = {
     items: [],
     page: 1,
@@ -74,6 +82,8 @@ export async function loadSocialBoard(
       board: {
         connections,
         autonomy,
+        settings,
+        specialDays,
         inbound,
         items: queue.items,
         queue,
@@ -87,12 +97,19 @@ export async function loadSocialBoard(
       reason: safeErrorReason(error),
       db: "social_post_queue_items",
     });
-    return { access: "unavailable", connections, autonomy, inbound: [], queue: emptyQueue };
+    return {
+      access: "unavailable",
+      connections,
+      autonomy,
+      settings,
+      specialDays,
+      inbound: [],
+      queue: emptyQueue,
+    };
   }
 }
 
-async function loadAutonomyView(): Promise<SocialBoardView["autonomy"]> {
-  const enabled = isSocialAutopublishEnabled();
+async function loadAutonomyView(enabled: boolean): Promise<SocialBoardView["autonomy"]> {
   const dailyLimit = socialDailyLimit();
   let publishedToday = 0;
   try {

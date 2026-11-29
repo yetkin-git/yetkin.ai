@@ -35,6 +35,28 @@ enum SocialInboundStatus {
   FAILED
 }
 
+/// Canlı şalterler. Tek satır (`id = "social-engine"`). DB satırı env yedeğinin
+/// önüne geçer; satır yoksa `.env` okunur. Panelden anlık değişir, denetim mührü bırakır.
+/// Kanal şalteri kapalıyken o kanala içerik üretilmez ve zamanlı yayın ağa çıkmaz.
+model SocialSettings {
+  id                       String   @id
+  key                      String   @unique @db.VarChar(80)
+  autopublishEnabled       Boolean  @default(false) @map("autopublish_enabled")
+  metaEnabled              Boolean  @default(true) @map("meta_enabled")
+  linkedinEnabled          Boolean  @default(true) @map("linkedin_enabled")
+  xEnabled                 Boolean  @default(true) @map("x_enabled")
+  /// Gemini şalteri iki kapıyı birden tutar: içerik üretimi ve L1 otomatik yanıt.
+  geminiAutoReplyEnabled   Boolean  @default(false) @map("gemini_auto_reply_enabled")
+  /// L1 otomatik yanıt güven eşiği (0–100). Altında kalan yanıt admin onayına düşer.
+  autoReplyConfidenceFloor Int      @default(80) @map("auto_reply_confidence_floor")
+  /// Türkiye özel gün/hafta üretimi. Açıkken aktif günde birleştirici kutlama/anma taslağı üretilir.
+  specialDaysEnabled       Boolean  @default(true) @map("special_days_enabled")
+  updatedBy                String?  @map("updated_by") @db.VarChar(40)
+  updatedAt                DateTime @updatedAt @map("updated_at")
+
+  @@map("social_settings")
+}
+
 /// Gelen yorum/mention. `external_id` platform kimliğidir; tekrar teslim satır açmaz.
 model SocialInboundMessage {
   id               String              @id @default(cuid())
@@ -49,11 +71,18 @@ model SocialInboundMessage {
   replyModule      SocialModule?       @map("reply_module")
   replyExternalId  String?             @map("reply_external_id") @db.VarChar(200)
   lastError        String              @default("") @map("last_error") @db.VarChar(500)
+  /// L1 otomatik yanıt gönderildi mi? Aynı kayda ikinci kez AI cevabı yazılmaz.
+  autoReplied      Boolean             @default(false) @map("auto_replied")
+  /// Model/şablon güveni (0–100). L1 kapısı bu sayıyı eşikle karşılaştırır.
+  aiConfidence     Int?                @map("ai_confidence")
+  /// L2 nedeni: human_request | sensitive | low_confidence | followup | ...
+  escalationReason String              @default("") @map("escalation_reason") @db.VarChar(80)
   createdAt        DateTime            @default(now()) @map("created_at")
   updatedAt        DateTime            @updatedAt @map("updated_at")
 
   @@index([status, receivedAt])
   @@index([receivedAt])
+  @@index([status, autoReplied])
   @@map("social_inbound_messages")
 }
 

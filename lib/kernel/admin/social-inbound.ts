@@ -10,6 +10,25 @@ export const SOCIAL_INBOUND_STATUSES = ["NEW", "DRAFT", "SENDING", "SENT", "FAIL
 
 export type SocialInboundStatus = (typeof SOCIAL_INBOUND_STATUSES)[number];
 
+/**
+ * L2 eskalasyon nedenleri. Destek masasının `SUPPORT_ESCALATION_REASONS` ailesiyle
+ * uyumludur; sosyal yüzeye özgü iki neden eklenir:
+ * - `dm_request`: kanal DM'i; her zaman insan onayına düşer.
+ * - `prompt_injection`: yorum metni modeli yönlendirmeye çalışıyor.
+ */
+export const SOCIAL_ESCALATION_REASONS = [
+  "human_request",
+  "sensitive",
+  "followup",
+  "sentiment",
+  "low_confidence",
+  "dm_request",
+  "prompt_injection",
+  "none",
+] as const;
+
+export type SocialEscalationReason = (typeof SOCIAL_ESCALATION_REASONS)[number];
+
 export type SocialInboundView = {
   id: string;
   externalId: string;
@@ -23,6 +42,12 @@ export type SocialInboundView = {
   replyModule: SocialModule | null;
   replyExternalId: string | null;
   lastError: string;
+  /** L1 otomatik yanıt gönderildi mi? Panelde "otomatik" rozeti buradan basılır. */
+  autoReplied: boolean;
+  /** 0–100 model/şablon güveni. L1 eşiği bu sayıyı karşılaştırır. */
+  aiConfidence: number | null;
+  /** L2 nedeni. Boş = eskalasyon yok (standart soru). */
+  escalationReason: string;
 };
 
 export type SocialInboundSeed = {
@@ -34,6 +59,11 @@ export type SocialInboundSeed = {
   text: string;
   receivedAt: Date;
   parentExternalId: string | null;
+  /**
+   * Kaynak olay türü. `COMMENT` yorum/mention, `DM` doğrudan mesaj.
+   * DM L1'e girmez (kanal sözleşmesi: DM her zaman insan onayı ister).
+   */
+  kind?: "COMMENT" | "DM";
 };
 
 /** Meta `X-Hub-Signature-256: sha256=<hex>` doğrulaması. İmzasız gövde reddedilir. */
@@ -103,10 +133,22 @@ export function parseMetaCommentWebhook(
   const seeds: SocialInboundSeed[] = [];
   const objectKind = typeof payload.object === "string" ? payload.object : "";
   for (const entry of payload.entry) {
-    if (!isRecord(entry) || !Array.isArray(entry.changes)) {
+    if (!isRecord(entry)) {
       continue;
     }
     const receivedAt = unixMs(entry.time) ?? new Date();
+    // Instagram/Messenger `messaging` dizisi DM taşır. DM L1'e girmez (insan onayı).
+    if (Array.isArray(entry.messaging)) {
+      for (const row of entry.messaging) {
+        const seed = parseMetaDirectMessage({ objectKind, row, receivedAt });
+        if (seed && !(seed.authorId && selfIds.has(seed.authorId))) {
+          seeds.push(seed);
+        }
+      }
+    }
+    if (!Array.isArray(entry.changes)) {
+      continue;
+    }
     for (const change of entry.changes) {
       if (!isRecord(change) || !isRecord(change.value)) {
         continue;
@@ -121,6 +163,47 @@ export function parseMetaCommentWebhook(
     }
   }
   return seeds;
+}
+
+/**
+ * Meta DM (Messenger / Instagram Direct). Kendi gönderdiğimiz mesaj `message.is_echo`
+ * ile geri düşer; o satır yazılmaz. `externalId` mesaj kimliğidir (tekrar teslim satır açmaz).
+ */
+function parseMetaDirectMessage(input: {
+  objectKind: string;
+  row: unknown;
+  receivedAt: Date;
+}): SocialInboundSeed | null {
+  if (!isRecord(input.row)) {
+    return null;
+  }
+  const message = isRecord(input.row.message) ? input.row.message : null;
+  if (!message || message.is_echo === true) {
+    return null;
+  }
+  const id = stringId(message.mid);
+  const text = typeof message.text === "string" ? message.text.trim() : "";
+  if (!id || text.length < 1) {
+    return null;
+  }
+  const sender = isRecord(input.row.sender) ? input.row.sender : null;
+  const senderId = stringId(sender?.id) ?? undefined;
+  const isInstagram = input.objectKind === "instagram";
+  const handle =
+    (typeof sender?.username === "string" && sender.username.trim()) ||
+    (typeof sender?.name === "string" && sender.name.trim()) ||
+    senderId ||
+    "";
+  return {
+    externalId: isInstagram ? `meta:ig:dm:${id}` : `meta:fb:dm:${id}`,
+    platform: isInstagram ? "INSTAGRAM" : "FACEBOOK",
+    authorHandle: handle.slice(0, 120),
+    authorId: senderId,
+    text: text.slice(0, 4000),
+    receivedAt: input.receivedAt,
+    parentExternalId: null,
+    kind: "DM",
+  };
 }
 
 export function parseXMentionsPayload(payload: unknown): SocialInboundSeed[] {

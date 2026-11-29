@@ -4,7 +4,12 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AdminSocialDesk } from "@/components/kernel/admin-social-desk";
 import { ADMIN_SEN } from "@/lib/copy/sen-voice/admin";
-import type { SocialBoardView, SocialQueueItemView } from "@/lib/kernel/admin/social-desk";
+import type {
+  SocialBoardView,
+  SocialConnectionCard,
+  SocialQueueItemView,
+  SocialSwitchView,
+} from "@/lib/kernel/admin/social-desk";
 import { ADMIN_SOCIAL_PATH, ADMIN_SOCIAL_REPLY_PATH } from "@/lib/kernel/admin/types";
 
 const refresh = vi.fn();
@@ -44,6 +49,32 @@ function autonomy(): SocialBoardView["autonomy"] {
     publishedToday: 0,
     remaining: 4,
     platformHourlyLimit: 1,
+  };
+}
+
+function switches(overrides: Partial<SocialSwitchView> = {}): SocialSwitchView {
+  return {
+    autopublishEnabled: false,
+    linkedinEnabled: true,
+    metaEnabled: true,
+    xEnabled: true,
+    geminiAutoReplyEnabled: true,
+    autoReplyConfidenceFloor: 80,
+    specialDaysEnabled: true,
+    source: "database",
+    ...overrides,
+  };
+}
+
+function sampleCard(overrides: Partial<SocialConnectionCard> = {}): SocialConnectionCard {
+  return {
+    id: "linkedin",
+    label: "LinkedIn",
+    state: "connected",
+    detail: "Yayın anahtarları duruyor.",
+    enabled: true,
+    switchSource: "database",
+    ...overrides,
   };
 }
 
@@ -88,11 +119,11 @@ describe("admin sosyal masa UI", () => {
     vi.unstubAllGlobals();
   });
 
-  async function mount(row = sampleRow()) {
+  async function mount(row = sampleRow(), cards: SocialConnectionCard[] = [sampleCard()]) {
     await act(async () => {
       root?.render(
         createElement(AdminSocialDesk, {
-          connections: [],
+          connections: cards,
           items: [row],
           queue: {
             items: [row],
@@ -103,6 +134,7 @@ describe("admin sosyal masa UI", () => {
             platform: "ALL",
           },
           inbound: [],
+          settings: switches(),
           autonomy: autonomy(),
         }),
       );
@@ -154,7 +186,7 @@ describe("admin sosyal masa UI", () => {
 
   it("kaydedilmemiş değişiklik varken yenilemeden önce uyarır", async () => {
     await mount();
-    const titleInput = document.querySelector("input");
+    const titleInput = document.querySelector("[data-social-row] input");
     if (!(titleInput instanceof HTMLInputElement)) {
       throw new Error("Başlık alanı yok.");
     }
@@ -193,5 +225,43 @@ describe("admin sosyal masa UI", () => {
     expect(document.body.textContent).toContain(copy.filterPlatform);
     expect(document.body.textContent).toContain(copy.archive);
     expect(document.body.textContent).toContain(copy.pageLabel(1, 1, 1));
+  });
+
+  it("kanal ve otonom şalterleri paneldden anlık yazılır; sunucu doğrulanmış hâli uygulanır", async () => {
+    await mount();
+    const toggles = Array.from(document.querySelectorAll('[role="switch"]'));
+    expect(toggles.length).toBeGreaterThanOrEqual(2);
+    // Otonom şalter: sunucu kapalı derse arayüz kapalı kalır (tahmin yok).
+    fetchMock.mockResolvedValue({
+      json: async () => envelope({ settings: switches({ autopublishEnabled: false }) }),
+    });
+    const autonomyToggle = toggles[1];
+    if (!(autonomyToggle instanceof HTMLButtonElement)) {
+      throw new Error("Otonom şalter yok.");
+    }
+    await act(async () => {
+      autonomyToggle.click();
+    });
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    const call = fetchMock.mock.calls.find(
+      (entry) =>
+        String(entry[0]).includes(ADMIN_SOCIAL_PATH) &&
+        (entry[1] as { method?: string } | undefined)?.method === "POST",
+    );
+    expect(call).toBeTruthy();
+    expect(String((call?.[1] as { body?: string } | undefined)?.body)).toContain("autopublishEnabled");
+    expect(document.body.textContent).toContain(copy.switchSaved);
+  });
+
+  it("kanal şalteri kart üzerinde görünür ve kapalıyken işaretlidir", async () => {
+    await mount(sampleRow(), [sampleCard({ enabled: false, detail: "Şalter kapalı — bu kanala yayın yapılmaz." })]);
+    const toggles = Array.from(document.querySelectorAll('[role="switch"]'));
+    expect(toggles[0]?.getAttribute("aria-checked")).toBe("false");
+    expect(document.body.textContent).toContain(copy.switchSourceDb);
+    // Açıklama metni bir kez basılır (L1 kartı), kartlarda tekrar edilmez.
+    expect(document.body.textContent).toContain(copy.autoReplySwitchHint);
   });
 });

@@ -1,5 +1,6 @@
 import { generateSocialPackage } from "@/lib/kernel/admin/social-generate";
 import { loadSocialBoard } from "@/lib/kernel/admin/social-load";
+import { ensureSpecialDayDrafts } from "@/lib/kernel/admin/social-special-day-produce";
 import {
   archiveSocialQueueItem,
   createSocialDrafts,
@@ -13,6 +14,9 @@ import {
   validateSocialEdit,
   validateSocialSchedule,
 } from "@/lib/kernel/admin/social-desk";
+import { socialSwitchView } from "@/lib/kernel/admin/social-desk";
+import { parseSocialSettingsPatch } from "@/lib/kernel/admin/social-policy";
+import { readSocialSwitches, updateSocialSettings } from "@/lib/kernel/admin/social-settings";
 import { requireSuperAdmin } from "@/lib/kernel/auth/session";
 import { BadRequestError, ForbiddenError } from "@/lib/kernel/http/errors";
 import { jsonFromUnknown, jsonOk } from "@/lib/kernel/http/json";
@@ -45,6 +49,8 @@ export async function GET(request: Request) {
           board: null,
           connections: board.connections,
           autonomy: board.autonomy,
+          settings: board.settings,
+          specialDays: board.specialDays,
           queue: board.queue,
         },
         200,
@@ -58,16 +64,104 @@ export async function GET(request: Request) {
   }
 }
 
+/**
+ * `module` → içerik paketi üret ve taslak yaz.
+ * `specialDay: true` → aktif özel gün taslağı (tek tık / mükerrer mühür).
+ * `settings` → canlı şalter yaması (panelden anlık aç/kapa).
+ */
 export async function POST(request: Request) {
   try {
     const session = await requireSuperAdmin(request);
     const body: unknown = await request.json().catch(() => null);
-    if (!isRecord(body) || !isSocialModule(body.module)) {
+    if (!isRecord(body)) {
+      throw new BadRequestError("İstek gövdesi yok.");
+    }
+    // Şalter yaması: aynı uçtan, ayrı gövde anahtarıyla. Denetim mührü yazılır.
+    if (body.settings !== undefined) {
+      const patch = parseSocialSettingsPatch(body.settings);
+      if (!patch.ok) {
+        throw new BadRequestError(patch.reason);
+      }
+      const saved = await updateSocialSettings({
+        actorUserId: session.id,
+        patch: patch.value,
+      });
+      return jsonOk({ settings: { ...socialSwitchView(await readSocialSwitches()), ...saved } }, 200, undefined, request);
+    }
+    if (body.specialDay === true) {
+      const result = await ensureSpecialDayDrafts({ actorUserId: session.id, force: true });
+      if (result.status === "skipped" && result.reason === "no_active_day") {
+        throw new BadRequestError("Bugün aktif özel gün yok.");
+      }
+      if (result.status === "skipped" && result.reason === "disabled") {
+        throw new BadRequestError("Özel gün üretimi kapalı.");
+      }
+      if (result.status === "skipped" && result.reason === "already_exists") {
+        return jsonOk(
+          {
+            created: 0,
+            specialDay: result.day,
+            note: "Bu özel gün için bugün taslak zaten var. Mükerrer kutlama basılmadı.",
+          },
+          200,
+          undefined,
+          request,
+        );
+      }
+      if (result.status === "skipped") {
+        throw new BadRequestError("Özel gün taslağı yazılamadı (kanal şalteri kapalı olabilir).");
+      }
+      const note =
+        result.disabled.length > 0
+          ? `${result.day.name} taslağı üretildi. Şalter kapalı: ${result.disabled.join(", ")}.`
+          : `${result.day.name} taslağı üretildi. Yayın kendiliğinden gitmez.`;
+      return jsonOk(
+        {
+          created: result.created,
+          disabled: result.disabled,
+          specialDay: result.day,
+          note,
+        },
+        200,
+        undefined,
+        request,
+      );
+    }
+    if (!isSocialModule(body.module)) {
       throw new BadRequestError("Modül seçilmedi.");
     }
+    const switches = await readSocialSwitches();
+    // Paket üretiminde aktif özel gün varsa önce onu sağla (öncelik; mükerrer basılmaz).
+    const special = await ensureSpecialDayDrafts({ actorUserId: session.id });
     const pack = await generateSocialPackage({ module: body.module, userId: session.id });
-    const created = await createSocialDrafts(session.id, pack.drafts);
-    return jsonOk({ created, source: pack.source, note: pack.note }, 200, undefined, request);
+    // Kanal şalteri kapalıysa o platforma satır yazılmaz; kapanan kanallar dürüstçe sayılır.
+    const created = await createSocialDrafts(session.id, pack.drafts, { switches });
+    const specialNote =
+      special.status === "created"
+        ? ` Özel gün (${special.day.name}) taslağı da eklendi.`
+        : special.status === "skipped" && special.reason === "already_exists"
+          ? " Özel gün taslağı bugün zaten vardı."
+          : "";
+    const note = created.disabled.length > 0
+      ? `${pack.note} Şalter kapalı: ${created.disabled.join(", ")}.${specialNote}`
+      : `${pack.note}${specialNote}`;
+    return jsonOk(
+      {
+        created: created.created,
+        disabled: created.disabled,
+        source: pack.source,
+        specialDay:
+          special.status === "created"
+            ? special.day
+            : special.status === "skipped" && special.reason === "already_exists"
+              ? special.day
+              : null,
+        note,
+      },
+      200,
+      undefined,
+      request,
+    );
   } catch (error) {
     return jsonFromUnknown(error, 400, undefined, request);
   }
