@@ -13,8 +13,13 @@ import { linkedInVersionRejectedReason, sanitizeLinkedInApiVersion } from "@/lib
 import { buildOAuth1Authorization, type SocialFetch } from "@/lib/kernel/admin/social-publish";
 
 const GRAPH = "https://graph.facebook.com/v21.0";
-const LINKEDIN_ACLS =
-  "https://api.linkedin.com/rest/organizationalEntityAcls?q=roleAssignee";
+/**
+ * Sağlık denetimi ucu. Kaynak adı `organizationAcls`'tir.
+ * Eski ad `organizationalEntityAcls` **emekliye ayrıldı**: canlı ölçümde (2026-11-29)
+ * her sürümde `426 NONEXISTENT_VERSION` döndürüyor, yani doğru ayla bile Linkedin
+ * hattını `BLOCKED`'a düşürüyordu. 426'yı sürüm hatası sanmamak için ad sabittir.
+ */
+const LINKEDIN_ACLS = "https://api.linkedin.com/rest/organizationAcls?q=roleAssignee";
 const X_ME = "https://api.twitter.com/2/users/me";
 
 export type SocialVerifyOutcome =
@@ -199,8 +204,13 @@ async function verifyMeta(
 }
 
 function humanizeAuthFailure(platform: string, status: number, detail: string): string {
-  if (status === 401 || status === 403) {
+  if (status === 401) {
     return `${platform} jetonu geçersiz veya süresi dolmuş. Yayın denenmez.`;
+  }
+  if (status === 403) {
+    // 401 jetonun kendisi ölü; 403 jeton canlı ama **kapsam** yok (LinkedIn: ACCESS_DENIED).
+    // İkisini aynı metne indirmek operatörü boşuna jeton rotasyonuna gönderiyordu.
+    return `${platform} jetonu geçerli ama yetkisi yok (403 ACCESS_DENIED). Gerekli OAuth kapsamlarıyla yeniden yetkilendirin; yayın denenmez.`;
   }
   const clipped = detail.slice(0, 180).trim();
   return clipped

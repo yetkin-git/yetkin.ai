@@ -33,12 +33,21 @@ export type SocialEnvKey = (typeof SOCIAL_ENV_KEYS)[number];
 
 /**
  * LinkedIn REST sürüm başlığı (YYYYMM) tavanı. Env boşsa bu değer kullanılır.
- * Yalnız LinkedIn'in **yayımladığı** ay yazılır: yayımlanmamış ay (`202611`)
- * `426 NONEXISTENT_VERSION` döndürür. Yayımlanmış en yeni ay `202610`
- * (destek penceresi 2027-10-15). LinkedIn yeni ay yayımlayınca bu sabit güncellenir;
- * env daha yenisini istese bile başlık bu tavana iner.
+ * Yalnız LinkedIn'in **yayımladığı** ay yazılır. 2026-11-29 canlı ölçümü
+ * (`GET /rest/organizationAcls?q=roleAssignee`): yayımlanmış en yeni ay `202611`;
+ * `202612` henüz yayımlanmadı ve `426 NONEXISTENT_VERSION` döndürür.
+ * LinkedIn yeni ay yayımlayınca bu sabit güncellenir; env daha yenisini istese bile
+ * başlık bu tavana iner.
  */
-export const DEFAULT_LINKEDIN_API_VERSION = "202610";
+export const DEFAULT_LINKEDIN_API_VERSION = "202611";
+
+/**
+ * Destek penceresinin alt ucu (YYYYMM). Aynı canlı ölçümde `202512` ve öncesi
+ * `426 NONEXISTENT_VERSION` döndürdü. Env eski bir aya sabitlenmişse başlık bu
+ * tabana **yukarı** çekilir: süresi dolmuş ay zaten her denemede 426 üretir,
+ * dolayısıyla yükseltmek kayıp değil kazançtır.
+ */
+export const MIN_LINKEDIN_API_VERSION = "202601";
 
 export type SocialCredentials = {
   linkedinAccessToken: string | null;
@@ -160,11 +169,18 @@ export function readLinkedInApiVersion(raw: string | undefined): string {
 
 /**
  * Yayımlanmamış gelecek ay 426 `NONEXISTENT_VERSION` üretir (LinkedIn "latest"
- * diye bir takma ad tanımaz, ileri tarihi de reddeder). Bu yüzden env'deki sürüm
- * yalnız **aşağı** doğru serbesttir; yayımlanmış tavana indirilir.
+ * diye bir takma ad tanımaz, ileri tarihi de reddeder). Aynı şekilde destek
+ * penceresinden düşmüş eski ay da 426 üretir. Bu yüzden env'deki sürüm iki uçtan
+ * birden kırpılır: `[MIN_LINKEDIN_API_VERSION, DEFAULT_LINKEDIN_API_VERSION]`.
  */
 function clampLinkedInApiVersion(version: string): string {
-  return version > DEFAULT_LINKEDIN_API_VERSION ? DEFAULT_LINKEDIN_API_VERSION : version;
+  if (version > DEFAULT_LINKEDIN_API_VERSION) {
+    return DEFAULT_LINKEDIN_API_VERSION;
+  }
+  if (version < MIN_LINKEDIN_API_VERSION) {
+    return MIN_LINKEDIN_API_VERSION;
+  }
+  return version;
 }
 
 /** Her kaynak için LinkedIn sürümünü güvenli YYYYMM formatına indirger. */
@@ -177,9 +193,11 @@ export function sanitizeLinkedInApiVersion(raw: string | undefined): string {
  * LinkedIn'in gövdesi (`{"status":426,"code":"NONEXISTENT_VERSION",...}`) kartta
  * çevrilmeden görünüyordu; oysa sorun jeton değil **başlıktaki ay**. Yayımlanmamış
  * veya destekten düşmüş ay 426 döndürür ve aynı başlıkla her deneme de düşer.
+ * Aynı kod emekli kaynak yolunda da döner (`organizationalEntityAcls`); bu yüzden
+ * mesaj başlığı suçlamadan önce yolun doğru olduğunu da hatırlatır.
  */
 export function linkedInVersionRejectedReason(version: string): string {
-  return `LinkedIn sürüm başlığı reddedildi (426 NONEXISTENT_VERSION): ${version} yayımlanmış/desteklenen bir ay değil. Jeton değil sürüm sorunu: LINKEDIN_API_VERSION değerini yayımlanmış bir YYYYMM yapın (kod varsayılanı ${DEFAULT_LINKEDIN_API_VERSION}).`;
+  return `LinkedIn sürüm başlığı reddedildi (426 NONEXISTENT_VERSION): ${version} yayımlanmış/desteklenen bir ay değil. Jeton değil sürüm sorunu: LINKEDIN_API_VERSION değerini ${MIN_LINKEDIN_API_VERSION}–${DEFAULT_LINKEDIN_API_VERSION} aralığına getirin (kod varsayılanı ${DEFAULT_LINKEDIN_API_VERSION}). Desteklenen bir ayla da 426 sürüyorsa kaynak yolu emekli olmuştur: /rest/organizationAcls kullanılmalı.`;
 }
 
 function normalizeLinkedInApiVersion(raw: string): string | null {

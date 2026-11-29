@@ -8,6 +8,7 @@ import {
 } from "@/lib/kernel/admin/social-generate";
 import {
   DEFAULT_LINKEDIN_API_VERSION,
+  MIN_LINKEDIN_API_VERSION,
   mergeSocialEnv,
   parseSocialEnvText,
   readLinkedInApiVersion,
@@ -170,13 +171,22 @@ describe("sosyal yayın masası", () => {
 
   it("LinkedIn API sürümü env'den okunur; boşsa varsayılan kullanılır", () => {
     expect(readLinkedInApiVersion(undefined)).toBe(DEFAULT_LINKEDIN_API_VERSION);
-    expect(readLinkedInApiVersion("202510")).toBe("202510");
+    expect(readLinkedInApiVersion("202609")).toBe("202609");
     expect(readLinkedInApiVersion("20261101")).toBe(DEFAULT_LINKEDIN_API_VERSION);
     expect(readLinkedInApiVersion("20261301")).toBe(DEFAULT_LINKEDIN_API_VERSION);
     expect(readLinkedInApiVersion("bad")).toBe(DEFAULT_LINKEDIN_API_VERSION);
-    expect(readSocialCredentials({ LINKEDIN_API_VERSION: "202509" }).linkedinApiVersion).toBe(
-      "202509",
+    expect(readSocialCredentials({ LINKEDIN_API_VERSION: "202602" }).linkedinApiVersion).toBe(
+      "202602",
     );
+  });
+
+  it("destek penceresinden düşmüş eski ay 426 üretmesin diye tabana çekilir", () => {
+    // Canlı ölçüm (2026-11-29): 202512 ve öncesi tüm sürümler 426 NONEXISTENT_VERSION döndürdü,
+    // 202601 desteklenen en eski ay. Eski aya sabitlenmiş env sessizce ölü kalmasın.
+    expect(readLinkedInApiVersion("202512")).toBe(MIN_LINKEDIN_API_VERSION);
+    expect(readLinkedInApiVersion("202510")).toBe(MIN_LINKEDIN_API_VERSION);
+    expect(readLinkedInApiVersion("202307")).toBe(MIN_LINKEDIN_API_VERSION);
+    expect(MIN_LINKEDIN_API_VERSION <= DEFAULT_LINKEDIN_API_VERSION).toBe(true);
   });
 
   it("yayımlanmamış gelecek ay 426 üretmesin diye yayımlanmış tavana iner", () => {
@@ -255,7 +265,7 @@ describe("sosyal yayın masası", () => {
       ...emptyCreds(),
       linkedinAccessToken: TOKEN,
       linkedinOrganizationId: "12345678",
-      linkedinApiVersion: "202510",
+      linkedinApiVersion: "202609",
     };
     let seenVersion: string | null = null;
     const denied = await publishSocialDraft(
@@ -284,11 +294,11 @@ describe("sosyal yayın masası", () => {
       },
     );
     expect(posted).toMatchObject({ ok: true, externalPostId: "urn:li:share:1" });
-    expect(seenVersion).toBe("202510");
+    expect(seenVersion).toBe("202609");
 
     const postedWithLegacy = await publishSocialDraft(
       draftOf("LINKEDIN"),
-      { ...creds, linkedinApiVersion: "20261101" },
+      { ...creds, linkedinApiVersion: "20261201" },
       async (_url, init) => {
         const headers = new Headers(init?.headers);
         seenVersion = headers.get("LinkedIn-Version");
@@ -299,11 +309,19 @@ describe("sosyal yayın masası", () => {
     expect(seenVersion).toBe(DEFAULT_LINKEDIN_API_VERSION);
   });
 
+  it("LinkedIn sağlık ucu emekli kaynak yolunu kullanmaz", () => {
+    // `organizationalEntityAcls` emekliye ayrıldı; canlı ölçümde (2026-11-29) her sürümde
+    // 426 NONEXISTENT_VERSION döndürüyordu. Yol yanlışken ayı düzeltmek 426'yı çözmez.
+    const verify = readFileSync(join(process.cwd(), "lib/kernel/admin/social-verify.ts"), "utf8");
+    expect(verify).toContain('"https://api.linkedin.com/rest/organizationAcls?q=roleAssignee"');
+    expect(verify).not.toContain("/rest/organizationalEntityAcls");
+  });
+
   it("LinkedIn 426'yı ham gövde yerine sürüm hatası olarak anlatır", async () => {
     const body = JSON.stringify({
       status: 426,
       code: "NONEXISTENT_VERSION",
-      message: "Version 20261101 is not active",
+      message: "Version 20261201 is not active",
     });
     const creds = {
       ...emptyCreds(),
@@ -811,7 +829,7 @@ describe("sosyal yayın masası", () => {
         ...emptyCreds(),
         linkedinAccessToken: TOKEN,
         linkedinOrganizationId: "12345678",
-        linkedinApiVersion: "20261101",
+        linkedinApiVersion: "20261201",
       },
       async (_url, init) => {
         calls += 1;
@@ -869,6 +887,34 @@ describe("sosyal yayın masası", () => {
     expect(route).toContain("ForbiddenError");
     expect(route).toContain("DELETE");
     expect(route).not.toContain("ServiceUnavailableError");
+  });
+
+  it("403 kapsam eksikliğini jeton ölümüyle karıştırmaz", async () => {
+    // LinkedIn 401 = jeton ölü, 403 = jeton canlı ama OAuth kapsamı yok. İkisini aynı
+    // metne indirmek operatörü boşuna jeton rotasyonuna gönderiyordu.
+    const outcome = await verifyConnection(
+      "LINKEDIN",
+      { ...emptyCreds(), linkedinAccessToken: TOKEN, linkedinOrganizationId: "12345678" },
+      async () =>
+        new Response(
+          JSON.stringify({
+            status: 403,
+            serviceErrorCode: 100,
+            code: "ACCESS_DENIED",
+            message: "Not enough permissions to access: partnerApiOrganizationAcls.FINDER-roleAssignee.20261101",
+          }),
+          { status: 403 },
+        ),
+    );
+    expect(outcome.ok).toBe(false);
+    if (!outcome.ok) {
+      expect(outcome.attempted).toBe(true);
+      expect(outcome.reason).toContain("403");
+      expect(outcome.reason).toContain("yetkisi yok");
+      expect(outcome.reason).toContain("kapsam");
+      expect(outcome.reason).not.toContain("süresi dolmuş");
+      expect(outcome.reason).not.toContain(TOKEN);
+    }
   });
 
   it("Inngest sosyal otonom fonksiyonları ve kanca kayıtlıdır", () => {
