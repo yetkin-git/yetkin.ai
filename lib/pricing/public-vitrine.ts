@@ -250,11 +250,11 @@ export async function loadPublicPricingVitrine(): Promise<PublicPricingVitrine> 
         id: "commerce:monthly",
         code: "COMMERCE",
         title: "E-Ticaret İşletme Lisansı",
-        // Y-01: yalnız bugün canlı kanallar yazılır (Trendyol, Hepsiburada).
-        summary: "Trendyol ve Hepsiburada çift yönlü stok ve sipariş yönetimi.",
+        // Y-01: yalnız bugün canlı kanallar yazılır (Trendyol, Hepsiburada, Amazon TR, N11).
+        summary: "Trendyol, Hepsiburada, Amazon TR ve N11 çift yönlü stok ve sipariş yönetimi.",
         lines: [
           TRIAL_HEADLINE,
-          "Trendyol ve Hepsiburada tek panelden stok ve sipariş",
+          "Trendyol, Hepsiburada, Amazon TR ve N11 tek panelden stok ve sipariş",
           "Tezgâh ile ürün açıklaması aktarımı",
           "Müşteri sorusu gelen kutusu ve fatura/KDV uyumu",
           "Dönem sonu iptali tek tıkla mağaza panelinde",

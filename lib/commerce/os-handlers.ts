@@ -76,7 +76,10 @@ async function runAction(
   }
   if (action === "channel") {
     const kind = typeof body.kind === "string" ? body.kind : "";
-    return connectChannel(repo, userId, kind, body.connect === true, body.apiKey, body.supplierId, body.apiSecret);
+    return connectChannel(repo, userId, kind, body.connect === true, body.apiKey, body.supplierId, body.apiSecret, {
+      refreshToken: body.refreshToken,
+      marketplaceId: body.marketplaceId,
+    });
   }
   if (action === "sync") {
     return syncCatalog(userId);

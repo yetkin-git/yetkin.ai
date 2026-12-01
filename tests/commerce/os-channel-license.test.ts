@@ -173,19 +173,10 @@ describe("kanal bağlama lisans kapısı (sunucu)", () => {
   });
 });
 
-describe("yakında kanallar", () => {
-  it("Amazon ve N11 bağlanamaz: 422 'Bu kanal yakında.' ve lisans sorgusu yapılmaz", async () => {
-    const repo = createMemoryCommerceRepository();
-    for (const kind of ["AMAZON", "N11"]) {
-      const result = await connectChannel(repo, OWNER, kind, true, "key-value-1234");
-      expect(result).toEqual({ ok: false, status: 422, error: "Bu kanal yakında." });
-    }
-    expect(mocks.subscriptionFindUnique).not.toHaveBeenCalled();
-  });
-
-  it("kataloğ yakında bayraklarını ve yardımcıyı tutarlı verir", () => {
-    expect(channelComingSoon("AMAZON")).toBe(true);
-    expect(channelComingSoon("N11")).toBe(true);
+describe("kanal kataloğu", () => {
+  it("Amazon ve N11 canlıdır; yakında bayrağı kapalıdır", () => {
+    expect(channelComingSoon("AMAZON")).toBe(false);
+    expect(channelComingSoon("N11")).toBe(false);
     expect(channelComingSoon("TRENDYOL")).toBe(false);
     expect(channelComingSoon("HEPSIBURADA")).toBe(false);
     expect(channelComingSoon("OWN_STORE")).toBe(false);
@@ -194,8 +185,8 @@ describe("yakında kanallar", () => {
       OWN_STORE: false,
       TRENDYOL: false,
       HEPSIBURADA: false,
-      AMAZON: true,
-      N11: true,
+      AMAZON: false,
+      N11: false,
     });
     expect(OS_CHANNEL_CATALOG.find((row) => row.kind === "AMAZON")?.label).toBe("Amazon");
   });

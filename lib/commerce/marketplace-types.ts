@@ -1,4 +1,4 @@
-export const COMMERCE_CHANNELS = ["TRENDYOL", "HEPSIBURADA"] as const;
+export const COMMERCE_CHANNELS = ["TRENDYOL", "HEPSIBURADA", "AMAZON", "N11"] as const;
 
 export type CommerceChannelName = (typeof COMMERCE_CHANNELS)[number];
 
@@ -17,6 +17,10 @@ export type MarketplaceCredentialRow = {
   supplierSeal: string;
   apiKeySeal: string;
   apiSecretSeal: string;
+  /** Amazon LWA yenileme jetonu mührü. Diğer kanallarda boş. */
+  refreshTokenSeal: string;
+  /** Amazon pazaryeri. Gizli değildir. Diğer kanallarda boş. */
+  marketplaceId: string;
   createdAt: Date;
   updatedAt: Date;
 };

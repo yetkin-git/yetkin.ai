@@ -1,11 +1,17 @@
+import {
+  AmazonRemoteError,
+  exchangeAmazonAccessToken,
+  parseAmazonBroadcast,
+  patchAmazonListingItem,
+} from "@/lib/commerce/amazon-client";
 import { HEPSIBURADA_LISTING_BASE, hepsiburadaStockPath } from "@/lib/commerce/hepsiburada-client";
+import { N11RemoteError, N11_REPLY_URL, parseN11Broadcast, pushN11PriceAndStock } from "@/lib/commerce/n11-client";
 import type { OsChannelKind } from "@/lib/commerce/os-rules";
 import { TRENDYOL_API_BASE, trendyolHeaders, trendyolPriceStockPath } from "@/lib/commerce/trendyol-client";
 
-export const AMAZON_STOCK_URL = "https://sellingpartnerapi-eu.amazon.com/listings/2021-08-01/items/stock";
+export { N11_STOCK_URL } from "@/lib/commerce/n11-client";
+
 export const AMAZON_REPLY_URL = "https://sellingpartnerapi-eu.amazon.com/messaging/v1/messages";
-export const N11_STOCK_URL = "https://api.n11.com/ms/product/tasks/price-stock-update";
-export const N11_REPLY_URL = "https://api.n11.com/ms/product/questions/answer";
 export const HEPSIBURADA_REPLY_URL = "https://mpop.hepsiburada.com/api/questions/answer";
 
 export type ChannelFetch = (url: string, init: RequestInit) => Promise<Response>;
@@ -227,16 +233,41 @@ export class HepsiburadaAdapter implements ChannelStockAdapter, ChannelReplyAdap
 export class AmazonAdapter implements ChannelStockAdapter, ChannelReplyAdapter {
   readonly kind = "AMAZON" as const;
 
-  push(input: ChannelStockPush): Promise<ChannelPushOutcome> {
+  async push(input: ChannelStockPush): Promise<ChannelPushOutcome> {
     if (!input.apiKey) {
-      return Promise.resolve(pending(this.kind));
+      return pending(this.kind);
     }
-    return postJson(this.kind, AMAZON_STOCK_URL, input.apiKey, { sku: input.sku, quantity: input.quantity }, input.fetchImpl);
+    const parsed = parseAmazonBroadcast(input.apiKey);
+    if (!parsed) {
+      return failed(this.kind, "Amazon kimliği okunamadı.");
+    }
+    try {
+      const accessToken = await exchangeAmazonAccessToken({
+        clientId: parsed.clientId,
+        clientSecret: parsed.clientSecret,
+        refreshToken: parsed.refreshToken,
+        fetchImpl: input.fetchImpl,
+      });
+      await patchAmazonListingItem({
+        accessToken,
+        sellerId: parsed.sellerId,
+        marketplaceId: parsed.marketplaceId,
+        sku: channelItemCode(input),
+        quantity: input.quantity,
+        fetchImpl: input.fetchImpl,
+      });
+      return pushed(this.kind, "Stok iletildi.");
+    } catch (error) {
+      return failed(this.kind, error instanceof AmazonRemoteError ? error.message : "Kanal isteği tamamlanmadı.");
+    }
   }
 
   pushReply(input: ChannelReplyPush): Promise<ChannelPushOutcome> {
     if (!input.apiKey) {
       return Promise.resolve(pending(this.kind));
+    }
+    if (input.apiKey.startsWith("{")) {
+      return Promise.resolve(failed(this.kind, "Amazon mesaj yanıtı bu bağda kapalı."));
     }
     return postReply(
       this.kind,
@@ -251,16 +282,35 @@ export class AmazonAdapter implements ChannelStockAdapter, ChannelReplyAdapter {
 export class N11Adapter implements ChannelStockAdapter, ChannelReplyAdapter {
   readonly kind = "N11" as const;
 
-  push(input: ChannelStockPush): Promise<ChannelPushOutcome> {
+  async push(input: ChannelStockPush): Promise<ChannelPushOutcome> {
     if (!input.apiKey) {
-      return Promise.resolve(pending(this.kind));
+      return pending(this.kind);
     }
-    return postJson(this.kind, N11_STOCK_URL, input.apiKey, { sku: input.sku, quantity: input.quantity }, input.fetchImpl);
+    const parsed = parseN11Broadcast(input.apiKey);
+    if (!parsed) {
+      return failed(this.kind, "N11 kimliği okunamadı.");
+    }
+    try {
+      await pushN11PriceAndStock({
+        appKey: parsed.appKey,
+        appSecret: parsed.appSecret,
+        stockCode: channelItemCode(input),
+        quantity: input.quantity,
+        fetchImpl: input.fetchImpl,
+      });
+      return pushed(this.kind, "Stok iletildi.");
+    } catch (error) {
+      return failed(this.kind, error instanceof N11RemoteError ? error.message : "Kanal isteği tamamlanmadı.");
+    }
   }
 
   pushReply(input: ChannelReplyPush): Promise<ChannelPushOutcome> {
     if (!input.apiKey) {
       return Promise.resolve(pending(this.kind));
+    }
+    const parsed = parseN11Broadcast(input.apiKey);
+    if (!parsed) {
+      return Promise.resolve(failed(this.kind, "N11 kimliği okunamadı."));
     }
     return postReply(
       this.kind,
@@ -268,8 +318,17 @@ export class N11Adapter implements ChannelStockAdapter, ChannelReplyAdapter {
       input.apiKey,
       { questionId: input.externalMessageId, answer: input.body },
       input.fetchImpl,
+      n11ReplyHeaders(parsed.appKey, parsed.appSecret),
     );
   }
+}
+
+function n11ReplyHeaders(appKey: string, appSecret: string): Headers {
+  return new Headers({
+    appkey: appKey,
+    appsecret: appSecret,
+    "content-type": "application/json",
+  });
 }
 
 export const CHANNEL_STOCK_ADAPTERS: Record<OsChannelKind, ChannelStockAdapter> = {

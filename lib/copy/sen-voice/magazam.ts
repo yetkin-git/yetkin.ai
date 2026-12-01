@@ -2,7 +2,7 @@ export const MAGAZAM_SEN = {
   eyebrow: "Yetkin Commerce",
   listTitle: "Mağazam",
   listDescription:
-    "Kendi komisyonsuz vitrinini aç; ürün, stok ve pazaryeri (Trendyol, Hepsiburada) bağlantılarını tek yerden yönet.",
+    "Kendi komisyonsuz vitrinini aç; ürün, stok ve pazaryeri (Trendyol, Hepsiburada, Amazon TR, N11) bağlantılarını tek yerden yönet.",
   emptyTitle: "İlk mağazanı aç",
   emptyBody: "Henüz mağazan yok. Adını yazınca taslak olarak doğar.",
   emptyPoints: [
@@ -16,7 +16,7 @@ export const MAGAZAM_SEN = {
     },
     {
       title: "Pazaryeri Eşitleme",
-      body: "Trendyol ve Hepsiburada hesaplarını bağlayarak stok ve fiyatlarını senkronize et.",
+      body: "Trendyol, Hepsiburada, Amazon TR ve N11 hesaplarını bağlayarak stok ve siparişlerini eşitle.",
     },
   ],
   openStore: "Mağaza aç",

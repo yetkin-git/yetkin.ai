@@ -117,7 +117,16 @@ export async function loadOsCockpit(userId: string, preferredStoreId?: string | 
             },
           }),
       pool
-        ? db.salesChannel.findMany({ where: { storeId: pool.id } })
+        ? db.salesChannel.findMany({
+            where: { storeId: pool.id },
+            select: {
+              kind: true,
+              status: true,
+              apiKeyHint: true,
+              lastError: true,
+              lastSyncedAt: true,
+            },
+          })
         : Promise.resolve([]),
       pool
         ? db.commerceInboxEntry.findMany({

@@ -24,14 +24,14 @@ export type OsTab = (typeof OS_TABS)[number];
 
 /**
  * `comingSoon` kanal henüz canlı değil: kokpitte "Yakında" görünür, bağlantı API'de 422 ile reddedilir.
- * Arayüz ve sunucu aynı listeden okur.
+ * Arayüz ve sunucu aynı listeden okur. Amazon ve N11 canlıdır; bayrak kapalıdır.
  */
 export const OS_CHANNEL_CATALOG = [
   { kind: "OWN_STORE", label: "Kendi Web Sitesi", needsKey: false, comingSoon: false },
   { kind: "TRENDYOL", label: "Trendyol", needsKey: true, comingSoon: false },
   { kind: "HEPSIBURADA", label: "Hepsiburada", needsKey: true, comingSoon: false },
-  { kind: "AMAZON", label: "Amazon", needsKey: true, comingSoon: true },
-  { kind: "N11", label: "N11", needsKey: true, comingSoon: true },
+  { kind: "AMAZON", label: "Amazon", needsKey: true, comingSoon: false },
+  { kind: "N11", label: "N11", needsKey: true, comingSoon: false },
 ] as const;
 
 export type OsChannelKind = (typeof OS_CHANNEL_CATALOG)[number]["kind"];
@@ -55,7 +55,7 @@ export function channelNeedsKey(kind: OsChannelKind): boolean {
 
 /** Kanal henüz açılmadıysa true. Bağlantı isteği bu durumda 422 döner. */
 export function channelComingSoon(kind: OsChannelKind): boolean {
-  return OS_CHANNEL_CATALOG.find((row) => row.kind === kind)?.comingSoon === true;
+  return Boolean(OS_CHANNEL_CATALOG.find((row) => row.kind === kind)?.comingSoon);
 }
 
 /** 0 eşik uyarıyı kapatır. Taslak stok bu hesaba girmez. */

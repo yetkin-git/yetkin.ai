@@ -8,6 +8,7 @@ import { PageHeader, RoomFrame } from "@/components/ui/page-header";
 import { TipPanel } from "@/components/ui/public-hero";
 import { breadcrumbListJsonLd, jsonLdDocument, productsJsonLd } from "@/lib/copy/json-ld";
 import { PAGE_SEO, pageMetadata } from "@/lib/copy/seo";
+import { PUBLIC_SEN } from "@/lib/copy/sen-voice/public";
 import { buildCitizenLoginHref, buildCitizenRegisterHref } from "@/lib/kernel/auth/redirects";
 import { getSession } from "@/lib/kernel/auth/session";
 import { parseCommercePlanUnit } from "@/lib/commerce/plan-offer";
@@ -30,7 +31,7 @@ function priceMajorOf(item: PublicVitrineItem): string | null {
 /** Katalog satırı yoksa yenileme tutarı basılmaz; bu cümle yerine geçer. */
 const RENEWAL_FALLBACK = "Deneme bitince aylık ücret ödeme ekranında görünür.";
 
-const HERO_BADGES = ["Trendyol ve Hepsiburada", "Stok onayı sende", TRIAL_COPY.badge] as const;
+const HERO_BADGES = [PUBLIC_SEN.eTicaret.channelBadge, "Stok onayı sende", TRIAL_COPY.badge] as const;
 
 /** Bugün çalışan akışlar. Her madde kod yolunda var; kapsam dışı bir şey burada yazılmaz. */
 const LIVE_CAPABILITIES = [
@@ -68,11 +69,7 @@ const PROFIT_ENGINES = [
   },
 ] as const;
 
-const STEPS = [
-  "Ücretsiz hesabını aç, denemeyi başlat.",
-  "Trendyol veya Hepsiburada bağlantını panelde tanımla.",
-  "Ürünlerini eşleştir, stoğunu onayla. Müşteri soruları akıllı taslakla gelir.",
-] as const;
+const STEPS = PUBLIC_SEN.eTicaret.steps;
 
 /**
  * Yenileme tutarı canlı katalogdan okunur. Veritabanı yanıt vermezse sayfa
@@ -139,7 +136,7 @@ export default async function ETicaretVitrinePage({
         <PageHeader
           eyebrow="Yetkin Commerce"
           title={PAGE_SEO.eTicaret.title}
-          description="Trendyol ve Hepsiburada stok, fiyat ve sipariş tek panelde. Onayın olmadan hiçbir değişiklik yayına gitmez."
+          description={PUBLIC_SEN.eTicaret.heroDescription}
         />
         <ul className="mt-5 flex flex-wrap gap-2">
           {HERO_BADGES.map((badge) => (
@@ -173,6 +170,25 @@ export default async function ETicaretVitrinePage({
         </div>
       </section>
 
+      <section aria-labelledby="eticaret-fark" className="space-y-4">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--safir-deep)]">
+            {PUBLIC_SEN.eTicaret.compareKicker}
+          </p>
+          <h2 id="eticaret-fark" className="mt-1 text-xl font-semibold tracking-tight text-[var(--foreground)]">
+            {PUBLIC_SEN.eTicaret.compareTitle}
+          </h2>
+          <p className="mt-1 max-w-3xl text-sm text-[var(--muted)]">{PUBLIC_SEN.eTicaret.compareLead}</p>
+        </div>
+        <div className="grid gap-4 md:grid-cols-3">
+          {PUBLIC_SEN.eTicaret.contrasts.map((item) => (
+            <Card key={item.title} title={item.title}>
+              {item.body}
+            </Card>
+          ))}
+        </div>
+      </section>
+
       <section aria-labelledby="eticaret-bugun" className="space-y-4">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--safir-deep)]">
@@ -181,7 +197,7 @@ export default async function ETicaretVitrinePage({
           <h2 id="eticaret-bugun" className="mt-1 text-xl font-semibold tracking-tight text-[var(--foreground)]">
             Bugün ne çalışır
           </h2>
-          <p className="mt-1 text-sm text-[var(--muted)]">Pazaryeri kapsamı: Trendyol ve Hepsiburada.</p>
+          <p className="mt-1 text-sm text-[var(--muted)]">{PUBLIC_SEN.eTicaret.scope}</p>
         </div>
         <div className="grid gap-4 md:grid-cols-3">
           {LIVE_CAPABILITIES.map((item) => (

@@ -120,6 +120,8 @@ export async function putTrendyolCredential(
     supplierSeal: sealCommerceCredential(supplierId, "supplier", storeId, env, channel),
     apiKeySeal: sealCommerceCredential(apiKey, "apiKey", storeId, env, channel),
     apiSecretSeal: sealCommerceCredential(apiSecret, "apiSecret", storeId, env, channel),
+    refreshTokenSeal: "",
+    marketplaceId: "",
     createdAt: now,
     updatedAt: now,
   });

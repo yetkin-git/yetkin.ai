@@ -1,8 +1,34 @@
 import { canSendInngestEvents } from "@/lib/kernel/jobs/inngest-guard";
 import { logEvent } from "@/lib/kernel/observability/log";
+import { amazonStockEventId } from "@/lib/commerce/amazon-sync";
 import { channelListingSaleMinor } from "@/lib/commerce/listing-price";
 import { hepsiburadaStockEventId } from "@/lib/commerce/hepsiburada-sync";
+import type { CommerceChannelName } from "@/lib/commerce/marketplace-types";
+import { n11StockEventId } from "@/lib/commerce/n11-sync";
 import { trendyolStockEventId } from "@/lib/commerce/trendyol-sync";
+
+const STOCK_PUSH_EVENT = {
+  TRENDYOL: "TRENDYOL_STOCK_PUSH_REQUESTED",
+  HEPSIBURADA: "HEPSIBURADA_STOCK_PUSH_REQUESTED",
+  N11: "N11_STOCK_PUSH_REQUESTED",
+  AMAZON: "AMAZON_STOCK_PUSH_REQUESTED",
+} as const;
+
+function stockPushTarget(channel: CommerceChannelName): {
+  event: (typeof STOCK_PUSH_EVENT)[CommerceChannelName];
+  eventId: (listingId: string, onHandAfter: number, amountMinor: number) => string;
+} {
+  if (channel === "HEPSIBURADA") {
+    return { event: STOCK_PUSH_EVENT.HEPSIBURADA, eventId: hepsiburadaStockEventId };
+  }
+  if (channel === "N11") {
+    return { event: STOCK_PUSH_EVENT.N11, eventId: n11StockEventId };
+  }
+  if (channel === "AMAZON") {
+    return { event: STOCK_PUSH_EVENT.AMAZON, eventId: amazonStockEventId };
+  }
+  return { event: STOCK_PUSH_EVENT.TRENDYOL, eventId: trendyolStockEventId };
+}
 
 /** `applied` stok hareketinden sonra kanal yansıları. `replay` buraya gelmez. Testte kuyruk açılmaz. */
 export async function publishAppliedTrendyolStock(input: {
@@ -31,15 +57,11 @@ export async function publishAppliedTrendyolStock(input: {
     if (saleMinor == null) {
       continue;
     }
-    const hepsiburada = listing.channel === "HEPSIBURADA";
+    const target = stockPushTarget(listing.channel);
     try {
       await inngest.send({
-        name: hepsiburada
-          ? INNGEST_EVENTS.HEPSIBURADA_STOCK_PUSH_REQUESTED
-          : INNGEST_EVENTS.TRENDYOL_STOCK_PUSH_REQUESTED,
-        id: hepsiburada
-          ? hepsiburadaStockEventId(listing.id, input.onHandAfter, saleMinor)
-          : trendyolStockEventId(listing.id, input.onHandAfter, saleMinor),
+        name: INNGEST_EVENTS[target.event],
+        id: target.eventId(listing.id, input.onHandAfter, saleMinor),
         data: {
           listingId: listing.id,
           storeId: input.storeId,
@@ -50,9 +72,7 @@ export async function publishAppliedTrendyolStock(input: {
     } catch (error) {
       logEvent({
         level: "error",
-        event: hepsiburada
-          ? "commerce.hepsiburada.stock-push.enqueue-failed"
-          : "commerce.trendyol.stock-push.enqueue-failed",
+        event: `commerce.${listing.channel.toLowerCase()}.stock-push.enqueue-failed`,
         errorName: error instanceof Error ? error.name : "unknown",
         applied: false,
       });
@@ -64,7 +84,7 @@ export async function publishAppliedTrendyolStock(input: {
 export async function publishChannelListingPrice(input: {
   storeId: string;
   variantId: string;
-  channel: "TRENDYOL" | "HEPSIBURADA";
+  channel: CommerceChannelName;
   onHandAfter: number;
   amountMinor: number;
   env?: NodeJS.ProcessEnv;
@@ -84,13 +104,11 @@ export async function publishChannelListingPrice(input: {
     return;
   }
   const { inngest, INNGEST_EVENTS } = await import("@/lib/kernel/jobs/inngest");
-  const hepsiburada = input.channel === "HEPSIBURADA";
+  const target = stockPushTarget(input.channel);
   try {
     await inngest.send({
-      name: hepsiburada ? INNGEST_EVENTS.HEPSIBURADA_STOCK_PUSH_REQUESTED : INNGEST_EVENTS.TRENDYOL_STOCK_PUSH_REQUESTED,
-      id: hepsiburada
-        ? hepsiburadaStockEventId(listing.id, input.onHandAfter, saleMinor)
-        : trendyolStockEventId(listing.id, input.onHandAfter, saleMinor),
+      name: INNGEST_EVENTS[target.event],
+      id: target.eventId(listing.id, input.onHandAfter, saleMinor),
       data: {
         listingId: listing.id,
         storeId: input.storeId,
@@ -101,9 +119,7 @@ export async function publishChannelListingPrice(input: {
   } catch (error) {
     logEvent({
       level: "error",
-      event: hepsiburada
-        ? "commerce.hepsiburada.stock-push.enqueue-failed"
-        : "commerce.trendyol.stock-push.enqueue-failed",
+      event: `commerce.${input.channel.toLowerCase()}.stock-push.enqueue-failed`,
       errorName: error instanceof Error ? error.name : "unknown",
       applied: false,
     });

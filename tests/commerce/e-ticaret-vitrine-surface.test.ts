@@ -39,11 +39,30 @@ describe("E-Ticaret kamu vitrini (/e-ticaret) ve kokpit ayrımı", () => {
     expect(page).not.toMatch(/1\.490/u);
   });
 
-  it("pazaryeri kapsamı Trendyol ve Hepsiburada; vitrinde Amazon ve N11 geçmez", () => {
-    expect(page).toContain("Trendyol ve Hepsiburada");
-    expect(page).not.toMatch(/Amazon|N11/u);
-    expect(read("lib/pricing/public-vitrine.ts")).not.toMatch(/Amazon|N11/u);
-    expect(read("app/llms.txt/route.ts")).not.toMatch(/Amazon|N11/u);
+  it("pazaryeri kapsamı dört canlı kanaldır; klasik entegratör farkı vitrinde durur", () => {
+    const copy = JSON.stringify(PUBLIC_SEN.eTicaret);
+    expect(PUBLIC_SEN.eTicaret.heroDescription).toContain("Trendyol, Hepsiburada, Amazon TR ve N11");
+    expect(PUBLIC_SEN.eTicaret.scope).toContain("Amazon TR");
+    expect(PUBLIC_SEN.eTicaret.scope).toContain("N11");
+    expect(PUBLIC_SEN.eTicaret.compareTitle).toBe("Neden Klasik Entegratörler Yerine yetkin.ai?");
+    expect(PUBLIC_SEN.eTicaret.contrasts.map((item) => item.title)).toEqual([
+      "Yalnız stok eşitleme, satışa hazır içerik üret",
+      "Abonelik maliyetini devlet hibesiyle karşıla",
+      "Dört büyük pazaryeri ve kendi siten, tek kuyrukta",
+    ]);
+    expect(copy).toContain("Klasik entegratörler");
+    expect(copy).toContain("AI Tezgâh");
+    expect(copy).toContain("YetkinHibe");
+    expect(copy).toContain("KOSGEB");
+    expect(copy).not.toMatch(/\b(Entegra|Stockmount|Dopigo|Sentos|ikas)\b/iu);
+    expect(copy).not.toMatch(/\b(OS|kokpit|mühür|sicil|basılmaz|uydurma|fixture)\b/iu);
+    expect(copy).not.toMatch(/\b(siz|sizin|sizi|size|hesabınız|yapabilirsiniz|mağazanızın)\b/iu);
+    expect(page).toContain("PUBLIC_SEN.eTicaret");
+    expect(page).toContain('id="eticaret-fark"');
+    expect(PAGE_SEO.eTicaret.description).toContain("Trendyol, Hepsiburada, Amazon TR ve N11");
+    expect(PAGE_SEO.eTicaret.description.length).toBeLessThanOrEqual(155);
+    expect(read("lib/pricing/public-vitrine.ts")).toContain("Amazon TR ve N11");
+    expect(read("app/llms.txt/route.ts")).toContain("Amazon TR ve N11");
   });
 
   it("dört kâr motoru canlı özellik olarak sunulur; 'henüz canlı değil' iddiası yoktur", () => {

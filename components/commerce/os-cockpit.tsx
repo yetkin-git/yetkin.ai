@@ -274,6 +274,7 @@ export function EcommerceOsCockpit({
   const [keys, setKeys] = useState<Record<string, string>>({});
   const [sellerIds, setSellerIds] = useState<Record<string, string>>({});
   const [secrets, setSecrets] = useState<Record<string, string>>({});
+  const [refreshTokens, setRefreshTokens] = useState<Record<string, string>>({});
   const [question, setQuestion] = useState("");
   const [questionProduct, setQuestionProduct] = useState(view.products[0]?.id ?? "");
   const [questionChannel, setQuestionChannel] = useState("OWN_STORE");
@@ -335,6 +336,7 @@ export function EcommerceOsCockpit({
       ...(apiKey ? { apiKey } : {}),
       ...(sellerIds[kind] ? { supplierId: sellerIds[kind] } : {}),
       ...(secrets[kind] ? { apiSecret: secrets[kind] } : {}),
+      ...(refreshTokens[kind] ? { refreshToken: refreshTokens[kind] } : {}),
     });
   }
 
@@ -422,6 +424,7 @@ export function EcommerceOsCockpit({
           keys={keys}
           sellerIds={sellerIds}
           secrets={secrets}
+          refreshTokens={refreshTokens}
           pending={pending}
           canSimulate={view.products.length > 0}
           licenseBlock={licenseBlock}
@@ -429,6 +432,7 @@ export function EcommerceOsCockpit({
           onKey={(kind, value) => setKeys((current) => ({ ...current, [kind]: value }))}
           onSellerId={(kind, value) => setSellerIds((current) => ({ ...current, [kind]: value }))}
           onSecret={(kind, value) => setSecrets((current) => ({ ...current, [kind]: value }))}
+          onRefreshToken={(kind, value) => setRefreshTokens((current) => ({ ...current, [kind]: value }))}
           onConnect={connectChannel}
           onSync={() => void run({ action: "sync" })}
           onSimulate={() =>
@@ -612,12 +616,38 @@ function orderStatusLabel(status: "OPEN" | "CANCELLED" | "RETURNED" | null): str
   return "";
 }
 
+const SECRET_MASK = "••••••••";
+
+function secretPlaceholder(connected: boolean, value: string, emptyLabel: string): string {
+  return connected && value === "" ? SECRET_MASK : emptyLabel;
+}
+
+function channelCredentialsReady(
+  kind: string,
+  sellerId: string,
+  apiKey: string,
+  secret: string,
+  refreshToken: string,
+): boolean {
+  if (kind === "TRENDYOL" || kind === "HEPSIBURADA") {
+    return Boolean(sellerId.trim() && apiKey.trim() && secret.trim());
+  }
+  if (kind === "N11") {
+    return Boolean(apiKey.trim() && secret.trim());
+  }
+  if (kind === "AMAZON") {
+    return Boolean(sellerId.trim() && apiKey.trim() && secret.trim() && refreshToken.trim());
+  }
+  return true;
+}
+
 function ChannelCredentialFields({
   kind,
   label,
   apiKey,
   sellerId,
   secret,
+  connected,
   onKey,
   onSellerId,
   onSecret,
@@ -627,6 +657,7 @@ function ChannelCredentialFields({
   apiKey: string;
   sellerId: string;
   secret: string;
+  connected: boolean;
   onKey: (value: string) => void;
   onSellerId: (value: string) => void;
   onSecret: (value: string) => void;
@@ -655,7 +686,7 @@ function ChannelCredentialFields({
         type="password"
         autoComplete="off"
         className="mt-0"
-        placeholder="API Secret"
+        placeholder={secretPlaceholder(connected, secret, "API Secret")}
         value={secret}
         onChange={(event) => onSecret(event.target.value)}
       />
@@ -668,6 +699,7 @@ function ChannelTab({
   keys,
   sellerIds,
   secrets,
+  refreshTokens,
   pending,
   canSimulate,
   licenseBlock,
@@ -675,6 +707,7 @@ function ChannelTab({
   onKey,
   onSellerId,
   onSecret,
+  onRefreshToken,
   onConnect,
   onSync,
   onSimulate,
@@ -683,6 +716,7 @@ function ChannelTab({
   keys: Record<string, string>;
   sellerIds: Record<string, string>;
   secrets: Record<string, string>;
+  refreshTokens: Record<string, string>;
   pending: boolean;
   canSimulate: boolean;
   licenseBlock: string | null;
@@ -690,6 +724,7 @@ function ChannelTab({
   onKey: (kind: string, value: string) => void;
   onSellerId: (kind: string, value: string) => void;
   onSecret: (kind: string, value: string) => void;
+  onRefreshToken: (kind: string, value: string) => void;
   onConnect: (kind: string, connect: boolean, apiKey?: string) => void;
   onSync: () => void;
   onSimulate: () => void;
@@ -718,9 +753,8 @@ function ChannelTab({
         <SimulateSaleButton pending={pending} disabled={!canSimulate} onSimulate={onSimulate} />
       </div>
       <p className="mt-2 text-xs text-[var(--muted)]">
-        Trendyol ve Hepsiburada için satıcı ID, API anahtarı ve API sırrı birlikte gerekir. Bağlanan kanal aynı kimlikle
-        sipariş çeker. İlan fiyatı ve stoğu pazaryeri eşitleme kuyruğuna alındı. Mağaza masasının kanal sayfası durur;
-        sipariş kimliği bu kayıttır.
+        Trendyol, Hepsiburada, Amazon ve N11 kanallarını aynı kimlikle bağlayıp stok ve siparişlerini tek kuyruktan eşitleyebilirsin.
+        İlan fiyatı ve stoğu pazaryeri eşitleme kuyruğuna alındı. Mağaza masasının kanal sayfası durur; sipariş kimliği bu kayıttır.
       </p>
       <ul className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         {channels.map((channel) => {
@@ -758,26 +792,81 @@ function ChannelTab({
             <p className="mt-1 text-xs text-[var(--muted)]">{formatWhen(channel.lastSyncedAt)}</p>
             {channel.lastError ? <p className="mt-1 text-xs text-[var(--rose)]">{channel.lastError}</p> : null}
             {channel.needsKey && !channel.comingSoon ? (
-              channel.kind === "TRENDYOL" || channel.kind === "HEPSIBURADA" ? (
+              channel.kind === "N11" ? (
+                <div className="mt-2 grid gap-2" data-channel-credential-fields="N11">
+                  <Input
+                    aria-label="N11 API Key"
+                    type="password"
+                    autoComplete="off"
+                    placeholder="API Key"
+                    value={keys.N11 ?? ""}
+                    onChange={(event) => onKey("N11", event.target.value)}
+                  />
+                  <Input
+                    aria-label="N11 API Secret"
+                    type="password"
+                    autoComplete="off"
+                    placeholder={secretPlaceholder(channel.status === "CONNECTED", secrets.N11 ?? "", "API Secret")}
+                    value={secrets.N11 ?? ""}
+                    onChange={(event) => onSecret("N11", event.target.value)}
+                  />
+                  <Input
+                    aria-label="N11 mağaza kimliği"
+                    autoComplete="off"
+                    placeholder="Mağaza ID (isteğe bağlı)"
+                    value={sellerIds.N11 ?? ""}
+                    onChange={(event) => onSellerId("N11", event.target.value)}
+                  />
+                </div>
+              ) : channel.kind === "AMAZON" ? (
+                <div className="mt-2 grid gap-2" data-channel-credential-fields="AMAZON">
+                  <Input
+                    aria-label="Amazon Satıcı ID"
+                    autoComplete="off"
+                    placeholder="Satıcı ID"
+                    value={sellerIds.AMAZON ?? ""}
+                    onChange={(event) => onSellerId("AMAZON", event.target.value)}
+                  />
+                  <Input
+                    aria-label="Amazon Client ID"
+                    type="password"
+                    autoComplete="off"
+                    placeholder="Client ID"
+                    value={keys.AMAZON ?? ""}
+                    onChange={(event) => onKey("AMAZON", event.target.value)}
+                  />
+                  <Input
+                    aria-label="Amazon Client Secret"
+                    type="password"
+                    autoComplete="off"
+                    placeholder={secretPlaceholder(channel.status === "CONNECTED", secrets.AMAZON ?? "", "Client Secret")}
+                    value={secrets.AMAZON ?? ""}
+                    onChange={(event) => onSecret("AMAZON", event.target.value)}
+                  />
+                  <Input
+                    aria-label="Amazon Refresh Token"
+                    type="password"
+                    autoComplete="off"
+                    placeholder={secretPlaceholder(
+                      channel.status === "CONNECTED",
+                      refreshTokens.AMAZON ?? "",
+                      "Refresh Token",
+                    )}
+                    value={refreshTokens.AMAZON ?? ""}
+                    onChange={(event) => onRefreshToken("AMAZON", event.target.value)}
+                  />
+                </div>
+              ) : (
                 <ChannelCredentialFields
                   kind={channel.kind}
                   label={channel.label}
                   apiKey={keys[channel.kind] ?? ""}
                   sellerId={sellerIds[channel.kind] ?? ""}
                   secret={secrets[channel.kind] ?? ""}
+                  connected={channel.status === "CONNECTED"}
                   onKey={(value) => onKey(channel.kind, value)}
                   onSellerId={(value) => onSellerId(channel.kind, value)}
                   onSecret={(value) => onSecret(channel.kind, value)}
-                />
-              ) : (
-                <Input
-                  aria-label={`${channel.label} API anahtarı`}
-                  type="password"
-                  autoComplete="off"
-                  className="mt-2"
-                  placeholder="API anahtarı"
-                  value={keys[channel.kind] ?? ""}
-                  onChange={(event) => onKey(channel.kind, event.target.value)}
                 />
               )
             ) : null}
@@ -789,11 +878,14 @@ function ChannelTab({
                 disabled={
                   pending ||
                   channel.comingSoon ||
-                  (channel.kind === "TRENDYOL" || channel.kind === "HEPSIBURADA"
-                    ? !(sellerIds[channel.kind] ?? "").trim() ||
-                      !(keys[channel.kind] ?? "").trim() ||
-                      !(secrets[channel.kind] ?? "").trim()
-                    : false)
+                  (channel.needsKey &&
+                    !channelCredentialsReady(
+                      channel.kind,
+                      sellerIds[channel.kind] ?? "",
+                      keys[channel.kind] ?? "",
+                      secrets[channel.kind] ?? "",
+                      refreshTokens[channel.kind] ?? "",
+                    ))
                 }
                 onClick={() => onConnect(channel.kind, true, keys[channel.kind])}
               >

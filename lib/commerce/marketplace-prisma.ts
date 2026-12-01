@@ -42,10 +42,24 @@ function credentialFrom(row: {
   supplierSeal: string;
   apiKeySeal: string;
   apiSecretSeal: string;
+  refreshTokenSeal?: string;
+  marketplaceId?: string;
   createdAt: Date;
   updatedAt: Date;
 }): MarketplaceCredentialRow {
-  return row;
+  return {
+    id: row.id,
+    storeId: row.storeId,
+    channel: row.channel,
+    supplierHint: row.supplierHint,
+    supplierSeal: row.supplierSeal,
+    apiKeySeal: row.apiKeySeal,
+    apiSecretSeal: row.apiSecretSeal,
+    refreshTokenSeal: row.refreshTokenSeal ?? "",
+    marketplaceId: row.marketplaceId ?? "",
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
 }
 
 function listingFrom(row: {
@@ -96,6 +110,8 @@ export function createPrismaMarketplaceRepository(db: MarketplaceDb = getPrisma(
             supplierSeal: row.supplierSeal,
             apiKeySeal: row.apiKeySeal,
             apiSecretSeal: row.apiSecretSeal,
+            refreshTokenSeal: row.refreshTokenSeal,
+            marketplaceId: row.marketplaceId,
           },
         });
         return credentialFrom(updated);
@@ -110,6 +126,8 @@ export function createPrismaMarketplaceRepository(db: MarketplaceDb = getPrisma(
             supplierSeal: row.supplierSeal,
             apiKeySeal: row.apiKeySeal,
             apiSecretSeal: row.apiSecretSeal,
+            refreshTokenSeal: row.refreshTokenSeal,
+            marketplaceId: row.marketplaceId,
             createdAt: row.createdAt,
             updatedAt: row.updatedAt,
           },
@@ -132,6 +150,8 @@ export function createPrismaMarketplaceRepository(db: MarketplaceDb = getPrisma(
             supplierSeal: row.supplierSeal,
             apiKeySeal: row.apiKeySeal,
             apiSecretSeal: row.apiSecretSeal,
+            refreshTokenSeal: row.refreshTokenSeal,
+            marketplaceId: row.marketplaceId,
           },
         });
         return credentialFrom(updated);

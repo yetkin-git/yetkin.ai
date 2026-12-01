@@ -70,7 +70,7 @@ export const COMMERCE_PLANS: readonly CommercePlanSpec[] = [
     featured: true,
     lines: [
       "3 mağaza",
-      "Trendyol ve Hepsiburada",
+      "Trendyol, Hepsiburada, Amazon TR ve N11",
       "2.500 SKU",
       "Kâr korumalı otomatik rekabet motoru",
       "Barem kırıcı set mimarı",

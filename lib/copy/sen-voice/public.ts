@@ -155,7 +155,7 @@ export const PUBLIC_SEN = {
       },
       {
         title: "E-Ticaret Yönetimi",
-        body: "Tüm pazaryeri siparişlerini, stoklarını ve kârlılığını tek ekranda topla.",
+        body: "Trendyol, Hepsiburada, Amazon TR ve N11 stok, sipariş ve kârlılığını tek ekranda topla.",
         href: "/e-ticaret",
         cta: "E-Ticareti İncele",
       },
@@ -208,6 +208,39 @@ export const PUBLIC_SEN = {
         href: "/career/vitrin",
         cta: "Vitrini aç",
       },
+    ],
+  },
+  /**
+   * `/e-ticaret` kamu vitrini. Canlı kanallar: Trendyol, Hepsiburada, Amazon TR, N11.
+   * Rakip entegratör adı yazılmaz.
+   */
+  eTicaret: {
+    heroDescription:
+      "Trendyol, Hepsiburada, Amazon TR ve N11 stok ve siparişi tek panelde. Onayın olmadan hiçbir değişiklik yayına gitmez.",
+    channelBadge: "Trendyol, Hepsiburada, Amazon TR, N11",
+    scope: "Pazaryeri kapsamı: Trendyol, Hepsiburada, Amazon TR ve N11.",
+    compareKicker: "AI + Hibe + Tek Panel",
+    compareTitle: `Neden Klasik Entegratörler Yerine ${YETKIN_BRAND}?`,
+    compareLead:
+      "Klasik entegratörler stok ve sipariş aktarır. Satış metni, hibe taraması ve dört pazaryeri aynı panelde durur.",
+    contrasts: [
+      {
+        title: "Yalnız stok eşitleme, satışa hazır içerik üret",
+        body: "Klasik entegratörler yalnız ürün sayısını aktarır. AI Tezgâh, pazaryeri vitrinine uyumlu ürün başlığı ve açıklamasını saniyeler içinde yazar.",
+      },
+      {
+        title: "Abonelik maliyetini devlet hibesiyle karşıla",
+        body: "YetkinHibe, mağazanın faaliyet alanına göre KOSGEB ve Ticaret Bakanlığı e-ihracat ile dijitalleşme desteklerini otomatik tarar. Uygunluk kararı kurumundur.",
+      },
+      {
+        title: "Dört büyük pazaryeri ve kendi siten, tek kuyrukta",
+        body: "Trendyol, Hepsiburada, Amazon TR ve N11 stok ve siparişlerini tek kuyrukta, şeffaf abonelikle yönetirsin. Kendi siten aynı panelde durur.",
+      },
+    ],
+    steps: [
+      "Ücretsiz hesabını aç, denemeyi başlat.",
+      "Trendyol, Hepsiburada, Amazon TR veya N11 bağlantını panelde tanımla.",
+      "Ürünlerini eşleştir, stoğunu onayla. Müşteri soruları akıllı taslakla gelir.",
     ],
   },
   error: {

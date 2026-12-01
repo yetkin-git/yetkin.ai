@@ -2,7 +2,7 @@
  * Sipariş durum makinesi, depo toplama ve etiket taslağı. Veritabanı yok.
  */
 
-export const FULFILLMENT_CHANNELS = ["TRENDYOL", "HEPSIBURADA", "OWN_STORE"] as const;
+export const FULFILLMENT_CHANNELS = ["TRENDYOL", "HEPSIBURADA", "OWN_STORE", "AMAZON", "N11"] as const;
 
 export type FulfillmentChannel = (typeof FULFILLMENT_CHANNELS)[number];
 
@@ -41,7 +41,7 @@ const NEXT: Record<FulfillmentStatus, readonly FulfillmentStatus[]> = {
 };
 
 export function isFulfillmentChannel(value: string): value is FulfillmentChannel {
-  return value === "TRENDYOL" || value === "HEPSIBURADA" || value === "OWN_STORE";
+  return (FULFILLMENT_CHANNELS as readonly string[]).includes(value);
 }
 
 export function isFulfillmentStatus(value: string): value is FulfillmentStatus {
@@ -54,6 +54,12 @@ export function fulfillmentChannelLabel(channel: FulfillmentChannel): string {
   }
   if (channel === "HEPSIBURADA") {
     return "Hepsiburada";
+  }
+  if (channel === "AMAZON") {
+    return "Amazon";
+  }
+  if (channel === "N11") {
+    return "N11";
   }
   return "Kendi siten";
 }

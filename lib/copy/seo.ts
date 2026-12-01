@@ -160,14 +160,17 @@ export const PAGE_SEO = {
   },
   eTicaret: {
     title: "E-Ticaret — stok, kanal ve kâr beyni",
+    // SERP açıklaması ≤155. Dört canlı kanal: Trendyol, Hepsiburada, Amazon TR, N11.
     description:
-      "Trendyol ve Hepsiburada çift yönlü stok/sipariş senkronu, 30 gün 1 TL doğrulamalı deneme, akıllı müşteri yanıt taslağı. Kargo baremini kıran, indirimde kârını koruyan e-ticaret beyni.",
+      "Trendyol, Hepsiburada, Amazon TR ve N11 stok ve siparişi tek panelde. AI Tezgâh ürün metnini yazar; YetkinHibe desteği tarar.",
     path: "/e-ticaret",
     image: DEFAULT_OG_IMAGE,
     keywords: [
       "e-ticaret yönetimi",
       "trendyol stok senkronu",
       "hepsiburada entegrasyon",
+      "amazon tr entegrasyon",
+      "n11 stok senkronu",
       "çok kanallı e-ticaret",
     ],
   },

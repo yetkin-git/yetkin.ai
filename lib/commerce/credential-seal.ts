@@ -6,7 +6,7 @@ export const COMMERCE_CREDENTIAL_SEAL_PREFIX = "ccred1:" as const;
 
 export const COMMERCE_CREDENTIAL_ENCRYPTION_ENV = "COMMERCE_CREDENTIAL_ENCRYPTION_KEY" as const;
 
-export type CommerceCredentialField = "supplier" | "apiKey" | "apiSecret";
+export type CommerceCredentialField = "supplier" | "apiKey" | "apiSecret" | "refreshToken";
 
 /** Pazaryeri çifti ve kokpit kanalları. Düz anahtar bu birliğin dışında durmaz. */
 export type CommerceSealChannel = CommerceChannelName | "AMAZON" | "N11" | "OWN_STORE";

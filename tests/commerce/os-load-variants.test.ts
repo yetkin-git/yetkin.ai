@@ -159,8 +159,8 @@ describe("kokpit yükleme: varyant ve onaylı stok", () => {
       OWN_STORE: false,
       TRENDYOL: false,
       HEPSIBURADA: false,
-      AMAZON: true,
-      N11: true,
+      AMAZON: false,
+      N11: false,
     });
   });
 

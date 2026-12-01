@@ -535,7 +535,15 @@ describe("kanal webhook stok köprüsü", () => {
     const missing = await new N11Adapter().push({ sku: "KALEM", quantity: 3, apiKey: null, fetchImpl });
     expect(missing.status).toBe("PENDING_CREDENTIALS");
     expect(calls).toHaveLength(0);
-    const sent = await new N11Adapter().push({ sku: "KALEM", quantity: 3, apiKey: "n11-key", fetchImpl });
+    const plain = await new N11Adapter().push({ sku: "KALEM", quantity: 3, apiKey: "n11-key", fetchImpl });
+    expect(plain.status).toBe("FAILED");
+    expect(calls).toHaveLength(0);
+    const sent = await new N11Adapter().push({
+      sku: "KALEM",
+      quantity: 3,
+      apiKey: JSON.stringify({ channel: "N11", appKey: "app-key-1234", appSecret: "app-secret-1234", storeId: "" }),
+      fetchImpl,
+    });
     expect(sent.status).toBe("PUSHED");
     expect(calls[0]).toContain("api.n11.com");
     const own = await new OwnStoreAdapter().push({ sku: "KALEM", quantity: 3, apiKey: null, fetchImpl });
@@ -560,7 +568,14 @@ describe("kanal webhook stok köprüsü", () => {
           { sku: "TISORT-M", onHandQty: 4, safetyBuffer: 0, status: "PASSIVE", barcode: "8680000000013" },
         ],
       }),
-      loadChannels: async () => [{ id: "n11", kind: "N11", status: "CONNECTED", apiKey: "n11-api-key" }],
+      loadChannels: async () => [
+        {
+          id: "n11",
+          kind: "N11",
+          status: "CONNECTED",
+          apiKey: JSON.stringify({ channel: "N11", appKey: "app-key-1234", appSecret: "app-secret-1234", storeId: "" }),
+        },
+      ],
       fetchImpl: async (_url, init) => {
         bodies.push(JSON.parse(String(init.body)) as Record<string, unknown>);
         return new Response("{}", { status: 200 });
@@ -568,10 +583,10 @@ describe("kanal webhook stok köprüsü", () => {
       mark: async () => undefined,
     });
     expect(outcomes.map((row) => row.status)).toEqual(["PUSHED"]);
-    // S: 5−1=4, XL: 1. Pasif beden gönderilmez; toplam tek SKU'ya yığılmaz.
+    // S: 5−1=4, XL: 1. Pasif beden gönderilmez; toplam tek koda yığılmaz. Fiyat yoksa fiyat yazılmaz.
     expect(bodies).toEqual([
-      { sku: "TISORT-S", quantity: 4 },
-      { sku: "TISORT-XL", quantity: 1 },
+      { payload: { integrator: "Yetkin", skus: [{ stockCode: "8680000000011", quantity: 4 }] } },
+      { payload: { integrator: "Yetkin", skus: [{ stockCode: "8680000000012", quantity: 1 }] } },
     ]);
   });
 

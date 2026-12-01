@@ -10,15 +10,20 @@ import { liveChannelMessageDeps } from "@/lib/commerce/channel-message-live";
 import { postCommerceChannelWebhook } from "@/lib/commerce/channel-webhook-handler";
 import { liveBroadcastDeps, liveChannelWebhookDeps } from "@/lib/commerce/channel-webhook-live";
 import { signedChannelWebhookRequest, type ChannelWebhookPayload } from "@/lib/commerce/channel-webhook";
+import { formatAmazonBroadcast, verifyAmazonConnection } from "@/lib/commerce/amazon-client";
 import {
+  AMAZON_TR_MARKETPLACE_ID,
   formatTripleCredential,
   isMarketplaceChannel,
   parseTripleCredential,
+  readAmazonCredentialFields,
   readChannelCredentialFields,
+  readN11CredentialFields,
   supplierIdShape,
   webhookSecretFromBroadcastKey,
   type ChannelCredentialFields,
 } from "@/lib/commerce/channel-credentials";
+import { formatN11Broadcast, verifyN11Connection } from "@/lib/commerce/n11-client";
 import { composeCardReply, type ReplyAttribute, type ReplyCard } from "@/lib/commerce/reply-facts";
 import {
   sealCommerceCredential,
@@ -350,25 +355,74 @@ export async function approveInbound(
  * Kokpit kimlik girişi tek sözleşmedir (P0.3).
  *
  * - Trendyol / Hepsiburada: üç parçalı (Satıcı ID, API Key, API Secret) zorunlu.
+ * - N11: API Key ve API Secret. Mağaza kimliği boş kalabilir.
+ * - Amazon TR: Satıcı ID, Client ID, Client Secret, Refresh Token.
  * - Pazaryeri olmayan kanal (vitrin): anahtar yok.
  * - Eski tek alan `satıcı:anahtar:sır` de kabul edilir; düz tek parça anahtar **reddedilir**
  *   (çünkü pazaryeri `Bearer <uzun-metin>` ile 401 döner).
  */
+type ReadCredential =
+  | {
+      ok: true;
+      apiKey: string;
+      supplierId: string | null;
+      apiSecret: string | null;
+      refreshToken: string | null;
+      marketplaceId: string | null;
+    }
+  | { ok: false; error: string };
+
 function readChannelCredential(
   kind: OsChannelKind,
   apiKeyRaw: unknown,
   supplierIdRaw: unknown,
   apiSecretRaw: unknown,
-): { ok: true; apiKey: string; supplierId: string | null; apiSecret: string | null } | { ok: false; error: string } {
+  refreshTokenRaw: unknown,
+  marketplaceIdRaw: unknown,
+): ReadCredential {
   if (!channelNeedsKey(kind)) {
-    return { ok: true, apiKey: "", supplierId: null, apiSecret: null };
+    return { ok: true, apiKey: "", supplierId: null, apiSecret: null, refreshToken: null, marketplaceId: null };
+  }
+  if (kind === "N11") {
+    const read = readN11CredentialFields({ storeId: supplierIdRaw, appKey: apiKeyRaw, appSecret: apiSecretRaw });
+    if (!read.ok) {
+      return read;
+    }
+    return {
+      ok: true,
+      apiKey: read.fields.appKey,
+      supplierId: read.fields.storeId,
+      apiSecret: read.fields.appSecret,
+      refreshToken: null,
+      marketplaceId: null,
+    };
+  }
+  if (kind === "AMAZON") {
+    const read = readAmazonCredentialFields({
+      sellerId: supplierIdRaw,
+      clientId: apiKeyRaw,
+      clientSecret: apiSecretRaw,
+      refreshToken: refreshTokenRaw,
+      marketplaceId: marketplaceIdRaw,
+    });
+    if (!read.ok) {
+      return read;
+    }
+    return {
+      ok: true,
+      apiKey: read.fields.clientId,
+      supplierId: read.fields.sellerId,
+      apiSecret: read.fields.clientSecret,
+      refreshToken: read.fields.refreshToken,
+      marketplaceId: read.fields.marketplaceId,
+    };
   }
   if (!isMarketplaceChannel(kind)) {
     const apiKey = text(apiKeyRaw, 8, 200);
     if (!apiKey) {
       return { ok: false, error: "API anahtarı 8 ile 200 karakter olmalıdır." };
     }
-    return { ok: true, apiKey, supplierId: null, apiSecret: null };
+    return { ok: true, apiKey, supplierId: null, apiSecret: null, refreshToken: null, marketplaceId: null };
   }
   const rawText = typeof apiKeyRaw === "string" ? apiKeyRaw.trim() : "";
   const separated = readChannelCredentialFields(kind, {
@@ -378,14 +432,61 @@ function readChannelCredential(
   });
   if (separated.ok) {
     const fields: ChannelCredentialFields = separated.fields;
-    return { ok: true, apiKey: fields.apiKey, supplierId: fields.supplierId, apiSecret: fields.apiSecret };
+    return {
+      ok: true,
+      apiKey: fields.apiKey,
+      supplierId: fields.supplierId,
+      apiSecret: fields.apiSecret,
+      refreshToken: null,
+      marketplaceId: null,
+    };
   }
   const triple = rawText ? parseTripleCredential(rawText) : null;
   if (triple && supplierIdShape(kind, triple.supplierId)) {
-    return { ok: true, apiKey: triple.apiKey, supplierId: triple.supplierId, apiSecret: triple.apiSecret };
+    return {
+      ok: true,
+      apiKey: triple.apiKey,
+      supplierId: triple.supplierId,
+      apiSecret: triple.apiSecret,
+      refreshToken: null,
+      marketplaceId: null,
+    };
   }
   return { ok: false, error: separated.error };
 }
+
+function broadcastKey(kind: OsChannelKind, credential: Extract<ReadCredential, { ok: true }>): string {
+  if (kind === "N11" && credential.apiSecret) {
+    return formatN11Broadcast({
+      storeId: credential.supplierId,
+      appKey: credential.apiKey,
+      appSecret: credential.apiSecret,
+    });
+  }
+  if (kind === "AMAZON" && credential.supplierId && credential.apiSecret && credential.refreshToken && credential.marketplaceId) {
+    return formatAmazonBroadcast({
+      sellerId: credential.supplierId,
+      clientId: credential.apiKey,
+      clientSecret: credential.apiSecret,
+      refreshToken: credential.refreshToken,
+      marketplaceId: credential.marketplaceId,
+    });
+  }
+  if (isMarketplaceChannel(kind) && credential.supplierId && credential.apiSecret) {
+    return formatTripleCredential({
+      supplierId: credential.supplierId,
+      apiKey: credential.apiKey,
+      apiSecret: credential.apiSecret,
+    });
+  }
+  return credential.apiKey;
+}
+
+export type ChannelConnectExtras = {
+  refreshToken?: unknown;
+  marketplaceId?: unknown;
+  fetchImpl?: (url: string, init: RequestInit) => Promise<Response>;
+};
 
 export async function connectChannel(
   repo: CommerceRepository,
@@ -395,6 +496,7 @@ export async function connectChannel(
   apiKeyRaw: unknown,
   supplierIdRaw?: unknown,
   apiSecretRaw?: unknown,
+  extras?: ChannelConnectExtras,
 ): Promise<CommerceResult<Record<string, unknown>>> {
   if (!isOsChannelKind(kindRaw)) {
     return commerceFail(422, "Kanal geçersiz.");
@@ -442,22 +544,45 @@ export async function connectChannel(
   if (!commerceLicenseActive(subscription, new Date())) {
     return commerceFail(403, "Kanal bağlamak için aktif lisans gerekir.");
   }
-  const credential = readChannelCredential(kind, apiKeyRaw, supplierIdRaw, apiSecretRaw);
+  const credential = readChannelCredential(
+    kind,
+    apiKeyRaw,
+    supplierIdRaw,
+    apiSecretRaw,
+    extras?.refreshToken,
+    extras?.marketplaceId,
+  );
   if (!credential.ok) {
     return commerceFail(422, credential.error);
+  }
+  if (kind === "N11" && credential.apiSecret) {
+    const verified = await verifyN11Connection({
+      appKey: credential.apiKey,
+      appSecret: credential.apiSecret,
+      fetchImpl: extras?.fetchImpl,
+    });
+    if (!verified.ok) {
+      return commerceFail(422, verified.error);
+    }
+  }
+  if (kind === "AMAZON" && credential.supplierId && credential.apiSecret && credential.refreshToken) {
+    const verified = await verifyAmazonConnection({
+      sellerId: credential.supplierId,
+      clientId: credential.apiKey,
+      clientSecret: credential.apiSecret,
+      refreshToken: credential.refreshToken,
+      marketplaceId: credential.marketplaceId ?? AMAZON_TR_MARKETPLACE_ID,
+      fetchImpl: extras?.fetchImpl,
+    });
+    if (!verified.ok) {
+      return commerceFail(422, verified.error);
+    }
   }
   let apiKeySeal = "";
   let apiKeyHint = "";
   if (channelNeedsKey(kind)) {
-    // Yayın adaptörü `satıcı:anahtar:sır` üçlüsünü açar. Pazaryeri kanalında mühür bu üçlüdür.
-    const broadcastPlain =
-      isMarketplaceChannel(kind) && credential.supplierId && credential.apiSecret
-        ? formatTripleCredential({
-            supplierId: credential.supplierId,
-            apiKey: credential.apiKey,
-            apiSecret: credential.apiSecret,
-          })
-        : credential.apiKey;
+    // Yayın adaptörü mühürlü düz metni açar. Trendyol/Hepsiburada üçlü, N11 ve Amazon JSON'dur.
+    const broadcastPlain = broadcastKey(kind, credential);
     try {
       apiKeySeal = sealCommerceCredential(broadcastPlain, "apiKey", pool.id, process.env, kind);
     } catch (error) {
@@ -485,7 +610,10 @@ export async function connectChannel(
   // Tek kimlik kasası (P0.3): pazaryeri kanalı aynı anda `commerce_marketplace_credentials`
   // satırına yazılır. Kokpitte "Bağla" diyen satıcı, sipariş çeken cron'un okuduğu
   // satırı yazar. Mağaza masasının kanal sayfası ayrıca durur; sipariş kimliği bu satırdır.
-  if (isMarketplaceChannel(kind) && credential.supplierId && credential.apiSecret) {
+  // Boş düz metin mühür boyu 28 baytta kalır ve açılmaz. N11 mağaza kimliği yoksa
+  // kasadaki yer tutucu `-` olur; N11 isteğine yazılmaz.
+  const vaultSupplier = credential.supplierId ?? (kind === "N11" ? "-" : null);
+  if (isMarketplaceChannel(kind) && credential.apiSecret && vaultSupplier !== null) {
     try {
       await db.commerceMarketplaceCredential.upsert({
         where: { storeId_channel: { storeId: pool.id, channel: kind } },
@@ -493,18 +621,28 @@ export async function connectChannel(
           id: randomUUID(),
           storeId: pool.id,
           channel: kind,
-          supplierHint: supplierHint(credential.supplierId),
-          supplierSeal: sealCommerceCredential(credential.supplierId, "supplier", pool.id, process.env, kind),
+          supplierHint: supplierHint(vaultSupplier),
+          supplierSeal: sealCommerceCredential(vaultSupplier, "supplier", pool.id, process.env, kind),
           apiKeySeal: sealCommerceCredential(credential.apiKey, "apiKey", pool.id, process.env, kind),
           apiSecretSeal: sealCommerceCredential(credential.apiSecret, "apiSecret", pool.id, process.env, kind),
+          refreshTokenSeal:
+            kind === "AMAZON" && credential.refreshToken
+              ? sealCommerceCredential(credential.refreshToken, "refreshToken", pool.id, process.env, kind)
+              : "",
+          marketplaceId: kind === "AMAZON" ? (credential.marketplaceId ?? AMAZON_TR_MARKETPLACE_ID) : "",
           createdAt: new Date(),
           updatedAt: new Date(),
         },
         update: {
-          supplierHint: supplierHint(credential.supplierId),
-          supplierSeal: sealCommerceCredential(credential.supplierId, "supplier", pool.id, process.env, kind),
+          supplierHint: supplierHint(vaultSupplier),
+          supplierSeal: sealCommerceCredential(vaultSupplier, "supplier", pool.id, process.env, kind),
           apiKeySeal: sealCommerceCredential(credential.apiKey, "apiKey", pool.id, process.env, kind),
           apiSecretSeal: sealCommerceCredential(credential.apiSecret, "apiSecret", pool.id, process.env, kind),
+          refreshTokenSeal:
+            kind === "AMAZON" && credential.refreshToken
+              ? sealCommerceCredential(credential.refreshToken, "refreshToken", pool.id, process.env, kind)
+              : "",
+          marketplaceId: kind === "AMAZON" ? (credential.marketplaceId ?? AMAZON_TR_MARKETPLACE_ID) : "",
           updatedAt: new Date(),
         },
       });

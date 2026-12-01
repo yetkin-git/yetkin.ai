@@ -36,6 +36,8 @@ export const INNGEST_EVENTS = {
   ACADEMY_RECEIPT_REQUESTED: "academy/receipt-requested",
   TRENDYOL_STOCK_PUSH_REQUESTED: "commerce/trendyol.stock-push-requested",
   HEPSIBURADA_STOCK_PUSH_REQUESTED: "commerce/hepsiburada.stock-push-requested",
+  N11_STOCK_PUSH_REQUESTED: "commerce/n11.stock-push-requested",
+  AMAZON_STOCK_PUSH_REQUESTED: "commerce/amazon.stock-push-requested",
   SOCIAL_PUBLISH_REQUESTED: "social/publish-requested",
   /** L1 otomatik yorum/DM yanıtı — gelen kayıt kimliği ile. */
   SOCIAL_AUTO_REPLY_REQUESTED: "social/auto-reply-requested",
@@ -503,6 +505,122 @@ export const hepsiburadaOrderPull = inngest.createFunction(
       const { pullHepsiburadaOrders } = await import("@/lib/commerce/hepsiburada-sync");
       const { liveHepsiburadaPorts } = await import("@/lib/commerce/hepsiburada-live");
       return pullHepsiburadaOrders(liveHepsiburadaPorts());
+    });
+  },
+);
+
+export const n11StockPush = inngest.createFunction(
+  {
+    id: "n11-stock-push",
+    name: "N11 stok itme",
+    retries: 4,
+    triggers: [{ event: INNGEST_EVENTS.N11_STOCK_PUSH_REQUESTED }],
+    onFailure: async ({ event, error }) => {
+      const data = event.data as {
+        event?: { data?: { listingId?: unknown; onHandAfter?: unknown; amountMinor?: unknown } };
+      };
+      const original = data.event?.data;
+      const listingId = typeof original?.listingId === "string" ? original.listingId : "";
+      const onHandAfter = typeof original?.onHandAfter === "number" ? original.onHandAfter : NaN;
+      const amountMinor = typeof original?.amountMinor === "number" ? original.amountMinor : NaN;
+      const message = error instanceof Error ? error.message : "N11 stok itme başarısız.";
+      const { markN11ListingFailed } = await import("@/lib/commerce/n11-sync");
+      const { liveN11Ports } = await import("@/lib/commerce/n11-live");
+      await markN11ListingFailed(liveN11Ports(), { listingId, onHandAfter, amountMinor, message });
+    },
+  },
+  async ({ event, step }) => {
+    const data = event.data as {
+      listingId?: unknown;
+      storeId?: unknown;
+      onHandAfter?: unknown;
+      amountMinor?: unknown;
+    };
+    return step.run("push-n11-stock", async () => {
+      const { pushN11ListingStock } = await import("@/lib/commerce/n11-sync");
+      const { liveN11Ports } = await import("@/lib/commerce/n11-live");
+      return pushN11ListingStock(liveN11Ports(), {
+        listingId: typeof data.listingId === "string" ? data.listingId : "",
+        storeId: typeof data.storeId === "string" ? data.storeId : "",
+        onHandAfter: typeof data.onHandAfter === "number" ? data.onHandAfter : NaN,
+        amountMinor: typeof data.amountMinor === "number" ? data.amountMinor : NaN,
+      });
+    });
+  },
+);
+
+export const n11OrderPull = inngest.createFunction(
+  {
+    id: "n11-order-pull",
+    name: "N11 sipariş çekme",
+    triggers: [{ cron: "TZ=Europe/Istanbul */30 * * * *" }],
+  },
+  async ({ step }) => {
+    return step.run("pull-n11-orders", async () => {
+      if (!process.env.DATABASE_URL?.trim()) {
+        return { stores: 0, lines: 0, stockShort: 0 };
+      }
+      const { pullN11Orders } = await import("@/lib/commerce/n11-sync");
+      const { liveN11Ports } = await import("@/lib/commerce/n11-live");
+      return pullN11Orders(liveN11Ports());
+    });
+  },
+);
+
+export const amazonStockPush = inngest.createFunction(
+  {
+    id: "amazon-stock-push",
+    name: "Amazon stok itme",
+    retries: 4,
+    triggers: [{ event: INNGEST_EVENTS.AMAZON_STOCK_PUSH_REQUESTED }],
+    onFailure: async ({ event, error }) => {
+      const data = event.data as {
+        event?: { data?: { listingId?: unknown; onHandAfter?: unknown; amountMinor?: unknown } };
+      };
+      const original = data.event?.data;
+      const listingId = typeof original?.listingId === "string" ? original.listingId : "";
+      const onHandAfter = typeof original?.onHandAfter === "number" ? original.onHandAfter : NaN;
+      const amountMinor = typeof original?.amountMinor === "number" ? original.amountMinor : NaN;
+      const message = error instanceof Error ? error.message : "Amazon stok itme başarısız.";
+      const { markAmazonListingFailed } = await import("@/lib/commerce/amazon-sync");
+      const { liveAmazonPorts } = await import("@/lib/commerce/amazon-live");
+      await markAmazonListingFailed(liveAmazonPorts(), { listingId, onHandAfter, amountMinor, message });
+    },
+  },
+  async ({ event, step }) => {
+    const data = event.data as {
+      listingId?: unknown;
+      storeId?: unknown;
+      onHandAfter?: unknown;
+      amountMinor?: unknown;
+    };
+    return step.run("push-amazon-stock", async () => {
+      const { pushAmazonListingStock } = await import("@/lib/commerce/amazon-sync");
+      const { liveAmazonPorts } = await import("@/lib/commerce/amazon-live");
+      return pushAmazonListingStock(liveAmazonPorts(), {
+        listingId: typeof data.listingId === "string" ? data.listingId : "",
+        storeId: typeof data.storeId === "string" ? data.storeId : "",
+        onHandAfter: typeof data.onHandAfter === "number" ? data.onHandAfter : NaN,
+        amountMinor: typeof data.amountMinor === "number" ? data.amountMinor : NaN,
+      });
+    });
+  },
+);
+
+export const amazonOrderPull = inngest.createFunction(
+  {
+    id: "amazon-order-pull",
+    name: "Amazon sipariş çekme",
+    triggers: [{ cron: "TZ=Europe/Istanbul */30 * * * *" }],
+  },
+  async ({ step }) => {
+    return step.run("pull-amazon-orders", async () => {
+      if (!process.env.DATABASE_URL?.trim()) {
+        return { stores: 0, lines: 0, stockShort: 0 };
+      }
+      const { pullAmazonOrders } = await import("@/lib/commerce/amazon-sync");
+      const { liveAmazonPorts } = await import("@/lib/commerce/amazon-live");
+      return pullAmazonOrders(liveAmazonPorts());
     });
   },
 );
@@ -1075,6 +1193,10 @@ export const kernelInngestFunctions = [
   trendyolOrderPull,
   hepsiburadaStockPush,
   hepsiburadaOrderPull,
+  n11StockPush,
+  n11OrderPull,
+  amazonStockPush,
+  amazonOrderPull,
   commerceSubscriptionRenewal,
   commercePendingListingSync,
   commerceRepricerSweep,

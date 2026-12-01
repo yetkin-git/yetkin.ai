@@ -2,7 +2,7 @@
  * PENDING ilan taraması.
  *
  * REPRICE ve stok hareketi ilanı PENDING yapar ve olayı kuyruğa koyar.
- * Olay düşerse bu tarama aynı Trendyol / Hepsiburada itmesini yeniden dener
+ * Olay düşerse bu tarama aynı Trendyol / Hepsiburada / N11 / Amazon itmesini yeniden dener
  * ve sonucu SYNCED ya da FAILED yazar.
  */
 
@@ -10,18 +10,22 @@ import "server-only";
 
 import { channelListingSaleMinor } from "@/lib/commerce/listing-price";
 import { getPrisma } from "@/lib/kernel/db";
+import { liveAmazonPorts } from "@/lib/commerce/amazon-live";
+import { markAmazonListingFailed, pushAmazonListingStock } from "@/lib/commerce/amazon-sync";
 import { liveHepsiburadaPorts } from "@/lib/commerce/hepsiburada-live";
 import {
   markHepsiburadaListingFailed,
   pushHepsiburadaListingStock,
 } from "@/lib/commerce/hepsiburada-sync";
+import { liveN11Ports } from "@/lib/commerce/n11-live";
+import { markN11ListingFailed, pushN11ListingStock } from "@/lib/commerce/n11-sync";
 import { liveTrendyolPorts } from "@/lib/commerce/trendyol-live";
 import { markTrendyolListingFailed, pushTrendyolListingStock } from "@/lib/commerce/trendyol-sync";
 
 export type PendingListingRow = {
   id: string;
   storeId: string;
-  channel: "TRENDYOL" | "HEPSIBURADA";
+  channel: "TRENDYOL" | "HEPSIBURADA" | "N11" | "AMAZON";
   variantId: string;
   priceMinor?: number | null;
 };
@@ -77,16 +81,18 @@ export async function runPendingChannelListingSync(): Promise<PendingListingSync
   const prisma = getPrisma();
   const trendyol = liveTrendyolPorts();
   const hepsiburada = liveHepsiburadaPorts();
+  const n11 = liveN11Ports();
+  const amazon = liveAmazonPorts();
   return syncPendingChannelListings({
     listPending: async () => {
       const rows = await prisma.commerceChannelListing.findMany({
-        where: { syncStatus: "PENDING", channel: { in: ["TRENDYOL", "HEPSIBURADA"] } },
+        where: { syncStatus: "PENDING", channel: { in: ["TRENDYOL", "HEPSIBURADA", "N11", "AMAZON"] } },
         select: { id: true, storeId: true, channel: true, variantId: true, priceMinor: true },
         orderBy: { updatedAt: "asc" },
         take: SCAN_LIMIT,
       });
       return rows.flatMap((row) =>
-        row.channel === "TRENDYOL" || row.channel === "HEPSIBURADA"
+        row.channel === "TRENDYOL" || row.channel === "HEPSIBURADA" || row.channel === "N11" || row.channel === "AMAZON"
           ? [
               {
                 id: row.id,
@@ -116,12 +122,24 @@ export async function runPendingChannelListingSync(): Promise<PendingListingSync
           const result = await pushHepsiburadaListingStock(hepsiburada, data);
           return result.syncStatus;
         }
+        if (listing.channel === "N11") {
+          const result = await pushN11ListingStock(n11, data);
+          return result.syncStatus;
+        }
+        if (listing.channel === "AMAZON") {
+          const result = await pushAmazonListingStock(amazon, data);
+          return result.syncStatus;
+        }
         const result = await pushTrendyolListingStock(trendyol, data);
         return result.syncStatus;
       } catch (error) {
         const message = error instanceof Error ? error.message : "İlan eşitlemesi tamamlanmadı.";
         if (listing.channel === "HEPSIBURADA") {
           await markHepsiburadaListingFailed(hepsiburada, { ...data, message });
+        } else if (listing.channel === "N11") {
+          await markN11ListingFailed(n11, { ...data, message });
+        } else if (listing.channel === "AMAZON") {
+          await markAmazonListingFailed(amazon, { ...data, message });
         } else {
           await markTrendyolListingFailed(trendyol, { ...data, message });
         }

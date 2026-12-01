@@ -45,6 +45,8 @@ enum InventoryTransactionType {
 enum CommerceChannel {
   TRENDYOL
   HEPSIBURADA
+  AMAZON
+  N11
 }
 
 enum CommerceSubscriptionStatus {
@@ -123,6 +125,8 @@ enum CommerceFulfillmentChannel {
   TRENDYOL
   HEPSIBURADA
   OWN_STORE
+  AMAZON
+  N11
 }
 
 enum CommerceFulfillmentStatus {
@@ -304,6 +308,10 @@ model CommerceMarketplaceCredential {
   supplierSeal  String          @map("supplier_seal") @db.Text
   apiKeySeal    String          @map("api_key_seal") @db.Text
   apiSecretSeal String          @map("api_secret_seal") @db.Text
+  /// Amazon LWA yenileme jetonu. Düz metin yok. AAD `refreshToken:storeId:AMAZON`.
+  refreshTokenSeal String       @default("") @map("refresh_token_seal") @db.Text
+  /// Amazon pazaryeri kimliği. Gizli değildir. Türkiye değeri uygulama katmanındadır.
+  marketplaceId    String       @default("") @map("marketplace_id") @db.VarChar(20)
   createdAt     DateTime        @default(now()) @map("created_at")
   updatedAt     DateTime        @updatedAt @map("updated_at")
 
