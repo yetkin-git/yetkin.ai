@@ -16,9 +16,13 @@ type FormState =
   | { kind: "ok"; duplicate: boolean }
   | { kind: "error"; message: string };
 
-export function SupportContactForm() {
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+export function SupportContactForm({
+  defaultName = "",
+  defaultEmail = "",
+}: {
+  defaultName?: string;
+  defaultEmail?: string;
+}) {
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
   const [website, setWebsite] = useState("");
@@ -26,6 +30,9 @@ export function SupportContactForm() {
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const name = String(data.get("name") ?? "");
+    const email = String(data.get("email") ?? "");
     setState({ kind: "pending" });
     try {
       const response = await fetch(
@@ -68,7 +75,13 @@ export function SupportContactForm() {
         Form doğrudan destek kuyruğuna düşer. Yanıt hedefi 1 iş günüdür. İstersen{" "}
         {LEGAL_SUPPORT_EMAIL} adresine de yaz.
       </p>
-      <form className="space-y-4" onSubmit={onSubmit} noValidate>
+      <form
+        id="destek-formu"
+        key={`${defaultEmail}\0${defaultName}`}
+        className="scroll-mt-24 space-y-4"
+        onSubmit={onSubmit}
+        noValidate
+      >
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block text-sm">
             <span className="mb-1 block font-medium">Ad</span>
@@ -79,8 +92,7 @@ export function SupportContactForm() {
               required
               minLength={2}
               maxLength={120}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
+              defaultValue={defaultName}
             />
           </label>
           <label className="block text-sm">
@@ -92,8 +104,7 @@ export function SupportContactForm() {
               autoComplete="email"
               required
               maxLength={320}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              defaultValue={defaultEmail}
             />
           </label>
         </div>

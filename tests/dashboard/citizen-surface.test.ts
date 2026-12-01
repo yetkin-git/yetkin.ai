@@ -149,8 +149,14 @@ describe("Dashboard vatandaş yüzeyi ve SEN aksı", () => {
     expect(SEN_VOICE.dashboard.pulse.portfolioEmpty).toBe(
       "İlk işini ekle, portföyün burada görünsün.",
     );
-    expect(SEN_VOICE.dashboard.nextBestAction.fallback.cta).toBe("Eğitimleri İncele");
+    expect(SEN_VOICE.dashboard.nextBestAction.fallback.cta).toBe("Hibeyi aç");
     expect(SEN_VOICE.dashboard.nextBestAction.eyebrow).toBe("Sıradaki adımın");
+    expect(JSON.stringify(SEN_VOICE.dashboard.nextBestAction)).not.toContain(
+      "Satın aldığın eğitimde kaldığın dersten devam et",
+    );
+    expect(readSrc("components/dashboard/next-best-action-card.tsx")).not.toContain("academyContinue");
+    expect(readSrc("lib/dashboard/next-best-action.ts")).not.toContain("academy_continue");
+    expect(readSrc("lib/dashboard/next-best-action.ts")).not.toContain('"/academy"');
     expect(chip).toContain("WALLET_SURFACE_PATH");
     expect(chip).toContain("tabular-nums");
     expect(page).not.toContain("WalletBalanceStrip");

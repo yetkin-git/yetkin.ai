@@ -53,7 +53,9 @@ describe("kokpit SEN sözlüğü", () => {
     expect(pulse.careerEmpty).not.toContain("0");
     expect(nba.careerVisa.body).not.toMatch(/mühür/i);
     expect(nba.careerVisa.body).toContain("Doğrulanmış rozet");
-    expect(nba.academyContinue.body).not.toMatch(/mühür/i);
-    expect(nba.academyContinue.body).toContain("sertifika");
+    expect(nba).not.toHaveProperty("academyContinue");
+    expect(nba.firstValue.body).toContain("Tezgâh");
+    expect(nba.firstValue.body).not.toMatch(/mühür/i);
+    expect(JSON.stringify(nba)).not.toContain("Satın aldığın eğitimde kaldığın dersten devam et");
   });
 });

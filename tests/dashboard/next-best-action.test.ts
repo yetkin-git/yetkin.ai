@@ -2,11 +2,7 @@ import { describe, expect, it } from "vitest";
 import { EMPTY_DASHBOARD_PULSE } from "@/lib/dashboard/pulse";
 import { toAmountMinor } from "@/lib/kernel/money/amount-minor";
 import { MARKETPLACE_SPLIT_LIVE } from "@/lib/kernel/payments/marketplace-split-live";
-import {
-  academyContinueHref,
-  orderFeaturedRooms,
-  resolveNextBestAction,
-} from "@/lib/dashboard/next-best-action";
+import { orderFeaturedRooms, resolveNextBestAction } from "@/lib/dashboard/next-best-action";
 
 describe("resolveNextBestAction", () => {
   it("PayTR Split ürün yüzeyi gün 0 kapalıdır", () => {
@@ -84,7 +80,7 @@ describe("resolveNextBestAction", () => {
     expect(action).toEqual({ kind: "career_visa", href: "/career", room: "career" });
   });
 
-  it("sınav sonrası damga varsa NBA Kariyer Vizesine iner; yarım ders vizeden önce kalır", () => {
+  it("doğrulanmış rozet kariyere iner; yarım eğitim bu rozetin önüne geçmez", () => {
     const stamped = resolveNextBestAction({
       ...EMPTY_DASHBOARD_PULSE,
       academy: {
@@ -116,18 +112,10 @@ describe("resolveNextBestAction", () => {
         visaCount: 1,
       },
     });
-    expect(incomplete).toEqual({
-      kind: "academy_continue",
-      href: "/tezgah",
-      room: "academy",
-    });
+    expect(incomplete).toEqual({ kind: "career_visa", href: "/career", room: "career" });
   });
 
-  it("yarım kalan kursu ders oynatıcısına derin bağlar; slug yoksa katalog kalır", () => {
-    expect(academyContinueHref(null)).toBe("/tezgah");
-    expect(academyContinueHref("01_office_ai")).toBe("/tezgah");
-    expect(academyContinueHref("../evil")).toBe("/tezgah");
-
+  it("satın alınmış eğitim kapalı Akademi yerine Tezgâh'a iner", () => {
     const resume = resolveNextBestAction({
       ...EMPTY_DASHBOARD_PULSE,
       academy: {
@@ -139,10 +127,11 @@ describe("resolveNextBestAction", () => {
       },
     });
     expect(resume).toEqual({
-      kind: "academy_continue",
+      kind: "tezgah_first",
       href: "/tezgah",
       room: "academy",
     });
+    expect(resume.href).not.toContain("/academy");
 
     const catalogOnly = resolveNextBestAction({
       ...EMPTY_DASHBOARD_PULSE,
@@ -154,8 +143,11 @@ describe("resolveNextBestAction", () => {
         nextLessonKey: null,
       },
     });
-    expect(catalogOnly.kind).toBe("academy_continue");
-    expect(catalogOnly.href).toBe("/tezgah");
+    expect(catalogOnly).toEqual({
+      kind: "tezgah_first",
+      href: "/tezgah",
+      room: "academy",
+    });
   });
 
   it("birincil odayı featured sırasının başına alır", () => {

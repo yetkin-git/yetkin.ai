@@ -21,8 +21,6 @@ function nextBestCopy(
       return { body: nba.freelancerOpen.body, cta: nba.freelancerOpen.cta };
     case "career_visa":
       return { body: nba.careerVisa.body, cta: nba.careerVisa.cta };
-    case "academy_continue":
-      return { body: nba.academyContinue.body, cta: nba.academyContinue.cta };
     case "tezgah_first":
       return { body: nba.firstValue.body, cta: nba.firstValue.cta };
     default:

@@ -226,7 +226,7 @@ export function UserHub({
             })}
             <li>
               <Link
-                href={"/iletisim" as Route}
+                href={"/iletisim#destek-formu" as Route}
                 role="menuitem"
                 onClick={() => setOpen(false)}
                 className={cn(

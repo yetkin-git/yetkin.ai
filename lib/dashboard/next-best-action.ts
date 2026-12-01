@@ -6,7 +6,6 @@ export type NextBestActionKind =
   | "freelancer_work"
   | "freelancer_open"
   | "career_visa"
-  | "academy_continue"
   | "tezgah_first"
   | "default";
 
@@ -69,49 +68,13 @@ function isFreshUser(pulse: DashboardPulse): boolean {
   return !academyUsed && !careerUsed && !freelancerUsed && !walletUsed;
 }
 
-/** Satın alınmış yarım kurs → oynatıcı; yoksa katalog. */
-export function academyContinueHref(slug: string | null | undefined): NextBestActionHref {
-  const trimmed = slug?.trim() ?? "";
-  if (
-    !trimmed ||
-    trimmed.includes("/") ||
-    trimmed.includes("\\") ||
-    trimmed.includes("..") ||
-    trimmed.includes("?") ||
-    trimmed.includes("#")
-  ) {
-    return "/tezgah";
-  }
-  return "/tezgah";
-}
-
-/** Yarım eğitim: lastCourseSlug nabızda durur; sertifika basılınca slug düşer. */
-export function hasIncompleteAcademyPurchase(pulse: DashboardPulse["academy"]): boolean {
-  return pulse.live && pulse.purchasesCount > 0 && Boolean(pulse.lastCourseSlug?.trim());
-}
-
-function academyContinueAction(pulse: DashboardPulse["academy"]): NextBestAction {
-  return {
-    kind: "academy_continue",
-    href: academyContinueHref(pulse.lastCourseSlug),
-    room: "academy",
-  };
-}
-
 function academyOrVisaOrDefault(pulse: DashboardPulse): NextBestAction {
   const { career, academy } = pulse;
-  if (hasIncompleteAcademyPurchase(academy)) {
-    return academyContinueAction(academy);
-  }
   if (career.live && career.visaCount > 0) {
     return CAREER_VISA_ACTION;
   }
-  if (academy.live && academy.purchasesCount > 0) {
-    return academyContinueAction(academy);
-  }
-  // B-03: hiçbir üretimi olmayan kullanıcı kilitli hibe odasına değil,
-  // ilk değer anına (Tezgâh) iner.
-  if (isFreshUser(pulse)) {
+  // Kapalı Akademi dersi sıradaki adım değildir. Yeni kullanıcı ve eski satın alma Tezgâh'a iner.
+  if (isFreshUser(pulse) || (academy.live && academy.purchasesCount > 0)) {
     return TEZGAH_FIRST_ACTION;
   }
   return ACADEMY_DEFAULT;
@@ -119,7 +82,8 @@ function academyOrVisaOrDefault(pulse: DashboardPulse): NextBestAction {
 
 /**
  * Kişiselleştirilmiş sıradaki eylem.
- * Yarım Akademi dersi devam eder. Sınav 70+ sonrası damga varsa `/career`.
+ * Kapalı Akademi `/academy` açılmaz; satın alma ve ilk değer Tezgâh'a iner.
+ * Doğrulanmış rozet varsa `/career`. Cüzdanı olan kullanıcı hibe kurulumuna gider.
  * PayTR Split kapalıyken freelancer NBA'sı «işini güvenceye al» vaadi taşımaz.
  * Split açılınca kilitli iş → açık ilan önce gelir. Salt okuma; yazma yok.
  */

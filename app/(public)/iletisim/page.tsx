@@ -13,17 +13,39 @@ import {
   LEGAL_WHATSAPP_HREF,
 } from "@/lib/copy/legal-launch";
 import { PAGE_SEO, pageMetadata } from "@/lib/copy/seo";
+import { getSession } from "@/lib/kernel/auth/session";
+import { loadIdentityBoard } from "@/lib/kernel/identity/load";
 
 export const metadata: Metadata = pageMetadata(PAGE_SEO.contact);
 
 const CONTACT_HERO_DESCRIPTION =
   "Merhaba — buradayız. Destek talebine ve kurumsal başvuruya genelde 1 iş günü içinde dönüş yapılır. Aşağıdaki kanallardan yazman yeterli.";
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const session = await getSession().catch(() => null);
+  const board = session ? await loadIdentityBoard(session.id).catch(() => null) : null;
+  const defaultName = (board?.user?.displayName ?? "").trim().slice(0, 120);
+  const defaultEmail = (board?.user?.email ?? session?.email ?? "").trim().slice(0, 320);
+
   return (
-    <main className="relative mx-auto max-w-3xl px-6 pb-20 pt-16">
+    <main className="relative mx-auto max-w-3xl px-6 pb-20 pt-8">
       <div className="relative space-y-6">
         <PublicHero eyebrow="İletişim" title="İletişim" description={CONTACT_HERO_DESCRIPTION} />
+        <SupportContactForm defaultName={defaultName} defaultEmail={defaultEmail} />
+        <Card title="Hızlı destek kanalları">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
+            <LegalSupportEmailLine />
+            <p className="text-sm text-[var(--foreground)]">
+              WhatsApp destek:{" "}
+              <a
+                href={LEGAL_WHATSAPP_HREF}
+                className="font-semibold text-[var(--safir-deep)] hover:underline"
+              >
+                {LEGAL_ENTITY.whatsappDisplay}
+              </a>
+            </p>
+          </div>
+        </Card>
         <LegalHonestyCard />
         <Card title="Faaliyet konusu">
           <p className="text-base leading-relaxed text-slate-700">{LEGAL_ACTIVITY_SCOPE_BODY}</p>
@@ -74,25 +96,6 @@ export default function ContactPage() {
           <p className="text-sm leading-6 text-[var(--foreground)]">
             Tahsilatın tek kanalı Yetkili Ödeme Kuruluşudur. Havale veya EFT ile tahsilat yapılmaz.
           </p>
-        </Card>
-        <SupportContactForm />
-        <Card title="Destek kanalları">
-          <div className="space-y-3">
-            <p>
-              Resmi destek, kurumsal ön başvuru ve KVKK m.11 talepleri bu kanallardan yürür. Hedefimiz
-              1 iş günü içinde yanıt vermektir.
-            </p>
-            <LegalSupportEmailLine />
-            <p className="text-sm text-[var(--foreground)]">
-              WhatsApp destek:{" "}
-              <a
-                href={LEGAL_WHATSAPP_HREF}
-                className="font-semibold text-[var(--safir-deep)] hover:underline"
-              >
-                {LEGAL_ENTITY.whatsappDisplay}
-              </a>
-            </p>
-          </div>
         </Card>
         <Card title="Hesap içi kanal">
           <div className="space-y-3">

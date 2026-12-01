@@ -253,6 +253,14 @@ describe("lansman hukuk yüzeyi (O13)", () => {
     expect(copy).toContain(LEGAL_SUPPORT_EMAIL);
     expect(contact).toContain("LegalSupportEmailLine");
     expect(contact).toContain("LegalEntityColophon");
+    expect(contact).toContain("Hızlı destek kanalları");
+    expect(contact).toContain("defaultName");
+    expect(contact).toContain("defaultEmail");
+    expect(contact.indexOf("<SupportContactForm")).toBeLessThan(contact.indexOf("<LegalHonestyCard"));
+    expect(contact.indexOf("Hızlı destek kanalları")).toBeLessThan(contact.indexOf("Faaliyet konusu"));
+    expect(readSrc("components/public/support-contact-form.tsx")).toContain('id="destek-formu"');
+    expect(readSrc("components/public/support-contact-form.tsx")).toContain("defaultValue={defaultName}");
+    expect(readSrc("components/public/support-contact-form.tsx")).toContain("defaultValue={defaultEmail}");
     expect(contact).toContain("LEGAL_ENTITY.taxOffice");
     expect(contact).toContain("LEGAL_ENTITY_VKN");
     expect(contact).toContain("LEGAL_ENTITY.mersis");

@@ -117,6 +117,8 @@ describe("kabuk kullanıcı hub yüzeyi", () => {
     expect(header).toContain("Nasıl Çalışır?");
     expect(header).toContain('href="/ilan"');
     expect(header).toContain("Açık İlanlar");
+    expect(header).toContain('"/iletisim#destek-formu"');
+    expect(hub).toContain('"/iletisim#destek-formu"');
     expect(header).not.toContain('href="/kurumsal"');
     expect(header).not.toContain("Mühürlü ray");
     expect(header).not.toContain("Badge");

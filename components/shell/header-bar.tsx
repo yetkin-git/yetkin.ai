@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { JuniorLessonHeaderNav } from "@/components/junior/lesson-header-nav";
@@ -88,7 +89,7 @@ export function HeaderBar({
             Fiyatlar
           </Link>
           <Link
-            href="/iletisim"
+            href={"/iletisim#destek-formu" as Route}
             className="inline-flex min-h-11 items-center rounded-xl px-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
           >
             Destek

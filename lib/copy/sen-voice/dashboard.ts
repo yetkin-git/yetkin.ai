@@ -80,7 +80,7 @@ export const DASHBOARD_SEN = {
   nextBestAction: {
     eyebrow: "Sıradaki adımın",
     fallback: {
-      cta: "Eğitimleri İncele",
+      cta: "Hibeyi aç",
     },
     /** B-03: yeni kullanıcının ilk değer anı. Kilitli odaya değil, üretime indirir. */
     firstValue: {
@@ -98,10 +98,6 @@ export const DASHBOARD_SEN = {
     careerVisa: {
       body: "Doğrulanmış rozetin hazır. Kariyer sayfasında açıp yolunu gör.",
       cta: "Kariyer sayfasında gör",
-    },
-    academyContinue: {
-      body: "Satın aldığın eğitimde kaldığın dersten devam et. Bitirince sertifikan burada görünecek.",
-      cta: "Eğitime dön",
     },
   },
   /** Girişli Genel Bakış — 2×2 komuta kartı. Misafir paneli bu sözlüğü okumaz. */
