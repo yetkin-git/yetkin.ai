@@ -59,7 +59,7 @@ describe("Google OAuth tek tık", () => {
 
   it("Google mühürü e-posta kaydını gevşetmez ve kasa rıza sürümünü taşır", () => {
     const sql = readFileSync(
-      join(ROOT, "supabase/migrations/20261114043000_google_oauth_signup_consent.sql"),
+      join(ROOT, "supabase/migrations/20261201100000_google_oauth_signup_consent_version.sql"),
       "utf8",
     );
     expect(sql).toContain("raw_app_meta_data->>'provider', '') = 'google'");

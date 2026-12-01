@@ -1,6 +1,9 @@
 import "server-only";
 
+import { PUBLIC_SEAL_VISIBLE_WHERE } from "@/lib/career/cv-store";
 import { TALENT_DIRECTORY_K_MIN } from "@/lib/career/k-anonymity";
+import { YETKINCV_PASS_SCORE } from "@/lib/career/yetkincv";
+import { createContentCache } from "@/lib/content/cache";
 import { getPrisma } from "@/lib/kernel/db";
 
 /**
@@ -12,7 +15,8 @@ import { getPrisma } from "@/lib/kernel/db";
  * "0 kullanıcı" veya uydurma referans görünmez.
  *
  * K-anonimlik: uzman sayacı `/career/vitrin` diziniyle aynı eşiği (`kMin = 5`) kullanır.
- * Kişisel veri okunmaz; yalnız `count()` çağrılır.
+ * Kişisel veri okunmaz: uzman sayımı için yalnız farklı kullanıcı kimlikleri (`DISTINCT userId`)
+ * okunur, hiçbir profil alanı okunmaz.
  */
 
 /** Kanıt şeridi için ölçülmüş gerçek sayaçlar. */
@@ -80,7 +84,7 @@ export function buildHomeProofLines(counts: HomeSocialProof): HomeProofLine[] {
       id: "documents",
       count: counts.documents,
       label: `${trCount(counts.documents)} üretilmiş iş belgesi`,
-      hint: "AI Tezgâh'ta üretilen teklif, ürün kartı ve proje dosyaları.",
+      hint: "Tezgâh'ta üretilen teklif, ürün kartı ve proje dosyaları.",
     });
   }
   // Uzman sayacı k-anonimlik eşiği (5) ile ürün tabanının (10) büyüğünü arar.
@@ -103,28 +107,53 @@ const EMPTY: HomeSocialProof = {
 };
 
 /**
- * Gerçek sayaçları OKUR. DB yoksa veya sorgu patlarsa sıfır döner → şerit basılmaz.
- * Hiçbir varsayılan/uydurma sayı yazılmaz.
+ * Yayın kapısı (P0-02): yalnız baraj üstü puanlı mühürler sayılır (`YETKINCV_PASS_SCORE`).
+ * Başarısız puanla oluşan bir mühür, yayımlanmış olsa bile ana sayfada kanıt sayılmaz.
+ * Kamu kartı sayısı `cv-store` görünürlük kuralının birebir aynısıdır.
+ */
+const PASSING_SEAL_WHERE = { score: { gte: YETKINCV_PASS_SCORE } } as const;
+const PUBLIC_CARD_WHERE = { ...PUBLIC_SEAL_VISIBLE_WHERE, ...PASSING_SEAL_WHERE } as const;
+
+/** Sayaçlar en çok bu kadar eskir (saniye). Ana sayfa her istekte COUNT çalıştırmaz (P1-01). */
+export const HOME_PROOF_CACHE_TTL_SECONDS = 600 as const;
+
+const homeProofCache = createContentCache<HomeSocialProof>({ ttlSeconds: HOME_PROOF_CACHE_TTL_SECONDS });
+
+/**
+ * DB okuması. Hata **fırlatır**: böylece geçici bir hata boş sonucu önbelleğe yazmaz;
+ * çağıran katman (`loadHomeSocialProof`) hatayı yutup şeridi gizler.
+ */
+async function readHomeSocialProofCounts(): Promise<HomeSocialProof> {
+  const prisma = getPrisma();
+  const [verifiedSeals, publicCards, documents, publicExpertRows] = await Promise.all([
+    prisma.yetkinCvSeal.count({ where: PASSING_SEAL_WHERE }),
+    prisma.yetkinCvSeal.count({ where: PUBLIC_CARD_WHERE }),
+    prisma.tezgahOutput.count(),
+    // Uzman = aynı görünürlük kuralındaki FARKLI kullanıcılar (DISTINCT userId).
+    prisma.yetkinCvSeal.findMany({
+      where: PUBLIC_CARD_WHERE,
+      distinct: ["userId"],
+      select: { userId: true },
+    }),
+  ]);
+  return {
+    verifiedSeals,
+    publicCards,
+    documents,
+    verifiedExperts: publicExpertRows.length,
+  };
+}
+
+/**
+ * Gerçek sayaçları OKUR (600 sn önbellekli). DB yoksa veya sorgu patlarsa sıfır döner
+ * → şerit basılmaz. Hiçbir varsayılan/uydurma sayı yazılmaz.
  */
 export async function loadHomeSocialProof(): Promise<HomeSocialProof> {
   if (!process.env.DATABASE_URL?.trim()) {
     return EMPTY;
   }
   try {
-    const prisma = getPrisma();
-    const [verifiedSeals, publicCards, documents] = await Promise.all([
-      prisma.yetkinCvSeal.count(),
-      // Kamu kartı = doğrulanmış mühür (kart hash'i mührün kendisidir).
-      prisma.yetkinCvSeal.count({ where: { certificateHash: { not: "" } } }),
-      prisma.tezgahOutput.count(),
-    ]);
-    return {
-      verifiedSeals,
-      publicCards,
-      documents,
-      // Dizin eşiği dolmadan uzman sayısı yayımlanmaz; sayaç yine okunur.
-      verifiedExperts: verifiedSeals,
-    };
+    return await homeProofCache.read("home-social-proof", readHomeSocialProofCounts);
   } catch {
     return EMPTY;
   }

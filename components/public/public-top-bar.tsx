@@ -24,7 +24,7 @@ import { YETKIN_BRAND } from "@/lib/copy/brand";
 export const PUBLIC_TOP_BAR_PATHS = [
   { href: "/e-ticaret", label: "E-Ticaret" },
   { href: "/hibe", label: "YetkinHibe" },
-  { href: "/tezgah", label: "AI Tezgâh" },
+  { href: "/tezgah", label: "Tezgâh" },
   { href: "/fiyatlandirma", label: "Fiyatlandırma" },
   { href: "/kurumsal", label: "Kurumsal" },
   { href: "/rehber", label: "Rehber" },

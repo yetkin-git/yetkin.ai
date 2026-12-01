@@ -36,7 +36,7 @@ describe("kokpit SEN sözlüğü", () => {
   it("kart başlığı oda adıdır; mühür/nabız vatandaş yüzüne sızmaz", () => {
     const pulse = SEN_VOICE.dashboard.pulse;
     const nba = SEN_VOICE.dashboard.nextBestAction;
-    expect(pulse.academyTitle).toBe("AI Tezgâh");
+    expect(pulse.academyTitle).toBe("Tezgâh");
     expect(pulse.academyHrefLabel).toBe("Tezgâhı aç");
     expect(pulse.careerTitle).toBe("Kariyer");
     expect(pulse.freelancerTitle).toBe("Freelancer");

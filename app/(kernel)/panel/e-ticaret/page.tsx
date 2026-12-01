@@ -4,6 +4,7 @@ import { EcommerceOsCockpit } from "@/components/commerce/os-cockpit";
 import { PageHeader } from "@/components/ui/page-header";
 import { readEcommerceLicenseBand } from "@/lib/commerce/os-license-band";
 import { loadOsCockpit } from "@/lib/commerce/os-load";
+import { parseCommercePlanUnit } from "@/lib/commerce/plan-offer";
 import { parseOsTab, readPoolPrefill } from "@/lib/commerce/os-rules";
 import { parseBridgeKaynak } from "@/lib/kernel/contextual-bridge-params";
 import { requirePageSession } from "@/lib/kernel/auth/session";
@@ -16,6 +17,7 @@ export default async function EcommerceOsPage({
   const session = await requirePageSession();
   const params = await searchParams;
   const rawStore = params.magaza;
+  const rawPlan = params.plan;
   const loaded = await loadOsCockpit(session.id, Array.isArray(rawStore) ? rawStore[0] : rawStore);
   if (loaded.kind !== "ok") {
     return (
@@ -25,7 +27,11 @@ export default async function EcommerceOsPage({
     );
   }
 
-  const license = await readEcommerceLicenseBand(session.id, loaded.view.stores);
+  const license = await readEcommerceLicenseBand(
+    session.id,
+    loaded.view.stores,
+    parseCommercePlanUnit(Array.isArray(rawPlan) ? rawPlan[0] : rawPlan),
+  );
   const rawTab = params.sekme;
   const prefill = readPoolPrefill({
     get: (name) => {

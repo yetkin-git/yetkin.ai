@@ -7,16 +7,22 @@ import {
 } from "@/lib/career/k-anonymity";
 import { parsePublicTalentId, publicTalentPath } from "@/lib/career/public-talent";
 
-/** Kamuya açık YetkinCV yetenek vitrini. Freelancer pazarı, emanet ve teklif burada yoktur. */
+/**
+ * Kamuya açık YetkinCV yetenek vitrini. Freelancer pazarı, emanet ve teklif burada yoktur.
+ *
+ * Sadeleştirme turu: boş durum tek cümleye indi. Eşik gerekçesi ("5 mühür",
+ * "kırılım") ve "sahte profil üretilmez" savunma cümlesi kamu ekranından
+ * kaldırıldı; taahhüt `/legal/kullanim` altındaki tek maddede yaşıyor.
+ */
 export const TALENT_DIRECTORY_PATH = "/career/vitrin" as const;
 export const TALENT_DIRECTORY_EXAM_HREF = "/career" as const;
-export const TALENT_DIRECTORY_EXAM_CTA = "YetkinCV Sınavına Gir" as const;
+export const TALENT_DIRECTORY_EXAM_CTA = "Sınava gir" as const;
 export const TALENT_DIRECTORY_JOBS_HREF = "/ilan" as const;
 export const TALENT_DIRECTORY_JOBS_CTA = "Açık Kurumsal İlanları İncele" as const;
 export const TALENT_DIRECTORY_EMPTY_MESSAGE =
-  "Henüz kamuya açılabilecek onaylı profil yok. Aynı kırılımda en az 5 YetkinCV mührü olmadan liste basılmaz. Sahte profil üretilmez." as const;
+  "Henüz yayınlanmış profil yok. İlk profili sen oluştur: 60 soruluk sınavı çöz." as const;
 export const TALENT_DIRECTORY_UNAVAILABLE_MESSAGE =
-  "Vitrin şu an okunamadı. Liste uydurulmadı." as const;
+  "Vitrin şu an yüklenemedi. Biraz sonra yenile." as const;
 
 export const TALENT_DIRECTORY_VERTICALS = [
   { id: "eticaret", label: "E-Ticaret", slugs: ["02_ecommerce_ai", "ecommerce"] },

@@ -2,9 +2,8 @@ import { lockAcademyCoursePrice, purchaseAcademyCourse, type AcademyEnginePorts 
 import { ensureAcademyProductionDiskProbe } from "@/lib/academy/production-seal-disk";
 import { academyCourseSaleOpen, isAcademyLicenseSaleSlug } from "@/lib/academy/pilot-sku";
 import {
-  CHECKOUT_LEGAL_CONSENT_PAYLOAD,
-  CHECKOUT_LEGAL_CONSENT_VERSION,
-  type CheckoutLegalConsent,
+  isKnownCheckoutConsentVersion,
+  type CheckoutConsentEvidence,
 } from "@/lib/kernel/legal/checkout-consent";
 import { isInsufficientBalanceError } from "@/lib/kernel/money/insufficient-balance";
 import { isOwnedPaymentOrder, type PaymentOrderSnapshot } from "@/lib/kernel/payments/clearing";
@@ -61,13 +60,22 @@ export type AcademyLicenseFulfillResult = {
   reason: "not_academy" | "not_cleared" | "settled" | "already_settled" | "insufficient" | "closed";
 };
 
-function consentFromOrder(order: PaymentOrderSnapshot): CheckoutLegalConsent | undefined {
+/**
+ * Rıza kanıtı siparişin kendi yazıldığı kasa sürümüyle okunur. Sürüm yükseltmesinden
+ * (P0-03) önce açılmış ve sonra tahsil edilmiş siparişler geçmiş sürümle eşleşir;
+ * güncel sürüme zorlamak ödenmiş ama lisanssız kalan siparişler üretirdi.
+ */
+function consentFromOrder(order: PaymentOrderSnapshot): CheckoutConsentEvidence | undefined {
   if (
-    order.consentVersion === CHECKOUT_LEGAL_CONSENT_VERSION &&
+    isKnownCheckoutConsentVersion(order.consentVersion) &&
     order.distanceContractAccepted === true &&
     order.digitalImmediatePerformanceAccepted === true
   ) {
-    return CHECKOUT_LEGAL_CONSENT_PAYLOAD;
+    return {
+      consentVersion: order.consentVersion,
+      distanceContractAccepted: true,
+      digitalImmediatePerformanceAccepted: true,
+    };
   }
   return undefined;
 }

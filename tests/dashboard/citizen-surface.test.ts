@@ -37,7 +37,7 @@ describe("Dashboard vatandaş yüzeyi ve SEN aksı", () => {
     expect(SEN_VOICE.dashboard.description).not.toContain("yönetilir");
     expect(SEN_VOICE.dashboard.description).not.toContain("split");
     expect(SEN_VOICE.dashboard.welcomeLead).toBe(
-      "E-Ticaret, YetkinHibe, AI Tezgâh, kariyer ve kurumsal İK adımların tek ekranda.",
+      "E-Ticaret, YetkinHibe, Tezgâh, kariyer ve kurumsal İK adımların tek ekranda.",
     );
     expect(SEN_VOICE.dashboard.publicPanel.eyebrow).toBe("Öğrenci paneli");
     expect(SEN_VOICE.dashboard.publicPanel.features.map((row) => row.title)).toEqual([
@@ -68,7 +68,7 @@ describe("Dashboard vatandaş yüzeyi ve SEN aksı", () => {
     expect(SEN_VOICE.dashboard.featured).not.toContain("sicilde");
     expect(SEN_VOICE.dashboard.featured).not.toContain("Çalışan odalar");
     expect(SEN_VOICE.dashboard.walletStrip.body).toBe(
-      "Cüzdan bakiyesi Tezgâh üretim kredileri, tek seferlik dosyalar ve platform içi hizmetler için kullanılır.",
+      "Cüzdan bakiyen platform içi dijital üretim kredisidir (ön ödemeli kullanım hakkı). Tezgâh üretimleri ve tek seferlik dosyalar bu bakiyeyle ödenir.",
     );
     expect(SEN_VOICE.dashboard.walletStrip.body).toBe(SEN_VOICE.cuzdan.description);
     expect(SEN_VOICE.dashboard.walletStrip.body).not.toContain("Akademi");
@@ -134,7 +134,7 @@ describe("Dashboard vatandaş yüzeyi ve SEN aksı", () => {
     expect(SEN_VOICE.dashboard.pulse.freelancerEscrowInactive).toBe(
       "İlan ve teklif modülü pasiftir.",
     );
-    expect(SEN_VOICE.dashboard.pulse.academyTitle).toBe("AI Tezgâh");
+    expect(SEN_VOICE.dashboard.pulse.academyTitle).toBe("Tezgâh");
     expect(SEN_VOICE.dashboard.pulse.academyHrefLabel).toBe("Tezgâhı aç");
     expect(SEN_VOICE.dashboard.pulse.careerTitle).toBe("Kariyer");
     expect(SEN_VOICE.dashboard.pulse.freelancerTitle).toBe("Freelancer");

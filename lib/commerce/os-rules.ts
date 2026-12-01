@@ -127,13 +127,21 @@ export function formatCommercePlanPriceRibbon(amounts: CommercePlanUnitAmounts):
 
 export function commercePlanTitle(code: CommercePlanCode | string | null | undefined): string {
   return commercePlanSpec(
-    code === "STARTER" || code === "GROWTH" || code === "SCALE" ? code : "GROWTH",
+    // B1: tanınmayan kod ücretli kademe basmaz. `normalizeCommercePlan` tek kural.
+    normalizeCommercePlan(code),
   ).title;
 }
 
-/** Lisans CTA: mağaza varsa paket/lisans ekranı, yoksa yeni mağaza. */
-export function commerceLicenseActivateHref(storeId: string | null | undefined): string {
-  return storeId ? `/magazam/${storeId}/lisans` : "/magazam/yeni";
+/** Lisans CTA: mağaza varsa paket/lisans ekranı, yoksa yeni mağaza. `plan` seçilen paketi taşır. */
+export function commerceLicenseActivateHref(
+  storeId: string | null | undefined,
+  plan?: string | null,
+): string {
+  const base = storeId ? `/magazam/${storeId}/lisans` : "/magazam/yeni";
+  if (plan === "starter" || plan === "growth" || plan === "scale") {
+    return `${base}?plan=${plan}`;
+  }
+  return base;
 }
 
 export function pickPoolStore<T extends { name: string }>(stores: readonly T[]): T | null {

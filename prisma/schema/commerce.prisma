@@ -111,7 +111,8 @@ enum CommerceInboxOrderStatus {
   RETURNED
 }
 
-/// Açılış planı. Mevcut mağazalar `GROWTH` kalır; kapı bu kodu okur.
+/// Açılış planı. Yeni mağaza **STARTER** doğar; plan yalnız PayTR `CLEARED`
+/// ödeme/deneme köprüsüyle yükselir (`stampStorePlan`).
 enum CommercePlanCode {
   STARTER
   GROWTH
@@ -146,8 +147,9 @@ model CommerceStore {
   senderTitle  String?             @map("sender_title") @db.VarChar(120)
   senderPhone  String?             @map("sender_phone") @db.VarChar(20)
   senderAddress String?            @map("sender_address") @db.VarChar(400)
-  /// Plan kapısı. Eski satırlar büyüme paketinde kalır.
-  planCode     CommercePlanCode    @default(GROWTH) @map("plan_code")
+  /// Plan kapısı. Varsayılan **STARTER**: lisanssız mağaza ücretli özellik almaz.
+  /// Plan yalnız CLEARED ödeme/deneme ile yükselir; DB varsayılanı yükseltme yoludur.
+  planCode     CommercePlanCode    @default(STARTER) @map("plan_code")
   createdAt    DateTime            @default(now()) @map("created_at")
   updatedAt    DateTime            @updatedAt @map("updated_at")
 
@@ -374,6 +376,11 @@ model CommerceSubscription {
   currentPeriodEnd    DateTime?                    @map("current_period_end")
   /// true iken dönem bitene kadar hizmet sürer; yenileme çekimi yapılmaz.
   cancelAtPeriodEnd   Boolean                      @default(false) @map("cancel_at_period_end")
+  /// Yenileme onayı. Eski satırlar false: kolon öncesi rıza geriye dönük true yazılmaz.
+  /// Kanıt, true ve dolu `autoRenewalConsentAt` birlikte okununca vardır.
+  autoRenewalAccepted Boolean                      @default(false) @map("auto_renewal_accepted")
+  /// İlk kayda geçen yenileme onayının anı. Sonraki kasalar siparişte ayrı damga yazar.
+  autoRenewalConsentAt DateTime?                   @map("auto_renewal_consent_at")
   paytrUtoken         String                       @default("") @map("paytr_utoken") @db.VarChar(128)
   paytrCtoken         String                       @default("") @map("paytr_ctoken") @db.VarChar(128)
   dunningAttempts     Int                          @default(0) @map("dunning_attempts")

@@ -1,6 +1,7 @@
 /**
  * E-Ticaret plan kapıları. Tutar katalog satırındadır; limit ve özellik burada.
- * Eski mağaza kodu yoksa `GROWTH` sayılır — mevcut lisans daralmaz.
+ * Tanınmayan/boş kod **STARTER** sayılır: gelir kapısı fail-closed'dur. Mevcut
+ * mağazaların `GROWTH` satırı DB'de durur ve buradan daralmaz.
  */
 
 import { commerceFail, type CommerceFailure } from "@/lib/commerce/types";
@@ -114,12 +115,13 @@ export function normalizeCommercePlan(value: unknown): CommercePlanCode {
   if (value === "STARTER" || value === "GROWTH" || value === "SCALE") {
     return value;
   }
-  return "GROWTH";
+  // Fail-closed: bilinmeyen kod ücretli yetki açmaz.
+  return "STARTER";
 }
 
 export function commercePlanSpec(code: CommercePlanCode): CommercePlanSpec {
   const spec = COMMERCE_PLANS.find((row) => row.code === code);
-  return spec ?? COMMERCE_PLANS[1]!;
+  return spec ?? COMMERCE_PLANS[0]!;
 }
 
 export function highestCommercePlan(codes: readonly unknown[]): CommercePlanCode {
@@ -132,7 +134,7 @@ export function highestCommercePlan(codes: readonly unknown[]): CommercePlanCode
       best = plan;
     }
   }
-  return seen ? best : "GROWTH";
+  return seen ? best : "STARTER";
 }
 
 export type PlanGate =

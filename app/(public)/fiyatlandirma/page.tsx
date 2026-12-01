@@ -13,7 +13,7 @@ import { PAGE_SEO, pageMetadata } from "@/lib/copy/seo";
 import { buildCitizenRegisterHref } from "@/lib/kernel/auth/redirects";
 import { isProtectedCitizenPath } from "@/lib/kernel/security/edge-guard";
 import { loadPublicPricingVitrine, type PublicVitrineItem } from "@/lib/pricing/public-vitrine";
-import { TRIAL_COPY, TRIAL_HONESTY_NOTE } from "@/lib/pricing/trial-copy";
+import { TRIAL_CARD_MICRO, TRIAL_COPY, YETKINCV_SCORE_MICRO } from "@/lib/pricing/trial-copy";
 import {
   TEZGAH_FREE_MONTHLY_CREDITS,
   TEZGAH_GUEST_DAILY_LIMIT,
@@ -27,7 +27,7 @@ const FEATURED_VITRINE_ID = "commerce:growth";
 const TRUST_BADGES = [
   "PayTR 3D Secure güvencesi",
   "Fatura tahsilatta kesilir",
-  "Kapalı paket satın alınamaz",
+  "Sürpriz ek ücret yok",
 ] as const;
 
 type CompareCell = boolean | string;
@@ -224,6 +224,14 @@ function VitrineCard({ item, cta }: { item: PublicVitrineItem; cta: string }) {
             {item.trial.cancelLine}
           </p>
         ) : null}
+        {item.id === "career:yetkincv-exam" ? (
+          <p
+            className={cn("mt-2 text-xs font-medium", featured ? "text-blue-100" : "text-[var(--muted)]")}
+            data-vitrine-score-note={item.id}
+          >
+            {YETKINCV_SCORE_MICRO}
+          </p>
+        ) : null}
       </div>
       {item.href ? (
         <div className="mt-5">
@@ -238,7 +246,7 @@ function VitrineCard({ item, cta }: { item: PublicVitrineItem; cta: string }) {
                 : "!w-full"
             }
           >
-            {planned ? "Talebinizi bırakın" : cta}
+            {planned ? "Talebi bırak" : cta}
           </LinkButton>
         </div>
       ) : null}
@@ -259,7 +267,8 @@ export default async function PricingPage() {
         description: vitrine.tezgahPro.summary,
         priceMajor: priceMajorOf(vitrine.tezgahPro),
         path: PAGE_SEO.pricing.path,
-        monthly: true,
+        // B5: Tezgâh Pro 30 günlük tek seferlik erişim — "aylık abonelik" değil.
+        monthly: false,
       },
       ...vitrine.commercePlans.map((plan) => ({
         id: plan.id,
@@ -303,16 +312,10 @@ export default async function PricingPage() {
         />
         <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--safir-deep)]">Fiyatlar</p>
         <h1 className="mt-2 max-w-3xl text-3xl font-semibold tracking-tight text-[var(--foreground)] sm:text-4xl">
-          Ücretsiz başla. Kredi ve işletme lisansını katalogdaki tutarla aç.
+          Ücretsiz başla. Yalnız kullandığın ürünü öde.
         </h1>
         <p className="mt-3 max-w-2xl text-base leading-7 text-[var(--muted)]">
-          Uygulama rehberleri ücretsizdir. Tahsilat AI Tezgâh Pro, YetkinHibe dosyası ve e-ticaret lisansındadır.
-          Tezgâh artık aylık kredi havuzuyla çalışır: ayda {TEZGAH_FREE_MONTHLY_CREDITS} ücretsiz kredi, Pro&apos;da{" "}
-          {TEZGAH_PRO_MONTHLY_CREDITS} kredi. Kullanılmayan kredinin yarısı sonraki aya devreder.
-          E-Ticaret lisansında ilk 30 gün ücretsizdir: bugün yalnız sembolik kart doğrulama bedeli tahsil edilir,
-          ardından aylık yenileme başlar. Ekip rozeti, ajans lisansı ve aday eleme için talebini bırak; paneli
-          kendin tanımla. YetkinCV sınavı, puanı, SWOT&apos;u ve 30/60/90 planı ücretsizdir; yalnız kamuya açık yayın
-          tek seferlik ücretlidir. Tutar katalog satırından okunur; satır yoksa fiyat basılmaz.
+          Rehberler ve YetkinCV sınavı ücretsiz; Tezgâh Pro, hibe dosyası ve e-ticaret lisansı ücretlidir.
         </p>
         <ul className="mt-5 flex flex-wrap gap-2">
           {TRUST_BADGES.map((badge) => (
@@ -341,7 +344,7 @@ export default async function PricingPage() {
             <VitrineCard item={vitrine.freeStart} cta="Ücretsiz başla" />
           </li>
           <li>
-            <VitrineCard item={vitrine.tezgahPro} cta="AI Tezgâh Pro’yu aç" />
+            <VitrineCard item={vitrine.tezgahPro} cta="Tezgâh Pro’yu aç" />
           </li>
           {vitrine.commercePlans.map((plan) => (
             <li key={plan.id} className={plan.id === FEATURED_VITRINE_ID ? "pt-3" : undefined}>
@@ -358,6 +361,9 @@ export default async function PricingPage() {
             <VitrineCard item={vitrine.kurumsal} cta="Kurumsal teklife git" />
           </li>
         </ul>
+        <p className="mt-4 text-[11px] leading-5 text-[var(--muted)]" data-pricing-micro="grid">
+          {TRIAL_CARD_MICRO}
+        </p>
       </section>
 
       <section className="mt-12" aria-labelledby="guest-checkout-heading" data-pricing-guest="">
@@ -365,9 +371,7 @@ export default async function PricingPage() {
           Kayıt olmadan Pro&apos;ya geç
         </h2>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">
-          Tezgâh zaten kayıtsız üretim yapıyor; ödemesi de kayıtsız olabilir. E-posta ve fatura künyeni ver,
-          ödemeyi yap. Hesabın ödeme onayından sonra e-postandaki tek kullanımlık bağlantıyla açılır. Ödemeden
-          önce hesap açılmaz; para, hesabın açıldığı anda cüzdanına ve Pro aboneliğine yazılır.
+          Kart ve e-posta yeterli. Hesabın ödeme onayından sonra e-postandaki bağlantıyla açılır.
         </p>
         <div className="mt-4">
           <TezgahGuestCheckoutCard />
@@ -379,7 +383,7 @@ export default async function PricingPage() {
           Paketleri yan yana karşılaştır
         </h2>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">
-          Satırlar ürünün gerçek sınırlarıdır. “—” o paketin kapsamı dışında demektir.
+          “—” işareti paket kapsamı dışında demektir.
         </p>
         <div className="mt-4 overflow-x-auto rounded-[var(--radius-card)] border border-[var(--border)]">
           <table className="w-full min-w-[46rem] border-collapse text-left text-sm">
@@ -434,12 +438,14 @@ export default async function PricingPage() {
         </div>
       </section>
 
-      <section className="mt-12 max-w-3xl rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-5" data-pricing-honesty="">
-        <h2 className="text-base font-semibold">Dürüstlük notu</h2>
-        <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
-          Listelenen tutarlar KDV dahildir. Fatura, tahsilat sırasında kesilir. {TRIAL_HONESTY_NOTE}{" "}
-          YetkinCV puanı katalog tutarıyla değil, sunucudaki vaka testi sonucuyla yazılır. Satın alma tek başına
-          puan basmaz; yalnız kamuya açık kart yayınını açar.
+      <section className="mt-12 max-w-3xl rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-5" data-pricing-micro="">
+        <p className="text-[11px] leading-5 text-[var(--muted)]">{TRIAL_CARD_MICRO}</p>
+        <p className="mt-1 text-[11px] leading-5 text-[var(--muted)]">
+          Deneme hukuku, cayma istisnası ve iade koşulları{" "}
+          <Link href="/legal/mesafeli-satis" className="font-medium text-[var(--safir-deep)] hover:underline">
+            Mesafeli Satış Sözleşmesi
+          </Link>
+          ’nde yazılıdır.
         </p>
       </section>
     </main>

@@ -128,9 +128,9 @@ describe("yetkin.ai marka / favicon yüzeyi", () => {
   it("ana sayfa güven taahhüdü TL sınırı basmaz; ödeme pasifken dürüst dil basar", () => {
     expect(PUBLIC_SEN.home.trustTitle).toBe("Güven taahhüdü");
     expect(PUBLIC_SEN.home.trust.join("\n")).not.toMatch(/Türk Lirası|₺/);
-    expect(PUBLIC_SEN.home.trust).toContain(
-      "PayTR iFrame + 3D Secure. Kart numarası platformda tutulmaz",
-    );
+    // Sadeleştirme turu: "PayTR iFrame" mühendislik dili kamu güven kartından çıktı.
+    expect(PUBLIC_SEN.home.trust).toContain("Kart numaran bizde saklanmaz; ödemeler PayTR güvencesiyle işlenir.");
+    expect(PUBLIC_SEN.home.trust.join("\n")).not.toContain("iFrame");
     expect(PUBLIC_SEN.home.trust.join("\n")).not.toContain("güvenli ödeme altyapısı");
     expect(PUBLIC_SEN.home.trust.join("\n")).not.toContain("Ödeme henüz bağlanmadı / pasif");
     expect(readSrc("app/(public)/page.tsx")).toContain("copy.trust.map");
@@ -144,7 +144,7 @@ describe("yetkin.ai marka / favicon yüzeyi", () => {
     expect(readSrc("app/(public)/page.tsx")).not.toContain("data-academy-production-band");
     expect(readSrc("app/(public)/page.tsx")).not.toContain("preload(");
     // SEO-03 + M-01: H1 sen aksında ve SERP sınırında.
-    expect(PUBLIC_SEN.home.title).toBe("İşini Büyüten Yapay Zeka Araçları");
+    expect(PUBLIC_SEN.home.title).toBe("KOBİ ve e-ticaret için akıllı iş araçları");
     expect(`${PUBLIC_SEN.home.title} · yetkin.ai`.length).toBeLessThanOrEqual(60);
   });
 });

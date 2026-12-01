@@ -45,11 +45,13 @@ describe("tezgâh araç sorgusu", () => {
     expect(parseTezgahToolParam("studio-photo")).toBe("studio-photo");
     expect(tezgahRelocatedOsHref("grant")).toBe("/panel/hibe?sekme=proje");
     expect(tezgahRelocatedOsHref("hibe")).toBe("/panel/hibe?sekme=proje");
-    expect(tezgahRelocatedOsHref("ecommerce")).toBe("/panel/e-ticaret?sekme=havuz");
+    // B2: e-ticaret ürün kartı artık taşınmıyor; masada kayıtsız çalışır.
+    expect(tezgahRelocatedOsHref("ecommerce")).toBeNull();
     expect(tezgahRelocatedOsHref("proposal")).toBeNull();
-    expect(resolveTezgahDeskTool("ecommerce")).toBe("proposal");
+    expect(resolveTezgahDeskTool("ecommerce")).toBe("ecommerce");
     expect(resolveTezgahDeskTool(null)).toBe("proposal");
     expect([...TEZGAH_DESK_TOOL_IDS]).toEqual([
+      "ecommerce",
       "proposal",
       "tetkik",
       "dukkan",

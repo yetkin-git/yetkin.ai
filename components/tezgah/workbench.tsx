@@ -49,6 +49,7 @@ import { emitSemConversion } from "@/lib/kernel/sem/conversion";
 import {
   TEZGAH_CATALOG_CLOSED_MESSAGE,
   TEZGAH_DESK_DEFAULT,
+  TEZGAH_FREE_MONTHLY_CREDITS,
   TEZGAH_GUEST_QUOTA_MESSAGE,
   TEZGAH_MEMBER_PAID_MESSAGE,
   TEZGAH_MEMBER_QUOTA_MESSAGE,
@@ -199,9 +200,10 @@ function toolMark(id: TezgahToolId): { Icon: (props: { className?: string }) => 
     case "saas-builder":
       return { Icon: IconCode, chip: "bg-indigo-50 text-indigo-700" };
     case "ecommerce":
+      return { Icon: IconStore, chip: "bg-emerald-50 text-emerald-700" };
     case "grant":
-      // Y4: bu iki masa kendi işletim sistemine taşındı (`tezgahRelocatedOsHref`).
-      // Sayfa onları yönlendirdiği için tezgâh sekmesinde hiç görünmezler; yine de
+      // Hibe dosyası kendi işletim sistemine taşındı (`tezgahRelocatedOsHref`).
+      // Sayfa onu yönlendirdiği için tezgâh sekmesinde hiç görünmez; yine de
       // tip birliği dardır, bu yüzden güvenli bir varsayılan döner.
       return { Icon: IconStore, chip: "bg-slate-100 text-slate-600" };
   }
@@ -1302,8 +1304,8 @@ export function TezgahWorkbench({
         <div className="print:hidden" data-tezgah-guest-convert="">
           <Card variant="featured" title={TEZGAH_GUEST_QUOTA_MESSAGE} eyebrow="Kayıt">
             <p className="text-sm leading-6 text-[var(--muted)]">
-              Bugünkü ücretsiz hakkın doldu. Sayaç İstanbul gece yarısında yenilenir. Çıktıları portföyüne
-              yazmak için ücretsiz hesap aç.
+              Bugünkü ücretsiz hakkın doldu. Ücretsiz kayıtla ayda {TEZGAH_FREE_MONTHLY_CREDITS} üretim
+              hakkı açılır. Sayaç üye olunca aylık havuza geçer.
             </p>
             <div className="mt-4 space-y-4">
               <GoogleContinueButton nextPath={tezgahToolAnchorPath(active.id)} />

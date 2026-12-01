@@ -662,18 +662,18 @@ describe("Aşama 4 SEM — Kalite Puanı anahtar kelime ve dönüşüm kancası"
     ]);
     // Kök layout aktif ürün niyetlerini taşır; kapalı Akademi niyeti köke sızmaz.
     expect(SEM_LANDING_KEYWORDS).toEqual([
-      "yapay zeka iş araçları",
-      "kobi yapay zeka",
+      "akıllı iş araçları",
+      "kobi iş paneli",
       "e-ticaret yönetim paneli",
       "kosgeb hibe bulucu",
-      "yapay zeka belge oluşturucu",
+      "teklif ve ürün metni",
       "aday değerlendirme testi",
     ]);
     expect(readSrc("app/layout.tsx")).toContain("SEM_LANDING_KEYWORDS");
     expect(readSrc("app/layout.tsx")).not.toContain("OFFICE_AI_SEM_KEYWORDS");
-    expect(homeText).toContain("yapay zeka araçları");
-    // tr locale: "AI" → "aı"
-    expect(homeText).toContain("aı tezgâh");
+    expect(homeText).toContain("akıllı iş araçları");
+    expect(homeText).toContain("tezgâh");
+    expect(homeText).toContain("teklif ve ürün metni");
     expect(homeText).toContain("e-ticaret");
     expect(homeText).not.toContain("beş modül");
     expect(homeText).not.toContain("işletim sistemi");
@@ -681,8 +681,11 @@ describe("Aşama 4 SEM — Kalite Puanı anahtar kelime ve dönüşüm kancası"
     expect(homeText).not.toContain("online kurs");
     expect(careerText).toContain("yetkincv");
     expect(careerText).toContain("doğrulanabilir");
+    // Sadeleştirme turu: kullanıcıya giden etiket "Belge doğrulama kodu" oldu.
+    // Kriptografi terimi kamu metninden çıktı; teknik ad yalnız kod içinde kalır.
     expect(careerText).not.toContain("sha-256");
-    expect(CAREER_SEN.hashLabel.toLocaleLowerCase("tr")).toContain("sha-256");
+    expect(CAREER_SEN.hashLabel.toLocaleLowerCase("tr")).not.toContain("sha-256");
+    expect(CAREER_SEN.hashLabel).toBe("Belge doğrulama kodu");
     // Kapalı Akademi niyetleri kök keywords listesine sızmaz.
     expect(SEM_LANDING_KEYWORDS).not.toContain("yapay zeka eğitimi");
     expect(SEM_LANDING_KEYWORDS).not.toContain("online kurs");

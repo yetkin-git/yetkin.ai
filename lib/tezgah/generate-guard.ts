@@ -9,7 +9,7 @@ import {
 /**
  * S-01 — Tezgâh üretim hattı kullanıcı tavanı.
  *
- * Kenar `llmIp` (20/10dk) yalnız **IP başına** sayar. Aynı çıkış IP'sini paylaşan
+ * Kenar `llmIp` (60/10dk) yalnız **IP başına** sayar. Aynı çıkış IP'sini paylaşan
  * kullanıcılar (CGNAT, kurumsal NAT, mobil operatör) tek kovayı tüketir; ayrıca tek
  * bir IP `AI_PLATFORM_DAILY_CAP_MINOR` kalkanını tek başına yakabilir ve meşru
  * kullanıcıları 503'e düşürür.

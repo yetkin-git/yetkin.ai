@@ -1,5 +1,6 @@
 import "server-only";
 
+import { YETKINCV_PASS_SCORE } from "@/lib/career/yetkincv";
 import { YETKINCV_ROLES, YETKINCV_VERTICALS } from "@/lib/career/yetkincv-options";
 import {
   emptyTalentDirectory,
@@ -74,7 +75,7 @@ export async function loadTalentDirectory(query: {
     const prisma = getPrisma();
     // K4: yalnız ücretli yayın mührü dizine girer. Ücretsiz mühür sızmaz.
     const seals = await prisma.yetkinCvSeal.findMany({
-      where: { sealedPublication: true },
+      where: { sealedPublication: true, score: { gte: YETKINCV_PASS_SCORE } },
       orderBy: { issuedAt: "desc" },
       skip,
       take,

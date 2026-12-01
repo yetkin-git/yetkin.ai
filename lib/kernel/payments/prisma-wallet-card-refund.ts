@@ -75,6 +75,7 @@ export function bindWalletCardRefundStore(db: RefundSql): WalletCardRefundStore 
           )
           AND purpose NOT LIKE 'academy-license:%'
           AND purpose NOT LIKE 'junior-license:%'
+          AND purpose NOT LIKE 'commerce-license:%'
           AND (
             order_purpose IS NULL
             OR order_purpose NOT IN (

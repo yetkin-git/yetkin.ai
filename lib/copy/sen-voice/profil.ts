@@ -16,9 +16,9 @@ export const PROFIL_SEN = {
     guest: "Oturum yok",
     waiting: "Bekleniyor",
   },
-  auth: "Kimlik kartı oturum ister. Sahte profil basılmaz.",
-  /** Sicil okunamadığında vatandaşa dürüst, gürültüsüz mesaj — geliştirici rozeti yok. */
-  loadSoft: "Kimlik şu an okunamadı. Biraz sonra yenile; uydurma ad basılmaz. Oturum e-postası dürüsttür.",
+  auth: "Kimlik kartı oturum ister.",
+  /** Sicil okunamadığında vatandaşa gürültüsüz mesaj — geliştirici rozeti yok. */
+  loadSoft: "Kimlik şu an yüklenemedi. Biraz sonra yenile.",
   missingSoft:
     "Oturum var; kimlik kartı henüz oluşmadı. Kart dolunca adın burada durur. E-posta oturumdan gösterilir.",
   passportCta: "Uzmanlık Portföyü",

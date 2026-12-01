@@ -6,21 +6,29 @@ import { IconCheck, IconShield } from "@/components/ui/icons";
 import { LinkButton } from "@/components/ui/link-button";
 import { PageHeader, RoomFrame } from "@/components/ui/page-header";
 import { TipPanel } from "@/components/ui/public-hero";
-import { breadcrumbListJsonLd, jsonLdDocument } from "@/lib/copy/json-ld";
+import { breadcrumbListJsonLd, jsonLdDocument, productsJsonLd } from "@/lib/copy/json-ld";
 import { PAGE_SEO, pageMetadata } from "@/lib/copy/seo";
 import { buildCitizenLoginHref, buildCitizenRegisterHref } from "@/lib/kernel/auth/redirects";
 import { getSession } from "@/lib/kernel/auth/session";
-import { loadPublicPricingVitrine } from "@/lib/pricing/public-vitrine";
-import { TRIAL_COPY } from "@/lib/pricing/trial-copy";
+import { parseCommercePlanUnit } from "@/lib/commerce/plan-offer";
+import { loadPublicPricingVitrine, type PublicVitrineItem } from "@/lib/pricing/public-vitrine";
+import { TRIAL_CARD_MICRO, TRIAL_COPY } from "@/lib/pricing/trial-copy";
 
 export const metadata: Metadata = pageMetadata(PAGE_SEO.eTicaret);
 export const dynamic = "force-dynamic";
 
-/** Kokpitin korumalı yolu. Oturumu açık ziyaretçi doğrudan buraya gider. */
-const PANEL_PATH = "/panel/e-ticaret" as const;
+/** Kuruş → tam lira metni (`"1990.00"`). Tutar yoksa `null`; Offer basılmaz. */
+function priceMajorOf(item: PublicVitrineItem): string | null {
+  if (item.amountMinor == null || !Number.isInteger(item.amountMinor) || item.amountMinor <= 0) {
+    return null;
+  }
+  const whole = Math.floor(item.amountMinor / 100);
+  const kurus = item.amountMinor % 100;
+  return `${whole}.${String(kurus).padStart(2, "0")}`;
+}
 
 /** Katalog satırı yoksa yenileme tutarı basılmaz; bu cümle yerine geçer. */
-const RENEWAL_FALLBACK = "Deneme bitince aylık yenileme katalogdaki tutardan başlar.";
+const RENEWAL_FALLBACK = "Deneme bitince aylık ücret ödeme ekranında görünür.";
 
 const HERO_BADGES = ["Trendyol ve Hepsiburada", "Stok onayı sende", TRIAL_COPY.badge] as const;
 
@@ -31,7 +39,7 @@ const LIVE_CAPABILITIES = [
     body: "Stok ve fiyat panelden pazaryerine gider. Pazaryerinde düşen sipariş panele gelir.",
   },
   {
-    title: "Müşteri sorusuna AI taslağı",
+    title: "Müşteri sorusuna akıllı taslak",
     body: "Gelen soruya marka dilinde taslak yanıt hazırlanır. Taslak, sen onaylamadan müşteriye gitmez.",
   },
   {
@@ -40,7 +48,7 @@ const LIVE_CAPABILITIES = [
   },
 ] as const;
 
-/** Dört kâr ve büyüme motoru — panelde canlı. Rakamlar kodda; AI yalnız metin yazar. */
+/** Dört kâr ve büyüme motoru — panelde canlı. Rakamlar kodda; akıllı taslak yalnız metin önerir. */
 const PROFIT_ENGINES = [
   {
     title: "Kâr korumalı indirim",
@@ -56,14 +64,14 @@ const PROFIT_ENGINES = [
   },
   {
     title: "Ne satılır? radarı",
-    body: "Katalogundaki kategori ve fiyat boşluklarını tarar. Yeterli veri yoksa uydurma yapmaz.",
+    body: "Kategori ve fiyat boşluklarını tarar; veri yetmezse tahmin yerine beklemede kalır.",
   },
 ] as const;
 
 const STEPS = [
   "Ücretsiz hesabını aç, denemeyi başlat.",
   "Trendyol veya Hepsiburada bağlantını panelde tanımla.",
-  "Ürünlerini eşleştir, stoğunu onayla. Müşteri soruları AI taslağıyla gelir.",
+  "Ürünlerini eşleştir, stoğunu onayla. Müşteri soruları akıllı taslakla gelir.",
 ] as const;
 
 /**
@@ -78,17 +86,44 @@ async function loadCommerceVitrine() {
   }
 }
 
-export default async function ETicaretVitrinePage() {
+export default async function ETicaretVitrinePage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const query = await searchParams;
+  const rawPlan = Array.isArray(query.plan) ? query.plan[0] : query.plan;
+  const selectedPlan = parseCommercePlanUnit(rawPlan) ?? "growth";
+  const panelPath = `/panel/e-ticaret?plan=${selectedPlan}`;
   const [session, vitrine] = await Promise.all([getSession(), loadCommerceVitrine()]);
-  const renewalLabel = vitrine?.commerce.trial?.renewalLabel ?? null;
   const plans = vitrine?.commercePlans ?? [];
-  const registerHref = buildCitizenRegisterHref(PANEL_PATH) as Route;
-  const loginHref = buildCitizenLoginHref(PANEL_PATH) as Route;
+  const selectedOffer = plans.find((plan) => plan.id === `commerce:${selectedPlan}`);
+  const renewalLabel = selectedOffer?.trial?.renewalLabel ?? null;
+  const registerHref = buildCitizenRegisterHref(panelPath) as Route;
+  const loginHref = buildCitizenLoginHref(panelPath) as Route;
+  /**
+   * H7: katalogda canlı fiyatı olan planlar için `Product`/`Offer` şeması.
+   * Tutar yoksa satır şemaya girmez (`productsJsonLd` null'ları sessizce düşürür).
+   * E-Ticaret lisansı gerçekten yenilenir → `monthly: true` (B5'teki Tezgâh Pro'nun aksine).
+   */
+  const productNodes = productsJsonLd({
+    name: "E-Ticaret İşletme Lisansı",
+    path: PAGE_SEO.eTicaret.path,
+    items: plans.map((plan) => ({
+      id: plan.id,
+      name: plan.title,
+      description: plan.summary,
+      priceMajor: priceMajorOf(plan),
+      path: PAGE_SEO.eTicaret.path,
+      monthly: true,
+    })),
+  });
 
   return (
     <RoomFrame className="px-6 pb-16 pt-10">
       <JsonLd
         data={jsonLdDocument([
+          ...productNodes,
           breadcrumbListJsonLd([
             { name: "Ana sayfa", path: "/" },
             { name: "E-Ticaret", path: PAGE_SEO.eTicaret.path },
@@ -104,7 +139,7 @@ export default async function ETicaretVitrinePage() {
         <PageHeader
           eyebrow="Yetkin Commerce"
           title={PAGE_SEO.eTicaret.title}
-          description="Trendyol ve Hepsiburada stokun, fiyatın ve siparişin tek panelde. Stok, sen onaylamadan pazaryerine yayılmaz; müşteri soruları AI taslağıyla gelir ve göndermeyi yine sen seçersin."
+          description="Trendyol ve Hepsiburada stok, fiyat ve sipariş tek panelde. Onayın olmadan hiçbir değişiklik yayına gitmez."
         />
         <ul className="mt-5 flex flex-wrap gap-2">
           {HERO_BADGES.map((badge) => (
@@ -119,7 +154,7 @@ export default async function ETicaretVitrinePage() {
         </ul>
         <div className="mt-6 flex flex-wrap items-center gap-3">
           {session ? (
-            <LinkButton href={PANEL_PATH} size="lg">
+            <LinkButton href={panelPath as Route} size="lg">
               E-Ticaret panelini aç
             </LinkButton>
           ) : (
@@ -159,7 +194,9 @@ export default async function ETicaretVitrinePage() {
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(16rem,0.7fr)]">
         <Card variant="featured" eyebrow="Kart doğrulamalı deneme" title={TRIAL_COPY.title}>
-          <p className="text-base leading-7 text-[var(--foreground)]">{TRIAL_COPY.verifyLabel}</p>
+          <p className="text-base leading-7 text-[var(--foreground)]">
+            İlk 30 gün ücretsiz. Yenileme tutarı ödeme ekranında canlı listeden gelir; sabit tutar yazılmaz.
+          </p>
           <ul className="mt-4 grid gap-2">
             <li className="flex items-start gap-2">
               <IconCheck className="mt-1 h-4 w-4 shrink-0 text-emerald-500" />
@@ -170,7 +207,9 @@ export default async function ETicaretVitrinePage() {
               <span>{TRIAL_COPY.cancelLine}</span>
             </li>
           </ul>
-          <p className="mt-4 text-xs leading-5 text-[var(--muted)]">{TRIAL_COPY.honestyLine}</p>
+          <p className="mt-4 text-xs leading-5 text-[var(--muted)]" data-trial-card-micro="">
+            {TRIAL_CARD_MICRO}
+          </p>
         </Card>
         <TipPanel title="Nasıl başlarsın">
           <ol className="list-decimal space-y-2 pl-5">
@@ -192,9 +231,14 @@ export default async function ETicaretVitrinePage() {
           <p className="mt-1 text-sm text-[var(--muted)]">{TRIAL_COPY.headline}. Süre bitince seçtiğin planın tutarı yenilenir.</p>
         </div>
         <div className="grid gap-4 md:grid-cols-3">
-          {plans.map((plan) => (
+          {plans.map((plan) => {
+            const unit = parseCommercePlanUnit(plan.id.slice("commerce:".length));
+            const planPath = unit ? `/panel/e-ticaret?plan=${unit}` : panelPath;
+            const planHref = (session ? planPath : buildCitizenRegisterHref(planPath)) as Route;
+            const live = plan.honesty === "live" && unit != null;
+            return (
             <Card key={plan.id} eyebrow={plan.code} title={plan.title} variant={plan.id === "commerce:growth" ? "featured" : "default"}>
-              <p className="text-lg font-semibold">{plan.priceLabel}</p>
+              <p className="text-lg font-semibold">{live ? plan.priceLabel : plan.statusLabel}</p>
               <ul className="mt-3 grid gap-1.5">
                 {(plan.lines ?? []).map((line) => (
                   <li key={line} className="flex items-start gap-2 text-sm">
@@ -203,8 +247,16 @@ export default async function ETicaretVitrinePage() {
                   </li>
                 ))}
               </ul>
+              {live ? (
+                <div className="mt-4">
+                  <LinkButton href={planHref} data-commerce-plan={unit}>
+                    {TRIAL_COPY.cta}
+                  </LinkButton>
+                </div>
+              ) : null}
             </Card>
-          ))}
+            );
+          })}
         </div>
       </section>
 
@@ -215,7 +267,7 @@ export default async function ETicaretVitrinePage() {
             Dört kâr ve büyüme motoru
           </h2>
           <p className="mt-1 text-sm text-[var(--muted)]">
-            Panelde maliyetini girersin; kâr, indirim ve paket hesabı kodda yapılır. AI yalnız açıklama metni yazar.
+            Hesabı motor yapar; sen sadece maliyeti girersin.
           </p>
         </div>
         <div className="grid gap-4 md:grid-cols-2">
@@ -233,7 +285,7 @@ export default async function ETicaretVitrinePage() {
           <p className="mt-1 text-sm leading-6 text-blue-100">{TRIAL_COPY.cancelLine}</p>
         </div>
         {session ? (
-          <LinkButton href={PANEL_PATH} size="lg">
+          <LinkButton href={panelPath as Route} size="lg">
             E-Ticaret panelini aç
           </LinkButton>
         ) : (

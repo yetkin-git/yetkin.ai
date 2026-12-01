@@ -131,7 +131,9 @@ describe("Faz 5 — barkod, sipariş masası ve plan kapısı", () => {
     expect(assertStoreCapacity("GROWTH", 3)).toMatchObject({ ok: false, status: 403 });
     expect(assertStoreCapacity("SCALE", 40).ok).toBe(true);
     expect(assertSkuCapacity("STARTER", 250).ok).toBe(false);
-    expect(normalizeCommercePlan(null)).toBe("GROWTH");
+    expect(normalizeCommercePlan(null)).toBe("STARTER");
+    // Fail-closed: tanınmayan kod ücretli yetki açmaz.
+    expect(normalizeCommercePlan("growth")).toBe("STARTER");
     expect(COMMERCE_PLANS.map((plan) => plan.listPriceMinor)).toEqual([199_000, 399_000, 799_000]);
   });
 

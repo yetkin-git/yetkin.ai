@@ -9,17 +9,25 @@ import {
   PLATFORM_DISCOVERY_NAV_LABEL,
 } from "@/lib/copy/platform-discovery";
 
+/**
+ * P1-04: dokunma hedefi en az 44px ve okunur metin (`text-sm`). Eski `text-[11px]` ve
+ * `py-1` bağlantılar mobilde 24px altında kalıyordu.
+ */
 const linkClassName =
-  "shrink-0 whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-medium tracking-wide text-[var(--muted)] opacity-90 transition-opacity hover:opacity-100 hover:underline sm:px-2.5 sm:text-xs";
+  "inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-md px-2 text-sm font-medium text-[var(--muted)] transition-colors hover:text-[var(--foreground)] hover:underline sm:px-2.5";
 
-/** Kamu ön sayfalarında (/ , /legal/*, /iletisim) keşif + yasal nav + destek e-postası. */
+/**
+ * Kamu ön sayfaları (/ , /legal/*, /iletisim) alt bilgisi.
+ * P1-04: sabit (fixed) değil, normal akışta. Sabit alt bilgi mobilde içeriğin ve
+ * sekme çubuğunun üstüne biniyordu; bu yüzden içerik bir boşlukla itilmiyor.
+ */
 export function LegalSiteFooter() {
   return (
-    <footer className="pointer-events-none fixed inset-x-0 bottom-0 z-40 bg-gradient-to-t from-[var(--background)] from-25% to-transparent">
-      <div className="pointer-events-auto mx-auto flex max-w-6xl flex-col items-center gap-0.5 px-3 pb-[max(0.4rem,env(safe-area-inset-bottom))] pt-2">
+    <footer className="mt-12 border-t border-[var(--border)] bg-[var(--surface)]/60">
+      <div className="mx-auto flex max-w-6xl flex-col items-center gap-1 px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4">
         <nav
           aria-label={PLATFORM_DISCOVERY_NAV_LABEL}
-          className="flex max-w-full flex-wrap items-center justify-center gap-x-0.5 gap-y-0.5 sm:gap-x-1"
+          className="flex max-w-full flex-wrap items-center justify-center gap-x-0.5 gap-y-1 sm:gap-x-1"
         >
           {PLATFORM_DISCOVERY_LINKS.map((link) => (
             <Link
@@ -35,7 +43,7 @@ export function LegalSiteFooter() {
         </nav>
         <nav
           aria-label={LEGAL_PAGE_TITLE}
-          className="flex max-w-full items-center justify-center gap-x-0.5 overflow-x-auto sm:gap-x-1"
+          className="flex max-w-full flex-wrap items-center justify-center gap-x-0.5 gap-y-1 sm:gap-x-1"
         >
           <Link
             href="/kurumsal"

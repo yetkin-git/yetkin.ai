@@ -99,11 +99,21 @@ export type LicenseGapScanResult = {
   anomaliesWritten: number;
 };
 
+/** Eski aylık niyet ve paket niyetleri (`starter|growth|scale`) aynı lisans boşluğu kovasıdır. */
+export function isCommerceLicensePurpose(purpose: string): boolean {
+  return (
+    purpose === COMMERCE_LICENSE_PURPOSE ||
+    purpose === "commerce-license:starter" ||
+    purpose === "commerce-license:growth" ||
+    purpose === "commerce-license:scale"
+  );
+}
+
 export function isClearedLicensePurpose(purpose: string): boolean {
   return (
     purpose.startsWith(ACADEMY_LICENSE_PURPOSE_PREFIX) ||
     purpose === JUNIOR_LICENSE_PURPOSE ||
-    purpose === COMMERCE_LICENSE_PURPOSE ||
+    isCommerceLicensePurpose(purpose) ||
     purpose === CAREER_PUBLICATION_PURPOSE
   );
 }
@@ -140,7 +150,7 @@ function classifyOrder(
     }
     return null;
   }
-  if (order.purpose === COMMERCE_LICENSE_PURPOSE) {
+  if (isCommerceLicensePurpose(order.purpose)) {
     return classifyCommerce(order, commerceByOwner);
   }
   if (order.purpose === CAREER_PUBLICATION_PURPOSE) {

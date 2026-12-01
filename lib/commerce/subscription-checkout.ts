@@ -3,9 +3,15 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import {
   fulfillCommerceLicenseFromClearedOrder,
-  readCommerceMonthlyAmount,
+  isCommerceLicenseOrder,
   COMMERCE_LICENSE_ORDER_PURPOSE,
 } from "@/lib/commerce/paytr-license-bridge";
+import {
+  commerceLicensePurpose,
+  commercePlanUnitOrDefault,
+  resolveCommercePlanOffer,
+  type CommercePlanUnit,
+} from "@/lib/commerce/plan-offer";
 import { createPrismaCommerceRepository } from "@/lib/commerce/prisma-repository";
 import type { CommerceRepository } from "@/lib/commerce/repository";
 import {
@@ -25,7 +31,12 @@ import {
 import { classifyPaymentOrderPurpose, PAYMENT_ORDER_PURPOSE } from "@/lib/kernel/payments/order-purpose";
 import { createPrismaCommerceSubscriptionStore } from "@/lib/commerce/subscription-prisma";
 import { createPrismaLedgerStore } from "@/lib/kernel/ledger/prisma-store";
-import { checkoutLegalConsentSchema, type CheckoutLegalConsent } from "@/lib/kernel/legal/checkout-consent";
+import {
+  checkoutAutoRenewalConsentSchema,
+  resolveAutoRenewalConsentStamp,
+  type CheckoutAutoRenewalConsent,
+  type CheckoutAutoRenewalConsentEvidence,
+} from "@/lib/kernel/legal/checkout-consent";
 import { paytrUserFromBilling, type CheckoutBillingInfo } from "@/lib/kernel/identity/billing-info";
 import { readBillingInfo } from "@/lib/kernel/identity/billing-info-write";
 import { createPrismaBillingInfoStore } from "@/lib/kernel/identity/prisma-billing-info-store";
@@ -46,7 +57,6 @@ import { createPrismaPriceCatalogStore } from "@/lib/kernel/pricing/prisma-catal
 import { logEvent } from "@/lib/kernel/observability/log";
 
 const PAYTR_MESSAGE = "Ödeme penceresi açılmadı. Bir süre sonra yeniden dene.";
-const BASKET_NAME = "Yetkin Commerce aylık lisans";
 
 export type CommerceSubscriptionPlaceResult =
   | { ok: true; kind: "iframe"; merchantOid: string; iframeUrl: string }
@@ -93,10 +103,21 @@ async function rememberQuote(
     listPriceMinor: number;
     now: Date;
     trialPending: boolean;
+    consentedAt: Date;
   },
 ): Promise<void> {
   const existing = await subscriptions.findByStoreId(input.storeId);
+  const stamp = resolveAutoRenewalConsentStamp(existing, input.consentedAt);
   if (existing?.status === "ACTIVE" || existing?.status === "TRIALING" || existing?.status === "PAST_DUE") {
+    if (existing.autoRenewalAccepted === true && existing.autoRenewalConsentAt) {
+      return;
+    }
+    await subscriptions.save({
+      ...existing,
+      autoRenewalAccepted: stamp.autoRenewalAccepted,
+      autoRenewalConsentAt: stamp.autoRenewalConsentAt,
+      updatedAt: input.now,
+    });
     return;
   }
   await subscriptions.save({
@@ -110,14 +131,18 @@ async function rememberQuote(
     trialPending: input.trialPending,
     paytrUtoken: existing?.paytrUtoken ?? "",
     paytrCtoken: existing?.paytrCtoken ?? "",
+    autoRenewalAccepted: stamp.autoRenewalAccepted,
+    autoRenewalConsentAt: stamp.autoRenewalConsentAt,
     createdAt: existing?.createdAt ?? input.now,
     updatedAt: input.now,
   });
 }
 
 /**
- * Katalogdaki `commerce / monthly` tutarıyla PayTR siparişi açar.
- * Satır yoksa veya kapalıysa tahsilat başlamaz. Tutar bu fonksiyonda sabit değildir.
+ * Seçilen paketin `commerce/<plan>` tutarıyla PayTR siparişi açar.
+ * Katalog satırı aktifse tutar satırdandır. Satır yoksa 422 yoktur:
+ * açılış tutarı (`listPriceMinor`) ile aynı kaynak (`resolveCommercePlanOffer`) çekilir.
+ * Eski `commerce/monthly` satırı yeni siparişte okunmaz.
  */
 export async function placeCommerceSubscriptionOrder(input: {
   commerce?: CommerceRepository;
@@ -127,7 +152,9 @@ export async function placeCommerceSubscriptionOrder(input: {
   storeId: string;
   idempotencyKey: string;
   userIp: string;
-  consent: CheckoutLegalConsent;
+  consent: CheckoutAutoRenewalConsentEvidence;
+  /** `starter` | `growth` | `scale`. Boşsa en ucuz kademe (`starter`). */
+  planCode?: CommercePlanUnit | null;
   billing?: CheckoutBillingInfo | null;
   now?: Date;
 }): Promise<CommerceSubscriptionPlaceResult> {
@@ -138,10 +165,10 @@ export async function placeCommerceSubscriptionOrder(input: {
   if (!store) {
     return { ok: false, status: 404, error: "Kayıt bulunamadı." };
   }
-  const catalogAmount = await readCommerceMonthlyAmount(createPrismaPriceCatalogStore());
-  if (catalogAmount == null) {
-    return { ok: false, status: 422, error: "Aylık tutar katalogda açık değil." };
-  }
+  const planUnit = commercePlanUnitOrDefault(input.planCode);
+  const offer = await resolveCommercePlanOffer(createPrismaPriceCatalogStore(), planUnit);
+  const catalogAmount = offer.amountMinor;
+  const purpose = commerceLicensePurpose(planUnit);
   const merchantOid = commerceLicenseMerchantOid(store.id, input.idempotencyKey);
   if (!merchantOid) {
     return { ok: false, status: 422, error: "Mağaza kimliği geçersiz." };
@@ -156,8 +183,11 @@ export async function placeCommerceSubscriptionOrder(input: {
     seated?.status === "ACTIVE" || seated?.status === "TRIALING" || seated?.status === "PAST_DUE";
   const prisma = getPrisma();
   let order = await prisma.paymentOrder.findUnique({ where: { merchantOid } });
-  if (order && (order.userId !== input.userId || order.purpose !== COMMERCE_LICENSE_ORDER_PURPOSE)) {
+  if (order && (order.userId !== input.userId || !isCommerceLicenseOrder(order.purpose))) {
     return { ok: false, status: 409, error: "Bu ödeme anahtarı başka bir işe bağlı." };
+  }
+  if (order && order.purpose !== purpose && order.purpose !== COMMERCE_LICENSE_ORDER_PURPOSE) {
+    return { ok: false, status: 409, error: "Bu ödeme anahtarı başka bir pakete bağlı." };
   }
   if (order?.status === "FAILED") {
     return { ok: false, status: 409, error: "Bu ödeme denemesi kapandı. Sayfayı yenileyip yeniden dene." };
@@ -217,7 +247,9 @@ export async function placeCommerceSubscriptionOrder(input: {
     listPriceMinor: catalogAmount,
     trialPending: trial,
     now,
+    consentedAt: input.consent.autoRenewalConsentAt,
   });
+  const renewalStamp = resolveAutoRenewalConsentStamp(null, input.consent.autoRenewalConsentAt);
   if (!order) {
     try {
       order = await prisma.paymentOrder.create({
@@ -225,7 +257,7 @@ export async function placeCommerceSubscriptionOrder(input: {
           userId: input.userId,
           provider: "paytr",
           merchantOid,
-          purpose: COMMERCE_LICENSE_ORDER_PURPOSE,
+          purpose,
           orderPurpose: classifyPaymentOrderPurpose(COMMERCE_LICENSE_ORDER_PURPOSE) ?? PAYMENT_ORDER_PURPOSE.COMMERCE_LICENSE,
           amountMinor,
           currencyCode: SETTLEMENT_CURRENCY,
@@ -233,6 +265,8 @@ export async function placeCommerceSubscriptionOrder(input: {
           consentVersion: input.consent.consentVersion,
           distanceContractAccepted: input.consent.distanceContractAccepted,
           digitalImmediatePerformanceAccepted: input.consent.digitalImmediatePerformanceAccepted,
+          autoRenewalAccepted: renewalStamp.autoRenewalAccepted,
+          autoRenewalConsentAt: renewalStamp.autoRenewalConsentAt,
         },
       });
     } catch (error) {
@@ -246,6 +280,16 @@ export async function placeCommerceSubscriptionOrder(input: {
   if (!order) {
     await releaseCommerceTrialReservation(reservationKey, store.id, "order_missing");
     return { ok: false, status: 503, error: PAYTR_MESSAGE };
+  }
+  if (order.autoRenewalConsentAt == null) {
+    const existingStamp = resolveAutoRenewalConsentStamp(order, input.consent.autoRenewalConsentAt);
+    order = await prisma.paymentOrder.update({
+      where: { id: order.id },
+      data: {
+        autoRenewalAccepted: existingStamp.autoRenewalAccepted,
+        autoRenewalConsentAt: existingStamp.autoRenewalConsentAt,
+      },
+    });
   }
   try {
     assertPaytrLiveUserIp(input.userIp, "commerce.subscription");
@@ -270,7 +314,7 @@ export async function placeCommerceSubscriptionOrder(input: {
       merchantOkUrl: returnUrl,
       merchantFailUrl: returnUrl,
       userBasket: [{
-        name: trial ? "Yetkin Commerce kart doğrulama" : BASKET_NAME,
+        name: trial ? "Yetkin Commerce kart doğrulama" : `Yetkin Commerce ${offer.title} aylık lisans`,
         amountMinor: toPositiveAmountMinor(amountMinor),
         quantity: 1,
       }],
@@ -296,7 +340,7 @@ export async function placeCommerceSubscriptionOrder(input: {
       userId: input.userId,
       merchantOid,
       amountMinor,
-      purpose: COMMERCE_LICENSE_ORDER_PURPOSE,
+      purpose,
     });
     return { ok: true, kind: "iframe", merchantOid, iframeUrl };
   } catch (error) {
@@ -309,8 +353,19 @@ export async function placeCommerceSubscriptionOrder(input: {
   }
 }
 
-export function parseCommerceSubscriptionConsent(raw: unknown): CheckoutLegalConsent | null {
+/**
+ * Commerce lisansı otomatik yenilemelidir: mesafeli satış + anında ifa rızasına ek olarak
+ * yenileme onayı (`autoRenewalAccepted: true`) zorunludur. Onay istemci tarafında kullanıcı
+ * tıklamadan üretilmez; bu şema eksik onayı sunucuda da reddeder (P0-03).
+ */
+export function parseCommerceSubscriptionConsent(raw: unknown): CheckoutAutoRenewalConsent | null {
   const record = raw != null && typeof raw === "object" && !Array.isArray(raw) ? raw : null;
-  const parsed = checkoutLegalConsentSchema.safeParse(record);
+  const parsed = checkoutAutoRenewalConsentSchema.safeParse(record);
   return parsed.success ? parsed.data : null;
+}
+
+/** Gövdedeki `planCode`. Yoksa veya tanınmazsa `starter` (sessiz Büyüme yok). */
+export function parseCommerceSubscriptionPlan(raw: unknown): CommercePlanUnit {
+  const record = raw != null && typeof raw === "object" && !Array.isArray(raw) ? (raw as { planCode?: unknown }) : null;
+  return commercePlanUnitOrDefault(record?.planCode);
 }

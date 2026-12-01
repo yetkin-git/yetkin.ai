@@ -29,19 +29,9 @@ import { PAGE_SEO, pageMetadata } from "@/lib/copy/seo";
 
 const DIRECTORY_FAQ = [
   {
-    question: "Bu sayfa freelancer pazar yeri midir?",
-    answer:
-      "Hayır. Burası YetkinCV mührü kazanmış yeteneklerin kamu doğrulama dizinidir. Teklif, emanet (escrow) ve proje ticareti burada yapılmaz.",
-  },
-  {
-    question: "Liste neden boş görünebilir?",
-    answer:
-      "Aynı dikey veya ilde 5'ten az onaylı profil varken liste basılmaz. Sahte profil üretilmez.",
-  },
-  {
     question: "Nasıl listelenirim?",
     answer:
-      "YetkinCV'nin 60 soruluk sınavını Kariyer (/career) sayfasında çöz. Mühür kamu kanıtı /vize adresinde oluşur. Eşik dolunca vitrin açılır.",
+      "Kariyer sayfasında 60 soruluk YetkinCV sınavını çöz. Sınavı geçtiğinde doğrulanmış profil kartın burada yayınlanır.",
   },
 ] as const;
 
@@ -103,7 +93,7 @@ export default async function CareerVitrinPage({
       <PublicHero
         eyebrow="YetkinCV kamu dizini"
         title="YetkinCV Onaylı Yetenek Vitrini"
-        description="Burası freelancer pazar yeri değildir. 60 soruluk sınavı geçip YetkinCV mührü kazanmış yeteneklerin kamu doğrulama dizinidir. Teklif, emanet (escrow) ve proje ticareti burada yapılmaz. İletişim, kartın sahibiyle senin arandadır."
+        description="Sınavı geçen yeteneklerin doğrulanmış profilleri. İletişim doğrudan kart sahibiyle."
       />
 
       <form
@@ -165,18 +155,17 @@ export default async function CareerVitrinPage({
       {directory.status === "empty" ? (
         <Card className="mt-8 space-y-4 p-6">
           <p className="text-[var(--foreground)]">{directory.message}</p>
-          <p className="text-sm leading-6 text-[var(--muted)]">
-            Liste, aynı kırılımda en az beş onaylı profil varken açılır. Sahte veri basılmaz.
-          </p>
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <LinkButton href={TALENT_DIRECTORY_EXAM_HREF as Route} size="sm">
               {TALENT_DIRECTORY_EXAM_CTA}
               <IconArrow className="h-3.5 w-3.5" />
             </LinkButton>
-            <LinkButton href={TALENT_DIRECTORY_JOBS_HREF as Route} size="sm" variant="outline">
+            <Link
+              href={TALENT_DIRECTORY_JOBS_HREF as Route}
+              className="text-sm font-medium text-[var(--muted)] underline-offset-4 hover:underline"
+            >
               {TALENT_DIRECTORY_JOBS_CTA}
-              <IconArrow className="h-3.5 w-3.5" />
-            </LinkButton>
+            </Link>
           </div>
         </Card>
       ) : (

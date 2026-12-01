@@ -1,7 +1,11 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { ConflictError } from "@/lib/kernel/http/errors";
-import { assertAccountCloseable, anonymizedCitizenEmail } from "@/lib/kernel/identity/close-account-gate";
+import {
+  ACCOUNT_CLOSE_BALANCE_PAUSED_BLOCK,
+  assertAccountCloseable,
+  anonymizedCitizenEmail,
+} from "@/lib/kernel/identity/close-account-gate";
 import type { LedgerEntryRecord, LedgerStore } from "@/lib/kernel/ledger/types";
 import { toAmountMinor } from "@/lib/kernel/money/amount-minor";
 import { SETTLEMENT_CURRENCY } from "@/lib/kernel/money/currency";
@@ -187,6 +191,20 @@ describe("hesap kapatma kapısı", () => {
   it("bakiye varken kapatmayı keser", () => {
     expect(() => assertAccountCloseable(2500)).toThrow(ConflictError);
     expect(assertAccountCloseable(0)).toBeUndefined();
+  });
+
+  it("kart iadesi duraklıyken bakiyeli kapatma mesajı iade adımını önermez, durumu ve destek yolunu anlatır", () => {
+    let message = "";
+    try {
+      assertAccountCloseable(2500);
+    } catch (error) {
+      message = error instanceof Error ? error.message : "";
+    }
+    expect(message).toBe(ACCOUNT_CLOSE_BALANCE_PAUSED_BLOCK);
+    expect(message).not.toContain("Bakiyemi İade Et");
+    expect(message).not.toContain("/cuzdan");
+    expect(message).toContain("geçici olarak durduruldu");
+    expect(message).toContain("Destek için bize yazabilirsin.");
   });
 
   it("₺25,00 kart siparişine bölününce anında düşer", async () => {

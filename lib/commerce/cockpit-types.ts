@@ -88,6 +88,21 @@ export type CockpitChannel = {
 
 export type CockpitRead<T> = { kind: "ok"; value: T } | { kind: "missing" } | { kind: "down" };
 
+/**
+ * H1: lisans ekranının üç kademeli paket seçicisi. Tutar canlı katalog satırından
+ * gelir; satır yoksa `live: false` ve ekran tutar basmaz.
+ */
+export type CommerceLicensePlanOption = {
+  unit: "starter" | "growth" | "scale";
+  code: "STARTER" | "GROWTH" | "SCALE";
+  title: string;
+  summary: string;
+  amountMinor: number | null;
+  live: boolean;
+  lines: readonly string[];
+  featured: boolean;
+};
+
 export function productCounts(products: readonly CockpitProduct[]): {
   draft: number;
   active: number;

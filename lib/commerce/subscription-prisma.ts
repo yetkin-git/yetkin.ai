@@ -14,6 +14,8 @@ function fromRow(row: {
   trialEndsAt: Date | null;
   currentPeriodEnd: Date | null;
   cancelAtPeriodEnd: boolean;
+  autoRenewalAccepted: boolean;
+  autoRenewalConsentAt: Date | null;
   paytrUtoken: string;
   paytrCtoken: string;
   dunningAttempts: number;
@@ -37,6 +39,8 @@ function writeData(row: CommerceSubscriptionRow) {
     trialEndsAt: row.trialEndsAt ?? null,
     currentPeriodEnd: row.currentPeriodEnd ?? row.expiresAt,
     cancelAtPeriodEnd: row.cancelAtPeriodEnd ?? false,
+    autoRenewalAccepted: row.autoRenewalAccepted ?? false,
+    autoRenewalConsentAt: row.autoRenewalConsentAt ?? null,
     paytrUtoken: row.paytrUtoken ?? "",
     paytrCtoken: row.paytrCtoken ?? "",
     dunningAttempts: row.dunningAttempts ?? 0,

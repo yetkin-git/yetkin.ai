@@ -1,8 +1,8 @@
-import { assistantActorId } from "@/lib/kernel/ai/assistant-guest-actor";
 import { requireSession } from "@/lib/kernel/auth/session";
 import { jsonFail, jsonFromUnknown, jsonOk } from "@/lib/kernel/http/json";
 import { resolveRequestId } from "@/lib/kernel/http/request-id";
-import { resolveRequestIp, rateLimitedJsonResponse } from "@/lib/kernel/security/http-rate-limit";
+import { rateLimitedJsonResponse } from "@/lib/kernel/security/http-rate-limit";
+import { resolveTezgahActor } from "@/lib/tezgah/guest-device";
 import { guardTezgahGenerateRate } from "@/lib/tezgah/generate-guard";
 import { readTezgahCommandKey } from "@/lib/tezgah/command-key";
 import { generatePazaryeriCatalog } from "@/lib/tezgah/pazaryeri/engine";
@@ -28,7 +28,7 @@ export async function POST(request: Request) {
       return jsonFail(command.error, 400, requestId, request);
     }
     const user = await requireSession(request).catch(() => null);
-    const actor = assistantActorId(user?.id, resolveRequestIp(request));
+    const actor = await resolveTezgahActor(user?.id, request);
     const limited = await guardTezgahGenerateRate(request, actor.userId);
     if (!limited.allowed) {
       return rateLimitedJsonResponse(limited, request);

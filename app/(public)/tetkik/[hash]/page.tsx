@@ -86,7 +86,7 @@ export default async function TetkikReportPage({
       </section>
       <div className="mt-8 flex flex-wrap gap-3">
         <LinkButton href={"/tezgah" as Route}>
-          Bu eksikleri AI Tezgâh ile kendin düzelt
+          Bu eksikleri Tezgâh ile kendin düzelt
           <IconArrow className="h-3.5 w-3.5" />
         </LinkButton>
         <LinkButton href={"/career/vitrin" as Route} variant="outline">

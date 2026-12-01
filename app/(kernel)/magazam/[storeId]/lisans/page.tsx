@@ -6,13 +6,27 @@ import { LicenseCheckout } from "@/components/commerce/license-checkout";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { SEN_VOICE } from "@/lib/copy/sen-voice";
-import { loadOwnerLicense, loadOwnerStore } from "@/lib/commerce/cockpit-load";
+import { loadLicensePlanOptions, loadOwnerLicense, loadOwnerStore } from "@/lib/commerce/cockpit-load";
+import { parseCommercePlanUnit } from "@/lib/commerce/plan-offer";
 import { requirePageSession } from "@/lib/kernel/auth/session";
 import { formatMinor } from "@/lib/kernel/money/format";
 
-export default async function MagazamLicensePage({ params }: { params: Promise<{ storeId: string }> }) {
+export default async function MagazamLicensePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ storeId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const session = await requirePageSession();
   const { storeId } = await params;
+  const query = await searchParams;
+  const rawPlan = Array.isArray(query.plan) ? query.plan[0] : query.plan;
+  /**
+   * H1: `?plan=` yoksa **`null`** kalır. Eski kod burada `growth`'a düşüp
+   * kullanıcıyı 3.990 TL'ye kilitliyordu. Artık ekran üç paketi seçtirir.
+   */
+  const planUnit = parseCommercePlanUnit(rawPlan);
   const store = await loadOwnerStore(session.id, storeId);
   if (store.kind === "missing") {
     notFound();
@@ -24,7 +38,10 @@ export default async function MagazamLicensePage({ params }: { params: Promise<{
       </CommerceFrame>
     );
   }
-  const license = await loadOwnerLicense(session.id, storeId);
+  const [license, planOptions] = await Promise.all([
+    loadOwnerLicense(session.id, storeId, planUnit),
+    loadLicensePlanOptions(),
+  ]);
   if (license.kind === "missing") {
     notFound();
   }
@@ -56,6 +73,8 @@ export default async function MagazamLicensePage({ params }: { params: Promise<{
         <LicenseCheckout
           storeId={store.value.id}
           license={license.value}
+          planCode={planUnit}
+          planOptions={planOptions}
           expiresLabel={license.value.expiresAt ? formatCockpitWhen(license.value.expiresAt) : null}
           amountLabel={
             license.value.amountMinor == null ? null : formatMinor(license.value.amountMinor, "TRY")

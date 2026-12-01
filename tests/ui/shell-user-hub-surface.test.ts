@@ -73,7 +73,7 @@ describe("kabuk kullanıcı hub yüzeyi", () => {
     expect(rooms).toContain('label: "Ana Panel"');
     expect(rooms).toContain('label: "E-Ticaret"');
     expect(rooms).toContain('label: "YetkinHibe"');
-    expect(rooms).toContain('label: "AI Tezgâh"');
+    expect(rooms).toContain('label: "Tezgâh"');
     expect(rooms).toContain('label: "Kariyer"');
     expect(rooms).toContain('label: "Kurumsal"');
     expect(rooms).toContain('blurb: "İlan, eleme ve İK kokpiti"');

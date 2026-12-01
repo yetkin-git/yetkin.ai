@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SEN_VOICE } from "@/lib/copy/sen-voice";
 
-export function StoreCreateForm() {
+export function StoreCreateForm({ plan }: { plan?: "starter" | "growth" | "scale" | null }) {
   const copy = SEN_VOICE.magazam;
   const router = useRouter();
   const [name, setName] = useState("");
@@ -33,7 +33,10 @@ export function StoreCreateForm() {
       setPending(false);
       return;
     }
-    router.push(cockpitHref(`/magazam/${result.data.store.id}`));
+    const next = plan
+      ? `/magazam/${result.data.store.id}/lisans?plan=${plan}`
+      : `/magazam/${result.data.store.id}`;
+    router.push(cockpitHref(next));
     router.refresh();
   }
 

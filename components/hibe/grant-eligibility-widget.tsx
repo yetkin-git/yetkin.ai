@@ -89,7 +89,7 @@ export function GrantEligibilityWidget() {
   }
 
   return (
-    <section className="relative mt-8" aria-labelledby="home-grant-heading" data-home-grant="">
+    <section id="home-grant" className="relative mt-8 scroll-mt-24" aria-labelledby="home-grant-heading" data-home-grant="">
       <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">
         KOBİ ve girişimci
       </p>

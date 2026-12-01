@@ -86,6 +86,7 @@ describe("e-ticaret kokpit kuralları", () => {
     expect(ribbon).toBe("Başlangıç ₺1.990 • Büyüme ₺3.990 • Kurumsal ₺7.990 / Ay");
     expect(ribbon).not.toContain("1.490");
     expect(commerceLicenseActivateHref("store_1")).toBe("/magazam/store_1/lisans");
+    expect(commerceLicenseActivateHref("store_1", "growth")).toBe("/magazam/store_1/lisans?plan=growth");
     expect(commerceLicenseActivateHref(null)).toBe("/magazam/yeni");
     const ui = readFileSync(join(ROOT, "components/commerce/os-cockpit.tsx"), "utf8");
     expect(ui).toContain("İlk 30 gün ücretsiz, ardından");
@@ -94,10 +95,11 @@ describe("e-ticaret kokpit kuralları", () => {
     expect(ui).not.toContain("149000");
     expect(ui).not.toContain("1.490");
     const band = readFileSync(join(ROOT, "lib/commerce/os-license-band.ts"), "utf8");
-    expect(band).toContain('findActiveEntry("commerce", "starter")');
-    expect(band).toContain('findActiveEntry("commerce", "growth")');
-    expect(band).toContain('findActiveEntry("commerce", "scale")');
+    expect(band).toContain("resolveCommercePlanOffer");
     expect(band).not.toContain("readCommerceMonthlyAmount");
+    const offer = readFileSync(join(ROOT, "lib/commerce/plan-offer.ts"), "utf8");
+    expect(offer).toContain("findActiveEntry");
+    expect(offer).toContain("listPriceMinor");
     expect(band).not.toContain("149000");
     const load = readFileSync(join(ROOT, "lib/commerce/os-load.ts"), "utf8");
     expect(load).toContain("planCode: true");

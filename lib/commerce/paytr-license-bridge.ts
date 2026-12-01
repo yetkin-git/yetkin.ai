@@ -15,6 +15,8 @@ import {
   commerceTrialWindow,
 } from "@/lib/commerce/subscription-lifecycle";
 import { sealCommerceTrialConsumptionForStore } from "@/lib/commerce/trial-reservation";
+import { resolveCommerceLicenseCharge } from "@/lib/commerce/plan-offer";
+import type { CommercePlanCode } from "@/lib/commerce/plan-gates";
 import {
   COMMERCE_MONTHLY_MODULE,
   COMMERCE_MONTHLY_UNIT,
@@ -90,12 +92,27 @@ export function commerceRenewalBase(
   return null;
 }
 
+async function stampStorePlan(
+  commerce: CommerceRepository,
+  storeId: string,
+  planCode: CommercePlanCode,
+  now: Date,
+): Promise<void> {
+  const current = await commerce.findStoreById(storeId);
+  if (!current || current.planCode === planCode) {
+    return;
+  }
+  await commerce.updateStore({ ...current, planCode, updatedAt: now });
+}
+
 async function fulfillCommerceTrial(
+  commerce: CommerceRepository,
   subscriptions: CommerceSubscriptionStore,
   order: OrderPaymentSnapshot,
   ledger: LedgerStore,
   existing: CommerceSubscriptionRow,
   already: boolean,
+  planCode: CommercePlanCode,
   now: Date,
 ): Promise<CommerceLicenseFulfillResult> {
   try {
@@ -143,6 +160,7 @@ async function fulfillCommerceTrial(
     updatedAt: now,
   };
   await subscriptions.save(saved);
+  await stampStorePlan(commerce, existing.storeId, planCode, now);
   logEvent({
     level: "info",
     event: "commerce.license.trial_started",
@@ -197,11 +215,13 @@ export async function fulfillCommerceLicenseFromClearedOrder(
     return { applied: false, expiresAt: null, reason: "store" };
   }
   const already = existing?.appliedMerchantOids.includes(order.merchantOid) ?? false;
+  const charge = await resolveCommerceLicenseCharge(catalog, order.purpose ?? "");
+  const planCode = charge?.planCode ?? "GROWTH";
   if (existing?.trialPending && order.amountMinor === COMMERCE_TRIAL_VERIFY_MINOR) {
-    return fulfillCommerceTrial(subscriptions, order, ledger, existing, already, now);
-  }  const catalogAmount = await readCommerceMonthlyAmount(catalog);
-  if (catalogAmount == null || catalogAmount !== order.amountMinor) {
-    return { applied: false, expiresAt: null, reason: catalogAmount == null ? "catalog" : "amount" };
+    return fulfillCommerceTrial(commerce, subscriptions, order, ledger, existing, already, planCode, now);
+  }
+  if (charge == null || charge.amountMinor !== order.amountMinor) {
+    return { applied: false, expiresAt: null, reason: charge == null ? "catalog" : "amount" };
   }
   if (existing && existing.status !== "ACTIVE" && existing.listPriceMinor !== order.amountMinor) {
     return { applied: false, expiresAt: null, reason: "amount" };
@@ -250,6 +270,8 @@ export async function fulfillCommerceLicenseFromClearedOrder(
     cancelAtPeriodEnd: false,
     paytrUtoken: existing?.paytrUtoken ?? "",
     paytrCtoken: existing?.paytrCtoken ?? "",
+    autoRenewalAccepted: existing?.autoRenewalAccepted ?? false,
+    autoRenewalConsentAt: existing?.autoRenewalConsentAt ?? null,
     dunningAttempts: 0,
     lastDunningAt: null,
     trialPending: false,
@@ -259,6 +281,7 @@ export async function fulfillCommerceLicenseFromClearedOrder(
     updatedAt: now,
   };
   await subscriptions.save(saved);
+  await stampStorePlan(commerce, store.id, planCode, now);
   logEvent({
     level: "info",
     event: "commerce.license.fulfilled",

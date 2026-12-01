@@ -143,7 +143,9 @@ describe("vatandaş kimlik UX yüzeyi", () => {
     expect(readSrc("lib/kernel/auth/signup-metadata.ts")).toContain("is_adult");
     expect(form).toContain("emitSemConversion");
     expect(form).toContain("buildSignupAuthMetadata");
-    expect(form).not.toContain("register-terms-confirm");
+    // H5: onay artık gerçek kutudur; sabit `true` gövdeye yazılmaz.
+    expect(form).toContain("register-terms-confirm");
+    expect(form).toMatch(/termsConfirmed,\s*\n\s*\}\)/u);
     expect(form).toContain("register-age-confirm");
     expect(form).not.toContain("register-full-name");
     expect(readSrc("app/api/(kernel)/auth/register/route.ts")).toContain("emailRedirectTo");

@@ -37,7 +37,7 @@ export const DASHBOARD_SEN = {
   description:
     "Eğitimlerin, kanıtlanmış uzmanlıkların ve çalışma süreçlerin tek bir güvenli panelde.",
   /** Karşılama başlığının yanında — açık odaları tek bakışta toplar. */
-  welcomeLead: "E-Ticaret, YetkinHibe, AI Tezgâh, kariyer ve kurumsal İK adımların tek ekranda.",
+  welcomeLead: "E-Ticaret, YetkinHibe, Tezgâh, kariyer ve kurumsal İK adımların tek ekranda.",
   featured:
     "Hibe dosyanı YetkinHibe’de açarsın. Kariyer odasından 30 günlük planını kurarsın.",
   /** Oturumsuz Anasayfa — kişisel nabız yok. */
@@ -106,7 +106,7 @@ export const DASHBOARD_SEN = {
   },
   /** Girişli Genel Bakış — 2×2 komuta kartı. Misafir paneli bu sözlüğü okumaz. */
   command: {
-    tezgahTitle: "AI Tezgâh",
+    tezgahTitle: "Tezgâh",
     tezgahQuotaFree: "Bu ayki kredi",
     tezgahQuotaCredit: "Kalan üretim kredisi",
     tezgahQuotaPro: "Tezgâh Pro",
@@ -135,7 +135,7 @@ export const DASHBOARD_SEN = {
     unknown: "—",
   },
   pulse: {
-    academyTitle: "AI Tezgâh",
+    academyTitle: "Tezgâh",
     academyHrefLabel: "Tezgâhı aç",
     academyPurchase: "Satın alma",
     academyCertificate: "Sertifika",
@@ -162,7 +162,7 @@ export const DASHBOARD_SEN = {
     title: "Ana Bakiye",
     live: "Canlı bakiye",
     unbound: "Bakiye henüz yüklenmedi",
-    body: "Cüzdan bakiyesi Tezgâh üretim kredileri, tek seferlik dosyalar ve platform içi hizmetler için kullanılır.",
+    body: "Cüzdan bakiyen platform içi dijital üretim kredisidir (ön ödemeli kullanım hakkı). Tezgâh üretimleri ve tek seferlik dosyalar bu bakiyeyle ödenir.",
     openCta: "Cüzdanı aç",
     escrowLabel: "Pasif kilit",
     escrowHint: "Freelancer kabulü bu bakiyeyi kullanmaz.",

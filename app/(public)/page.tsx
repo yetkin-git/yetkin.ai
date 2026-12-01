@@ -17,7 +17,7 @@ import { isProtectedCitizenPath } from "@/lib/kernel/security/edge-guard";
 
 /**
  * Marka iniş katmanı — kök adres (`/`).
- * Ticari vitrin: AI Tezgâh, e-ticaret, hibe ve YetkinCV. Kapalı odalar (Akademi / Junior / Young) basılmaz.
+ * Ticari vitrin: Tezgâh, e-ticaret, hibe ve YetkinCV. Kapalı odalar (Akademi / Junior / Young) basılmaz.
  *
  * M-03: üst menü `app/(public)/layout.tsx` → `PublicTopBar` bileşenindedir.
  * Bu sayfa kendi header öğesini **basmaz**; iki menü üst üste binmez.
@@ -111,7 +111,7 @@ export default async function PublicHomePage() {
                       href={homeCtaHref(step.href) as Route}
                       className="mt-3 inline-flex text-sm font-semibold text-[var(--safir-deep)] hover:underline"
                     >
-                      {copy.tezgahCta}
+                      {"cta" in step && step.cta ? step.cta : copy.tezgahCta}
                     </Link>
                   ) : null}
                 </Card>

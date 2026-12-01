@@ -228,7 +228,7 @@ async function SignedInCareerPage({
       />
       <CareerContextualBridges cameFrom={bridgeCameFrom} />
       {tezgahProofs.length > 0 ? (
-        <Card title="Portföy Çıktıları (AI Tezgâh Kayıtlı)">
+        <Card title="Portföy Çıktıları (Tezgâh Kayıtlı)">
           <ul className="space-y-2">
             {tezgahProofs.map((item) => (
               <li key={item.id} className="space-y-1">

@@ -31,7 +31,7 @@ describe("Tezgâh kanıt dürüstlüğü (Y2, O7)", () => {
     const board = src("components/career/public-talent-board.tsx");
     expect(board).toContain("tezgahProofs");
     expect(CAREER_SEN.publicPage.sealsTitle).toContain("Doğrulanmış Yetkinlik");
-    expect(CAREER_SEN.publicPage.tezgahProofsTitle).toContain("AI Tezgâh");
+    expect(CAREER_SEN.publicPage.tezgahProofsTitle).toContain("Tezgâh");
   });
 
   it("tezgâh eklerken outputHash yazar; /career tezgâh kanıtlarını listeler", () => {
@@ -43,7 +43,7 @@ describe("Tezgâh kanıt dürüstlüğü (Y2, O7)", () => {
     expect(store).toContain('startsWith: "tezgah:"');
     const page = src("app/career/page.tsx");
     expect(page).toContain("listTezgahPortfolioForUser");
-    expect(page).toContain("Portföy Çıktıları (AI Tezgâh Kayıtlı)");
+    expect(page).toContain("Portföy Çıktıları (Tezgâh Kayıtlı)");
   });
 
   it("mühür kanıtları ile tezgâh kanıtları ayrışır; PII sızmaz", () => {

@@ -135,7 +135,7 @@ export function HibeOsCockpit({
             <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-emerald-800">Tam Proje Dosyası</p>
             <p className="mt-1 text-sm leading-6">
               {price.priceLabel ? <strong>{price.priceLabel}</strong> : "Katalog satırı açık değil. Tutar uydurulmaz."}
-              {price.proActive ? " AI Tezgâh Pro aktif. Tam dosya yine katalog tutarıyla tahsil edilir." : ""}
+              {price.proActive ? " Tezgâh Pro aktif. Tam dosya yine katalog tutarıyla tahsil edilir." : ""}
             </p>
             {price.dossierCatalogLabel ? (
               <p className="mt-1 text-xs text-[var(--muted)]">Dosya kataloğu: {price.dossierCatalogLabel}</p>

@@ -11,6 +11,7 @@ import {
   type CommercePlanUnitAmounts,
 } from "@/lib/commerce/os-rules";
 import type { EcommerceLicenseBand } from "@/lib/commerce/os-types";
+import { resolveCommercePlanOffer } from "@/lib/commerce/plan-offer";
 import { createPrismaPriceCatalogStore } from "@/lib/kernel/pricing/prisma-catalog-store";
 
 async function readCommercePlanAmounts(): Promise<CommercePlanUnitAmounts> {
@@ -18,15 +19,14 @@ async function readCommercePlanAmounts(): Promise<CommercePlanUnitAmounts> {
   try {
     const catalog = createPrismaPriceCatalogStore();
     const [starter, growth, scale] = await Promise.all([
-      catalog.findActiveEntry("commerce", "starter"),
-      catalog.findActiveEntry("commerce", "growth"),
-      catalog.findActiveEntry("commerce", "scale"),
+      resolveCommercePlanOffer(catalog, "starter"),
+      resolveCommercePlanOffer(catalog, "growth"),
+      resolveCommercePlanOffer(catalog, "scale"),
     ]);
     return {
-      starter:
-        starter?.isActive && starter.amountMinor > 0 ? starter.amountMinor : open.starter,
-      growth: growth?.isActive && growth.amountMinor > 0 ? growth.amountMinor : open.growth,
-      scale: scale?.isActive && scale.amountMinor > 0 ? scale.amountMinor : open.scale,
+      starter: starter.amountMinor > 0 ? starter.amountMinor : open.starter,
+      growth: growth.amountMinor > 0 ? growth.amountMinor : open.growth,
+      scale: scale.amountMinor > 0 ? scale.amountMinor : open.scale,
     };
   } catch {
     return open;
@@ -41,9 +41,10 @@ async function readCommercePlanAmounts(): Promise<CommercePlanUnitAmounts> {
 export async function readEcommerceLicenseBand(
   userId: string,
   stores: readonly { id: string; name: string; planCode?: string | null }[],
+  plan?: string | null,
 ): Promise<EcommerceLicenseBand> {
   const pool = pickPoolStore(stores);
-  const activateHref = commerceLicenseActivateHref(pool?.id ?? null);
+  const activateHref = commerceLicenseActivateHref(pool?.id ?? null, plan);
   const amounts = await readCommercePlanAmounts();
   const priceLabel = formatCommercePlanPriceRibbon(amounts);
   const activePlanTitle = pool ? commercePlanTitle(normalizeCommercePlan(pool.planCode)) : null;

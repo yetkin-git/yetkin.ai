@@ -3,6 +3,7 @@ import { requireSession } from "@/lib/kernel/auth/session";
 import { BadRequestError, ForbiddenError } from "@/lib/kernel/http/errors";
 import { jsonFromUnknown, jsonOk } from "@/lib/kernel/http/json";
 import { resolveRequestId } from "@/lib/kernel/http/request-id";
+import { isPublicSealVisible } from "@/lib/career/yetkincv";
 import { parseSha256Hex } from "@/lib/kernel/crypto/sha256";
 import {
   applyHttpRateLimit,
@@ -60,9 +61,9 @@ export async function POST(request: Request) {
     const prisma = getPrisma();
     const seal = await prisma.yetkinCvSeal.findUnique({
       where: { certificateHash: sealHash },
-      select: { userId: true, sealedPublication: true },
+      select: { userId: true, sealedPublication: true, score: true },
     });
-    if (!seal || !seal.sealedPublication) {
+    if (!seal || !isPublicSealVisible(seal)) {
       throw new BadRequestError("Yayınlı mühür bulunamadı.");
     }
     const cv = await prisma.careerCv.findUnique({

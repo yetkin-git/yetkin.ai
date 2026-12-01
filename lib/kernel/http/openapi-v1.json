@@ -3010,7 +3010,7 @@
                   "consentVersion": {
                     "type": "string",
                     "enum": [
-                      "2026-09-08"
+                      "2026-12-01"
                     ]
                   },
                   "billing": {
@@ -9211,7 +9211,7 @@
                   "consentVersion": {
                     "type": "string",
                     "enum": [
-                      "2026-09-08"
+                      "2026-12-01"
                     ]
                   },
                   "guardianConsentAccepted": {
@@ -9442,7 +9442,7 @@
           "consentVersion": {
             "type": "string",
             "enum": [
-              "2026-09-08"
+              "2026-12-01"
             ]
           },
           "billing": {
@@ -13448,7 +13448,7 @@
           "consentVersion": {
             "type": "string",
             "enum": [
-              "2026-09-08"
+              "2026-12-01"
             ]
           },
           "guardianConsentAccepted": {

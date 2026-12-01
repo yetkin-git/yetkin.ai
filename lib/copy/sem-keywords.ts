@@ -12,11 +12,11 @@ import { ACADEMY_CHAT_MODEL_LIST } from "@/lib/academy/model-tendency-card";
  * Kapalı Akademi kurs niyetleri `OFFICE_AI_SEM_KEYWORDS` içindedir.
  */
 export const SEM_LANDING_KEYWORDS = [
-  "yapay zeka iş araçları",
-  "kobi yapay zeka",
+  "akıllı iş araçları",
+  "kobi iş paneli",
   "e-ticaret yönetim paneli",
   "kosgeb hibe bulucu",
-  "yapay zeka belge oluşturucu",
+  "teklif ve ürün metni",
   "aday değerlendirme testi",
 ] as const;
 
@@ -39,12 +39,12 @@ export const OFFICE_AI_SEM_KEYWORDS = [
 
 /**
  * T-02 — 01_office_ai mührünün kamuya açık tanımı (Vatandaş Lisanı).
- * Kanıt: 8 ders izleme + 10 soruluk baraj (≥70). Compact SKU sunucuda Excel/Word doğrulamaz.
+ * Kanıt: 8 ders izleme + 10 soruluk baraj (≥70). Saha uygulaması senin ortamında kalır.
  */
 export const OFFICE_AI_SEAL_PROOF =
-  "Bu eğitimdeki sertifika mührü; 8 dersin eksiksiz izlenmesi ve kurs sonu baraj sınavında %70 başarı sağlanması ile verilir. Saha uygulamaları kullanıcı ortamında gerçekleşir, sunucuda dosya kontrolü yapılmaz." as const;
+  "Bu eğitimdeki sertifika rozeti; 8 dersin eksiksiz izlenmesi ve kurs sonu baraj sınavında %70 başarı sağlanması ile verilir. Saha uygulamaları senin ortamında gerçekleşir; dosyanı yükleyip kontrol etmiyoruz." as const;
 
-/** SERP ve katalog kartı tavanı — aynı iddia, kısa. */
+/** SERP ve katalog kartı tavanı — aynı iddia, kısa. Mühürlü `course-registry` bu dizgeyi taşır. */
 export const OFFICE_AI_SEAL_PROOF_SHORT =
   "Sertifika: 8 ders + 10 soru / 70. Sunucuda dosya kontrolü yok." as const;
 
@@ -64,12 +64,12 @@ const FAQ = {
   certificate: {
     question: "Yapay zeka sertifikası nasıl alınır?",
     answer:
-      "Eğitimi bitir, testi 70+ ile geç. Yapay zeka sertifikan sunucuda basılır; sahte rozet eklenmez.",
+      "Eğitimi bitir, testi 70+ ile geç. Yapay zeka sertifikan doğrulanabilir olarak üretilir.",
   },
   visa: {
     question: "YetkinCV Onaylı Yetenek Rozeti nedir?",
     answer:
-      "YetkinCV Onaylı Yetenek Rozeti, Kariyer (/career) vaka testinden türer ve kamu kanıt sayfasına (/vize) işlenir. Elle basılmaz.",
+      "YetkinCV Onaylı Yetenek Rozeti, Kariyer (/career) vaka testinden türer ve kamu kanıt sayfasına (/vize) işlenir.",
   },
   prompt: {
     question: "Prompt eğitimi hangi kursta?",
@@ -86,9 +86,9 @@ const FAQ = {
 /** Kök iniş SSS — dört çözüm alanı. Akademi kataloğu `ACADEMY_LANDING_FAQ` ile ayrı kalır. */
 export const HOME_LANDING_FAQ: readonly LandingFaqItem[] = [
   {
-    question: "AI Tezgâh ile ne üretebilirim?",
+    question: "Tezgâh ile ne üretebilirim?",
     answer:
-      "Misafir ve üye günde 3 üretim alır: teklif, ürün kartı, e-posta, rapor ve benzeri iş çıktıları. Kota İstanbul gününde sıfırlanır. AI Tezgâh Pro ile ek kota katalogdan açılır.",
+      "Misafir ve üye günde 3 üretim alır: teklif, ürün kartı, e-posta, rapor ve benzeri iş çıktıları. Kota her gün 00:00’da yenilenir. Tezgâh Pro ile 500 krediye çıkar.",
   },
   {
     question: "E-ticaret yönetimi neyi tek ekranda toplar?",
@@ -103,7 +103,7 @@ export const HOME_LANDING_FAQ: readonly LandingFaqItem[] = [
   {
     question: "YetkinCV ve İK eleme işverene ne gösterir?",
     answer:
-      "Aday uygulamalı vaka testini sunucuda çözer. Paylaşılabilir skor ve beceri kırılımı oluşur; CV metni kamu sayfasında görünmez. İşe yerleşmeyi garanti etmez.",
+      "Aday testi çevrim içi çözer. Paylaşılabilir skor ve beceri kırılımı oluşur; CV metni kamu sayfasında görünmez.",
   },
 ];
 
@@ -118,17 +118,17 @@ const YETKINCV_FAQ = {
   score: {
     question: "YetkinCV puanı nasıl oluşur?",
     answer:
-      "CV özetini yapıştırır, seçtiğin uzmanlıkta uygulamalı vaka testini çözersin. Puan 0–100 sunucuda hesaplanır. Satın alma tek başına puan basmaz. İşe yerleşmeyi garanti etmez.",
+      "CV özetini yapıştırır, seçtiğin uzmanlıkta uygulamalı vaka testini çözersin. Puan 0–100 otomatik hesaplanır.",
   },
   verify: {
     question: "İşveren YetkinCV puanını nasıl doğrular?",
     answer:
-      "Paylaştığın /vize bağını açar. Kayıt varsa skor ve beceri kırılımı görünür. Sahte ilan veya sahte şirket logosu bu kartta yoktur.",
+      "Paylaştığın /vize bağını açar. Kayıt varsa skor ve beceri kırılımı görünür.",
   },
   practice: {
     question: "YetkinCV puanını nasıl yükseltirim?",
     answer:
-      "30/60/90 planı pratik vakayı AI Tezgâh, e-ticaret paneli ve YetkinHibe üzerine yazar.",
+      "30/60/90 planı pratik vakayı Tezgâh, e-ticaret paneli ve YetkinHibe üzerine yazar.",
   },
 } as const satisfies Record<string, LandingFaqItem>;
 
@@ -155,7 +155,7 @@ export const OFFICE_AI_COURSE_FAQ: readonly LandingFaqItem[] = [
   {
     question: "Excel yapay zeka eğitimi sertifika veriyor mu?",
     answer:
-      `Evet. Bu excel yapay zeka eğitimi mühürlü yapay zeka sertifikası basar; satın alma tek başına belge üretmez. ${OFFICE_AI_SEAL_PROOF} Sertifikan Kariyer sayfana işlenir ve /career ile kamu kanıt sayfası /vize üzerinden doğrulanır. Arama dilindeki karşılığıyla: yapay zeka sertifikasi bu sınav barajından sonra mühürlenir.`,
+      `Evet. Bu excel yapay zeka eğitimi doğrulanabilir yapay zeka sertifikası verir; satın alma tek başına belge üretmez. ${OFFICE_AI_SEAL_PROOF} Sertifikan Kariyer sayfana işlenir ve /career ile kamu kanıt sayfası /vize üzerinden doğrulanır. Arama dilindeki karşılığıyla: yapay zeka sertifikasi bu sınav barajından sonra doğrulanır.`,
   },
   {
     question: "ChatGPT ofis kullanımı için ön koşul var mı?",

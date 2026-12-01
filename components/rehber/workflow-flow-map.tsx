@@ -9,7 +9,7 @@ import { PAGE_SEO } from "@/lib/copy/seo";
  * Platformun uçtan uca çalışma mantığı — modüller arası akış şeması.
  *
  * Dört modül birbirinin yerine geçmez; bir zincirdir:
- * AI Tezgâh (üret) → E-Ticaret (sat) → YetkinHibe (finanse et) → YetkinCV / Vize (kanıtla).
+ * Tezgâh (üret) → E-Ticaret (sat) → YetkinHibe (finanse et) → YetkinCV / Vize (kanıtla).
  *
  * Teknik gerçek: saf HTML + semantik `<ol>` ve SVG ok başları. JavaScript gerekmez,
  * istemci bileşeni değildir. Mobilde ok aşağı, masaüstünde sağa bakar. Oklar
@@ -30,7 +30,7 @@ const CHAIN_NODES: readonly ChainNode[] = [
   {
     id: "tezgah",
     step: "1 · Üret",
-    title: "AI Tezgâh",
+    title: "Tezgâh",
     body: "Ürün kartı, teklif ve ticari metni günlük ücretsiz hakla üret.",
     href: "/tezgah",
     icon: IconSpark,

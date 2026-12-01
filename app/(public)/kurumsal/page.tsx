@@ -20,7 +20,7 @@ export const dynamic = "force-dynamic";
 const TRUST_BADGES = [
   "PayTR 3D Secure güvencesi",
   "Fatura tahsilatta kesilir",
-  "Kapalı katalog tutarı yazılmaz",
+  "Sürpriz ek ücret yok",
 ] as const;
 
 function OfferChecks({ lines, featured }: { lines: readonly string[]; featured?: boolean }) {
@@ -47,7 +47,7 @@ function OfferCta({ featured }: { featured?: boolean }) {
           : "bg-[var(--safir)] text-white hover:bg-[var(--safir-deep)]",
       )}
     >
-      Talebinizi bırakın
+      Talebi bırak
     </a>
   );
 }
@@ -84,8 +84,8 @@ export default async function KurumsalSalesPage({
         />
         <PageHeader
           eyebrow="Kurumsal İK & Yetenek Seçme"
-          title="Doğru Adayı Günler Değil, Dakikalar İçinde Seçin."
-          description="İlan aç, yetkinliklere yüzde ver, adaya o kriterlerin YetkinCV vaka testini uygula. Ağırlıklı puana göre ilk N aday mülakat listesine çıkar. CV metni kamu dizinine basılmaz."
+          title="Doğru Adayı Günler Değil, Dakikalar İçinde Seç"
+          description="İlanı aç, kriterleri ağırlıklandır, testi sistem uygulasın. Kısa liste dakikalar içinde hazır."
         />
         <ul className="mt-5 flex flex-wrap gap-2">
           {TRUST_BADGES.map((badge) => (
@@ -151,10 +151,10 @@ export default async function KurumsalSalesPage({
           </h2>
           <OfferChecks
             lines={[
-              "Şirket çalışanları için toplu yetkinlik ölçümü.",
-              "Sunucu onaylı yetkinlik sertifikasyonu.",
-              "Tek teklif, kurumsal fatura künyesi.",
-              "Ekip koltukları teklifle açılır.",
+      "Şirket çalışanları için toplu yetkinlik ölçümü.",
+      "Doğrulanabilir yetkinlik sertifikası.",
+      "Tek teklif, kurumsal fatura künyesi.",
+      "Ekip koltukları teklifle açılır.",
             ]}
           />
           <p
@@ -174,17 +174,9 @@ export default async function KurumsalSalesPage({
           <KurumsalOfferForm />
         </Card>
         <TipPanel title="Self-serviste ne olur">
-          <ul className="grid gap-2">
-            <li className="border-l-4 border-blue-500 pl-3">
-              Talebinizi bırakın, kurumsal paneliniz tanımlansın. Bu formda kart çekilmez.
-            </li>
-            <li className="border-l-4 border-emerald-500 pl-3">
-              Hesabınızı şimdi oluşturun, kurulumunuzu dakikalar içinde kendiniz tamamlayın.
-            </li>
-            <li className="border-l-4 border-amber-500 pl-3">
-              İlan açma ve aday eleme bu sayfadaki panelden yürür; özel paketler talep formundan tanımlanır.
-            </li>
-          </ul>
+          <p className="text-sm leading-6">
+            Talebi bırak; panelin dakikalar içinde açılsın. Bu formda kart çekilmez.
+          </p>
         </TipPanel>
       </div>
     </RoomFrame>

@@ -20,7 +20,7 @@ export const BRIDGES_SEN = {
     title: "Hibe dosyasından sonraki adım",
     body: "Proje metnini Tezgâh'ta taslakla veya rozetli uzmanları Yetenek Vitrini'nde incele.",
     tezgah: {
-      label: "AI Tezgâh",
+      label: "Tezgâh",
       cta: "Proje özeti ve bütçe gerekçesi taslağını 30 saniyede üret",
       href: "/tezgah?kaynak=hibe",
     },
@@ -34,7 +34,7 @@ export const BRIDGES_SEN = {
     title: "İlan ve elemeden sonraki adım",
     body: "Mülakat sorularını Tezgâh'ta üret veya yeni istihdam / Ar-Ge desteklerini tara.",
     tezgah: {
-      label: "AI Tezgâh",
+      label: "Tezgâh",
       cta: "Bu pozisyon için yapılandırılmış mülakat soruları üret",
       href: "/tezgah?kaynak=kurumsal",
     },

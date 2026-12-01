@@ -4,6 +4,7 @@ import { TalentContactForm } from "@/components/career/talent-contact-form";
 import { YetkinCvCard } from "@/components/career/yetkincv-card";
 import { YetkinCvSummaryCard } from "@/components/career/yetkincv-summary-card";
 import { YetkinCvPublicationCta } from "@/components/career/yetkincv-publication-cta";
+import { YETKINCV_PASS_SCORE } from "@/lib/career/yetkincv";
 import { ProofShareBar } from "@/components/career/proof-share-bar";
 import { Card } from "@/components/ui/card";
 import { LinkButton } from "@/components/ui/link-button";
@@ -211,12 +212,18 @@ export default async function PublicTalentPage({
             ) : (
               <>
                 <YetkinCvSummaryCard card={seal} />
-                <YetkinCvPublicationCta
-                  certificateHash={seal.certificateHash}
-                  amountMinor={publicationAmount}
-                  signedIn={signedInViewer}
-                  published={seal.published}
-                />
+                {seal.score >= YETKINCV_PASS_SCORE ? (
+                  <YetkinCvPublicationCta
+                    certificateHash={seal.certificateHash}
+                    amountMinor={publicationAmount}
+                    signedIn={signedInViewer}
+                    published={seal.published}
+                  />
+                ) : (
+                  <p className="text-sm leading-6 text-[var(--muted)]">
+                    Kamuya açık kart için YetkinCV puanın en az {YETKINCV_PASS_SCORE} olmalı. Puan satın alınmaz; test sonucundan doğar.
+                  </p>
+                )}
               </>
             )}
           </div>

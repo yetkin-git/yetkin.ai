@@ -11,7 +11,7 @@ export const ACADEMY_SEN = {
      * SEO niyeti başlıkta ve SSS'te durur; gövde pazarlama metni değil ürün cümlesidir.
      */
     description:
-      "AI Tezgâh ve E-Ticaret araçlarını gerçek işlerde nasıl kullanacağını adım adım öğren. Dersler ücretsiz; dilersen Resmî Uzmanlık Sınavına girip doğrulanmış rozetini al.",
+      "Tezgâh ve E-Ticaret araçlarını gerçek işlerde nasıl kullanacağını adım adım öğren. Dersler ücretsiz; dilersen Resmî Uzmanlık Sınavına girip doğrulanmış rozetini al.",
     stats: "Dersler ücretsiz · Baraj 70 · SHA-256 rozet",
     certificatesCta: "Sertifikalar",
     verifyCta: "Doğrula",

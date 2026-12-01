@@ -49,7 +49,7 @@ describe("ana sayfa hibe hazırlığı bölümü (V1)", () => {
   it("SSS dört çözüm alanını anlatır; online kurs sorusu kök inişte yoktur", () => {
     expect(HOME_LANDING_FAQ).toHaveLength(4);
     const joined = HOME_LANDING_FAQ.flatMap((row) => [row.question, row.answer]).join("\n");
-    expect(joined).toContain("AI Tezgâh");
+    expect(joined).toContain("Tezgâh");
     expect(joined).toContain("E-ticaret");
     expect(joined).toContain("günde 3 üretim");
     expect(joined).toContain("YetkinCV");

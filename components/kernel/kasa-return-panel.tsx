@@ -35,6 +35,20 @@ const KASA_RETURN_LABEL = {
 export type KasaReturnDesk = keyof typeof KASA_RETURN_HREF;
 
 /**
+ * Dönüş durumu. Yalnız `verified` başarı gösterir ve GA4 `purchase` basar; bu durum
+ * sunucuda `loadVerifiedPurchase` ile doğrulanmış ödeme emri gerektirir.
+ * `pending`: `sonuc=ok` geldi ama banka onayı henüz doğrulanmadı (ya da oturum/emir
+ * yok). Başarı iddia edilmez. `failed`: `sonuc=fail`.
+ */
+export type KasaReturnState = "verified" | "pending" | "failed";
+
+export type KasaReturnPurchase = {
+  merchantOid: string;
+  valueMinor: number;
+  currency: string;
+};
+
+/**
  * Ödeme dönüşü çalışma masasına iner.
  * Tezgâh Pro ve kredi → tezgâh. Lisans → e-ticaret. Dosya → hibe.
  * Junior paketi → junior. Kurumsal ilan paketi → kurumsal.
@@ -108,19 +122,22 @@ export function kasaReturnCourseHref(courseSlug: string | null | undefined): Rou
 /**
  * Ödeme dönüş paneli.
  *
- * - `masa` ürün bağlamıdır (`?masa=`). Satın alınan masaya tek tıkla geçiş verir.
- * - `merchantOid` verilirse `purchase` bir kez basılır (idempotent).
- *   Verilmezse aynı masa için oturum başına tek kez basılır.
- * - `ok=false` hiçbir dönüşüm göndermez.
+ * - `state="verified"` iken (ve yalnız o zaman) `purchase` dolu gelir: GA4 `purchase`
+ *   bir kez basılır (`merchantOid` ile tekilleşir) ve masaya yönlendirilir.
+ * - `state="pending"`: başarı iddia edilmez; "işleniyor" gösterilir, dönüşüm basılmaz.
+ * - `state="failed"`: başarısızlık metni; dönüşüm basılmaz.
+ * - Gömülü (PayTR iframe) akışta üst pencereye yalnız başarısızlıkta `ok=false` gider;
+ *   doğrulanmış ve bekleyen dönüşler `ok=true` ile bildirilir. `ok=true` tek başına ödeme
+ *   kanıtı değildir: üst pencere başarıyı kendi sunucu yoklamasıyla doğrulamalıdır.
  */
 export function KasaReturnPanel({
-  ok,
+  state,
   desk = null,
-  merchantOid = null,
+  purchase = null,
 }: {
-  ok: boolean;
+  state: KasaReturnState;
   desk?: string | null;
-  merchantOid?: string | null;
+  purchase?: KasaReturnPurchase | null;
 }) {
   const router = useRouter();
   const resolved = kasaReturnDesk(desk);
@@ -129,39 +146,56 @@ export function KasaReturnPanel({
   const [emitted, setEmitted] = useState(false);
 
   useEffect(() => {
-    emitPaytrIframeReturnIfEmbedded(ok);
-    if (!ok) {
+    emitPaytrIframeReturnIfEmbedded(state !== "failed");
+  }, [state]);
+
+  useEffect(() => {
+    if (state !== "verified" || !purchase) {
       return;
     }
-    const transactionId = merchantOid?.trim() || `kasa-${resolved}`;
-    if (!markPurchaseEmitted(transactionId)) {
-      setEmitted(true);
-      return;
+    // Tekilleştirme yalnız GA4 çağrısını engeller; yönlendirme her zaman kurulur
+    // (strict-mode çift çalıştırmada yönlendirme kaybolmasın).
+    if (markPurchaseEmitted(purchase.merchantOid)) {
+      trackPurchase({
+        itemId: resolved,
+        valueMinor: purchase.valueMinor,
+        currency: purchase.currency,
+        transactionId: purchase.merchantOid,
+      });
     }
-    trackPurchase({ itemId: resolved, transactionId });
     setEmitted(true);
     const timer = window.setTimeout(() => {
       router.push(href);
     }, KASA_RETURN_REDIRECT_MS);
     return () => window.clearTimeout(timer);
-  }, [desk, href, merchantOid, ok, resolved, router]);
+  }, [state, purchase, resolved, href, router]);
 
   return (
     <div className="mt-6" suppressHydrationWarning>
-      {ok ? (
+      {state === "verified" ? (
         <div className="flex flex-col items-center gap-4 text-center" suppressHydrationWarning>
           <span
             aria-hidden="true"
             className="inline-block h-10 w-10 animate-spin rounded-full border-2 border-[var(--border)] border-t-[var(--safir)]"
           />
           <p className="text-base text-[var(--foreground)]" suppressHydrationWarning>
-            {CUZDAN_SEN.kasaReturnOk}
+            {CUZDAN_SEN.kasaReturnVerified}
           </p>
           {emitted ? (
             <p className="text-xs text-[var(--muted)]" data-kasa-purchase-emitted="">
               Ödeme kaydı alındı.
             </p>
           ) : null}
+        </div>
+      ) : state === "pending" ? (
+        <div className="flex flex-col items-center gap-4 text-center" data-kasa-return-pending="" suppressHydrationWarning>
+          <span
+            aria-hidden="true"
+            className="inline-block h-10 w-10 animate-spin rounded-full border-2 border-[var(--border)] border-t-[var(--safir)]"
+          />
+          <p className="text-base text-[var(--foreground)]" suppressHydrationWarning>
+            {CUZDAN_SEN.kasaReturnPendingBody}
+          </p>
         </div>
       ) : (
         <p className="text-sm text-[var(--foreground)]" suppressHydrationWarning>
@@ -174,7 +208,7 @@ export function KasaReturnPanel({
         data-kasa-return-desk={resolved}
         suppressHydrationWarning
       >
-        {ok ? label : CUZDAN_SEN.kasaReturnFailCta}
+        {state === "failed" ? CUZDAN_SEN.kasaReturnFailCta : label}
       </Link>
     </div>
   );

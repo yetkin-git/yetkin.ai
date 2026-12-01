@@ -149,8 +149,17 @@ export const MAGAZAM_SEN = {
   lastError: "Son hata",
   licenseTitle: "Lisans",
   licenseDescription:
-    "İlk 30 gün ücretsizdir (1,00 TL sembolik kart doğrulama bedeli). Ardından aylık tutar katalogdan yenilenir. Pazaryeri cirosu bu akışa girmez.",
-  catalogClosed: "Aylık tutar katalogda açık değil.",
+    "İlk 30 gün ücretsizdir (1,00 TL kart doğrulama bedeli). Ardından aylık ücret listeden yenilenir. Pazaryeri cirosu bu akışa girmez.",
+  /** H1: paket seçici. Plansız açılışta hiçbir paket sessizce seçili sayılmaz. */
+  licensePlanPickerTitle: "Paketini seç",
+  licensePlanPickerLead:
+    "Üç kademe de aynı işi farklı sınırla yapar. Fiyat ödeme ekranında güncel listeden görünür.",
+  licensePlanSelect: "Bu paketi seç",
+  licensePlanSelected: "Seçili",
+  licensePlanPopular: "En çok seçilen",
+  licensePlanRequired: "Ödemeyi başlatmak için önce bir paket seç.",
+  licenseChoosePlanCta: "Önce paket seç",
+  catalogClosed: "Bu paket şu an satışta değil.",
   billingMissing: "Fatura künyesi gerekli.",
   billingMissingTrial:
     "Ücretsiz deneme için fatura künyesinde VKN (kurumsal) veya TCKN (bireysel) dolu olmalı. Boşsa deneme açılmaz ve tam tutar çekilir.",
@@ -171,12 +180,12 @@ export const MAGAZAM_SEN = {
   trialBadge: "İlk 30 Gün Ücretsiz",
   trialTitle: "30 gün ücretsiz deneme",
   trialBody:
-    "Bugün yalnız kart doğrulama bedeli tahsil edilir; 30 gün boyunca aylık ücret alınmaz. Dönem bitince katalogdaki aylık tutardan otomatik yenilenir.",
+    "Bugün yalnız kart doğrulama bedeli tahsil edilir; 30 gün boyunca aylık ücret alınmaz. Dönem bitince aylık ücret otomatik yenilenir.",
   trialVerifyLabel: "Bugün çekilecek tutar (kart doğrulama)",
   trialRenewalLabel: "30 gün sonra aylık yenileme",
   trialCancelLine: "Dönem sonu iptali tek tıkla mağaza panelinden yapılır; erken iptal cezası yoktur.",
   trialHonestyLine:
-    "1,00 TL doğrulama bedeli bakiyeye yazılmaz; iade taahhüdü değildir. Deneme vergi kimliği (VKN 10 hane / TCKN 11 hane) başına bir kez açılır.",
+    "1,00 TL doğrulama bedeli bakiyeye yazılmaz; iade taahhüdü değildir. Deneme vergi kimliği başına bir kez açılır.",
   trialCta: "30 Gün Ücretsiz Başlat (1 TL Doğrulama)",
   trialCtaPending: "Ödeme penceresi açılıyor…",
   /** TRIALING durumu — "Lisans açık" yerine kalan gün. */

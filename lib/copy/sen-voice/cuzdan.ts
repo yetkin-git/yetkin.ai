@@ -1,16 +1,20 @@
+import { LEGAL_WALLET_BALANCE_IS_CREDIT, LEGAL_WALLET_UNUSED_BALANCE_REFUND_RULE } from "@/lib/copy/legal-launch";
+
 export const CUZDAN_SEN = {
   eyebrow: "Güvenli dijital cüzdan",
   title: "Cüzdan",
+  // P0-04: cüzdan platform içi dijital üretim kredisidir (ön ödemeli kullanım hakkı); nakit değildir.
   description:
-    "Cüzdan bakiyesi Tezgâh üretim kredileri, tek seferlik dosyalar ve platform içi hizmetler için kullanılır.",
+    "Cüzdan bakiyen platform içi dijital üretim kredisidir (ön ödemeli kullanım hakkı). Tezgâh üretimleri ve tek seferlik dosyalar bu bakiyeyle ödenir.",
   balanceLabel: "Ana Bakiye",
   balanceHintLive: "Canlı bakiye",
-  balanceHintGuest: "Defter oturum ister",
-  balanceGuestValue: "Oturum yok",
+  // P1-05: oturumu açık kullanıcıya "Oturum yok" denmez; defter okunamadıysa bunu söyle.
+  balanceHintGuest: "Bakiye şu an okunamadı",
+  balanceGuestValue: "Bakiyen şu an yüklenemedi, lütfen sayfayı yenile",
   historyLabel: "Şeffaf İşlem Geçmişi",
   historyHintLive: (take: number) => `Son ${take} satır`,
-  historyHintGuest: "Her hareket kayda geçer",
-  historyGuestValue: "Silinemez",
+  historyHintGuest: "Hareket listesi şu an okunamadı",
+  historyGuestValue: "Yüklenemedi",
   currencyLabel: "Para Birimi (₺)",
   currencyValue: "Türk Lirası",
   currencyHint: "Tutarlar ₺ olarak gösterilir",
@@ -22,9 +26,9 @@ export const CUZDAN_SEN = {
   paymentsUnconfiguredCta: "Hesabıma dön",
   topUpBand: (min: string, max: string) =>
     `Aralık: ${min} – ${max}. Kart ödemesi güvenli ödeme altyapısıyla alınır.`,
-  refundTitle: "Kullanılmamış bakiye",
-  refundBody:
-    "Kullanılmayan bakiye, yüklendiği karta iade edilir. İade kartına işlenmeden defter düşmez.",
+  // P0-04 / §6.1: bakiye nakit değildir. İade talebi hesap kapatma veya destek kanalında değerlendirilir.
+  refundTitle: "Bakiye kuralı",
+  refundBody: `${LEGAL_WALLET_BALANCE_IS_CREDIT} ${LEGAL_WALLET_UNUSED_BALANCE_REFUND_RULE}`,
   refundCta: "Bakiyemi İade Et",
   refundConfirmEyebrow: "Cüzdan",
   refundConfirmTitle: "Cüzdan Bakiyesi İadesi",
@@ -45,20 +49,26 @@ export const CUZDAN_SEN = {
   refundFail: "Kart iadesi tamamlanamadı.",
   closedLoopTitle: "Cüzdan bakiyesi",
   closedLoopBody:
-    "Cüzdan bakiyesi Tezgâh üretim kredileri, tek seferlik dosyalar ve platform içi hizmetler için kullanılır. Bu odada havale yüzeyi yoktur.",
+    "Cüzdan bakiyesi platform içi dijital üretim kredisidir. Yalnızca Tezgâh üretimleri, tek seferlik dosyalar ve platform içi hizmetlerde kullanılır. Bu odada havale yüzeyi yoktur.",
   sandboxHint:
     "Deneme ödemesi: bakiye ancak banka bildirimi geldikten sonra görünür. Önizleme bakiyeyi artırmaz.",
   auth: "Defter dökümü oturum ister. Hareketler tahsilat kaydından okunur.",
-  unboundBadge: "Liste henüz yüklenemedi — örnek düzen",
-  unboundBody:
-    "Bağlantı kurulunca hesap hareketlerin burada durur. Bakiye tahsilat kaydından okunur.",
+  // P1-05: "örnek düzen" (sahte liste) ibaresi kaldırıldı; defter okunamadığında yalnızca dürüst durum gösterilir.
+  unboundBadge: "Hareket listesi yüklenemedi",
+  unboundBody: "Bakiye ve hareketler şu an okunamıyor. Sayfayı yenileyerek yeniden dene.",
   kasaTitle: "Güvenli ödeme",
   kasaLead:
     "Kart bilgisi PayTR’nin güvenli ödeme penceresinde girilir. Bu sayfa oturum çerezi istemez; kısa ömürlü ödeme bağlantısı yeter.",
   kasaInvalid:
     "Bu ödeme bağlantısı geçersiz veya süresi doldu. Uygulamaya dönüp yeniden dene.",
   kasaInvalidCta: "Panele dön",
-  kasaReturnOk: "Ödemeniz onaylanıyor. Çalışma masanıza yönlendiriliyorsunuz.",
+  kasaReturnMetaDescription: "Ödeme sonucu. Bakiye ve paket, banka onayından sonra hesabına yansır.",
+  // P0-01: "onaylandı" yalnız sunucuda doğrulanmış ödeme emrinde gösterilir.
+  kasaReturnVerified: "Ödemen onaylandı. Çalışma masanıza yönlendiriliyorsun.",
+  // P0-01: banka onayı beklenirken başarı iddia edilmez.
+  kasaReturnPending: "Ödemen işleniyor",
+  kasaReturnPendingBody:
+    "Banka onayı geldiğinde bakiyene ve paketine otomatik olarak yansır. Bu sayfayı kapatabilirsin; durumu çalışma masandan takip edebilirsin.",
   kasaReturnCta: "Çalışma masasına dön",
   kasaReturnFail: "Kart işlemi tamamlanmadı. Çalışma masasına dönüp yeniden deneyebilirsin.",
   kasaReturnFailCta: "Çalışma masasına dön",

@@ -75,7 +75,13 @@ describe("B-05 — deneme metni tek doğruluk kaynağından", () => {
       expect(readSrc(file), file).toContain("lib/pricing/trial-copy");
     }
     const page = readSrc("app/(public)/fiyatlandirma/page.tsx");
-    expect(page).toContain("TRIAL_HONESTY_NOTE");
+    // Sadeleştirme turu: 563 karakterlik "Dürüstlük notu" kutusu kaldırıldı.
+    // Metin kaybolmadı — kart/checkout tek satırı `TRIAL_CARD_MICRO` okur,
+    // hukuki ayrıntı `/legal/mesafeli-satis` sözleşmesine taşındı.
+    expect(page).toContain("TRIAL_CARD_MICRO");
+    expect(page).toContain("data-pricing-micro");
+    expect(page).not.toContain("TRIAL_HONESTY_NOTE");
+    expect(page).toContain("/legal/mesafeli-satis");
   });
 });
 
@@ -175,7 +181,7 @@ describe("SEO — Product/Offer, llms.txt, sitemap önceliği", () => {
       items: [
         {
           id: "tezgah:pro",
-          name: "AI Tezgâh Pro",
+          name: "Tezgâh Pro",
           description: "test",
           priceMajor: "590.00",
           path: "/fiyatlandirma",

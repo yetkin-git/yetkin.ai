@@ -24,7 +24,12 @@ import {
 import { tryGetPaytrIframeUrl } from "@/lib/kernel/payments/paytr/iframe-embed";
 import { createPrismaPaymentOrderStore } from "@/lib/kernel/payments/prisma-order-store";
 import { logEvent } from "@/lib/kernel/observability/log";
-import { readTezgahCatalogAmount, TEZGAH_PRO_ORDER_PURPOSE, TEZGAH_PRO_UNIT } from "@/lib/tezgah/paid-lane";
+import {
+  readTezgahCatalogAmount,
+  TEZGAH_PRO_ORDER_PURPOSE,
+  TEZGAH_PRO_PERIOD_LABEL,
+  TEZGAH_PRO_UNIT,
+} from "@/lib/tezgah/paid-lane";
 
 /**
  * Faz 3 / §4.1 — **misafir ödeme** (Tezgâh Pro, 590 TL/ay).
@@ -51,8 +56,9 @@ import { readTezgahCatalogAmount, TEZGAH_PRO_ORDER_PURPOSE, TEZGAH_PRO_UNIT } fr
 
 const PAYTR_MESSAGE = "Ödeme penceresi açılmadı. Bir süre sonra yeniden dene.";
 
+// P1-09: hesap varlığını söylemeyen genel metin (e-posta numaralandırmasını önler).
 export const GUEST_EMAIL_REGISTERED =
-  "Bu e-posta bir hesaba bağlı. Giriş yapıp Tezgâh Pro'yu oradan aç; misafir ödeme yalnız yeni e-postalar içindir.";
+  "Bu e-posta adresiyle misafir işlemine devam edilemiyor. Mevcut hesabınla giriş yapabilir veya farklı bir e-posta kullanabilirsin.";
 
 export type TezgahGuestCheckoutResult =
   | { ok: true; kind: "iframe"; merchantOid: string; iframeUrl: string }
@@ -198,7 +204,8 @@ export async function placeTezgahGuestCheckout(
       merchantFailUrl: returnUrl,
       userBasket: [
         {
-          name: "Tezgâh Pro aylık abonelik",
+          // B5: 30 günlük tek seferlik erişim paketi; "aylık abonelik" değil.
+          name: `Tezgâh Pro ${TEZGAH_PRO_PERIOD_LABEL}`,
           amountMinor: toPositiveAmountMinor(amountMinor),
           quantity: 1,
         },

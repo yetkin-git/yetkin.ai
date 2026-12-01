@@ -150,13 +150,25 @@ function SwitchToggle({
   );
 }
 
+/**
+ * B3 (bellek tükenmesi) — `specialDays` varsayılanı **modül sabiti** olmalı.
+ *
+ * Eski hâl: `specialDays: initialSpecialDays = []` parametre varsayılanıydı ve her
+ * render'da yeni bir dizi üretiyordu. `useEffect(() => setSpecialDays(initialSpecialDays),
+ * [initialSpecialDays])` bu yüzden her render'da tetikleniyor, `setSpecialDays([])`
+ * yeni referans yazdığı için bileşen sonsuz döngüye giriyordu. Testler yalnız birkaç
+ * mikro-görev beklediğinde bu döngü 4 GB yığına çıkıp `JavaScript heap out of memory`
+ * ile süreci düşürüyordu (CI kırmızı).
+ */
+const EMPTY_SPECIAL_DAYS: SocialSpecialDayOccurrence[] = [];
+
 export function AdminSocialDesk({
   connections,
   items,
   queue: initialQueue,
   inbound: inboundItems,
   settings: initialSettings,
-  specialDays: initialSpecialDays = [],
+  specialDays: initialSpecialDays = EMPTY_SPECIAL_DAYS,
   autonomy,
   unavailable = false,
 }: {
@@ -242,7 +254,17 @@ export function AdminSocialDesk({
     setFloorDraft(String(initialSettings.autoReplyConfidenceFloor));
   }, [initialSettings]);
 
+  /**
+   * Son yazılan dizi referansı. Çağıran satır içi dizi (`specialDays={[...]}`)
+   * geçse bile senkron yalnız **referans değişince** koşar; sonsuz render döngüsü
+   * imkânsız. Bkz. `EMPTY_SPECIAL_DAYS` üstündeki not (CI bellek tükenmesi).
+   */
+  const specialDaysSyncRef = useRef(initialSpecialDays);
   useEffect(() => {
+    if (specialDaysSyncRef.current === initialSpecialDays) {
+      return;
+    }
+    specialDaysSyncRef.current = initialSpecialDays;
     setSpecialDays(initialSpecialDays);
   }, [initialSpecialDays]);
 
@@ -323,14 +345,6 @@ export function AdminSocialDesk({
     return () => window.removeEventListener("beforeunload", handler);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rows]);
-
-  function focusFirstAlert() {
-    if (typeof document === "undefined") {
-      return;
-    }
-    const alert = document.querySelector<HTMLElement>('[role="alert"]');
-    alert?.scrollIntoView({ block: "center", behavior: "smooth" });
-  }
 
   async function run(key: string, task: () => Promise<void>) {
     setPendingKey(key);
@@ -1030,6 +1044,17 @@ function DraftRow({
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [rowError, setRowError] = useState<string | null>(null);
   const [scheduleLocal, setScheduleLocal] = useState(toLocalInputValue(row.scheduledAt));
+  /**
+   * `react-hooks/purity`: render sırasında `Date.now()` çağrılmaz. "Geçmiş tarih"
+   * kontrolü için sunucudan gelen satır zamanı (`row.updatedAt`, yoksa mount anı)
+   * sabit referans olarak tutulur; render deterministik kalır.
+   */
+  const [nowMs, setNowMs] = useState(0);
+  useEffect(() => {
+    setNowMs(Date.now());
+    const timer = window.setInterval(() => setNowMs(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
   useEffect(() => {
     setScheduleLocal(toLocalInputValue(row.scheduledAt));
   }, [row.scheduledAt]);
@@ -1048,9 +1073,11 @@ function DraftRow({
   // Canlıya gitmiş satır silinmez; iz kalır. Arşiv de kapalıdır (tavan sayacı korunur).
   const canDelete = !published && row.status !== "PUBLISHING";
   const canArchive = !published && row.status !== "PUBLISHING";
+  // `nowMs` 0 iken (ilk render, henüz effect koşmadı) "geçmiş" sayılmaz: saat
+  // referansı yokken buton kilitlenmesin. Referans gelince gerçek kontrol yapılır.
   const scheduleInvalid = scheduleLocal
     ? !Number.isFinite(new Date(scheduleLocal).getTime()) ||
-      new Date(scheduleLocal).getTime() <= Date.now()
+      (nowMs > 0 && new Date(scheduleLocal).getTime() <= nowMs)
     : true;
 
   function reportRowError(message: string) {

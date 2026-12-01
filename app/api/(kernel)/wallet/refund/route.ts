@@ -6,6 +6,7 @@ import { hashIdempotencyPayload, settleHttpIdempotency } from "@/lib/kernel/http
 import { createPrismaHttpIdempotencyStore } from "@/lib/kernel/http/prisma-idempotency-store";
 import { logEvent } from "@/lib/kernel/observability/log";
 import { refundUnusedWalletBalanceForUser } from "@/lib/kernel/payments/prisma-wallet-card-refund";
+import { isWalletCardRefundPaused } from "@/lib/kernel/payments/wallet-card-refund-pause";
 import {
   isPaytrMissingCredentialsError,
   isPaytrProductionSafetyError,
@@ -21,6 +22,8 @@ export const auth = "session" as const;
 const WALLET_REFUND_ROUTE = "/api/wallet/refund";
 const WALLET_REFUND_TABLE_MISSING = "İade kaydı henüz hazır değil.";
 const WALLET_REFUND_UNAVAILABLE = "Kart iadesi şu an tamamlanamadı. Bir süre sonra yeniden dene.";
+const WALLET_REFUND_PAUSED =
+  "Kart iadesi geçici olarak durduruldu. Bakiyen olduğu gibi kalır; destek için bize yazabilirsin.";
 
 function isWalletRefundTableMissing(error: unknown): boolean {
   const message = error instanceof Error ? error.message : "";
@@ -50,6 +53,18 @@ export async function POST(request: Request) {
   const requestId = resolveRequestId(request);
   try {
     const user = await requireSession(request);
+    if (isWalletCardRefundPaused()) {
+      logEvent({
+        level: "info",
+        event: "wallet.refund.paused",
+        requestId,
+        route: WALLET_REFUND_ROUTE,
+        userId: user.id,
+        reason: "card_refund_paused",
+        applied: false,
+      });
+      return jsonFail(WALLET_REFUND_PAUSED, 503, requestId, request);
+    }
     const limited = await applyHttpRateLimit(request, HTTP_RATE_LIMITS.walletTopUpUser, user.id);
     if (!limited.allowed) {
       return rateLimitedJsonResponse(limited, request);

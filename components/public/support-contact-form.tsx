@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { LEGAL_SUPPORT_EMAIL } from "@/lib/copy/legal-launch";
 import { parseRailClientJson } from "@/lib/ui/parse-rail-json";
+import { emitSemConversion } from "@/lib/kernel/sem/conversion";
 import { withRailApiVersion } from "@/lib/ui/rail-client-fetch";
 
 const SUPPORT_CONTACT_PATH = "/api/support/contact";
@@ -49,7 +50,11 @@ export function SupportContactForm() {
         setState({ kind: "error", message: parsed.error });
         return;
       }
-      setState({ kind: "ok", duplicate: Boolean(parsed.data.duplicate) });
+      const duplicate = Boolean(parsed.data.duplicate);
+      if (!duplicate) {
+        emitSemConversion("form", { form: "support" });
+      }
+      setState({ kind: "ok", duplicate });
       setMessage("");
       setSubject("");
     } catch {

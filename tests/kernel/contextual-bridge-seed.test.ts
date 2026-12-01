@@ -75,7 +75,7 @@ describe("giriş dönüşü — köprü ön-doldurması kaybolmaz", () => {
 
   /**
    * Sorgu taşımak açık yön yüzeyi açmamalı. İzinsiz anahtarlar, PII ve dış URL
-   * `next` içine **hiç** girmez.
+   * `next` içine girmez. Kampanya etiketi (`utm_source`) korunur.
    */
   it("izinsiz query anahtarları ve PII next'e taşınmaz", () => {
     const next =
@@ -87,7 +87,7 @@ describe("giriş dönüşü — köprü ön-doldurması kaybolmaz", () => {
     // Yüzde kodlaması taşınır (URL sözleşmesi); sayfa değeri doğru çözer.
     const params = new URL(`https://yetkin.ai${next}`).searchParams;
     expect(params.get("pozisyon")).toBe("Satış Müdürü");
-    expect(params.get("utm_source")).toBeNull();
+    expect(params.get("utm_source")).toBe("x");
     expect(params.get("redirect")).toBeNull();
     expect(params.get("tckn")).toBeNull();
     expect(next).not.toContain("evil");

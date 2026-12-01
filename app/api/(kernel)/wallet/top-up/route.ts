@@ -316,8 +316,9 @@ export async function POST(request: Request) {
         const dronCheckout = isV1JsonRequest(request);
         // CRO (P0): cüzdan yüklemesi nötr masa taşımaz; dönüş `/cuzdan`. `merchant_oid`
         // taşınır: dönüş sayfası ödemeyi sunucuda doğrular ve `purchase`ı tekilleştirir.
+        // Dron (native) dönüşü de aynı `merchant_oid` ile doğrulanır (P0-01).
         const merchantReturnUrl = dronCheckout
-          ? buildPaytrDronCheckoutReturnUrl(origin, "ok", courseSlug)
+          ? buildPaytrDronCheckoutReturnUrl(origin, "ok", courseSlug, merchantOid)
           : buildPaytrMerchantBrowserReturnUrl(origin, "cuzdan", merchantOid);
         const merchantFailUrl = dronCheckout
           ? buildPaytrDronCheckoutReturnUrl(origin, "fail")

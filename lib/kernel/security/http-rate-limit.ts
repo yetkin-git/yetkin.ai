@@ -27,7 +27,12 @@ export const HTTP_RATE_LIMITS = {
   checkoutIp: { keyPrefix: "checkout-ip", limit: 30, windowMs: TEN_MINUTES_MS },
   checkoutUser: { keyPrefix: "checkout-user", limit: 30, windowMs: TEN_MINUTES_MS },
   financialMutationIp: { keyPrefix: "financial-mutation-ip", limit: 30, windowMs: TEN_MINUTES_MS },
-  llmIp: { keyPrefix: "llm-ip", limit: 20, windowMs: TEN_MINUTES_MS },
+  /**
+   * `/generate` ve diğer LLM POST'ları — IP başına.
+   * Sosyal / CGNAT çıkışında 20/10 dk meşru kitleyi kesiyordu. Maliyet tavanı
+   * misafir cihaz kotası ve üye kredisindedir; bu kalkan yalnız patlamayı keser.
+   */
+  llmIp: { keyPrefix: "llm-ip", limit: 60, windowMs: TEN_MINUTES_MS },
   llmUser: { keyPrefix: "llm-user", limit: 12, windowMs: TEN_MINUTES_MS },
   aiChatUser: { keyPrefix: "ai-chat-user", limit: 5, windowMs: ONE_DAY_MS },
   careerCoachUser: { keyPrefix: "career-coach-user", limit: 20, windowMs: ONE_DAY_MS },
@@ -50,7 +55,7 @@ export const HTTP_RATE_LIMITS = {
   /**
    * S-01 — Tezgâh üretim hattı kullanıcı bazlı tavan.
    *
-   * Kenar `llmIp` (20/10dk) **IP başına** çalışır; bir çıkış IP'sini paylaşan yüzlerce
+   * Kenar `llmIp` (60/10dk) **IP başına** çalışır; bir çıkış IP'sini paylaşan yüzlerce
    * kullanıcı (CGNAT, kurumsal NAT) aynı kovayı paylaşır. Bu tavan kullanıcı/guest
    * kimliği başına sayılır: paylaşılan IP adaletsizliği kapanır ve `AI_PLATFORM_DAILY_CAP_MINOR`
    * tek kalkanının tek IP'den tüketilmesi engellenir.

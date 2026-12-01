@@ -155,10 +155,16 @@ export function buildWalletCheckoutPassportUrl(origin: string, passport: string)
   return url.toString();
 }
 
+/**
+ * Native (dron) kasa dönüşü. `merchant_oid` yalnız başarılı dönüşte eklenir: dönüş sayfası
+ * onu sunucuda `loadVerifiedPurchase` ile doğrular (P0-01). Yoksa dönüş yalnız "işleniyor"
+ * diye gösterilir; `sonuc=ok` tek başına başarı sayılmaz.
+ */
 export function buildPaytrDronCheckoutReturnUrl(
   origin: string,
   outcome: "ok" | "fail",
   courseSlug?: string | null,
+  merchantOid?: string | null,
 ): string {
   const base = origin.trim().replace(/\/+$/, "");
   const url = new URL(WALLET_CHECKOUT_PASSPORT_RETURN_PATH, `${base}/`);
@@ -166,6 +172,10 @@ export function buildPaytrDronCheckoutReturnUrl(
   const slug = courseSlug?.trim() ?? "";
   if (outcome === "ok" && /^[a-z0-9_]+$/u.test(slug)) {
     url.searchParams.set("kurs", slug);
+  }
+  const oid = merchantOid?.trim() ?? "";
+  if (outcome === "ok" && /^[A-Za-z0-9_-]{6,64}$/u.test(oid)) {
+    url.searchParams.set("merchant_oid", oid);
   }
   return url.toString();
 }

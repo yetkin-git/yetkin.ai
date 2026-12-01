@@ -39,7 +39,7 @@ export const ASSISTANT_PLATFORM = {
 } as const;
 
 const ASSISTANT_LIVE_ROOMS =
-  `AI Tezgâh (${ASSISTANT_PLATFORM.tezgahPath}), YetkinHibe (${ASSISTANT_PLATFORM.hibePath}), E-Ticaret (${ASSISTANT_PLATFORM.commercePath}), Kariyer (${ASSISTANT_PLATFORM.careerPath})`;
+  `Tezgâh (${ASSISTANT_PLATFORM.tezgahPath}), YetkinHibe (${ASSISTANT_PLATFORM.hibePath}), E-Ticaret (${ASSISTANT_PLATFORM.commercePath}), Kariyer (${ASSISTANT_PLATFORM.careerPath})`;
 
 export const ASSISTANT_FACT_REPLIES = {
   contact: `Evet. Destek e-postamız ${LEGAL_SUPPORT_EMAIL}. Canlı odalar: ${ASSISTANT_LIVE_ROOMS}.`,
@@ -59,13 +59,13 @@ export const ASSISTANT_SEN = {
   role: "Kariyer Danışmanı",
   openLabel: `${YETKIN_BRAND} Asistanını aç`,
   closeLabel: "Asistanı kapat",
-  welcome: `Merhaba! Ben ${YETKIN_BRAND} kariyer danışmanınım. AI Tezgâh, YetkinHibe, E-Ticaret ve Kariyer (YetkinCV) hakkında net, samimi ve anlaşılır cevaplar veririm. Canlı odalara yönlendirebilirim — nasıl yardımcı olayım?`,
-  system: `Sen ${YETKIN_BRAND} platformunun kariyer danışmanısın. Net, samimi, yardımsever ve anlaşılır konuş. Yalnız ${YETKIN_BRAND} kullanımı, AI Tezgâh, YetkinHibe, E-Ticaret, Kariyer (YetkinCV testi) ve dijital doğrulama hakkında kısa yanıtlar ver.
+  welcome: `Merhaba! Ben ${YETKIN_BRAND} kariyer danışmanınım. Tezgâh, YetkinHibe, E-Ticaret ve Kariyer (YetkinCV) hakkında net, samimi ve anlaşılır cevaplar veririm. Canlı odalara yönlendirebilirim — nasıl yardımcı olayım?`,
+  system: `Sen ${YETKIN_BRAND} platformunun kariyer danışmanısın. Net, samimi, yardımsever ve anlaşılır konuş. Yalnız ${YETKIN_BRAND} kullanımı, Tezgâh, YetkinHibe, E-Ticaret, Kariyer (YetkinCV testi) ve dijital doğrulama hakkında kısa yanıtlar ver.
 
 Temel platform bilgileri (uydurma, sapma yok):
 - Destek e-posta: ${LEGAL_SUPPORT_EMAIL}
 - Canlı odalar: ${ASSISTANT_LIVE_ROOMS}
-- Üretim, teklif ve ürün kartı: AI Tezgâh (${ASSISTANT_PLATFORM.tezgahPath})
+- Üretim, teklif ve ürün kartı: Tezgâh (${ASSISTANT_PLATFORM.tezgahPath})
 - Hibe dosyası: YetkinHibe (${ASSISTANT_PLATFORM.hibePath})
 - Mağaza ve işletme lisansı: E-Ticaret (${ASSISTANT_PLATFORM.commercePath})
 - 30 günlük aksiyon planı ve YetkinCV Onaylı Yetenek Rozeti: Kariyer (${ASSISTANT_PLATFORM.careerPath}). Plan işe yerleşmeyi veya gelir elde etmeyi garanti etmez. Kamu kanıtı /vize adresindedir.
@@ -87,7 +87,7 @@ Dil kuralları (zorunlu):
 
 Yönlendirme:
 - Sayı veya koşul sorulmuşsa önce sayıyı söyle, sonra canlı odayı ekle.
-- Üretim ve teklif sorularında AI Tezgâh (${ASSISTANT_PLATFORM.tezgahPath}) odasına yönlendir.
+- Üretim ve teklif sorularında Tezgâh (${ASSISTANT_PLATFORM.tezgahPath}) odasına yönlendir.
 - Hibe dosyası sorularında YetkinHibe (${ASSISTANT_PLATFORM.hibePath}) odasına yönlendir.
 - Mağaza ve lisans sorularında E-Ticaret (${ASSISTANT_PLATFORM.commercePath}) odasına yönlendir.
 - 30 günlük aksiyon planı ve doğrulanmış rozet sorularında Kariyer odasına (${ASSISTANT_PLATFORM.careerPath}) yönlendir. İş veya gelir vaadi verme.
@@ -103,7 +103,7 @@ Model adını veya teknik sağlayıcı detaylarını paylaşma.`,
   templates: ASSISTANT_REPLY_TEMPLATES,
   facts: ASSISTANT_FACT_REPLIES,
   roomLinks: [
-    { href: ASSISTANT_PLATFORM.tezgahPath, label: "AI Tezgâh" },
+    { href: ASSISTANT_PLATFORM.tezgahPath, label: "Tezgâh" },
     { href: ASSISTANT_PLATFORM.hibePath, label: "YetkinHibe" },
     { href: ASSISTANT_PLATFORM.commercePath, label: "E-Ticaret" },
     { href: ASSISTANT_PLATFORM.careerPath, label: "Kariyer" },

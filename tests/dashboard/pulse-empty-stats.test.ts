@@ -42,7 +42,7 @@ describe("shownPulseStat", () => {
   it("sıfır sayaçlı kart davet cümlesini basar, rakam 0 basmaz", () => {
     const empty = renderToStaticMarkup(
       createElement(PulseCard, {
-        title: "AI Tezgâh",
+        title: "Tezgâh",
         live: true,
         stats: [],
         href: "/tezgah",
@@ -60,7 +60,7 @@ describe("shownPulseStat", () => {
 
     const mixed = renderToStaticMarkup(
       createElement(PulseCard, {
-        title: "AI Tezgâh",
+        title: "Tezgâh",
         live: true,
         stats: [shownPulseStat("Satın alma", 2, true)!],
         href: "/tezgah",

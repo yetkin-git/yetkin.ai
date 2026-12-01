@@ -1,4 +1,5 @@
 import type { Metadata, Route } from "next";
+import Link from "next/link";
 import { JsonLd } from "@/components/seo/json-ld";
 import { LandingFaq } from "@/components/seo/landing-faq";
 import { WorkflowFlowMap } from "@/components/rehber/workflow-flow-map";
@@ -13,7 +14,6 @@ import { GUIDE_FAQ, PAGE_SEO, pageMetadata } from "@/lib/copy/seo";
 import { readWorkflowProgress } from "@/lib/rehber/progress";
 import {
   parseWorkflowModuleId,
-  TRIAL_VERIFY_AMOUNT_LABEL,
   WORKFLOW_MODULES,
   workflowModule,
 } from "@/lib/rehber/workflows";
@@ -127,17 +127,16 @@ export default async function GuidePage({
           Dürüstlük notu
         </h2>
         <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
-          Bu sayfa kurulum sırasını ve gerçek ekranları gösterir. Tahsilat, kabul ve onay kararı
-          ilgili kurumun veya ödeme sağlayıcısının kendi sistemindedir; burada tutar veya sonuç
-          vaat edilmez.
+          Bu sayfa kurulum sırasını ve gerçek ekranları gösterir; tutar veya sonuç vaat etmez.
         </p>
-        <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
-          E-Ticaret lisansında ilk 30 gün ücretsizdir. Kart doğrulaması için{" "}
-          <strong className="font-semibold text-[var(--foreground)]">
-            {TRIAL_VERIFY_AMOUNT_LABEL} alınır
-          </strong>
-          ; bu bedel bakiyene yazılmaz ve iade taahhüdü değildir. Deneme bitince aylık yenileme
-          katalogdaki tutardan başlar. Beğenmezsen dönem sonu iptali tek tıkla mağaza panelindedir.
+        <p className="mt-2 text-sm leading-6 text-[var(--muted)]" data-guide-faq-note="">
+          <strong className="font-semibold text-[var(--foreground)]">Rehber kurs satar mı?</strong> Hayır.
+          Rehberler uygulama adımlarını anlatır; aynı işi saniyeler içinde üretmek için Tezgâh’ı ücretsiz
+          denersin. Deneme koşulları ve iade hukuku{" "}
+          <Link href="/legal/mesafeli-satis" className="font-medium text-[var(--safir-deep)] underline underline-offset-4">
+            Mesafeli Satış Sözleşmesi
+          </Link>
+          ’nde yazılıdır.
         </p>
       </section>
 

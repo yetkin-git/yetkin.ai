@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -16,6 +16,19 @@ import {
 import { AUTH_SEN } from "@/lib/copy/sen-voice/auth";
 
 const GOOGLE_DEBUG = "[rail-google]";
+
+/** H6: hata ayıklama izi yalnız üretim dışında (Supabase host'u konsola yazılmaz). */
+function traceDebug(label: string, extra?: unknown): void {
+  if (process.env.NODE_ENV !== "production") {
+    console.log(GOOGLE_DEBUG, label, extra);
+  }
+}
+
+function traceError(label: string, ...extra: unknown[]): void {
+  if (process.env.NODE_ENV !== "production") {
+    console.error(GOOGLE_DEBUG, label, ...extra);
+  }
+}
 
 function GoogleMark() {
   return (
@@ -56,7 +69,7 @@ async function readProviderDisabled(url: string): Promise<boolean> {
     const text = await probe.text();
     return classifyGoogleOAuthFailure(text) === "unavailable";
   } catch (caught) {
-    console.error(GOOGLE_DEBUG, "probe", caught);
+    traceError("probe", caught);
     return false;
   }
 }
@@ -90,7 +103,7 @@ export function GoogleContinueButton({ nextPath }: { nextPath?: string }) {
       const supabase = createSupabaseBrowserClient();
       const next = readPostLoginPathFromSearch(window.location.search, nextPath);
       const redirectTo = buildAuthCallbackRedirectTo(window.location.origin, next);
-      console.log(GOOGLE_DEBUG, "oauth:start", { host: envProbe.host });
+      traceDebug("oauth:start", { host: envProbe.host });
       const { data, error: oauthError } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
@@ -101,7 +114,7 @@ export function GoogleContinueButton({ nextPath }: { nextPath?: string }) {
       });
       if (oauthError || !data.url) {
         const kind = classifyGoogleOAuthFailure(oauthError?.message ?? "");
-        console.error(GOOGLE_DEBUG, "oauth:error", oauthError?.message ?? "missing_url");
+        traceError("oauth:error", oauthError?.message ?? "missing_url");
         setError(
           googleOauthReasonMessage(
             kind === "unavailable" ? "google_unavailable" : kind === "consent" ? "google_consent" : "auth_callback",
@@ -110,14 +123,14 @@ export function GoogleContinueButton({ nextPath }: { nextPath?: string }) {
         return;
       }
       if (await readProviderDisabled(data.url)) {
-        console.error(GOOGLE_DEBUG, "oauth:provider-disabled");
+        traceError("oauth:provider-disabled");
         setError(copy.unavailable);
         return;
       }
       leaving = true;
       window.location.assign(data.url);
     } catch (caught) {
-      console.error(GOOGLE_DEBUG, "caught", caught);
+      traceError("caught", caught);
       if (caught instanceof SupabaseBrowserEnvError) {
         setError(caught.code === "missing" ? AUTH_SEN.login.envMissing : AUTH_SEN.login.timeout);
         return;

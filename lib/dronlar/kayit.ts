@@ -87,7 +87,7 @@ export const DRON_KAYIT = [
   {
     id: "tezgah",
     path: "/tezgah",
-    label: "AI Tezgâh",
+    label: "Tezgâh",
     blurb: "Hızlı üretim araçları",
     hops: [],
     sahipEkip: "gövde",

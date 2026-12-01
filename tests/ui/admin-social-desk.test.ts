@@ -264,4 +264,14 @@ describe("admin sosyal masa UI", () => {
     // Açıklama metni bir kez basılır (L1 kartı), kartlarda tekrar edilmez.
     expect(document.body.textContent).toContain(copy.autoReplySwitchHint);
   });
+
+  it("B3: specialDays verilmezse render döngüsü kurmaz (CI bellek tükenmesi)", async () => {
+    // Eski hata: `= []` parametre varsayılanı her render'da yeni dizi üretiyor,
+    // senkron effect'i sonsuz tetikliyordu → 4 GB yığın → `heap out of memory`.
+    const started = Date.now();
+    await mount();
+    // Mount tek seferde dönmeli; sonsuz döngüde bu test zaman aşımına düşerdi.
+    expect(Date.now() - started).toBeLessThan(5_000);
+    expect(document.body.textContent).toContain(copy.inboxTitle);
+  });
 });

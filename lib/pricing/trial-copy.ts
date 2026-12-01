@@ -80,9 +80,28 @@ export const TRIAL_HONESTY_LINE =
 /**
  * Fiyat sayfasının "Dürüstlük notu" paragrafı. Aynı vaadi bir bütün paragraf
  * olarak anlatır; VKN/TCKN hane sayısı gibi ayrıntı rehber adımında kalır.
+ *
+ * Sadeleştirme turu: bu paragraf artık **fiyat sayfasında basılmaz**; metin
+ * `/legal/mesafeli-satis` ve `/legal/kullanim` sözleşmesine taşındı. Kamu
+ * kartında tek satır `TRIAL_CARD_MICRO` durur. Sabit silinmedi: sözleşme hedefi
+ * ve rehber adımı aynı cümleyi okumaya devam eder.
  */
 export const TRIAL_HONESTY_NOTE =
-  `E-Ticaret lisansında ilk ${TRIAL_PERIOD_DAYS} gün ücretsizdir; bu dönemde yalnız ${TRIAL_VERIFY_LABEL} sembolik kart doğrulama bedeli tahsil edilir ve bu bedel bakiyene yazılmaz, iade taahhüdü değildir. Deneme vergi kimliği (VKN veya TCKN) başına bir kez açılır. Deneme bitince aylık yenileme katalogdaki tutardan başlar; dönem sonu iptali tek tıkla mağaza panelindedir.` as const;
+  `E-Ticaret lisansında ilk ${TRIAL_PERIOD_DAYS} gün ücretsizdir; bu dönemde yalnız ${TRIAL_VERIFY_LABEL} sembolik kart doğrulama bedeli tahsil edilir ve bu bedel bakiyene yazılmaz, iade taahhüdü değildir. Deneme vergi kimliği (VKN veya TCKN) başına bir kez açılır. Deneme bitince aylık yenileme güncel listeden başlar; dönem sonu iptali tek tıkla mağaza panelindedir.` as const;
+
+/**
+ * Kart altı tek satır mikro-metin (Sadeleştirme turu).
+ *
+ * Fiyat sayfasındaki 563 karakterlik "Dürüstlük notu" kutusunun yerini alır.
+ * Satın alma anında görülmesi gereken dört mali gerçeği taşır; hukuki ayrıntı
+ * (deneme kimlik başına bir kez, iade taahhüdü yok, cayma istisnası) sözleşmede
+ * (`/legal/mesafeli-satis`) durur. Yeni cümle eklemek yerine bu sabiti düzenle.
+ */
+export const TRIAL_CARD_MICRO =
+  `KDV dahil · Fatura tahsilatta · İlk ${TRIAL_PERIOD_DAYS} gün ${TRIAL_VERIFY_AMOUNT_LABEL.replace(",00", "")} doğrulama · Tek tıkla iptal` as const;
+
+/** YetkinCV kartı altı tek satır: puanın nereden geldiğini söyler. */
+export const YETKINCV_SCORE_MICRO = "Puanı test belirler; satın alma puan basmaz." as const;
 
 /** CTA metni. */
 export const TRIAL_CTA = `${TRIAL_PERIOD_DAYS} Gün Ücretsiz Başlat (${TRIAL_VERIFY_LABEL.replace(",00", "")} Doğrulama)` as const;
@@ -98,5 +117,7 @@ export const TRIAL_COPY = {
   renewalFieldLabel: TRIAL_RENEWAL_FIELD_LABEL,
   cancelLine: TRIAL_CANCEL_LINE,
   honestyLine: TRIAL_HONESTY_LINE,
+  /** Kart/checkout altı tek satır — fiyat sayfası ve lisans ekranı aynı sabiti basar. */
+  cardMicro: TRIAL_CARD_MICRO,
   cta: TRIAL_CTA,
 } as const;

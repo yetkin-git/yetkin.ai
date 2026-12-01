@@ -11,12 +11,12 @@ export const JOB_MATCH_READY_STATUS = "Doğrudan Başvuruya Uygun" as const;
 export const JOB_MATCH_COACH_STATUS = "Geliştirilebilir / Koçluk Fırsatı" as const;
 export const JOB_MATCH_COACH_BAND = 20 as const;
 export const CAREER_JOB_MATCH_EMPTY =
-  "Şu an açık kurumsal ilan bulunmuyor; yeni ilan açıldığında YetkinCV puanınla otomatik eşleşecek" as const;
+  "Şu an açık kurumsal ilan yok. Yeni ilan açıldığında YetkinCV puanınla otomatik eşleşecek." as const;
 export const CAREER_JOB_MATCH_NEEDS_SCORE =
-  "Açık kurumsal ilan var. Eşleşme, YetkinCV alt beceri puanın yazılınca hesaplanır. Sahte puan basılmaz." as const;
+  "Açık kurumsal ilan var. Eşleşme, YetkinCV alt beceri puanın yazılınca hesaplanır." as const;
 export const CAREER_JOB_MATCH_NONE =
   "Açık kurumsal ilan var. Puanın baraja yetmiyor ve kapanış tarihi olan 20 puanlık koçluk bandına da girmiyor." as const;
-export const CAREER_JOB_MATCH_UNREAD = "Kurumsal ilanlar şu an okunamadı. Sahte ilan basılmaz." as const;
+export const CAREER_JOB_MATCH_UNREAD = "Kurumsal ilanlar şu an yüklenemedi. Biraz sonra yenile." as const;
 
 const DAY_MS = 86_400_000;
 

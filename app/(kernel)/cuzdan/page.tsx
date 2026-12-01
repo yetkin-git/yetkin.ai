@@ -1,4 +1,3 @@
-import { WalletRefundButton } from "@/components/kernel/wallet-refund-button";
 import { WalletTopUpForm } from "@/components/kernel/wallet-top-up-form";
 import { CuzdanReturnSignal } from "@/components/kernel/cuzdan-return-signal";
 import { LedgerHistory } from "@/components/kernel/ledger-history";
@@ -95,11 +94,9 @@ export default async function WalletPage({
             profileFullName={identity?.user?.displayName ?? null}
           />
         </Card>
+        {/* P0-04: cüzdan iade düğmesi yok — bakiye platform içi kredidir; kural metni her zaman görünür. */}
         <Card variant="ink" title={copy.refundTitle} bodyClassName="text-white/70">
-          <WalletRefundButton balanceMinor={board?.wallet?.amountMinor ?? 0} />
-          {board?.wallet && board.wallet.amountMinor > 0 ? null : (
-            <p>{copy.refundBody}</p>
-          )}
+          <p>{copy.refundBody}</p>
         </Card>
         <Card variant="ink" title={copy.closedLoopTitle} bodyClassName="text-white/70">
           {copy.closedLoopBody}
@@ -109,7 +106,6 @@ export default async function WalletPage({
         <div className="space-y-3">
           <Badge tone="amber">{copy.unboundBadge}</Badge>
           <p className="text-sm text-[var(--muted)]">{copy.unboundBody}</p>
-          <LedgerHistory entries={[]} hasMore={false} />
         </div>
       ) : (
         <LedgerHistory entries={board.entries} hasMore={board.hasMore} />

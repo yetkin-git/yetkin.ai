@@ -7,6 +7,7 @@ import { INPUT_SURFACE_CLASS, Input } from "@/components/ui/input";
 import { SmartTextarea } from "@/components/ui/smart-textarea";
 import { KURUMSAL_LEAD_PROVINCES } from "@/lib/sales/kurumsal-lead-city";
 import { KURUMSAL_OFFER_PACKAGES, type KurumsalOfferPackageKey } from "@/lib/sales/kurumsal-offer-packages";
+import { emitSemConversion } from "@/lib/kernel/sem/conversion";
 import { withRailApiVersion } from "@/lib/ui/rail-client-fetch";
 
 /**
@@ -112,6 +113,7 @@ export function KurumsalOfferForm() {
         setError(typeof body?.error === "string" ? body.error : "Teklif kaydedilemedi.");
         return;
       }
+      emitSemConversion("form", { form: "kurumsal", packageKey });
       setMessage("Talebiniz alındı. Kurumsal paneliniz tanımlanınca e-posta ile bilgilendirilirsiniz.");
       setNote("");
       setFieldErrors({});

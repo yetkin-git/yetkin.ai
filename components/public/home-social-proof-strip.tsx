@@ -24,7 +24,7 @@ export function HomeSocialProofStrip({ lines }: { lines: readonly HomeProofLine[
         className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]"
       >
         <IconShield className="h-3.5 w-3.5 text-emerald-600" />
-        Ölçülen gerçek kullanım
+        Platformda sayılan kanıtlar
       </h2>
       <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {lines.map((line) => (
@@ -42,8 +42,7 @@ export function HomeSocialProofStrip({ lines }: { lines: readonly HomeProofLine[
         ))}
       </ul>
       <p className="mt-3 text-[11px] leading-5 text-[var(--muted)]">
-        Bu sayılar veritabanındaki gerçek kayıtlardan okunur. Eşiğin altındaki sayaç yayımlanmaz;
-        uydurma yorum veya logo basılmaz.
+        Rakamlar veritabanından sayılır ve en çok on dakikada bir yenilenir. Eşiğin altındaki ölçümler gösterilmez.
       </p>
     </section>
   );

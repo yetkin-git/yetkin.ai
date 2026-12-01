@@ -156,7 +156,7 @@ export function TezgahGuestCheckoutCard() {
               placeholder="ornek@eposta.com"
             />
             <span className="mt-1 block text-[11px] font-normal text-[var(--muted)]">
-              Bağlantı bu adrese gelir. Bu e-posta bir hesaba bağlıysa misafir ödeme kapalıdır; giriş yapıp oradan aç.
+              Bağlantı bu adrese gelir. Misafir işlemi bu adresle devam etmezse mevcut hesabınla giriş yapabilir veya farklı bir e-posta kullanabilirsin.
             </span>
           </Label>
           <CheckoutBillingFields value={billing} onChange={setBilling} />

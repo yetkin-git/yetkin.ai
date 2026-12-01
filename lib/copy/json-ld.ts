@@ -237,6 +237,12 @@ export function legalSectionBreadcrumbs(input: {
  *
  * `ItemList` sarmalayıcı, zengin sonuç tarayıcısına ürün kümesini tek nesne
  * olarak verir; her `Product` kendi `@id`'siyle durur.
+ *
+ * B5: `Tezgâh Pro` 30 günlük **tek seferlik** erişim paketidir (yasal metin:
+ * `LEGAL_TEZGAH_PRO_ACCESS_BODY`). Structured data'da tekrarlayan
+ * `priceSpecification.billingDuration` alanı yasal metinle çelişiyordu ve
+ * kaldırıldı; `monthly` yalnız gerçekten yenilenen ürünlerde (E-Ticaret lisansı)
+ * `unitText: "AY"` basar.
  */
 export type PricingProductInput = {
   /** Vitrin kimliği (`tezgah:pro` gibi). `@id` çapası buradan türetilir. */
@@ -246,7 +252,11 @@ export type PricingProductInput = {
   /** Tam lira tutarı metin olarak (`"590.00"`). `null` → şemaya girmez. */
   priceMajor: string | null;
   path: string;
-  /** Aylık yenilenen ürün mü — `offer` açıklaması için. */
+  /**
+   * Aylık yenilenen ürün mü. `false`/boş ise fiyat `UnitPriceSpecification`
+   * **yazılmaz**: ürün tek seferlik 30 günlük erişimdir (B5). Tekrarlayan
+   * `billingDuration` alanı yasal metinle çelişiyordu, kaldırıldı.
+   */
   monthly?: boolean;
 };
 
@@ -280,7 +290,6 @@ export function pricingProductJsonLd(input: PricingProductInput): JsonLdObject |
               price: input.priceMajor,
               priceCurrency: "TRY",
               unitText: "AY",
-              billingDuration: 1,
               billingIncrement: 1,
             },
           }

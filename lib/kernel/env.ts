@@ -61,6 +61,11 @@ const envSchema = z.object({
   SOCIAL_DAILY_LIMIT: z.string().optional(),
   /** Platform başına saatlik otonom tavan. Boşsa 1. */
   SOCIAL_PLATFORM_HOURLY_LIMIT: z.string().optional(),
+  /**
+   * Türkiye özel gün/hafta takvimi. Boşsa açık (`true`). Panel satırı
+   * (`social_settings.special_days_enabled`) varsa o kazanır.
+   */
+  SOCIAL_SPECIAL_DAYS_ENABLED: z.string().optional(),
   OPENAI_API_KEY: z.string().optional(),
   ANTHROPIC_API_KEY: z.string().optional(),
   AI_PLATFORM_DAILY_CAP_MINOR: z.string().optional(),
@@ -93,6 +98,13 @@ const envSchema = z.object({
   COMMERCE_WEBHOOK_SECRET_TRENDYOL: z.string().optional(),
   COMMERCE_OS_WEBHOOK_SECRET: z.string().optional(),
   COMMERCE_ALLOW_SIMULATION: z.string().optional(),
+  /**
+   * Misafir kota öznesi ve cihaz çerezi HMAC tuzu (`lib/tezgah/guest-device.ts`).
+   * Üretimde ≥32 bayt rastgele değer olmalı; boşsa sabit uygulama tuzuna düşer ve
+   * üretimde `operator_attention` uyarısı basılır. Döndürülürse tüm misafir
+   * sayaçları sıfırdan başlar (duyurulmalı).
+   */
+  GUEST_SUBJECT_SALT: z.string().optional(),
   OUTBOUND_PUBLIC_IP: z.string().optional(),
   ACADEMY_EXAM_SITTING_SECRET: z.string().optional(),
   CAREER_SEAL_HMAC_SECRET: z.string().optional(),

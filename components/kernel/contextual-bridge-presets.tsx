@@ -31,7 +31,7 @@ export function EcommerceContextualBridges({
   );
 }
 
-/** YetkinHibe analizi → AI Tezgâh + Yetenek Vitrini. */
+/** YetkinHibe analizi → Tezgâh + Yetenek Vitrini. */
 export function HibeContextualBridges({
   className,
   cameFrom = null,
@@ -52,7 +52,7 @@ export function HibeContextualBridges({
   );
 }
 
-/** Kurumsal eleme kokpiti → AI Tezgâh + YetkinHibe. */
+/** Kurumsal eleme kokpiti → Tezgâh + YetkinHibe. */
 export function KurumsalContextualBridges({
   className,
   cameFrom = null,

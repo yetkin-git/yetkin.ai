@@ -171,7 +171,7 @@ export function technicalDrawingToBlocks(pack: TechnicalDrawingPack): DocumentBl
     { kind: "table", headers: ["Adım", "İşlem"], rows: stepRows },
     {
       kind: "p",
-      text: "Teslimat: olcu-semasi.svg · olcu-semasi.dxf · teknik-foy.pdf · yetkin.ai / AI Tezgâh",
+      text: "Teslimat: olcu-semasi.svg · olcu-semasi.dxf · teknik-foy.pdf · yetkin.ai / Tezgâh",
     },
   ];
 }
@@ -204,7 +204,7 @@ export function buildTechnicalDrawingNote(pack: TechnicalDrawingPack): string {
     `- ${TECHNICAL_DRAWING_PDF_FILENAME}`,
     `- ${TECHNICAL_DRAWING_NOTE_FILENAME}`,
     "",
-    "Üreten: yetkin.ai / AI Tezgâh — Teknik Çizim masası.",
+    "Üreten: yetkin.ai / Tezgâh — Teknik Çizim masası.",
     "",
   ].join("\n");
 }

@@ -32,6 +32,12 @@ vi.mock("@/lib/kernel/payments/prisma-wallet-card-refund", () => ({
   refundUnusedWalletBalanceForUser: (...args: unknown[]) => refundUnusedWalletBalanceForUser(...args),
 }));
 
+const pauseState = { paused: false };
+
+vi.mock("@/lib/kernel/payments/wallet-card-refund-pause", () => ({
+  isWalletCardRefundPaused: () => pauseState.paused,
+}));
+
 const IDEMPOTENCY_KEY = "550e8400-e29b-41d4-a716-446655440000";
 
 function refundRequest(): Request {
@@ -48,6 +54,19 @@ function refundRequest(): Request {
 describe("POST /api/wallet/refund", () => {
   beforeEach(() => {
     refundUnusedWalletBalanceForUser.mockReset();
+    pauseState.paused = false;
+  });
+
+  it("kart iadesi duraklatılmışken 503 döner ve iade servisine gitmez", async () => {
+    pauseState.paused = true;
+    const { POST } = await import("@/app/api/(kernel)/wallet/refund/route");
+    const response = await POST(refundRequest());
+    expect(response.status).toBe(503);
+    const body = (await response.json()) as { ok: boolean; error: string };
+    expect(body.ok).toBe(false);
+    expect(body.error).toContain("geçici olarak durduruldu");
+    expect(body.error).toContain("Bakiyen olduğu gibi kalır");
+    expect(refundUnusedWalletBalanceForUser).not.toHaveBeenCalled();
   });
 
   it("iade tamamlanınca 200 döner, 404 dönmez", async () => {

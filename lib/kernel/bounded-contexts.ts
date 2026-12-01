@@ -2,7 +2,7 @@
  * Bounded context sicili. Oda kapısı burada değil, kayıt defterindedir (`lib/dronlar/kayit.ts`).
  * Bu dosya oda sayısını sabitlemez. Açık ve kapalı kesit kayıttaki `kapali` alanıdır.
  *
- * Açık (`kapali: false`): Panel (`dashboard`), Kariyer (`career`; içinde YetkinCV), AI Tezgâh
+ * Açık (`kapali: false`): Panel (`dashboard`), Kariyer (`career`; içinde YetkinCV), Tezgâh
  * (`tezgah`, müstakil), Junior (`junior`, müstakil; satış `JUNIOR_CHECKOUT_OPEN`
  * ile ayrı kilit — oda 410 değildir), YetkinHibe (`yetkinhibe`, yol `/panel/hibe`).
  * Kapalı / askıda (`kapali: true`, kenar 410): Akademi (`academy`), Freelancer

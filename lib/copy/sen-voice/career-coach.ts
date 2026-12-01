@@ -36,7 +36,7 @@ export const CAREER_COACH_SEN = {
   opportunities: "Fırsatlar",
   threats: "Tehditler",
   offersTitle: "Bu profille en iyi yapabileceğin 3 iş / freelancer hizmeti",
-  tezgahCta: "AI Tezgâh'ta dene",
+  tezgahCta: "Tezgâh'ta dene",
   roadmapTitle: "Gelişim ve beceri yol haritası",
   dialogueTitle: "Kariyer koçu diyaloğu",
   dialogueLead:

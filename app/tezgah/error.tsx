@@ -14,7 +14,7 @@ export default function TezgahError({
     <RoomErrorView
       error={error}
       retry={retry}
-      eyebrow="AI Tezgâh"
+      eyebrow="Tezgâh"
       description={PUBLIC_SEN.error.rooms.tezgah}
       backHref="/dashboard"
       backLabel={PUBLIC_SEN.error.panelBack}

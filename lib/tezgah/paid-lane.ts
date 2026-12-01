@@ -24,6 +24,16 @@ export const TEZGAH_GENERATE_SCOPE = "tezgah.generate" satisfies PaidCommandScop
 export const TEZGAH_GRANT_SCOPE = "tezgah.grant-dossier" satisfies PaidCommandScope;
 export const TEZGAH_PRO_PERIOD_MS = 30 * 24 * 60 * 60 * 1000;
 
+/**
+ * B5 — Tezgâh Pro ürün dönemi etiketi.
+ *
+ * Ürün 30 günlük **tek seferlik** erişim paketidir; otomatik yenileme yoktur
+ * (`lib/copy/legal-launch.ts` → `LEGAL_TEZGAH_PRO_ACCESS_BODY`). Vitrin, JSON-LD
+ * ve PayTR sepet adı bu sabiti okur; "aylık abonelik / AY" ifadesi hiçbir yüzeyde
+ * kalmaz.
+ */
+export const TEZGAH_PRO_PERIOD_LABEL = "30 Günlük Erişim Paketi" as const;
+
 export const TEZGAH_PRO_ORDER_PURPOSE = "tezgah-license:pro" as const;
 export const TEZGAH_CREDIT_ORDER_PURPOSE = "tezgah-credit:pack" as const;
 /** Kart CREDIT'inin ürün tüketimi. Aktivasyonla aynı merchantOid bir kez düşer. */
@@ -157,16 +167,54 @@ export async function readTezgahCatalogAmount(unitKey: string): Promise<number |
   if (live != null) {
     return live;
   }
-  if (moduleKey === "hibe" && unit === "dossier") {
+  if (moduleKey === HIBE_DOSSIER_PRIMARY_MODULE && unit === HIBE_DOSSIER_PRIMARY_UNIT) {
     return readers.catalogAmount(TEZGAH_PRO_MODULE, TEZGAH_GRANT_UNIT);
   }
   return null;
 }
 
-/** Hibe ürün fiyatı — tek kaynak (Ş6). Satır yoksa `null`; tutar uydurulmaz. */
+/** Hibe ürün fiyatı — tek kaynak (Ş6 / B6). Satır yoksa `null`; tutar uydurulmaz. */
 export async function readHibeCatalogAmount(unit: "dossier" | "agency"): Promise<number | null> {
   return readTezgahCatalogAmount(`hibe/${unit}`);
 }
+
+/**
+ * Hibe dosyası vitrin/kasa ortak çözücüsü (B6).
+ *
+ * Vitrin `tezgah/grant-dossier` okurken kasa `hibe/dossier` okuyordu; operasyon
+ * yalnız ikincisini açarsa vitrin "Hazırlanıyor" derken kasa tahsil ediyordu.
+ * Artık **iki yüzey de** bu fonksiyonu çağırır: birincil `hibe/dossier`, yedek
+ * `tezgah/grant-dossier`.
+ */
+export async function resolveHibeDossierPrice(): Promise<
+  { amountMinor: number; sourceKey: string } | null
+> {
+  const primary = await readers.catalogAmount(HIBE_DOSSIER_PRIMARY_MODULE, HIBE_DOSSIER_PRIMARY_UNIT);
+  if (primary != null) {
+    return { amountMinor: primary, sourceKey: HIBE_DOSSIER_CATALOG_KEYS.primary };
+  }
+  const fallback = await readers.catalogAmount(TEZGAH_PRO_MODULE, TEZGAH_GRANT_UNIT);
+  if (fallback != null) {
+    return { amountMinor: fallback, sourceKey: HIBE_DOSSIER_CATALOG_KEYS.fallback };
+  }
+  return null;
+}
+
+/**
+ * Hibe proje dosyasının **tek katalog birimi** (B6).
+ *
+ * `hibe/dossier` birincil satırdır; yoksa eski `tezgah/grant-dossier` satırına
+ * düşer. Vitrin, kasa, kokpit ve sipariş doğrulaması hep bu fonksiyonu okur —
+ * böylece "vitrin Hazırlanıyor derken kasa tahsil eder" durumu oluşamaz.
+ */
+export const HIBE_DOSSIER_PRIMARY_MODULE = "hibe" as const;
+export const HIBE_DOSSIER_PRIMARY_UNIT = "dossier" as const;
+
+/** Operatörün açması gereken satır. Yayın kontrol listesi bunu basar. */
+export const HIBE_DOSSIER_CATALOG_KEYS = {
+  primary: `${HIBE_DOSSIER_PRIMARY_MODULE}/${HIBE_DOSSIER_PRIMARY_UNIT}`,
+  fallback: `${TEZGAH_PRO_MODULE}/${TEZGAH_GRANT_UNIT}`,
+} as const;
 
 function isUniqueViolation(error: unknown): boolean {
   return (

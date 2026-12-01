@@ -17,6 +17,7 @@ import {
   YETKINCV_PUBLICATION_RETURN_DESK,
   YETKINCV_PUBLICATION_UNIT,
 } from "@/lib/career/yetkincv-publication";
+import { YETKINCV_PASS_SCORE } from "@/lib/career/yetkincv";
 
 /**
  * Faz 3 / §4.3 — YetkinCV **kamuya açık yayın** satın alımı (tek seferlik 290 TL).
@@ -24,7 +25,7 @@ import {
  * Dürüstlük sınırları:
  * - Sınav, puan, SWOT ve 30/60/90 planı **ücretsizdir** ve bu rotadan geçmez.
  *   Bu rota yalnız **yayını** açar; satın alma tek başına puan basmaz.
- * - Mühür yoksa satın alma kapalıdır (422). Puanı olmayan kullanıcıya "kart yayınlandı"
+ * - Mühür yoksa veya puan baraj altındaysa satın alma kapalıdır (422; ANAYASA A4). Puanı olmayan kullanıcıya "kart yayınlandı"
  *   denmez; önce sınavı çözmesi gerekir.
  * - Zaten yayınlanmışsa ikinci kez ücret alınmaz (`409`), kart açıktır.
  * - Tutar istekten okunmaz; katalog `career/yetkincv-exam` satırından gelir.
@@ -53,6 +54,14 @@ export async function POST(request: Request) {
     if (!publication.hasSeal) {
       return jsonFail(
         "Yayın için önce YetkinCV vaka testini çöz. Puan satın alınmaz; test sonucundan doğar.",
+        422,
+        requestId,
+        request,
+      );
+    }
+    if (!publication.passing) {
+      return jsonFail(
+        `Kamuya açık kart için puanın en az ${YETKINCV_PASS_SCORE} olmalı. Puan satın alınmaz; test sonucundan doğar.`,
         422,
         requestId,
         request,

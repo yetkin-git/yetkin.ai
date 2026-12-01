@@ -52,7 +52,7 @@ type TezgahTool = {
   hints: readonly string[];
 };
 
-/** AI Tezgâh katalog bağları. Koç bu listenin dışına href yazmaz. */
+/** Tezgâh katalog bağları. Koç bu listenin dışına href yazmaz. */
 const TEZGAH_TOOLS: readonly TezgahTool[] = [
   {
     id: "ecommerce",
@@ -285,7 +285,7 @@ export function buildFallbackDossier(input: CareerCoachProfileInput): CareerCoac
     "",
     CAREER_COACH_DISCLAIMER,
   ].join("\n");
-  const firstOffer = offers[0]?.title ?? "AI Tezgâh teslimi";
+  const firstOffer = offers[0]?.title ?? "Tezgâh teslimi";
   const swot: CareerCoachSwot = {
     strengths:
       input.verifiedBadges.length > 0
@@ -476,9 +476,9 @@ export function fallbackCareerDialogue(
     body = `${role} için ilandaki görev cümlelerini deneyim özetime eşle. ${badgeLine} İlanda geçen ama sicilde olmayan sertifikayı doğrulanmış yazma.`;
   } else if (folded.includes("zayif") || folded.includes("zayıf") || folded.includes("gelisim") || folded.includes("gelişim")) {
     const gaps = dossier?.swot.weaknesses.join(" ") || "Belgesiz iddiayı kapat.";
-    body = `Gelişim alanların: ${gaps} Kapatmak için Akademi dersini bitir ve AI Tezgâh'ta bir örnek teslim üret. ${badgeLine}`;
+    body = `Gelişim alanların: ${gaps} Kapatmak için Akademi dersini bitir ve Tezgâh'ta bir örnek teslim üret. ${badgeLine}`;
   } else if (folded.includes("teklif")) {
-    body = `İlk freelancer teklifinde ihtiyacı, kapsamı, teslimi ve süreyi yaz. Fiyatı sen koyarsın. AI Tezgâh Müşteri Teklif Yazıcı taslak üretir. ${badgeLine}`;
+    body = `İlk freelancer teklifinde ihtiyacı, kapsamı, teslimi ve süreyi yaz. Fiyatı sen koyarsın. Tezgâh Müşteri Teklif Yazıcı taslak üretir. ${badgeLine}`;
   } else {
     body = `CV ve SWOT taslağın duruyor. Somut bir ilan, gelişim alanı veya teklif cümlesi yaz. ${badgeLine}`;
   }

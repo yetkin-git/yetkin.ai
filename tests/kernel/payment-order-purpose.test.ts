@@ -17,6 +17,9 @@ describe("ödeme siparişi amacı", () => {
     expect(classifyPaymentOrderPurpose("tezgah-license:pro")).toBe(PAYMENT_ORDER_PURPOSE.TEZGAH_PRO);
     expect(classifyPaymentOrderPurpose("tezgah-credit:pack")).toBe(PAYMENT_ORDER_PURPOSE.TEZGAH_CREDIT);
     expect(classifyPaymentOrderPurpose("commerce-license:monthly")).toBe(PAYMENT_ORDER_PURPOSE.COMMERCE_LICENSE);
+    expect(classifyPaymentOrderPurpose("commerce-license:starter")).toBe(PAYMENT_ORDER_PURPOSE.COMMERCE_LICENSE);
+    expect(classifyPaymentOrderPurpose("commerce-license:growth")).toBe(PAYMENT_ORDER_PURPOSE.COMMERCE_LICENSE);
+    expect(classifyPaymentOrderPurpose("commerce-license:scale")).toBe(PAYMENT_ORDER_PURPOSE.COMMERCE_LICENSE);
     expect(classifyPaymentOrderPurpose("WALLET_TOPUP")).toBe("WALLET_TOPUP");
     expect(classifyPaymentOrderPurpose("academy-license:ofis")).toBe(
       PAYMENT_ORDER_PURPOSE.ACADEMY_LICENSE,
@@ -33,6 +36,7 @@ describe("ödeme siparişi amacı", () => {
     expect(isActivatedProductRefundBlocked("tezgah-license:pro")).toBe(true);
     expect(isActivatedProductRefundBlocked("COMMERCE_LICENSE")).toBe(true);
     expect(isActivatedProductRefundBlocked("commerce-license:monthly")).toBe(true);
+    expect(isActivatedProductRefundBlocked("commerce-license:growth")).toBe(true);
     expect(isActivatedProductRefundBlocked("WALLET_TOPUP")).toBe(false);
     expect(isTezgahCreditOrderPurpose("tezgah-credit:pack")).toBe(true);
     expect(isTezgahCreditOrderPurpose("wallet-top-up")).toBe(false);

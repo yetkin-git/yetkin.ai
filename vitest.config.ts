@@ -32,6 +32,29 @@ export default defineConfig({
     environment: "node",
     setupFiles: ["./tests/setup/academy-json-disk.ts"],
     include: ["tests/**/*.test.ts"],
+    /**
+     * Bellek tükenmesi (TESPIT_RAPORU §3.1): varsayılan `pool: "forks"` + sınırsız
+     * paralel worker, 474 test dosyasını aynı makinede koşarken ~1.95 GB'a çıkıp
+     * `JavaScript heap out of memory` ile duruyordu.
+     *
+     * - `pool: "forks"` — her test dosyası izole süreç; modül durumu sızmaz.
+     *   (`threads` ile `server-only` ve `next/headers` taklitleri çakışıyordu.)
+     * - `maxWorkers: 2` + `minWorkers: 1` — eşzamanlı süreç sayısını sabitler;
+     *   toplam bellek tavanı worker sayısıyla çarpılmaz.
+     * - `poolOptions.forks.execArgv` — worker başına 4 GB yığın; büyük Prisma/JSON
+     *   fixture'ları tek süreçte rahat çalışır (`npm test` ile aynı ayar).
+     * - `testTimeout` — yavaş worker'larda sahte zaman aşımı üretmemek için 20 sn.
+     */
+    pool: "forks",
+    maxWorkers: 2,
+    minWorkers: 1,
+    testTimeout: 20_000,
+    hookTimeout: 20_000,
+    poolOptions: {
+      forks: {
+        execArgv: ["--max-old-space-size=4096"],
+      },
+    },
     exclude: [
       "yetkin_muze/**",
       "node_modules/**",

@@ -13,6 +13,7 @@ import { logEvent } from "@/lib/kernel/observability/log";
 
 export {
   ACCOUNT_CLOSE_BALANCE_BLOCK,
+  ACCOUNT_CLOSE_BALANCE_PAUSED_BLOCK,
   ACCOUNT_CLOSE_CONFIRM,
   ACCOUNT_CLOSE_REFUND_OPEN,
   anonymizedCitizenEmail,

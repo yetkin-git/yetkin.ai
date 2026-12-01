@@ -149,7 +149,7 @@ export const ACADEMY_RETIRED_STOREFRONT_SLUGS: readonly string[] = [
  * Metin canlı ürün yüzeylerine yönlendirir: kapalı `/academy` adresi vaat edilmez.
  */
 export const ACADEMY_RETIRED_COURSE_GONE_MESSAGE =
-  "Bu eğitim yayından kalktı. Güncel ürünler: AI Tezgâh (/tezgah) ve YetkinCV (/career).";
+  "Bu eğitim yayından kalktı. Güncel ürünler: Tezgâh (/tezgah) ve YetkinCV (/career).";
 
 export function isAcademyRetiredStorefrontSlug(slug: string): boolean {
   return ACADEMY_RETIRED_STOREFRONT_SLUGS.includes(slug);

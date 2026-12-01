@@ -25,7 +25,7 @@ export type PublicTalentProof = {
   visaStampId?: string | null;
   /** Tezgâh kanıtının kısa alıntısı. Mühür satırında yoktur. */
   detail?: string;
-  /** visa = mühür bağlı; tezgah = AI Tezgâh kayıtlı portföy. */
+  /** visa = mühür bağlı; tezgah = Tezgâh kayıtlı portföy. */
   kind?: "visa" | "tezgah";
 };
 
@@ -33,7 +33,7 @@ export type PublicTalentCard = {
   featured: PublicTalentSeal;
   seals: PublicTalentSeal[];
   proofs: PublicTalentProof[];
-  /** Ayrı etiket: AI Tezgâh kayıtlı portföy çıktıları. */
+  /** Ayrı etiket: Tezgâh kayıtlı portföy çıktıları. */
   tezgahProofs: PublicTalentProof[];
 };
 

@@ -1,5 +1,13 @@
 import { cancelCommerceSubscriptionAtPeriodEnd } from "@/lib/commerce/subscription-cancel";
-import { placeCommerceSubscriptionOrder, parseCommerceSubscriptionConsent } from "@/lib/commerce/subscription-checkout";
+import {
+  parseCommerceSubscriptionConsent,
+  parseCommerceSubscriptionPlan,
+  placeCommerceSubscriptionOrder,
+} from "@/lib/commerce/subscription-checkout";
+import {
+  CHECKOUT_AUTO_RENEWAL_CONSENT_REQUIRED,
+  toAutoRenewalConsentEvidence,
+} from "@/lib/kernel/legal/checkout-consent";
 import { hashIdempotencyPayload, settleHttpIdempotency } from "@/lib/kernel/http/idempotency";
 import { jsonFail, jsonFromUnknown, jsonOk } from "@/lib/kernel/http/json";
 import { createPrismaHttpIdempotencyStore } from "@/lib/kernel/http/prisma-idempotency-store";
@@ -31,8 +39,9 @@ export async function POST(request: Request, context: { params: Promise<{ storeI
     const body: unknown = await request.json().catch(() => null);
     const consent = parseCommerceSubscriptionConsent(body);
     if (!consent) {
-      return jsonFail("Mesafeli satış ve anında ifa rızası zorunludur.", 422, requestId, request);
+      return jsonFail(CHECKOUT_AUTO_RENEWAL_CONSENT_REQUIRED, 422, requestId, request);
     }
+    const renewalEvidence = toAutoRenewalConsentEvidence(consent, new Date());
     return settleHttpIdempotency(
       {
         store: createPrismaHttpIdempotencyStore(),
@@ -50,7 +59,8 @@ export async function POST(request: Request, context: { params: Promise<{ storeI
           storeId,
           idempotencyKey: idempotency.key,
           userIp: resolvePaytrCheckoutUserIp(request.headers),
-          consent,
+          consent: renewalEvidence,
+          planCode: parseCommerceSubscriptionPlan(body),
         });
         if (!result.ok) {
           return { status: result.status, body: { error: result.error } };

@@ -54,12 +54,13 @@ export const AUTH_SEN = {
     termsKvkkLink: "KVKK Aydınlatma Metni",
     termsConsentSuffix: "'ni okudum, kabul ediyorum.",
     /**
-     * Kayıttaki tek yasal cümle. Tik yoktur: "Hesap oluştur" düğmesi kabuldür.
-     * Mesafeli satış / anında ifa rızası burada değil, Ödeme sayfasındadır.
+     * H5: kayıttaki yasal onay artık **ayrı kutudur**, sabit `true` değil.
+     * Metin bu gerçeği söyler; mesafeli satış / anında ifa rızası hâlâ Ödeme
+     * sayfasında ayrı tiklerle toplanır.
      */
-    signupConsentLead: "Hesap oluşturarak",
-    signupConsentTail:
-      "'nı okumuş ve kabul etmiş olursun. Sipariş ve ödeme onayları Ödeme sayfasında ayrıca alınır.",
+    signupConsentLead:
+      "Onay kutusunu işaretleyerek Kullanım Koşulları ve KVKK Aydınlatma Metni'ni kabul etmiş olursun.",
+    signupConsentTail: "Sipariş ve ödeme onayları Ödeme sayfasında ayrıca alınır.",
     submit: "Hesap oluştur",
     pending: "Kayıt…",
     fail: "Kayıt başarısız.",

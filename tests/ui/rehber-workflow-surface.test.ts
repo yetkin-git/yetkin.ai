@@ -125,7 +125,7 @@ describe("/rehber — Görsel İş Akış ve Kurulum Merkezi", () => {
     expect(hibe!.steps.every((step) => step.href === "/panel/hibe")).toBe(true);
   });
 
-  it("AI Tezgâh akışı ücretsiz haktan pakete, paketten üretime gider", () => {
+  it("Tezgâh akışı ücretsiz haktan pakete, paketten üretime gider", () => {
     const tezgah = workflowModule("tezgah");
     expect(tezgah!.steps[0]!.href).toBe("/tezgah");
     // Paket seçimi fiyatlandırmaya gider; tezgâh butonu değildir.
@@ -221,9 +221,11 @@ describe("/rehber — Görsel İş Akış ve Kurulum Merkezi", () => {
     expect(page).toContain("searchParams");
     expect(page).toContain("signedIn");
     expect(page).toContain("getSession");
-    // Deneme dürüstlüğü sayfada yazılı.
-    expect(page).toContain("TRIAL_VERIFY_AMOUNT_LABEL");
-    expect(page).toContain("iade taahhüdü değildir");
+    // Deneme dürüstlüğü sözleşmeye taşındı; sayfa artık tek satır mikro-metin
+    // ve Mesafeli Satış Sözleşmesi bağını basar (563 karakterlik paragraf kaldırıldı).
+    expect(page).toContain("/legal/mesafeli-satis");
+    expect(page).toContain("data-guide-faq-note");
+    expect(page).not.toContain("iade taahhüdü değildir");
     // Hero'da erken kayıt duvarı yok.
     expect(page).not.toContain("workflowStepHref");
     // Eski makale dizini gövdesi sayfadan çıktı.
@@ -243,7 +245,7 @@ describe("/rehber — Görsel İş Akış ve Kurulum Merkezi", () => {
     expect(map).toContain("data-workflow-flow-arrow");
     expect(map).toContain("strokeLinejoin");
     // Zincirin dört halkası ada ile bağlı.
-    for (const title of ["AI Tezgâh", "E-Ticaret İşletme OS", "YetkinHibe", "YetkinCV & Vize"]) {
+    for (const title of ["Tezgâh", "E-Ticaret İşletme OS", "YetkinHibe", "YetkinCV & Vize"]) {
       expect(map, title).toContain(title);
     }
     // Modül seçimi rehber sekmesine gider; /register duvarı yok.
@@ -289,10 +291,10 @@ describe("/rehber — Görsel İş Akış ve Kurulum Merkezi", () => {
     expect(stepper).not.toContain("use client");
   });
 
-  it("sabit alt menü içerik üzerine binmesin diye kamu layout yeterli alt boşluk taşır", () => {
+  it("alt bilgi akış düzenindedir; içerik sabit menünün altında kalmaz", () => {
     const layout = readSrc("app/(public)/layout.tsx");
     expect(layout).toContain("LegalSiteFooter");
-    expect(layout).toMatch(/pb-3[02]/u);
+    expect(layout).not.toMatch(/pb-3[02]/u);
   });
 
   it("canlı durum okuması güvenli: oturum/DB hatasında ziyaretçiye düşer, yazmaz", () => {

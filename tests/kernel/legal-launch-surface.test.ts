@@ -21,7 +21,9 @@ import {
   LEGAL_SUPPORT_LINE,
   LEGAL_SUPPORT_MAILTO,
   LEGAL_UPDATED_LABEL,
+  LEGAL_WALLET_BALANCE_IS_CREDIT,
   LEGAL_WALLET_UNUSED_BALANCE_PARAGRAPH,
+  LEGAL_WALLET_UNUSED_BALANCE_REFUND_RULE,
 } from "@/lib/copy/legal-launch";
 import {
   PLATFORM_DISCOVERY_LINKS,
@@ -102,7 +104,9 @@ describe("lansman hukuk yüzeyi (O13)", () => {
     expect(body).toContain("elektronik ortamda anında ifa edilen hizmet");
     expect(body).toContain("6502 sayılı Kanun");
     expect(body).toContain("erişim ya da çıktı açıldığı anda");
-    expect(body).toContain("self-servis kart iadesiyle");
+    expect(body).toContain(LEGAL_WALLET_BALANCE_IS_CREDIT);
+    expect(body).toContain(LEGAL_WALLET_UNUSED_BALANCE_REFUND_RULE);
+    expect(body).not.toContain("self-servis kart iadesiyle");
     expect(body).toContain("30 gün ücretsiz deneme ardından otomatik yenilenen aylık abonelik");
     expect(body).toContain("1,00 TL sembolik kart doğrulama bedeli tahsil edilir");
     expect(body).toContain("bu bedel bakiyeye yazılmaz");
@@ -142,9 +146,9 @@ describe("lansman hukuk yüzeyi (O13)", () => {
   });
 
   it("kasa rızası fail-closed’dır; sahte sürüm geçmez", () => {
-    expect(CHECKOUT_LEGAL_CONSENT_VERSION).toBe("2026-09-08");
-    expect(LEGAL_UPDATED_LABEL).toBe("Yürürlük: 8 Eylül 2026");
-    expect(LEGAL_UPDATED_LABEL).toBe(`Yürürlük: 8 Eylül ${CHECKOUT_LEGAL_CONSENT_VERSION.slice(0, 4)}`);
+    expect(CHECKOUT_LEGAL_CONSENT_VERSION).toBe("2026-12-01");
+    expect(LEGAL_UPDATED_LABEL).toBe("Yürürlük: 1 Aralık 2026");
+    expect(LEGAL_UPDATED_LABEL).toBe(`Yürürlük: 1 Aralık ${CHECKOUT_LEGAL_CONSENT_VERSION.slice(0, 4)}`);
     expect(checkoutLegalConsentSchema.safeParse(CHECKOUT_LEGAL_CONSENT_PAYLOAD).success).toBe(true);
     expect(toCheckoutConsentEvidence(CHECKOUT_LEGAL_CONSENT_PAYLOAD)).toEqual({
       consentVersion: CHECKOUT_LEGAL_CONSENT_VERSION,
@@ -237,7 +241,8 @@ describe("lansman hukuk yüzeyi (O13)", () => {
     expect(copy).toContain("velinin açık aydınlatma onayıyla");
     expect(copy).toContain("30 gün ücretsiz deneme ardından otomatik yenilenen aylık abonelik");
     expect(copy).toContain("1,00 TL sembolik kart doğrulama bedeli tahsil edilir");
-    expect(copy).toContain("self-servis kart iadesiyle");
+    expect(copy).toContain(LEGAL_WALLET_UNUSED_BALANCE_REFUND_RULE);
+    expect(copy).not.toContain("self-servis kart iadesiyle");
     expect(copy).toContain("LEGAL_RETENTION_SUMMARY");
     expect(copy).not.toContain("ikinci bir satın alma adımı istenmez");
     expect(copy).not.toContain("365 gün");
@@ -327,8 +332,10 @@ describe("lansman hukuk yüzeyi (O13)", () => {
     expect(footer).toContain("LEGAL_FOOTER_LINKS");
     expect(footer).toContain("PLATFORM_DISCOVERY_LINKS");
     expect(footer).toContain("PLATFORM_DISCOVERY_NAV_LABEL");
-    expect(footer).toContain("fixed");
-    expect(footer).toContain("bottom-0");
+    // P1-04: alt bilgi sabit (fixed) değil, akış düzenindedir.
+    expect(footer).not.toMatch(/className="[^"]*\bfixed\b/u);
+    expect(footer).not.toContain("bottom-0");
+    expect(footer).toContain("mt-12 border-t");
     expect(footer).not.toContain("opacity-55");
     expect(footer).toContain("link.label");
     expect(footer).not.toContain("LEGAL_ENTITY.tradeName");
@@ -339,8 +346,8 @@ describe("lansman hukuk yüzeyi (O13)", () => {
     expect(footer).not.toContain("data-legal-entity-colophon");
     expect(footer).toContain("LEGAL_FOOTER_LINKS");
     expect(publicLayout).toContain("LegalSiteFooter");
-    // Sabit LegalSiteFooter içerik üzerine binmesin diye pb-32 (eski pb-24 yetersizdi).
-    expect(publicLayout).toContain("pb-32");
+    // P1-04: LegalSiteFooter akış düzeninde; sabit katman olmadığı için pb-32 gerekmez.
+    expect(publicLayout).not.toMatch(/pb-3[02]/u);
     expect(publicLayout).not.toContain("pb-36");
     expect(authLayout).not.toContain("LegalSiteFooter");
     expect(authLayout).not.toContain("pb-36");
@@ -606,10 +613,16 @@ describe("lansman hukuk yüzeyi (O13)", () => {
     expect(e2e).toContain("LEGAL_WALLET_UNUSED_BALANCE_PARAGRAPH");
     expect(e2e).not.toContain("orijinal kredi");
     expect(e2e).not.toContain("orijinal kredi/banka kartına");
-    expect(LEGAL_WALLET_UNUSED_BALANCE_PARAGRAPH).toContain("self-servis kart iadesiyle");
+    expect(LEGAL_WALLET_UNUSED_BALANCE_PARAGRAPH).toContain(LEGAL_WALLET_BALANCE_IS_CREDIT);
+    expect(LEGAL_WALLET_UNUSED_BALANCE_PARAGRAPH).toContain(LEGAL_WALLET_UNUSED_BALANCE_REFUND_RULE);
+    expect(LEGAL_WALLET_UNUSED_BALANCE_PARAGRAPH).toContain("ön ödemeli dijital üretim kredisidir");
+    expect(LEGAL_WALLET_UNUSED_BALANCE_PARAGRAPH).toContain("nakde çevrilmez");
     expect(LEGAL_WALLET_UNUSED_BALANCE_PARAGRAPH).toContain(
       "Aktif edilmiş dijital abonelikler ve kullanılan üretim kredileri iade kapsamı dışındadır",
     );
+    expect(LEGAL_WALLET_UNUSED_BALANCE_PARAGRAPH).not.toContain("self-servis");
+    expect(LEGAL_CHECKOUT_CONSENT_COPY.walletHint).toContain(LEGAL_WALLET_BALANCE_IS_CREDIT);
+    expect(LEGAL_CHECKOUT_CONSENT_COPY.walletHint).toContain(LEGAL_WALLET_UNUSED_BALANCE_REFUND_RULE);
     expect(LEGAL_WALLET_UNUSED_BALANCE_PARAGRAPH).not.toContain("otomatik olarak karta dönmez");
     expect(LEGAL_WALLET_UNUSED_BALANCE_PARAGRAPH).not.toContain("destek kanalından alınır");
     expect(LEGAL_WALLET_UNUSED_BALANCE_PARAGRAPH).not.toContain("orijinal kredi");

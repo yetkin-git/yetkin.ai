@@ -44,7 +44,7 @@ async function main(): Promise<void> {
         AND (
           purpose LIKE 'academy-license:%'
           OR purpose = 'junior-license:yearly'
-          OR purpose = 'commerce-license:monthly'
+          OR purpose LIKE 'commerce-license:%'
         )
       ORDER BY created_at ASC
     `);

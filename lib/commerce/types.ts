@@ -23,6 +23,8 @@ export type StoreRow = {
   status: StoreStatus;
   currencyCode: "TRY";
   whatsappE164: string | null;
+  /** Satın alma tamamlanınca yazılır. Eski satırlar büyüme paketinde kalır. */
+  planCode?: "STARTER" | "GROWTH" | "SCALE";
   createdAt: Date;
   updatedAt: Date;
 };

@@ -19,6 +19,8 @@ import {
   TEZGAH_TETKIK_MEMBER_QUOTA_MESSAGE,
   type TezgahPoolKey,
 } from "@/lib/tezgah/catalog";
+import { guestSubjectSalt } from "@/lib/kernel/ai/assistant-guest-actor";
+import { sha256Hex } from "@/lib/kernel/crypto/sha256";
 import {
   beginTezgahCreditHold,
   commitTezgahCredit,
@@ -30,7 +32,12 @@ import {
 } from "@/lib/tezgah/paid-lane";
 
 /**
- * Üretim hakkı. Anahtar `guest:<ip>` veya kullanıcı kimliğidir.
+ * Üretim hakkı. Anahtar üye kimliği veya `guest:<sha256(tuz:ip:cihaz)>` biçimindedir.
+ *
+ * Misafir kovası ham IP değildir. İmzalı `guest_device_id` çerezi ile çıkış IP'si
+ * birlikte hash'lenir (`guestQuotaSubjectKey`). Aynı Wi-Fi veya CGNAT adresindeki
+ * farklı tarayıcılar birbirinin günlük 3 hakkını yemez. Çerez silinirse yeni cihaz
+ * kimliği yeni kova açar; patlama kalkanı kenardaki IP hız tavanıdır.
  *
  * Faz 3 / S-01 — periyot tablosu:
  *
@@ -42,9 +49,9 @@ import {
  * | Herkes         | `tetkik` | `lifetime`              | 1 (ömür boyu)                |
  * | Herkes         | `free_template` | sayılmaz        | sınırsız                     |
  *
- * Misafir hattı **bilinçli olarak günlük kalır**: misafir kovası `guest:<ip>`'dir ve
- * bir çıkış IP'sini (CGNAT, kurumsal NAT, kafe) yüzlerce kişi paylaşabilir. Aylık
- * havuz bu kovaya 30 kredi verirdi; günlük 3 hem maliyet kalkanını hem adaleti korur.
+ * Misafir hattı **bilinçli olarak günlük kalır**. Kova cihaz+IP karmasıdır; aylık
+ * havuz bu kovaya 30 kredi verirdi. Günlük 3 maliyet kalkanını korur, paylaşılan
+ * çıkış IP'si ise tek başına kotayı birleştirmez.
  *
  * Tablo adı `tezgah_daily_quotas` **tarihsel** olarak kalır (rename RLS mührünü
  * kırar). Kolon `date_key` artık gerçekten bir *periyot* anahtarıdır; yorum bunu
@@ -328,6 +335,17 @@ function istanbulParts(now: Date): { year: string; month: string; day: string } 
     throw new Error("Tezgâh periyot anahtarı hesaplanamadı.");
   }
   return { year, month, day };
+}
+
+/**
+ * Misafir kota anahtarı. Ham IP saklanmaz.
+ * Aynı IP + farklı cihaz → farklı kova. Aynı cihaz + farklı IP → farklı kova.
+ * Biçim: `guest:` + 64 hex.
+ */
+export function guestQuotaSubjectKey(ip: string, deviceId: string): string {
+  const address = ip.trim() || "unknown";
+  const device = deviceId.trim().toLowerCase();
+  return `guest:${sha256Hex(`${guestSubjectSalt()}:${address}:${device}`)}`;
 }
 
 /** İstanbul günü (`YYYY-MM-DD`). Misafir hattının periyodu. */

@@ -79,22 +79,21 @@ export const PAGE_SEO = {
     // Makale değil: dört aktif modülün uçtan uca kurulum akışı (Görsel İş Akış Merkezi).
     title: "İş Akışı ve Kurulum Merkezi — adım adım süreç şeması",
     description:
-      "E-ticaret, hibe, AI Tezgâh ve YetkinCV kurulumunu adım adım gör: süre, somut girdi → çıktı, kritik ipucu ve doğrudan ilgili ekrana giden buton.",
+      "E-ticaret, hibe, Tezgâh ve YetkinCV kurulumunu adım adım gör: süre, somut girdi → çıktı, kritik ipucu ve doğrudan ilgili ekrana giden buton.",
     path: "/rehber",
     image: DEFAULT_OG_IMAGE,
     keywords: [
       "e-ticaret kurulum rehberi",
       "kosgeb hibe başvuru adımları",
-      "yapay zeka iş akışı",
+      "akıllı iş araçları",
       "yetkincv yetenek rozeti",
     ],
   },
   home: {
     title: PUBLIC_SEN.home.title,
-    // SERP kesme sınırı ~155 karakter. Kuyruk cümlesi (KVKK/sınav vaadi) description'da
-    // değil gövde H2'lerinde ve SSS'de durur; burada ilk iki niyet dizgisi öne alınır.
+    // P1-08: meta açıklaması ≤150 karakter; KOBİ ve e-ticaret satıcısı niyeti öne alınır.
     description:
-      "KOBİ'ler, e-ticaret satıcıları ve profesyoneller için AI Tezgâh, e-ticaret yönetimi, hibe bulucu ve YetkinCV. Tek hesap, pratik iş araçları.",
+      "KOBİ'ler ve e-ticaret satıcıları için teklif, ürün metni, pazaryeri stoku ve hibe fırsatları tek panelde. Kayıt gerekmeden Tezgâh'ı dene.",
     path: "/",
     image: DEFAULT_OG_IMAGE,
   },
@@ -106,13 +105,14 @@ export const PAGE_SEO = {
     image: DEFAULT_OG_IMAGE,
   },
   tezgah: {
-    title: "AI Tezgâh — ürün kartı, teklif ve proje dosyası",
+    title: "Tezgâh — ürün kartı, teklif ve proje dosyası",
     description:
       "Misafire günde 3 üretim: ürün kartı, müşteri teklifi ve yazdırılabilir hibe proje dosyası. Çıktıyı kaydetmek için ücretsiz hesap.",
     path: "/tezgah",
     image: DEFAULT_OG_IMAGE,
     keywords: [
-      "ai tezgah",
+      "tezgah",
+      "akıllı iş araçları",
       "trendyol ürün açıklaması",
       "freelancer teklif yazısı",
       "hibe proje dosyası",
@@ -140,7 +140,7 @@ export const PAGE_SEO = {
   pricing: {
     title: "Fiyatlar — ücretsiz tezgâh ve uzmanlık paketleri",
     description:
-      "AI Tezgâh, uygulama rehberleri ve YetkinCV ücretsizdir. AI Tezgâh Pro, e-ticaret lisansı ve kurumsal paketlerin tutarı katalogdan okunur.",
+      "Ücretsiz başla, yalnız kullandığın ürünü öde. Rehberler ve YetkinCV sınavı ücretsiz; Tezgâh Pro, hibe dosyası ve e-ticaret lisansı ücretli.",
     path: "/fiyatlandirma",
     image: DEFAULT_OG_IMAGE,
   },
@@ -161,7 +161,7 @@ export const PAGE_SEO = {
   eTicaret: {
     title: "E-Ticaret — stok, kanal ve kâr beyni",
     description:
-      "Trendyol ve Hepsiburada çift yönlü stok/sipariş senkronu, 30 gün 1 TL doğrulamalı deneme, AI müşteri yanıtı. Kargo baremini kıran, indirimde kârını koruyan e-ticaret beyni.",
+      "Trendyol ve Hepsiburada çift yönlü stok/sipariş senkronu, 30 gün 1 TL doğrulamalı deneme, akıllı müşteri yanıt taslağı. Kargo baremini kıran, indirimde kârını koruyan e-ticaret beyni.",
     path: "/e-ticaret",
     image: DEFAULT_OG_IMAGE,
     keywords: [
@@ -175,35 +175,35 @@ export const PAGE_SEO = {
     title: "Kurumsal İK Eleme — ilan, YetkinCV testi ve kısa liste",
     // SEO-03: 177 → 152 karakter. SERP ~155 sınırına çekildi; anlam korundu.
     description:
-      "Şirket ilanı aç, yetkinlik ağırlığını yüzdeyle tanımla, aday vaka testini sunucuda çözsün. Kısa liste ağırlıklı puana göre sıralanır; CV metni kamuya basılmaz.",
+      "İlanı aç, kriterleri ağırlıklandır, testi sistem uygulasın. Kısa liste dakikalar içinde hazır; CV metni kamuya yayınlanmaz.",
     path: "/kurumsal",
     image: DEFAULT_OG_IMAGE,
   },
   uzmanlar: {
     title: "YetkinCV Onaylı Yetenek Vitrini",
     description:
-      "60 soruluk sınavı geçip YetkinCV mührü kazanmış yeteneklerin kamu doğrulama dizini. Bağımsız iş pazarı, teklif ve emanet burada yoktur. Liste en az beş onaylı profilde açılır.",
+      "Sınavı geçen yeteneklerin doğrulanmış profilleri. İletişim doğrudan kart sahibiyle; oturum istenmez.",
     path: "/career/vitrin",
     image: DEFAULT_OG_IMAGE,
   },
   sozluk: {
-    title: "Yapay zekâ ve dijital ticaret sözlüğü",
+    title: "Akıllı iş araçları ve dijital ticaret sözlüğü",
     description:
-      "KOSGEB, tezgâh, YetkinCV ve e-ticaret terimleri. 30 terimin Türkçe tanımı ve AI Tezgâh örnekleri.",
+      "KOSGEB, tezgâh, YetkinCV ve e-ticaret terimleri. 30 terimin Türkçe tanımı ve Tezgâh uygulama örnekleri.",
     path: "/sozluk",
     image: DEFAULT_OG_IMAGE,
   },
   tetkik: {
     title: "Web Site Analizi — SEO, ikna ve dönüşüm karnesi",
     description:
-      "Site adresini yaz; SEO uyumu, ikna gücü ve satışa dönüşüm performansını analiz edin. Eksikler hazır çözümlerle gelir.",
+      "Site adresini yaz; SEO uyumunu, ikna gücünü ve dönüşüm performansını gör. Eksikler hazır çözümlerle gelir.",
     path: "/tetkik",
     image: DEFAULT_OG_IMAGE,
   },
   about: {
     title: "Hakkımızda — günlük iş yükünü azaltan AI araçları",
     description:
-      "yetkin.ai; KOBİ'ler, e-ticaret satıcıları ve profesyoneller için teklif, pazaryeri, hibe ve aday değerlendirmesini tek çatıda pratikleştirir.",
+      "KOBİ’lerin günlük iş yükünü azaltmak ve iş süreçlerini hızlandırmak için kurulduk; teklif, pazaryeri, hibe ve aday değerlendirmesi tek çatıda.",
     path: "/hakkimizda",
     image: DEFAULT_OG_IMAGE,
   },
@@ -243,12 +243,12 @@ export const GUIDE_FAQ = [
   {
     question: "Rehberi okumak için kayıt gerekir mi?",
     answer:
-      "Hayır. Rehber herkese açıktır. AI Tezgâh'ta denemek için de kayıt zorunlu değildir; misafir kotası yeter.",
+      "Hayır. Rehber herkese açıktır. Tezgâh'ta denemek için de kayıt zorunlu değildir; misafir kotası yeter.",
   },
   {
     question: "Rehberi bitirmek belge veya kurs satar mı?",
     answer:
-      "Hayır. Rehber uygulama adımlarını anlatır. Aynı işi saniyeler içinde üretmek için AI Tezgâh'ı ücretsiz dene.",
+      "Hayır. Rehber uygulama adımlarını anlatır. Aynı işi saniyeler içinde üretmek için Tezgâh'ı ücretsiz dene.",
   },
   {
     question: "Bu sayfa ödeme veya yönetici ekranı mıdır?",
@@ -409,7 +409,6 @@ export function sitemapRoutePolicy(path: string): {
   }
   if (
     path === "/career" ||
-    path === "/junior" ||
     path === PAGE_SEO.tezgah.path ||
     // SEO-05: satış sayfası ürün odalarıyla aynı bantta.
     path === PAGE_SEO.pricing.path ||
@@ -428,9 +427,7 @@ export function sitemapRoutePolicy(path: string): {
   if (path.startsWith("/sozluk/")) {
     return { changeFrequency: "monthly", priority: 0.6 };
   }
-  if (path.startsWith("/junior/ders/")) {
-    return { changeFrequency: "weekly", priority: 0.7 };
-  }
+  // P1-03: `/junior/ders/*` ölü politikası kaldırıldı — Junior robots'ta kapalıdır ve site haritasında yoktur.
   // SEO-05: yasal metinler keşif değil uyum yüzeyidir. Band 0.5 → 0.3.
   if (path.startsWith("/legal")) {
     return { changeFrequency: "monthly", priority: 0.3 };

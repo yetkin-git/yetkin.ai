@@ -34,8 +34,8 @@ export default async function SozlukPage() {
       />
       <PublicHero
         eyebrow="Sözlük"
-        title="Yapay zekâ ve dijital ticaret"
-        description="Otuz terim. Her sayfada tanım ve AI Tezgâh örneği vardır. Kapalı iş odası bu sözlükte açılmaz."
+        title="Akıllı iş araçları ve dijital ticaret"
+        description="Otuz terim. Her sayfada tanım ve Tezgâh uygulama örneği vardır. Kapalı iş odası bu sözlükte açılmaz."
       />
       <ul className="mt-8 grid gap-3 sm:grid-cols-2">
         {terms.map((term) => (

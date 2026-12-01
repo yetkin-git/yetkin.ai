@@ -78,7 +78,37 @@ export const CATALOG_OPENABLE_UNITS = [
     currencyCode: SETTLEMENT_CURRENCY,
     minMinor: 1,
     maxMinor: 50_000_000,
-    description: "Yetkin Commerce aylık mağaza lisansı. Tutar Super Admin satırındadır.",
+    description: "Eski Yetkin Commerce aylık satırı. Yeni tahsilat starter/growth/scale okur.",
+  },
+  {
+    moduleKey: "commerce",
+    unitKey: "starter",
+    unitType: "MINOR" as const,
+    currencyCode: SETTLEMENT_CURRENCY,
+    minMinor: 1,
+    maxMinor: 50_000_000,
+    description:
+      "E-ticaret Başlangıç aylık lisans. Satır açıkken vitrin ve PayTR bu tutarı çeker. Satır yoksa vitrin hazırlanıyor basar.",
+  },
+  {
+    moduleKey: "commerce",
+    unitKey: "growth",
+    unitType: "MINOR" as const,
+    currencyCode: SETTLEMENT_CURRENCY,
+    minMinor: 1,
+    maxMinor: 50_000_000,
+    description:
+      "E-ticaret Büyüme aylık lisans. Satır açıkken vitrin ve PayTR bu tutarı çeker. Satır yoksa vitrin hazırlanıyor basar.",
+  },
+  {
+    moduleKey: "commerce",
+    unitKey: "scale",
+    unitType: "MINOR" as const,
+    currencyCode: SETTLEMENT_CURRENCY,
+    minMinor: 1,
+    maxMinor: 50_000_000,
+    description:
+      "E-ticaret Kurumsal aylık lisans. Satır açıkken vitrin ve PayTR bu tutarı çeker. Satır yoksa vitrin hazırlanıyor basar.",
   },
   {
     moduleKey: "tezgah",

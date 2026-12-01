@@ -22,10 +22,10 @@ import { YETKIN_BRAND } from "@/lib/copy/brand";
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: `${YETKIN_BRAND} — yapay zeka iş araçları`,
+    name: `${YETKIN_BRAND} — akıllı iş araçları`,
     short_name: YETKIN_BRAND,
     description:
-      "AI Tezgâh, e-ticaret yönetimi, hibe bulucu ve YetkinCV. KOBİ'ler ve profesyoneller için pratik yapay zeka iş araçları.",
+      "Tezgâh, e-ticaret yönetimi, hibe bulucu ve YetkinCV. KOBİ'ler ve profesyoneller için akıllı iş araçları.",
     lang: "tr",
     dir: "ltr",
     start_url: "/",

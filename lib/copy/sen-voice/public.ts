@@ -1,5 +1,32 @@
 import { YETKIN_BRAND } from "@/lib/copy/brand";
 
+/**
+ * Ana sayfa tezgâh araç kimlikleri — sayı iddiasının tek kaynağı.
+ *
+ * Tespit §1.2c: başlık "Sekiz araç" diyordu, sayfa yedi kart basıyordu, katalog
+ * on araç tanımlıyordu. Sayı artık diziden türetilir; kart eklenirse buraya da
+ * kimlik eklenir ve başlık kendiliğinden uyar (`tests/ui/home-bench-surface`).
+ */
+const HOME_BENCH_TOOL_IDS = [
+  "ecommerce",
+  "proposal",
+  "tetkik",
+  "dukkan",
+  "pazaryeri",
+  "reklam",
+  "grant",
+] as const;
+
+const BENCH_COUNT = HOME_BENCH_TOOL_IDS.length;
+
+/**
+ * Sayı **koddan** türetilir: `bench` dizisinin uzunluğu. Elle yazılan sayı
+ * "sekiz başlık / yedi kart" uyuşmazlığı üretiyordu (Tespit §1.2c).
+ * Başlıkta rakam değil Türkçe sayı sözcüğü kullanılır.
+ */
+const TR_BENCH_COUNT_WORDS = ["Sıfır", "Bir", "İki", "Üç", "Dört", "Beş", "Altı", "Yedi", "Sekiz", "Dokuz", "On"] as const;
+const BENCH_COUNT_WORD = TR_BENCH_COUNT_WORDS[BENCH_COUNT] ?? String(BENCH_COUNT);
+
 /** Rail SEN aksı — kamu yüzeyi (iniş, hata, 404). Müze sen-voice kopyalanmaz. */
 export const PUBLIC_SEN = {
   home: {
@@ -12,9 +39,10 @@ export const PUBLIC_SEN = {
      * çıkıp kırpılıyordu. Yeni başlık sen aksında ve şablonla birlikte ~45
      * karakter — Google başlık sınırının (≈60) rahatça içinde.
      */
-    title: "İşini Büyüten Yapay Zeka Araçları",
+    // P1-08: KOBİ ve e-ticaret satıcısı kitlesine netleştirildi (başlık + şerit ≤60 karakter kuralı korunur).
+    title: "KOBİ ve e-ticaret için akıllı iş araçları",
     description:
-      "Dakikalar içinde profesyonel belgeler üret, e-ticaret stok ve siparişlerini tek yerden yönet, işletmene uygun hibeleri bul ve yetkinliğini gerçek testlerle kanıtla.",
+      "KOBİ'ler ve e-ticaret satıcıları için: teklif ve ürün metnini dakikalar içinde hazırla, pazaryeri stoklarını tek panelden yönet, hibe fırsatlarını gör.",
     /** Kapalı Akademi yüzeyi hâlâ bu anahtarı okur; ana sayfa kullanmaz. */
     academyCta: "YetkinHibe İşletim Sistemi",
     /** Kök iniş — zincir / tezgâh bağlantısı. */
@@ -30,17 +58,19 @@ export const PUBLIC_SEN = {
     trustEyebrow: `Neden ${YETKIN_BRAND}?`,
     trustTitle: "Güven taahhüdü",
     trust: [
-      "Kimliğin güvenli oturumla korunur",
-      "PayTR iFrame + 3D Secure. Kart numarası platformda tutulmaz",
-      "Yetkinlik testleri sunucuda puanlanır; sonuç paylaşılabilir",
+      "Taslaklar hızla hazırlanır, yayına senin onayınla çıkar",
+      "Kart numaran bizde saklanmaz; ödemeler PayTR güvencesiyle işlenir.",
+      "Yenileme için ödeme sağlayıcısı belirteci saklanır.",
+      "Puanı test sonucu belirler, her belge bağlantıyla doğrulanır",
     ],
     benchKicker: "Tezgâh araçları",
-    benchTitle: "Yedi araç, bugün teslim",
+    benchTitle: `${BENCH_COUNT_WORD} iş aracı, bugün kullanıma hazır`,
     bench: [
       {
         id: "ecommerce",
         title: "E-Ticaret Ürün Kartı",
-        body: "Başlık, madde işaretli açıklama ve soru yanıtını tek kartta üretirsin.",
+        // B2: kart artık kayıtsız tezgâhta açılır; eski metin panel vaadi veriyordu.
+        body: "Kayıt gerekmeden başlık, madde işaretli açıklama ve soru yanıtını tek kartta üretirsin.",
         href: "/tezgah?tool=ecommerce",
       },
       {
@@ -52,7 +82,7 @@ export const PUBLIC_SEN = {
       {
         id: "tetkik",
         title: "Web Site Analizi",
-        body: "Sitenizin SEO, ikna ve dönüşüm performansını analiz eder; hazır çözümler sunar.",
+        body: "Sitenin SEO, ikna ve dönüşüm karnesini çıkar; eksikleri çözümüyle gör.",
         href: "/tezgah?tool=tetkik",
       },
       {
@@ -102,6 +132,8 @@ export const PUBLIC_SEN = {
         step: "3",
         title: "Yetkinliğini kanıtla",
         body: "Uygulamalı testle skorunu al; paylaşılabilir Kariyer Kartına işle.",
+        href: "/career",
+        cta: "Kariyer Merkezine Git",
       },
       {
         step: "4",
@@ -116,7 +148,7 @@ export const PUBLIC_SEN = {
     tracksTitle: "İhtiyacına göre bir alan seç",
     tracks: [
       {
-        title: "AI Tezgâh",
+        title: "Tezgâh",
         body: "Teklif, sözleşme, e-posta ve raporlarını dakikalar içinde hazırla.",
         href: "/tezgah",
         cta: "Tezgâhı Aç",
@@ -154,7 +186,7 @@ export const PUBLIC_SEN = {
     resources: [
       {
         title: "Sözlük",
-        body: "Yapay zekâ ve dijital ticaretin 30 terimi, her biri AI Tezgâh uygulama örneğiyle.",
+        body: "Dijital ticaret ve iş araçlarının 30 terimi, her biri Tezgâh uygulama örneğiyle.",
         href: "/sozluk",
         cta: "Sözlüğü aç",
       },
@@ -172,7 +204,7 @@ export const PUBLIC_SEN = {
       },
       {
         title: "Yetenek Vitrini",
-        body: "YetkinCV mührü kazanmış yeteneklerin kamu doğrulama dizini. Freelancer pazarı değildir.",
+        body: "Sınavı geçen yeteneklerin doğrulanmış profilleri.",
         href: "/career/vitrin",
         cta: "Vitrini aç",
       },

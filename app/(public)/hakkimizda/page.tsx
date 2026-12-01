@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Card } from "@/components/ui/card";
+import { IconCheck } from "@/components/ui/icons";
 import { LinkButton } from "@/components/ui/link-button";
 import { PublicHero } from "@/components/ui/public-hero";
 import { LegalEntityColophon, LegalHonestyCard, LegalSupportEmailLine } from "@/components/legal/legal-section-articles";
@@ -10,13 +11,14 @@ import {
   LEGAL_ACTIVITY_SCOPE_BODY,
   LEGAL_ENTITY,
   LEGAL_ENTITY_VKN,
+  LEGAL_HONESTY_PRINCIPLES,
 } from "@/lib/copy/legal-launch";
 import { PAGE_SEO, pageMetadata } from "@/lib/copy/seo";
 
 export const metadata: Metadata = pageMetadata(PAGE_SEO.about);
 
 const ABOUT_HERO_DESCRIPTION =
-  "yetkin.ai; KOBİ'lerin, e-ticaret satıcılarının ve profesyonellerin günlük operasyon yükünü azaltmak için kuruldu. Teklif hazırlama, pazaryeri yönetimi, hibe araştırması ve aday değerlendirme gibi karmaşık işleri tek ve pratik bir çatı altında topluyoruz.";
+  "KOBİ’lerin günlük iş yükünü azaltmak ve iş süreçlerini hızlandırmak için kurulduk.";
 
 export default function AboutPage() {
   return (
@@ -28,10 +30,21 @@ export default function AboutPage() {
           description={ABOUT_HERO_DESCRIPTION}
         >
           <LinkButton href="/tezgah" size="lg" variant="success">
-            AI Tezgâhını Ücretsiz Dene
+            Tezgâhı Ücretsiz Dene
           </LinkButton>
         </PublicHero>
         <LegalHonestyCard />
+        <Card title={LEGAL_HONESTY_PRINCIPLES.title} eyebrow="Dürüstlük">
+          <p className="text-sm leading-6 text-slate-600">{LEGAL_HONESTY_PRINCIPLES.lead}</p>
+          <ul className="mt-3 grid gap-2">
+            {LEGAL_HONESTY_PRINCIPLES.items.map((item) => (
+              <li key={item} className="flex items-start gap-2 text-base leading-relaxed text-slate-700">
+                <IconCheck className="mt-1.5 h-4 w-4 shrink-0 text-emerald-600" />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
         <Card title="Kurumsal kimlik">
           <p className="text-base leading-relaxed text-slate-700">{LEGAL_ABOUT_LEAD}</p>
         </Card>
@@ -74,7 +87,7 @@ export default function AboutPage() {
         <LegalSupportEmailLine />
         <div className="flex flex-wrap gap-3">
           <LinkButton href="/tezgah" variant="success" size="sm">
-            AI Tezgâhını Ücretsiz Dene
+            Tezgâhı Ücretsiz Dene
           </LinkButton>
           <LinkButton href="/iletisim" variant="outline" size="sm">
             İletişim

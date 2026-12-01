@@ -1,9 +1,9 @@
-import type { Metadata } from "next";
+import type { Metadata, Route } from "next";
 import { GrantEligibilityWidget } from "@/components/hibe/grant-eligibility-widget";
 import { JsonLd } from "@/components/seo/json-ld";
 import { LinkButton } from "@/components/ui/link-button";
 import { PageHeader } from "@/components/ui/page-header";
-import { faqPageJsonLd, jsonLdDocument } from "@/lib/copy/json-ld";
+import { faqPageJsonLd, jsonLdDocument, pricingProductJsonLd } from "@/lib/copy/json-ld";
 import { PAGE_SEO, pageMetadata } from "@/lib/copy/seo";
 import { buildCitizenRegisterHref } from "@/lib/kernel/auth/redirects";
 import { loadPublicPricingVitrine } from "@/lib/pricing/public-vitrine";
@@ -19,47 +19,67 @@ const FAQ = [
   {
     question: "YetkinHibe resmî başvuru penceresi midir?",
     answer:
-      "Hayır. Uygunluk skoru ve proje dosyası katalogdaki açık çağrıya göre hazırlanır. Başvuru kurumun kendi ilanından yapılır. Resmî onay değildir.",
-  },
-  {
-    question: "Ücretsiz uygunluk neyi gösterir?",
-    answer:
-      "Seçtiğin NACE, il ve ölçek gerçek firma profili olarak açık çağrılarla eşleşir. Program üst limiti katalog tavanıdır. Tutarlar toplanmaz.",
+      "Hayır. Başvuruyu kurumun kendi sistemi alır; biz yalnız uygunluk skorunu ve proje dosyasını hazırlarız. Resmî onay değildir.",
   },
   {
     question: "Tam proje dosyasının fiyatı nereden gelir?",
     answer:
-      "Fiyat canlı katalog satırındadır. Sayfa tutar uydurmaz. Satın alma PayTR ile kokpitte tamamlanır.",
+      "Fiyat ödeme ekranında canlı listeden görünür. Satın alma kokpitte tamamlanır.",
   },
 ] as const;
 
+/** Kuruş → tam lira metni (`"590.00"`). Tutar yoksa `null`; Offer basılmaz. */
+function priceMajorOf(amountMinor: number | null): string | null {
+  if (amountMinor == null || !Number.isInteger(amountMinor) || amountMinor <= 0) {
+    return null;
+  }
+  const whole = Math.floor(amountMinor / 100);
+  const kurus = amountMinor % 100;
+  return `${whole}.${String(kurus).padStart(2, "0")}`;
+}
+
 export default async function HibeVitrinePage() {
   let priceLabel: string | null = null;
+  let productNode = null;
   try {
     const vitrine = await loadPublicPricingVitrine();
     priceLabel = vitrine.grantDossier.priceLabel;
+    /**
+     * H7: katalogda canlı fiyat varsa `Product`/`Offer` şeması basılır. Tek
+     * seferlik dijital teslim olduğu için `monthly` **false** (B5 ile aynı kural).
+     * Tutar yoksa şema basılmaz — Google'a "fiyatı var" demek dürüstlük ilkesini bozar.
+     */
+    productNode = pricingProductJsonLd({
+      id: vitrine.grantDossier.id,
+      name: vitrine.grantDossier.title,
+      description: vitrine.grantDossier.summary,
+      priceMajor: priceMajorOf(vitrine.grantDossier.amountMinor),
+      path: PAGE_SEO.hibe.path,
+      monthly: false,
+    });
   } catch {
     priceLabel = null;
+    productNode = null;
   }
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-8 px-4 py-8 sm:px-6">
-      <JsonLd data={jsonLdDocument([faqPageJsonLd(FAQ)])} />
+      <JsonLd data={jsonLdDocument([...(productNode ? [productNode] : []), faqPageJsonLd(FAQ)])} />
       <PageHeader
         eyebrow="YetkinHibe"
         title="Hibe uygunluğunu gör, proje dosyasını hazırla"
-        description="KOSGEB, TÜBİTAK, TKDK, kalkınma ajansları ve bakanlık çağrıları firma profiline göre eşleşir. Skor katalogdandır. Resmî onay değildir."
+        description="KOSGEB, TÜBİTAK, TKDK, kalkınma ajansları ve bakanlık çağrıları firma profiline göre eşleşir. Skor, açık çağrılardan hesaplanır. Resmî onay değildir."
       />
       <GrantEligibilityWidget />
       <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
         <h2 className="text-lg font-semibold">Tam proje dosyası</h2>
         <p className="mt-2 text-sm leading-6">
           {priceLabel
-            ? `Katalog fiyatı ${priceLabel}. Ödeme PayTR ile kokpitte açılır.`
-            : "Katalog satırı okunamadı. Tutar uydurulmaz."}
+            ? `Fiyat ${priceLabel}. Ödeme PayTR ile kokpitte açılır.`
+            : "Fiyat şu an yüklenemedi. Lütfen tekrar dene."}
         </p>
         <div className="mt-4">
-          <LinkButton href={buildCitizenRegisterHref("/panel/hibe")}>Kokpite geç</LinkButton>
+          <LinkButton href={buildCitizenRegisterHref("/panel/hibe") as Route}>Kokpite geç</LinkButton>
         </div>
       </section>
       <section>

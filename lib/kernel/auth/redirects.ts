@@ -108,14 +108,54 @@ function sanitizeNextPathname(raw: string | null | undefined): string | null {
 
 /**
  * Allowlist path + isteğe bağlı güvenli çapa (`#satin-al`) + isteğe bağlı
- * **sanitize edilmiş köprü sorgusu** (`?kaynak=…&pozisyon=…`).
+ * **sanitize edilmiş köprü sorgusu** (`?kaynak=…&pozisyon=…`) + kampanya
+ * etiketleri (`utm_*`) + e-ticaret paket seçimi (`plan`).
  *
  * Neden sorgu tamamen düşürülmüyor: `/kurumsal/ilanlar?pozisyon=…` gibi bir
  * köprü hedefine oturumsuz gelen kullanıcı giriş yaptığında ön-doldurma
- * kayboluyordu. Açık yön savunması **serbest sorguyu** taşımamalıdır; ama
- * allowlist'teki üç köprü anahtarı, değeri sanitizer'dan geçmiş hâlde
- * taşınabilir. `utm_*`, `redirect`, `next` gibi anahtarlar yine düşer.
+ * kayboluyordu. Açık yön savunması **serbest sorguyu** taşımamalıdır.
+ * Köprü anahtarları sanitizer'dan geçer. `utm_source`, `utm_medium`,
+ * `utm_campaign`, `utm_term` ve `utm_content` dar bir kampanya alfabesiyle
+ * korunur; kayıt duvarı kampanya kaynağını koparmaz. `plan` yalnız
+ * `starter|growth|scale` ise kalır. `redirect`, `next` ve diğer anahtarlar düşer.
  */
+const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content"] as const;
+const UTM_VALUE = /^[A-Za-z0-9][A-Za-z0-9._~+\-]{0,79}$/;
+const COMMERCE_PLAN_QUERY = /^(starter|growth|scale)$/;
+
+function sanitizeUtmValue(raw: string | null): string | null {
+  const value = raw?.trim() ?? "";
+  if (!value || value.length > 80 || !UTM_VALUE.test(value)) {
+    return null;
+  }
+  return value;
+}
+
+/** Kampanya etiketleri ve paket seçimi. Zararlı veya serbest değer düşer. */
+function sanitizeCampaignSearch(rawQuery: string): string {
+  const params = new URLSearchParams(rawQuery);
+  const out = new URLSearchParams();
+  for (const key of UTM_KEYS) {
+    const value = sanitizeUtmValue(params.get(key));
+    if (value) {
+      out.set(key, value);
+    }
+  }
+  const plan = params.get("plan")?.trim().toLowerCase() ?? "";
+  if (COMMERCE_PLAN_QUERY.test(plan)) {
+    out.set("plan", plan);
+  }
+  return out.toString();
+}
+
+function mergeSearch(bridge: string, campaign: string): string {
+  const out = new URLSearchParams(bridge);
+  const extra = new URLSearchParams(campaign);
+  for (const [key, value] of extra) {
+    out.set(key, value);
+  }
+  return out.toString();
+}
 const SAFE_NEXT_HASH = /^[a-z][a-z0-9-]{0,47}$/;
 
 function parseSafeAuthNext(
@@ -157,8 +197,10 @@ function parseSafeAuthNext(
     return null;
   }
   const hash = hashRaw && SAFE_NEXT_HASH.test(hashRaw) ? `#${hashRaw}` : "";
-  // Yalnız izinli köprü anahtarları; değer sanitizer'dan geçer.
-  const query = rawQuery ? sanitizeBridgeSearch(rawQuery) : "";
+  // Köprü anahtarları sanitizer'dan geçer; kampanya ve paket seçimi ayrıca korunur.
+  const query = rawQuery
+    ? mergeSearch(sanitizeBridgeSearch(rawQuery), sanitizeCampaignSearch(rawQuery))
+    : "";
   return { pathname, hash, query };
 }
 

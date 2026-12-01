@@ -17,6 +17,10 @@ export type CommerceSubscriptionRow = {
   trialEndsAt?: Date | null;
   currentPeriodEnd?: Date | null;
   cancelAtPeriodEnd?: boolean;
+  /** Yenileme onayı. Boşsa bu satırda kanıt yok. */
+  autoRenewalAccepted?: boolean;
+  /** İlk kayda geçen yenileme onayı. Boşsa kanıt yok. */
+  autoRenewalConsentAt?: Date | null;
   paytrUtoken?: string;
   paytrCtoken?: string;
   dunningAttempts?: number;

@@ -8,7 +8,7 @@ test.describe("Faz 1 kamu navigasyonu", () => {
     expect(home?.status()).toBeLessThan(400);
     await expect(
       page.getByRole("heading", {
-        name: "İşinizi Büyüten Yapay Zeka Araçları. Tek Hesap, Sıfır Karmaşa.",
+        name: "KOBİ ve e-ticaret için akıllı iş araçları",
       }),
     ).toBeVisible();
     await expect(page.getByRole("link", { name: "Ücretsiz Hemen Dene (Kayıt Gerekmez)" })).toHaveAttribute(
@@ -19,7 +19,7 @@ test.describe("Faz 1 kamu navigasyonu", () => {
       "href",
       "/fiyatlandirma",
     );
-    await expect(page.getByRole("link", { name: "AI Tezgâh", exact: true })).toHaveAttribute(
+    await expect(page.getByRole("link", { name: "Tezgâh", exact: true })).toHaveAttribute(
       "href",
       "/tezgah",
     );

@@ -26,6 +26,7 @@ const KEY = "550e8400-e29b-41d4-a716-4466554400b3";
 
 const mocks = vi.hoisted(() => ({
   storeFindFirst: vi.fn(),
+  subscriptionFindUnique: vi.fn(),
   productFindMany: vi.fn(),
   quoteFindMany: vi.fn(),
   ruleFindMany: vi.fn(),
@@ -47,6 +48,9 @@ const platform = vi.hoisted(() => ({
 vi.mock("@/lib/kernel/db", () => ({
   getPrisma: () => ({
     commerceStore: { findFirst: mocks.storeFindFirst },
+    // B1: radar ücretli özelliktir. Plan kapısı artık **aktif lisans** da ister
+    // (`lib/commerce/plan-guard.ts`); bu test motoru sınadığı için açık lisans döner.
+    commerceSubscription: { findUnique: mocks.subscriptionFindUnique },
     commerceProduct: { findMany: mocks.productFindMany },
     commerceCompetitorQuote: { findMany: mocks.quoteFindMany },
     commerceChannelPriceRule: { findMany: mocks.ruleFindMany },
@@ -89,7 +93,29 @@ beforeEach(() => {
   vi.clearAllMocks();
   platform.readGrants.mockResolvedValue([]);
   platform.readTetkik.mockResolvedValue([]);
-  mocks.storeFindFirst.mockResolvedValue({ id: STORE });
+  mocks.storeFindFirst.mockResolvedValue({ id: STORE, planCode: "GROWTH" });
+  // B1: plan kapısı aktif lisans ister. Motor testi için lisans açık döner.
+  mocks.subscriptionFindUnique.mockResolvedValue({
+    id: "sub-radar",
+    storeId: STORE,
+    ownerUserId: OWNER,
+    status: "ACTIVE",
+    listPriceMinor: 399_000,
+    appliedMerchantOids: [],
+    expiresAt: new Date("2099-01-01T00:00:00.000Z"),
+    trialEndsAt: null,
+    currentPeriodEnd: new Date("2099-01-01T00:00:00.000Z"),
+    cancelAtPeriodEnd: false,
+    paytrUtoken: "",
+    paytrCtoken: "",
+    dunningAttempts: 0,
+    lastDunningAt: null,
+    trialPending: false,
+    trialQuestionsUsed: 0,
+    trialOptimizationsUsed: 0,
+    createdAt: new Date("2026-11-01T00:00:00.000Z"),
+    updatedAt: new Date("2026-11-01T00:00:00.000Z"),
+  });
   mocks.productFindMany.mockResolvedValue([]);
   mocks.quoteFindMany.mockResolvedValue([]);
   mocks.ruleFindMany.mockResolvedValue([]);

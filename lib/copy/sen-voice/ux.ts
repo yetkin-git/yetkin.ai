@@ -24,16 +24,16 @@ export const UX_SEN = {
     packageTimeout: "Ödeme bildirimi henüz yazılmadı. Bu ekranda kalın. Onaylanınca paketiniz otomatik açılır.",
     retry: "Kart ekranını yeniden aç",
     waitingClearing:
-      "Kart tahsil edildiyse valör bekleniyor. CREDIT yalnız Bildirim URL sonrası bakiyeye düşer; bu ekran canlı bakiyeyi izler.",
-    funded: "Bakiye mühürlendi. İşlem yeniden deneniyor.",
+      "Kart çekildiyse bakiye bankadan onay gelince görünür. Bu ekran canlı bakiyeyi izler.",
+    funded: "Bakiye onaylandı. İşlem yeniden deneniyor.",
     fail: "Yükleme başlatılamadı.",
     iframeFailTitle: "Ödeme ekranı açılamadı",
-    timeout: "Valör henüz bakiyeye düşmedi. Bakiye, banka bildiriminden sonra görünür. Cüzdanı aç veya bu ekranda kal.",
+    timeout: "Bakiye henüz görünmedi. Banka onayı gelince yansır. Cüzdanı aç veya bu ekranda kal.",
     cuzdanCta: "Cüzdanı aç",
     trigger: "Eksik tutarı yükle",
     mockNoCredit:
-      "Yerel mock bakiyeye düşmez. CREDIT yalnız Bildirim URL sonrası bakiyeye yazılır.",
-    sandboxHint: "Deneme tahsilatında bakiye, valör geldikten sonra görünür.",
+      "Deneme ödemesinde bakiye yazılmaz; yalnız banka onayı sonrası bakiyeye düşer.",
+    sandboxHint: "Deneme tahsilatında bakiye, banka onayından sonra görünür.",
   },
   bridge: {
     dismiss: "Kapat",

@@ -47,6 +47,31 @@ export const LEGAL_HONESTY_BODY =
   `İşbu platform hizmetleri ${LEGAL_ENTITY.tradeName} (${LEGAL_ENTITY_IDS}) tarafından sunulmaktadır. ${LEGAL_AGE_POLICY_BODY}`;
 
 /**
+ * Yayın dürüstlüğü taahhüdü — tek madde.
+ *
+ * Sadeleştirme turunda kamu satış ekranlarındaki "sahte veri / uydurma ilan /
+ * gerçek dışı fiyat" savunma cümleleri kaldırıldı. Taahhüt kaybolmadı; sözleşme
+ * diline çevrilerek `/legal/kullanim` ve `/legal/mesafeli-satis` altına taşındı.
+ * Ekranlarda tekrarı güven değil şüphe üretiyordu; sözleşmede tek madde yeterli.
+ */
+export const LEGAL_HONESTY_PUBLICATION_BODY =
+  "Platform, doğrulanmamış profil, uydurma ilan veya gerçek dışı fiyat yayımlamaz. YetkinCV puanı yalnızca uygulamalı vaka sınavı sonucuyla oluşur; satın alınamaz ve satın alma puan basmaz. İlan edilen tutarlar yalnız canlı fiyat listesinden okunur, sayfa bunları türetmez.";
+
+/**
+ * `/hakkimizda` — şeffaflık ilkeleri kartı. Eski dağınık savunma cümlelerinin
+ * (sahte veri yasağı, canlı metrik politikası, şeffaf fiyat) tek evi burasıdır.
+ */
+export const LEGAL_HONESTY_PRINCIPLES = {
+  title: "Şeffaflık ve Dürüstlük İlkelerimiz",
+  lead: "Ürünün her ekranında savunma cümlesi yazmak yerine üç ilkeyi tek yerde taşıyoruz.",
+  items: [
+    "Sahte veri üretilmez: doğrulanmamış profil, uydurma ilan ve gerçek dışı fiyat yayımlanmaz.",
+    "Canlı metrik politikası: sayaçlar yalnız gerçek kullanımdan okunur, eşiğin altındaki sayı hiç yayımlanmaz.",
+    "Şeffaf fiyatlandırma: ilan edilen tutar KDV dahildir ve kasada ek ücret eklenmez.",
+  ],
+} as const;
+
+/**
  * Faaliyet konusu şeffaflığı — sicil unvanı «gayrimenkul ve e-ticaret» taşır;
  * platform ise AI tabanlı iş ve operasyon işletim hizmeti sunar. NACE / unvan-faaliyet
  * uyumsuzluğu riski, uydurma unvan icat etmek yerine dürüst anlatımla bertaraf
@@ -56,11 +81,20 @@ export const LEGAL_ACTIVITY_SCOPE_BODY =
   `${LEGAL_ENTITY.brandName}, ${LEGAL_ENTITY.tradeName} bünyesinde KOBİ'ler, girişimciler, danışmanlar ve kurumsal şirketler için yürütülen AI tabanlı iş ve operasyon işletim platformudur. Sunulan hizmetler E-Ticaret OS, YetkinHibe OS, AI Tezgâh, YetkinCV ve kurumsal ilan ile eleme modülleridir.`;
 
 /**
- * Cüzdan iadesi. Kullanılmamış yükleme self-servistir.
- * Aktif abonelik ve kullanılan üretim kredisi bu yolun dışındadır.
+ * Cüzdan bakiyesi platform içi ön ödemeli dijital üretim kredisidir.
+ * Cüzdan sayfasından kart iadesi vaat edilmez. Kullanılmamış bakiye iadesi
+ * talebi yalnızca hesap kapatma veya destek kanalı üzerinden, mevzuat
+ * kapsamında değerlendirilir. Aktif abonelik ve kullanılan üretim kredisi
+ * bu değerlendirmenin dışındadır.
  */
+export const LEGAL_WALLET_BALANCE_IS_CREDIT =
+  "Cüzdan bakiyesi platform içi ön ödemeli dijital üretim kredisidir; nakde çevrilmez ve banka hesabına aktarılmaz.";
+
+export const LEGAL_WALLET_UNUSED_BALANCE_REFUND_RULE =
+  "Kullanılmamış bakiye iadesi talepleri yalnızca hesap kapatma veya destek kanalı üzerinden mevzuat kapsamında değerlendirilir.";
+
 export const LEGAL_WALLET_UNUSED_BALANCE_PARAGRAPH =
-  "Platform cüzdanına yüklenen bakiyeler yalnızca platform içi hizmetlerde kullanılabilir; farklı bir banka hesabına nakit transferi veya çekim yapılamaz. Kullanılmamış cüzdan yükleme (top-up) bakiyeleri Cüzdan sayfasından self-servis kart iadesiyle talep edilebilir. Aktif edilmiş dijital abonelikler ve kullanılan üretim kredileri iade kapsamı dışındadır. İade, Yetkili Ödeme Kuruluşu takası ile yürür; valör bankaya bağlıdır.";
+  `${LEGAL_WALLET_BALANCE_IS_CREDIT} ${LEGAL_WALLET_UNUSED_BALANCE_REFUND_RULE} Aktif edilmiş dijital abonelikler ve kullanılan üretim kredileri iade kapsamı dışındadır.`;
 
 /**
  * İade ve mesafeli satış aynı cümleyi taşır.
@@ -290,7 +324,7 @@ export const LEGAL_LAUNCH_SECTIONS: readonly LegalLaunchSection[] = [
         heading: "2. Tahsilat ve kullanılmamış bakiye",
         paragraphs: [
           LEGAL_WALLET_UNUSED_BALANCE_PARAGRAPH,
-          "Tezgâh Üretim Kredisi ve YetkinHibe Dosyası ayrı ürünlerdir. Kullanılmamış cüzdan yükleme (top-up) bakiyesi Cüzdan sayfasından self-servis kart iadesiyle talep edilir. Aktif edilmiş Tezgâh Pro erişimi, aktif edilmiş E-Ticaret İşletme Lisansı ve kullanılan üretim kredileri bu iadenin dışındadır. Havale veya EFT ile tahsilat yapılmaz. Tahsilatın tek kanalı Yetkili Ödeme Kuruluşudur.",
+          `Tezgâh Üretim Kredisi ve YetkinHibe Dosyası ayrı ürünlerdir. ${LEGAL_WALLET_BALANCE_IS_CREDIT} ${LEGAL_WALLET_UNUSED_BALANCE_REFUND_RULE} Aktif edilmiş Tezgâh Pro erişimi, aktif edilmiş E-Ticaret İşletme Lisansı ve kullanılan üretim kredileri bu değerlendirmenin dışındadır. Havale veya EFT ile tahsilat yapılmaz. Tahsilatın tek kanalı Yetkili Ödeme Kuruluşudur.`,
         ],
       },
       {
@@ -326,7 +360,8 @@ export const LEGAL_LAUNCH_SECTIONS: readonly LegalLaunchSection[] = [
           "Ödeme işlemleri Yetkili Ödeme Kuruluşu altyapısı üzerinden güvenle gerçekleştirilir. Kart tahsilatları ve cüzdan bakiyeleri Türk Lirası (TL) cinsinden işlenir. Tezgâh Pro, Tezgâh Üretim Kredisi, E-Ticaret İşletme Lisansı ve YetkinHibe Dosyası bedelleri kataloğumuzda ilan edilen güncel fiyatlar üzerinden tahsil edilir. Havale veya EFT ile tahsilat yapılmaz.",
           "Tezgâh Pro 30 günlük erişim paketidir. E-Ticaret İşletme Lisansı aylık yenilenen aboneliktir. Tek seferlik teslim kasa ekranında bunlardan ayrı durur.",
           `${LEGAL_DIRECT_PACKAGE_ACCESS} İfa: kart tahsilatı tamamlandığında ilgili dijital erişim, lisans veya tek seferlik çıktı aynı işlemde açılır. Bu, 6502 sayılı Kanun uyarınca elektronik ortamda anında ifa edilen hizmet / maddi ortamda sunulmayan dijital içeriktir. Teslimat adresi veya kargo yoktur.`,
-          "Cayma: Ön bilgi ve mesafeli sözleşme kasa tikleriyle kabul edilir. Tezgâh Pro erişimi, E-Ticaret İşletme Lisansı ve tek seferlik dijital çıktı açılınca cayma hakkı istisna kapsamındadır (aşağıda B.5). Kullanılmamış cüzdan yükleme (top-up) bakiyeleri Cüzdan sayfasından self-servis kart iadesiyle talep edilebilir. Aktif edilmiş dijital abonelikler ve kullanılan üretim kredileri iade kapsamı dışındadır.",
+          `Cayma: Ön bilgi ve mesafeli sözleşme kasa tikleriyle kabul edilir. Tezgâh Pro erişimi, E-Ticaret İşletme Lisansı ve tek seferlik dijital çıktı açılınca cayma hakkı istisna kapsamındadır (aşağıda B.5). ${LEGAL_WALLET_BALANCE_IS_CREDIT} ${LEGAL_WALLET_UNUSED_BALANCE_REFUND_RULE} Aktif edilmiş dijital abonelikler ve kullanılan üretim kredileri iade kapsamı dışındadır.`,
+          LEGAL_HONESTY_PUBLICATION_BODY,
         ],
       },
       {
@@ -343,7 +378,7 @@ export const LEGAL_LAUNCH_SECTIONS: readonly LegalLaunchSection[] = [
         paragraphs: [
           `${LEGAL_DIRECT_PACKAGE_ACCESS} Tezgâh Pro, E-Ticaret İşletme Lisansı, Tezgâh Üretim Kredisi veya YetkinHibe Dosyasında kart tahsilatı tamamlanıp erişim ya da çıktı açıldığı anda ifa başlamış olur. 6502 sayılı Kanun ve Mesafeli Sözleşmeler Yönetmeliği’nin «elektronik ortamda anında ifa edilen hizmetler» ile maddi ortamda sunulmayan dijital içeriğe ilişkin istisnası bu anda işler.`,
           "Tüketici, kasa tikinde «Dijital içeriğin anında ifa edileceğini kabul ediyorum» ifadesiyle ifanın derhal başlayacağını ve bu durumda cayma hakkının istisna kapsamında sona ereceğini kabul eder. İfa başlamadan önce tik verilmezse satın alma ve kart tahsilatı reddedilir.",
-          `${LEGAL_TEZGAH_PRO_ACCESS_BODY} ${LEGAL_COMMERCE_SUBSCRIPTION_BODY} Erişim açılınca istisna işler. 14 günlük yasal cayma süresi dijital ifa istisnası ile birlikte okunur — çifte iade yoktur. Kullanılmamış cüzdan yükleme bakiyesi bu istisnanın dışında, Cüzdan sayfasından self-servis kart iadesiyle talep edilebilir.`,
+          `${LEGAL_TEZGAH_PRO_ACCESS_BODY} ${LEGAL_COMMERCE_SUBSCRIPTION_BODY} Erişim açılınca istisna işler. 14 günlük yasal cayma süresi dijital ifa istisnası ile birlikte okunur — çifte iade yoktur. ${LEGAL_WALLET_BALANCE_IS_CREDIT} ${LEGAL_WALLET_UNUSED_BALANCE_REFUND_RULE}`,
         ],
       },
       {
@@ -387,8 +422,13 @@ export const LEGAL_LAUNCH_SECTIONS: readonly LegalLaunchSection[] = [
         ],
       },
       {
+        id: "yayin-durustlugu",
+        heading: "3. Yayın dürüstlüğü",
+        paragraphs: [LEGAL_HONESTY_PUBLICATION_BODY],
+      },
+      {
         id: "yasak-yas",
-        heading: "3. Yasaklar ve yaş",
+        heading: "4. Yasaklar ve yaş",
         paragraphs: [
           `Yasak: yasa dışı iş, sahte kimlik, ödeme sistemini dolanma ve veli aydınlatması olmadan çocuk profili açmak. ${LEGAL_AGE_POLICY_BODY}`,
           "Metin değişiklikleri durumunda yürürlük tarihi bu sayfada güncellenir. İşbu şartlar platform kullanımına ilişkin genel kuralları kapsar.",
@@ -396,7 +436,7 @@ export const LEGAL_LAUNCH_SECTIONS: readonly LegalLaunchSection[] = [
       },
       {
         id: "sart-iletisim",
-        heading: "4. İletişim",
+        heading: "5. İletişim",
         paragraphs: [
           `Platform destek ve şikayet kanalı ${LEGAL_SUPPORT_EMAIL}, WhatsApp ${LEGAL_ENTITY.whatsappDisplay} ve /iletisim’dir. Ticari unvan: ${LEGAL_ENTITY.tradeName} (${LEGAL_ENTITY_IDS}). Adres: ${LEGAL_ENTITY.address}.`,
         ],
@@ -460,6 +500,9 @@ export const LEGAL_CHECKOUT_CONSENT_COPY = {
   preInfoHref: "/legal/mesafeli-satis#on-bilgilendirme",
   digitalHref: "/legal/mesafeli-satis#dijital-ifa-istisnasi",
   required: "Mesafeli Satış Sözleşmesi, Ön Bilgilendirme Formu ve dijital içeriğin anında ifası için açık rıza zorunludur.",
+  /** Yalnız otomatik yenilemeli planlarda gösterilir; kutu önceden işaretli gelmez. */
+  autoRenewalLabel: (amountLabel: string, periodLabel: string) =>
+    `Dönem sonunda ${amountLabel} tutarındaki ${periodLabel} ücretin otomatik olarak yenilenmesini kabul ediyorum. Yenilemeyi mağaza panelinden tek tıkla iptal edebilirim; iptal mevcut dönem sonunda geçerli olur.`,
   walletHint:
-    "Kullanılmamış cüzdan yükleme bakiyesi Cüzdan sayfasından self-servis kart iadesiyle talep edilebilir. Aktif edilmiş dijital abonelik ve kullanılan üretim kredisi iade kapsamı dışındadır. Erişim açılınca cayma hakkı 6502 istisnasına tabidir.",
+    `${LEGAL_WALLET_BALANCE_IS_CREDIT} ${LEGAL_WALLET_UNUSED_BALANCE_REFUND_RULE} Kullanılan kredi ve etkinleşen dijital hizmet iade kapsamı dışındadır. Erişim açılınca cayma hakkı 6502 istisnasına tabidir.`,
 } as const;

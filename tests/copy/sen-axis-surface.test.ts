@@ -76,10 +76,12 @@ describe("SEN yayılımı ve verify:sen-axis", () => {
 
   it("kamu, profil ve kalan odalar siz kaçakları taşımaz; SEN_VOICE bağlar", () => {
     // SEO-03 + M-01: H1 sen aksına çevrildi ve SERP sınırına indirildi.
-    expect(SEN_VOICE.public.home.title).toBe("İşini Büyüten Yapay Zeka Araçları");
-    expect(SEN_VOICE.public.home.description).toContain("profesyonel belgeler");
-    expect(SEN_VOICE.public.home.description).toContain("e-ticaret");
-    expect(SEN_VOICE.public.home.description).toContain("hibeleri");
+    expect(SEN_VOICE.public.home.title).toBe("KOBİ ve e-ticaret için akıllı iş araçları");
+    // Marka dili: iş sonucu odaklı hero — teknoloji öğretmez, sonucu anlatır.
+    expect(SEN_VOICE.public.home.description).toContain("teklif ve ürün metnini");
+    expect(SEN_VOICE.public.home.description).toContain("pazaryeri stoklarını");
+    expect(SEN_VOICE.public.home.description).toContain("hibe fırsatlarını");
+    expect(SEN_VOICE.public.home.description).toContain("KOBİ'ler ve e-ticaret satıcıları için");
     expect(SEN_VOICE.public.home.tracksKicker).toBe("Çözümler");
     expect(SEN_VOICE.public.home.tracksTitle).toBe("İhtiyacına göre bir alan seç");
     expect(SEN_VOICE.public.home.description).not.toContain("teklif ver");
@@ -87,12 +89,14 @@ describe("SEN yayılımı ve verify:sen-axis", () => {
     expect(SEN_VOICE.public.home.description).not.toContain("SHA-256");
     expect(SEN_VOICE.career.description).toBe("YetkinCV, vize ve açık ilanlar");
     expect(SEN_VOICE.career.description).not.toContain("Sahte rozet");
-    expect(SEN_VOICE.career.proofEmpty).toContain("Satın alma tek başına rozet basmaz");
+    // "Satın alma puan basmaz" kuralı artık tek yerde: YetkinCV kartı altı mikro-metin.
     expect(SEN_VOICE.career.footnote).toContain("İşe yerleşmeyi veya gelir elde etmeyi garanti etmez");
     expect(SEN_VOICE.cuzdan.balanceHintLive).toBe("Canlı bakiye");
     expect(SEN_VOICE.public.home.description).not.toContain("üretim band");
     expect(SEN_VOICE.public.home.description).not.toContain("hazırlanıyor");
-    expect(SEN_VOICE.public.home.trust.join("\n")).toContain("PayTR iFrame");
+    // B-03: PayTR/inFrame mühendislik dili kamu güven kartından çıktı.
+    expect(SEN_VOICE.public.home.trust.join("\n")).not.toContain("PayTR iFrame");
+    expect(SEN_VOICE.public.home.trust.join("\n")).toContain("Kart numaran bizde saklanmaz; ödemeler PayTR güvencesiyle işlenir.");
     expect(SEN_VOICE.profil.description).toContain("Görünen adını");
     expect(readSrc("archived/lib/copy/sen-voice/arena.ts")).toContain("kazananı sen dağıt");
     expect(readSrc("archived/lib/copy/sen-voice/kurumsal.ts")).toContain("Şirket profilini kur");

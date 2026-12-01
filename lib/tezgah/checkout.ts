@@ -27,6 +27,7 @@ import {
   TEZGAH_CREDIT_ORDER_PURPOSE,
   TEZGAH_CREDIT_UNIT,
   TEZGAH_PRO_ORDER_PURPOSE,
+  TEZGAH_PRO_PERIOD_LABEL,
   TEZGAH_PRO_UNIT,
 } from "@/lib/tezgah/paid-lane";
 
@@ -80,7 +81,9 @@ async function amountFor(kind: TezgahCheckoutKind): Promise<number | null> {
 
 function basketName(kind: TezgahCheckoutKind): string {
   if (kind === "pro") {
-    return "Tezgâh Pro aylık abonelik";
+    // B5: ürün 30 günlük tek seferlik erişimdir (`LEGAL_TEZGAH_PRO_ACCESS_BODY`).
+    // "Aylık abonelik" yazmak yasal metinle çelişiyordu.
+    return `Tezgâh Pro ${TEZGAH_PRO_PERIOD_LABEL}`;
   }
   if (kind === "grant-dossier") {
     return "YetkinHibe tam proje dosyası";

@@ -11,8 +11,9 @@ import {
   trialRenewalLine,
 } from "@/lib/pricing/trial-copy";
 import { COMMERCE_PLANS } from "@/lib/commerce/os-rules";
+import { resolveCommercePlanOffer } from "@/lib/commerce/plan-offer";
 import { TEZGAH_FREE_MONTHLY_CREDITS, TEZGAH_PATH, TEZGAH_PRO_MONTHLY_CREDITS } from "@/lib/tezgah/catalog";
-import { TEZGAH_GRANT_UNIT, TEZGAH_PRO_MODULE } from "@/lib/tezgah/paid-lane";
+import { TEZGAH_PRO_PERIOD_LABEL, resolveHibeDossierPrice } from "@/lib/tezgah/paid-lane";
 import {
   commerceMonthlyShowcase,
   PUBLIC_FREE_EVALUATION_LABEL,
@@ -66,10 +67,41 @@ function catalogItem(input: {
   lines?: readonly string[];
   href: string | null;
   entry: { amountMinor: AmountMinor; isActive: boolean } | null;
+  /** Aylık **yenilenen** ürün mü (E-Ticaret lisansı). Tezgâh Pro `false`. */
   monthly?: boolean;
+  /** Aylık yenilenmeyen ama dönemi adlandırılan ürün (Tezgâh Pro). */
+  periodLabel?: string;
 }): PublicVitrineItem {
   const price = commerceMonthlyShowcase(input.entry);
   const live = price.honesty === "live";
+  if (live && input.monthly) {
+    return {
+      id: input.id,
+      code: input.code,
+      title: input.title,
+      summary: input.summary,
+      lines: input.lines,
+      href: input.href,
+      honesty: price.honesty,
+      amountMinor: price.amountMinor,
+      priceLabel: `${price.label} / Ay`,
+      statusLabel: "Aylık",
+    };
+  }
+  if (live && input.periodLabel) {
+    return {
+      id: input.id,
+      code: input.code,
+      title: input.title,
+      summary: input.summary,
+      lines: input.lines,
+      href: input.href,
+      honesty: price.honesty,
+      amountMinor: price.amountMinor,
+      priceLabel: `${price.label} / ${input.periodLabel}`,
+      statusLabel: input.periodLabel,
+    };
+  }
   return {
     id: input.id,
     code: input.code,
@@ -79,8 +111,8 @@ function catalogItem(input: {
     href: live ? input.href : null,
     honesty: price.honesty,
     amountMinor: price.amountMinor,
-    priceLabel: live && input.monthly ? `${price.label} / Ay` : price.label,
-    statusLabel: live ? (input.monthly ? "Aylık" : "Katalog") : price.label,
+    priceLabel: price.label,
+    statusLabel: live ? "Katalog" : price.label,
   };
 }
 
@@ -90,28 +122,36 @@ function catalogItem(input: {
  */
 export async function loadPublicPricingVitrine(): Promise<PublicPricingVitrine> {
   const catalog = createPrismaPriceCatalogStore();
-  const [tezgahPro, commerceEntry, grantDossier, yetkinCvPublicationEntry, starterEntry, growthEntry, scaleEntry] =
+  /**
+   * B6: hibe dosyası **tek** çözücüden okunur (`resolveHibeDossierPrice`:
+   * `hibe/dossier` birincil, `tezgah/grant-dossier` yedek). Kasa aynı fonksiyonu
+   * çağırır; iki yüzey farklı satır görmez.
+   */
+  const [tezgahPro, commerceEntry, grantDossierPrice, yetkinCvPublicationEntry, starterOffer, growthOffer, scaleOffer] =
     await Promise.all([
       catalog.findActiveEntry("tezgah", "pro"),
       catalog.findActiveEntry("commerce", "monthly"),
-      catalog.findActiveEntry(TEZGAH_PRO_MODULE, TEZGAH_GRANT_UNIT),
+      resolveHibeDossierPrice(),
       catalog.findActiveEntry("career", "yetkincv-exam"),
-      catalog.findActiveEntry("commerce", "starter"),
-      catalog.findActiveEntry("commerce", "growth"),
-      catalog.findActiveEntry("commerce", "scale"),
+      resolveCommercePlanOffer(catalog, "starter"),
+      resolveCommercePlanOffer(catalog, "growth"),
+      resolveCommercePlanOffer(catalog, "scale"),
     ]);
-  const planCatalog = [starterEntry, growthEntry, scaleEntry];
+  const grantDossierEntry = grantDossierPrice
+    ? { amountMinor: toAmountMinor(grantDossierPrice.amountMinor), isActive: true }
+    : null;
+  const planOffers = [starterOffer, growthOffer, scaleOffer];
   const commercePlans: PublicVitrineItem[] = COMMERCE_PLANS.map((plan, index) => {
-    const catalogRow = planCatalog[index];
-    const amountMinor = catalogRow?.isActive ? catalogRow.amountMinor : toAmountMinor(plan.listPriceMinor);
+    const offer = planOffers[index] ?? starterOffer;
+    const live = offer.honesty === "live";
     const item = catalogItem({
       id: `commerce:${plan.unit}`,
       code: plan.code,
       title: plan.title,
       summary: plan.summary,
       lines: [TRIAL_HEADLINE, ...plan.lines],
-      href: "/e-ticaret",
-      entry: { amountMinor, isActive: true },
+      href: live ? `/e-ticaret?plan=${plan.unit}` : null,
+      entry: live ? { amountMinor: toAmountMinor(offer.amountMinor), isActive: true } : null,
       monthly: true,
     });
     return {
@@ -119,7 +159,7 @@ export async function loadPublicPricingVitrine(): Promise<PublicPricingVitrine> 
       trial: {
         headline: TRIAL_HEADLINE,
         verifyLabel: TRIAL_VERIFY_LINE,
-        renewalLabel: trialRenewalLine(amountMinor),
+        renewalLabel: trialRenewalLine(live ? offer.amountMinor : null),
         cancelLine: TRIAL_CANCEL_LINE,
       },
     };
@@ -129,16 +169,16 @@ export async function loadPublicPricingVitrine(): Promise<PublicPricingVitrine> 
         yetkinCvPublicationEntry.amountMinor,
         SETTLEMENT_CURRENCY,
       )}`
-    : "Kamuya açık yayın katalogda henüz açılmadı; sınav şimdilik tamamen ücretsiz";
+    : "Kamuya açık yayın henüz satışta değil; sınav şimdilik tamamen ücretsiz";
 
   return {
     freeStart: {
       id: "free-start",
       code: "BASLANGIC",
       title: "Ücretsiz Başlangıç",
-      summary: `AI Tezgâh ayda ${TEZGAH_FREE_MONTHLY_CREDITS} kredi. Uygulama rehberleri ücretsizdir.`,
+      summary: `Tezgâh ayda ${TEZGAH_FREE_MONTHLY_CREDITS} kredi. Uygulama rehberleri ücretsizdir.`,
       lines: [
-        `AI Tezgâh (ayda ${TEZGAH_FREE_MONTHLY_CREDITS} kredi)`,
+        `Tezgâh (ayda ${TEZGAH_FREE_MONTHLY_CREDITS} kredi)`,
         "Tüm Uygulama Rehberleri",
         // CRO: katalogda karşılığı olmayan seviye testi vaadi yerine gerçek ürün.
         "YetkinCV & Yetkinlik Pasaportu",
@@ -152,17 +192,19 @@ export async function loadPublicPricingVitrine(): Promise<PublicPricingVitrine> 
     tezgahPro: catalogItem({
       id: "tezgah:pro",
       code: "TEZGAH-PRO",
-      title: "AI Tezgâh Pro",
-      summary: "Aylık 500 kredi havuzu ve DOCX/ZIP müşteri teslim paketleri.",
+      title: "Tezgâh Pro",
+      summary: "30 günlük erişim paketi: 500 kredi havuzu ve DOCX/ZIP müşteri teslim paketleri. Otomatik yenileme yoktur.",
       lines: [
         // B-02 / S-01: kredi metni sabitten okunur; elle yazılan rakam yok.
         `Ayda ${TEZGAH_PRO_MONTHLY_CREDITS} kredi (ücretsiz ${TEZGAH_FREE_MONTHLY_CREDITS})`,
         "Kullanılmayan kredinin %50'si sonraki aya devreder",
         "DOCX/ZIP müşteri teslim paketleri",
+        // B5: yasal metinle birebir (`LEGAL_TEZGAH_PRO_ACCESS_BODY`).
+        "Tek seferlik ödeme · 30 gün · aylık otomatik yenileme yok",
       ],
       href: TEZGAH_PATH,
       entry: tezgahPro,
-      monthly: true,
+      periodLabel: TEZGAH_PRO_PERIOD_LABEL,
     }),
     grantDossier: catalogItem({
       id: "tezgah:grant-dossier",
@@ -175,7 +217,7 @@ export async function loadPublicPricingVitrine(): Promise<PublicPricingVitrine> 
         "Bütçe ve İş Paketi Tabloları",
       ],
       href: "/panel/hibe",
-      entry: grantDossier,
+      entry: grantDossierEntry,
     }),
     yetkinCv: {
       id: "career:yetkincv-exam",
@@ -186,7 +228,7 @@ export async function loadPublicPricingVitrine(): Promise<PublicPricingVitrine> 
       lines: [
         "Uygulamalı vaka testi — ücretsiz",
         "Puan, SWOT ve 30/60/90 planı — ücretsiz",
-        "SHA-256 doğrulanabilir puan kodu — ücretsiz",
+        "Paylaşılabilir doğrulama bağı — ücretsiz",
         yetkinCvPublicationLine,
       ],
       href: "/career",
@@ -213,7 +255,7 @@ export async function loadPublicPricingVitrine(): Promise<PublicPricingVitrine> 
         lines: [
           TRIAL_HEADLINE,
           "Trendyol ve Hepsiburada tek panelden stok ve sipariş",
-          "AI Tezgâh ile ürün açıklaması aktarımı",
+          "Tezgâh ile ürün açıklaması aktarımı",
           "Müşteri sorusu gelen kutusu ve fatura/KDV uyumu",
           "Dönem sonu iptali tek tıkla mağaza panelinde",
         ],

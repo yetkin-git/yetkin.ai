@@ -8,7 +8,7 @@ export function YetkinCvCard({ card }: { card: YetkinCvCardView }) {
       <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--gold)]">YetkinCV</p>
       <h2 className="mt-2 font-serif text-2xl tracking-tight text-[var(--foreground)]">Mühürlü puan kartı</h2>
       <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
-        {card.roleLabel} · {card.verticalLabel}. CV metni bu kartta yoktur. Satın alma bu puanı basmaz.
+        {card.roleLabel} · {card.verticalLabel}. CV metni bu kartta yoktur.
       </p>
       <p className="mt-4 text-4xl font-semibold tabular-nums text-[var(--foreground)]" data-yetkincv-score={card.score}>
         {card.score}
@@ -26,7 +26,7 @@ export function YetkinCvCard({ card }: { card: YetkinCvCardView }) {
         ))}
       </ul>
       <p className="mt-4 break-all font-mono text-xs leading-5 text-[var(--foreground)]">{card.certificateHash}</p>
-      <p className="mt-1 text-xs text-[var(--muted)]">SHA-256 doğrulama kodu. İmza değildir; sicil bütünlük kaydıdır.</p>
+      <p className="mt-1 text-xs text-[var(--muted)]">Bu kod, puanın değiştirilmediğini kanıtlar.</p>
       <div className="mt-4">
         <LinkButton href={card.verifyPath as Route} size="sm">
           Doğrulama bağını aç

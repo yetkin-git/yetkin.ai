@@ -66,13 +66,18 @@ function storeFrom(row: {
   status: StoreStatus;
   currencyCode: string;
   whatsappE164: string | null;
+  planCode?: string | null;
   createdAt: Date;
   updatedAt: Date;
 }): StoreRow {
   if (row.currencyCode !== "TRY") {
     throw new Error("Mağaza para birimi TRY olmalıdır.");
   }
-  return { ...row, currencyCode: "TRY" };
+  const planCode =
+    row.planCode === "STARTER" || row.planCode === "GROWTH" || row.planCode === "SCALE"
+      ? row.planCode
+      : undefined;
+  return { ...row, currencyCode: "TRY", planCode };
 }
 
 function productFrom(row: {
@@ -246,7 +251,13 @@ function bindPrisma(db: CommerceDb, nested: boolean): CommerceRepository {
       try {
         const updated = await db.commerceStore.update({
           where: { id: row.id },
-          data: { name: row.name, slug: row.slug, status: row.status, whatsappE164: row.whatsappE164 },
+          data: {
+            name: row.name,
+            slug: row.slug,
+            status: row.status,
+            whatsappE164: row.whatsappE164,
+            ...(row.planCode ? { planCode: row.planCode } : {}),
+          },
         });
         return storeFrom(updated);
       } catch (error) {

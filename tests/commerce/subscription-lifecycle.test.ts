@@ -329,13 +329,15 @@ describe("e-ticaret deneme ürün yüzeyi", () => {
    */
   it("vitrin kartı ve lisans ekranı deneme metnini tek SSOT'tan okur", () => {
     const trial = readSrc("lib/pricing/trial-copy.ts");
-    // SSOT sözleşmesi: süre, doğrulama etiketi, yenileme, iptal, dürüstlük.
+    // SSOT sözleşmesi: süre, doğrulama etiketi, yenileme, iptal, dürüstlük, kart mikro-metni.
     expect(trial).toContain("TRIAL_PERIOD_DAYS = 30");
     expect(trial).toContain("TRIAL_HEADLINE");
     expect(trial).toContain("TRIAL_VERIFY_LINE");
     expect(trial).toContain("trialRenewalLine");
     expect(trial).toContain("TRIAL_CANCEL_LINE");
     expect(trial).toContain("TRIAL_HONESTY_LINE");
+    expect(trial).toContain("TRIAL_CARD_MICRO");
+    expect(trial).toContain("YETKINCV_SCORE_MICRO");
     expect(trial).toContain("otomatik yenilenir");
     expect(trial).toContain("Dönem sonu iptali tek tıkla");
 
@@ -350,7 +352,9 @@ describe("e-ticaret deneme ürün yüzeyi", () => {
 
     const page = readSrc("app/(public)/fiyatlandirma/page.tsx");
     expect(page).toContain("data-vitrine-trial-headline");
-    expect(page).toContain("TRIAL_HONESTY_NOTE");
+    // Sadeleştirme turu: dürüstlük notu kutunun yerini tek satır mikro-metin aldı.
+    expect(page).toContain("TRIAL_CARD_MICRO");
+    expect(page).toContain("data-pricing-micro");
     expect(page).toContain("buildCitizenRegisterHref");
     expect(page).toContain("isProtectedCitizenPath");
     expect(page).toContain("vitrineHref");
@@ -382,7 +386,10 @@ describe("e-ticaret deneme ürün yüzeyi", () => {
     const copy = readSrc("lib/copy/sen-voice/magazam.ts");
     expect(copy).toContain("30 Gün Ücretsiz Başlat (1 TL Doğrulama)");
     expect(copy).toContain("Ücretsiz Deneme Aktif — Kalan ${days} Gün");
-    expect(copy).toContain("sembolik kart doğrulama bedeli");
+    // Sadeleştirme turu: "sembolik" ve VKN/TCKN hane sayısı kamu kartından çıktı.
+    expect(copy).toContain("kart doğrulama bedeli");
+    expect(copy).toContain("vergi kimliği başına bir kez");
+    expect(copy).not.toContain("VKN 10 hane");
   });
 
   it("kokpit şeridi TRIALING durumunda kalan günü basar, 'Lisans açık' demez", () => {

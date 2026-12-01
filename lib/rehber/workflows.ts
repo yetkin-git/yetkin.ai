@@ -227,7 +227,7 @@ export const WORKFLOW_MODULES: readonly WorkflowModule[] = [
   },
   {
     id: "tezgah",
-    label: "AI Tezgâh",
+    label: "Tezgâh",
     blurb: "Kayıt olmadan üretin; düzenli kullanımda paket, ara sıra kullanımda kredi.",
     href: "/tezgah",
     outcome: "Ürün kartı, teklif, rapor ve ticari metin çıktısı; kotayı aşınca paket veya kredi ile devam.",

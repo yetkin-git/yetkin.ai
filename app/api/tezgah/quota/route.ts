@@ -1,8 +1,7 @@
-import { assistantActorId } from "@/lib/kernel/ai/assistant-guest-actor";
 import { requireSession } from "@/lib/kernel/auth/session";
 import { jsonFromUnknown, jsonOk } from "@/lib/kernel/http/json";
 import { resolveRequestId } from "@/lib/kernel/http/request-id";
-import { resolveRequestIp } from "@/lib/kernel/security/http-rate-limit";
+import { resolveTezgahActor } from "@/lib/tezgah/guest-device";
 import {
   isTezgahPoolKey,
   parseTezgahToolParam,
@@ -46,7 +45,7 @@ export async function GET(request: Request) {
   const requestId = resolveRequestId(request);
   try {
     const user = await requireSession(request).catch(() => null);
-    const actor = assistantActorId(user?.id, resolveRequestIp(request));
+    const actor = await resolveTezgahActor(user?.id, request);
     const { pool, poolKey, toolId } = resolveQuotaPool(request);
 
     if (pool === "local" || pool === "free_template") {

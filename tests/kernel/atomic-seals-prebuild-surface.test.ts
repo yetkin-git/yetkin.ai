@@ -53,7 +53,11 @@ describe("prebuild güvenlik kapısı ve nightly grep kovası — yazma yüzeyi"
     expect(prebuild).not.toContain("typecheck");
     expect(prebuild).not.toContain("ops:migrate");
     expect(prebuild).not.toMatch(/(?:^|[\s&;])npm test(?:$|[\s&;])/);
-    expect(pkg.scripts.test).toBe("vitest run");
+    // B3: tam koşu bellek tükenmesini önlemek için 4 GB yığınla başlatılır.
+    // Kilitlenen şey "vitest run" niyeti: filtresiz tam koşu, dışlama yok.
+    expect(pkg.scripts.test).toBe("node --max-old-space-size=4096 ./node_modules/vitest/vitest.mjs run");
+    expect(pkg.scripts.test).toContain(" run");
+    expect(pkg.scripts.test).not.toMatch(/--config/);
     expect(pkg.scripts["test:all"]).toBe(pkg.scripts.test);
     expect(pkg.scripts.test).not.toContain("--exclude");
     expect(pkg.scripts.test).not.toContain("constitution-surfaces.test.ts");

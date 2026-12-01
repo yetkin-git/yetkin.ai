@@ -3,18 +3,31 @@
 import Link from "next/link";
 import { LEGAL_CHECKOUT_CONSENT_COPY } from "@/lib/copy/legal-launch";
 
+/**
+ * Yalnız otomatik yenilemeli plan/abonelikte verilir (P0-03). Tutar ve periyot
+ * katalogdan okunur, metne elle yazılmaz. `accepted` yalnız kullanıcı tıkıyla değişir.
+ */
+export type CheckoutAutoRenewalField = {
+  accepted: boolean;
+  onChange: (value: boolean) => void;
+  amountLabel: string;
+  periodLabel: string;
+};
+
 export function CheckoutConsentFields({
   distanceAccepted,
   digitalAccepted,
   onDistanceChange,
   onDigitalChange,
   showWalletHint = false,
+  autoRenewal = null,
 }: {
   distanceAccepted: boolean;
   digitalAccepted: boolean;
   onDistanceChange: (value: boolean) => void;
   onDigitalChange: (value: boolean) => void;
   showWalletHint?: boolean;
+  autoRenewal?: CheckoutAutoRenewalField | null;
 }) {
   const copy = LEGAL_CHECKOUT_CONSENT_COPY;
   return (
@@ -52,6 +65,20 @@ export function CheckoutConsentFields({
           kabul ediyorum.
         </span>
       </label>
+      {autoRenewal ? (
+        <label
+          className="flex cursor-pointer items-start gap-2.5 text-xs leading-relaxed text-[var(--foreground)]"
+          data-checkout-auto-renewal=""
+        >
+          <input
+            type="checkbox"
+            className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--safir)]"
+            checked={autoRenewal.accepted}
+            onChange={(event) => autoRenewal.onChange(event.target.checked)}
+          />
+          <span>{copy.autoRenewalLabel(autoRenewal.amountLabel, autoRenewal.periodLabel)}</span>
+        </label>
+      ) : null}
       {showWalletHint ? <p className="text-[11px] leading-relaxed text-[var(--muted)]">{copy.walletHint}</p> : null}
     </fieldset>
   );

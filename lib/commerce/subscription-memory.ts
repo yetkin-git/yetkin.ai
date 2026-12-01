@@ -8,6 +8,7 @@ function clone(row: CommerceSubscriptionRow): CommerceSubscriptionRow {
     trialEndsAt: row.trialEndsAt ? new Date(row.trialEndsAt) : row.trialEndsAt,
     currentPeriodEnd: row.currentPeriodEnd ? new Date(row.currentPeriodEnd) : row.currentPeriodEnd,
     lastDunningAt: row.lastDunningAt ? new Date(row.lastDunningAt) : row.lastDunningAt,
+    autoRenewalConsentAt: row.autoRenewalConsentAt ? new Date(row.autoRenewalConsentAt) : row.autoRenewalConsentAt,
     createdAt: new Date(row.createdAt),
     updatedAt: new Date(row.updatedAt),
   };

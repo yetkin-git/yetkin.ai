@@ -1,5 +1,5 @@
 /**
- * AI Tezgâh vitrini. İstemci ve sunucu aynı sözlüğü okur.
+ * Tezgâh vitrini. İstemci ve sunucu aynı sözlüğü okur.
  * Kota sayısı ve dönüşüm köprüsü burada durur; cüzdan burada yoktur.
  */
 
@@ -30,9 +30,9 @@ export const TEZGAH_PATH = "/tezgah" as const;
 /**
  * Misafir günlük tavanı (Faz 3 / S-01).
  *
- * Misafir kovası `guest:<ip>` anahtarıdır: aynı çıkış IP'sini (kafe, CGNAT, kurumsal
- * NAT) yüzlerce kişi paylaşabilir. Aylık havuza geçmek bu kovayı tek kişiye 30 kredi
- * verirdi; bu yüzden misafir hattı **günlük** kalır ve İstanbul gece yarısında döner.
+ * Misafir kovası cihaz çerezi + çıkış IP karmasıdır (`guestQuotaSubjectKey`).
+ * Aynı CGNAT adresindeki farklı tarayıcılar aynı 3 hakkı paylaşmaz. Aylık havuza
+ * geçmek bu kovayı tek kişiye 30 kredi verirdi; misafir hattı **günlük** kalır.
  * Üyelik hattı aylık kredi havuzudur (`TEZGAH_FREE_MONTHLY_CREDITS`).
  */
 export const TEZGAH_GUEST_DAILY_LIMIT = 3;
@@ -91,7 +91,7 @@ export const TEZGAH_MEMBER_PAID_MESSAGE =
   "Aylık ücretsiz kredin doldu. Tezgâh Pro aboneliğiyle veya tekil üretim kredisiyle kesintisiz devam et.";
 
 export const TEZGAH_CATALOG_CLOSED_MESSAGE =
-  "Ücretli üretim katalogda açık değil. Ücretsiz kredin ayın 1'inde (İstanbul saatiyle) yenilenir.";
+  "Ücretli üretim şu an satışta değil. Ücretsiz kredin ayın 1'inde (İstanbul saatiyle) yenilenir.";
 
 /**
  * B-02 / S-01: Pro hattı tükendiğinde ücretsiz hat mesajı basılmaz.
@@ -156,8 +156,17 @@ export function isTezgahPoolKey(value: string): value is TezgahPoolKey {
   return (TEZGAH_POOL_KEYS as readonly string[]).includes(value);
 }
 
-/** `/tezgah` sekme şeridi. Ürün kartı ve hibe dosyası kendi işletim sistemindedir. */
+/**
+ * `/tezgah` sekme şeridi.
+ *
+ * B2: "E-Ticaret Ürün Kartı" kartı ana sayfadan geliyor ve **kayıtsız** çalışmalı.
+ * Eskiden `/panel/e-ticaret?sekme=havuz`'a (oturum duvarı) yönlendiriliyordu.
+ * Araç ucu (`/api/tezgah/generate`, `tool: "ecommerce"`) zaten `auth = "public"`;
+ * bu yüzden kart masaya geri alındı. Yalnız hibe dosyası kendi odasında kalır
+ * (`tezgahRelocatedOsHref`).
+ */
 export const TEZGAH_DESK_TOOL_IDS = [
+  "ecommerce",
   "proposal",
   "tetkik",
   "dukkan",
@@ -167,7 +176,6 @@ export const TEZGAH_DESK_TOOL_IDS = [
   "technical-drawing",
   "saas-builder",
 ] as const satisfies readonly TezgahToolId[];
-
 export type TezgahDeskToolId = (typeof TEZGAH_DESK_TOOL_IDS)[number];
 
 export const TEZGAH_DESK_DEFAULT: TezgahDeskToolId = "proposal";
@@ -242,10 +250,7 @@ export const TEZGAH_TOOLS: readonly TezgahTool[] = [
         kind: "textarea",
       },
     ],
-    cta: {
-      href: "/panel/e-ticaret",
-      label: "E-Ticaret işletim sistemini aç",
-    },
+    cta: null,
   },
   {
     id: "proposal",
@@ -282,7 +287,7 @@ export const TEZGAH_TOOLS: readonly TezgahTool[] = [
   {
     id: "grant",
     label: "Hibe Proje Dosyası",
-    blurb: "İl, NACE ve yatırım odağına göre katalog eşleşir. Yazdırılabilir proje taslağı çıkar.",
+    blurb: "İl, NACE ve yatırım odağına göre açık çağrılar listelenir. Yazdırılabilir proje taslağı çıkar.",
     fileStem: "proje-dosyasi",
     fields: [
       {
@@ -388,7 +393,7 @@ export const TEZGAH_TOOLS: readonly TezgahTool[] = [
     id: "tetkik",
     label: "Web Site Analizi",
     blurb:
-      "Sitenizin SEO uyumunu, ikna gücünü ve satışa dönüşüm performansını derinlemesine analiz eder; eksiklerinizi hazır çözümlerle sunar.",
+      "Sitenin SEO uyumunu, ikna gücünü ve dönüşüm performansını analiz eder; eksikleri hazır çözümlerle sunar.",
     fileStem: "site-tetkik",
     fields: [
       {
@@ -472,7 +477,7 @@ export const TEZGAH_TOOLS: readonly TezgahTool[] = [
     id: "reklam",
     label: "Otonom Reklam Paketi",
     blurb:
-      "Üç A/B varyantı, Google/Meta CSV, bütçe dağılımı. Karakter sınırı ve sahte metrik kalkanı kodda mühürlenir.",
+      "Üç A/B varyantı, Google/Meta CSV ve bütçe dağılımı. Metin karakter sınırına sığar; metrik vaadi vermez.",
     fileStem: REKLAM_FILE_STEM,
     fields: [
       {
@@ -580,7 +585,7 @@ export const TEZGAH_TOOLS: readonly TezgahTool[] = [
     id: "technical-drawing",
     label: "Teknik Çizim & Ölçü Şeması",
     blurb:
-      "Ön/yan/üst ortografik SVG, DXF, teknik föy PDF ve üretim zip. Ölçek, tolerans, desi.",
+      "Ön/yan/üst ortografik SVG, DXF, teknik föy PDF ve üretim zip. Ölçek, tolerans ve ölçü notları.",
     fileStem: "olcu-semasi",
     fields: [
       {
@@ -635,7 +640,7 @@ export const TEZGAH_TOOLS: readonly TezgahTool[] = [
     id: "saas-builder",
     label: "Mini SaaS & Kod Üretici",
     blurb:
-      "8 iş aracı: kargo, marj, fiyat, sipariş, randevu, sayaç, SSS, JSON kartı. Özellik metni kodu yönlendirir; canlı önizleme ve zip.",
+      "Kargo, marj, fiyat, sipariş, randevu, sayaç ve SSS için sekiz hazır iş aracı. Özelliği yaz, canlı önizle ve indir.",
     fileStem: "mini-saas",
     fields: [
       {
@@ -725,16 +730,19 @@ export function parseTezgahToolParam(raw: string | null | undefined): TezgahTool
   return null;
 }
 
-/** Eski tezgâh sekmeleri. Ürün kartı e-ticaret havuzuna, hibe dosyası proje sekmesine gider. */
+/**
+ * Eski tezgâh sekmeleri. Hibe dosyası proje sekmesine gider.
+ *
+ * B2: **e-ticaret ürün kartı artık taşınmaz** — masada, kayıtsız çalışır. Eski
+ * `/tezgah?tool=ecommerce` bağlantısı `/panel/e-ticaret?sekme=havuz`'a (oturum
+ * duvarı) düşüyordu; "kayıt gerekmez" vaadinin ortasında duvar.
+ */
 export function tezgahRelocatedOsHref(
   raw: string | null | undefined,
-): "/panel/hibe?sekme=proje" | "/panel/e-ticaret?sekme=havuz" | null {
+): "/panel/hibe?sekme=proje" | null {
   const parsed = parseTezgahToolParam(raw);
   if (parsed === "grant") {
     return "/panel/hibe?sekme=proje";
-  }
-  if (parsed === "ecommerce") {
-    return "/panel/e-ticaret?sekme=havuz";
   }
   return null;
 }
@@ -865,7 +873,7 @@ export function tezgahToolQuotaLineForLane(
   return tezgahPoolQuotaLineForLane(tezgahPoolForTool(toolId), remaining, limit, lane, guest);
 }
 
-export const TEZGAH_SEAL_LABEL = "Bu Yetkinliği YetkinCV ile Mühürle →" as const;
+export const TEZGAH_SEAL_LABEL = "YetkinCV ile Doğrula →" as const;
 
 const TEZGAH_SEAL_HREF = "/career#yetkincv" as const;
 

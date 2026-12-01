@@ -3,7 +3,7 @@ import { appendLedgerEntry } from "@/lib/kernel/ledger/engine";
 import type { LedgerStore } from "@/lib/kernel/ledger/types";
 import {
   toCheckoutConsentEvidence,
-  type CheckoutLegalConsent,
+  type CheckoutConsentEvidence,
 } from "@/lib/kernel/legal/checkout-consent";
 import { toPositiveAmountMinor } from "@/lib/kernel/money/amount-minor";
 import { resolvePlatformTreasuryUserId } from "@/lib/kernel/escrow/engine";
@@ -73,7 +73,7 @@ export type PurchaseAcademyCourseCommand = {
   now?: Date;
   level?: AcademyCourseLevel;
   /** Ticari kasa rızası — API Zod sonrası basar; bağış/lab yolu boş bırakır. */
-  consent?: CheckoutLegalConsent;
+  consent?: CheckoutConsentEvidence;
   /** Bkz. `LockAcademyCourseCommand.fromClearedOrder` (K1). */
   fromClearedOrder?: boolean;
 };

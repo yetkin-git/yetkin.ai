@@ -162,7 +162,8 @@ describe("kariyer kanıt portföyü yüzeyi", () => {
     expect(copy).not.toContain("Belgen var");
     expect(copy).toContain("Sınav tamam");
     expect(copy).toContain("8 ders + baraj 70");
-    expect(copy).toContain("8 dersi bitir");
+    // Sadeleştirme turu: 224 karakterlik "üç hak doğar" anlatımı tek cümleye indi.
+    expect(SEN_VOICE.career.scope.lead).toBe("Sınavı 70+ ile geçince işverenlere görünür olursun.");
     expect(ledger).not.toContain('href="/freelancer"');
     for (const noise of MUSEUM_ROUTE_NOISE) {
       expect(page.toLowerCase()).not.toContain(noise);

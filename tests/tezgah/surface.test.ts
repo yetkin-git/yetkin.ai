@@ -20,11 +20,11 @@ function readSrc(relative: string): string {
   return readFileSync(join(ROOT, relative), "utf8");
 }
 
-describe("AI Tezgâh kamu yüzeyi", () => {
+describe("Tezgâh kamu yüzeyi", () => {
   it("oda açıktır, giriş istemez ve 410 yemez", () => {
     expect(DronBayrakları.isKapali("tezgah")).toBe(false);
     expect(DronBayrakları.kayit("tezgah")?.path).toBe("/tezgah");
-    expect(DronBayrakları.kayit("tezgah")?.label).toBe("AI Tezgâh");
+    expect(DronBayrakları.kayit("tezgah")?.label).toBe("Tezgâh");
     expect(DronBayrakları.kayit("tezgah")?.vitrin).toBe(false);
     expect(isFrozenShellPagePath("/tezgah")).toBe(false);
     expect(isProtectedCitizenPath("/tezgah")).toBe(false);
@@ -152,8 +152,10 @@ describe("AI Tezgâh kamu yüzeyi", () => {
     expect(readSrc("app/api/tezgah/quota/route.ts")).toContain('searchParams.get("tool")');
     expect(readSrc("app/api/tezgah/quota/route.ts")).toContain("tezgahToolQuotaLine");
     expect(readSrc("components/tezgah/workbench.tsx")).not.toContain("data-tezgah-quota-early");
+    // B2: e-ticaret ürün kartının CTA'sı kaldırıldı — kart artık masada kayıtsız
+    // çalışır, `/panel/e-ticaret` oturum duvarına yönlendirmez.
+    expect(TEZGAH_TOOLS.find((tool) => tool.id === "ecommerce")?.cta).toBeNull();
     expect(TEZGAH_TOOLS.flatMap((tool) => (tool.cta ? [tool.cta.href] : []))).toEqual([
-      "/panel/e-ticaret",
       "/panel/hibe",
       "/panel/e-ticaret",
     ]);
@@ -461,10 +463,10 @@ describe("AI Tezgâh kamu yüzeyi", () => {
     );
     expect(workbench).not.toContain("müşterine");
     expect(TEZGAH_TOOLS.find((tool) => tool.id === "tetkik")?.blurb).toBe(
-      "Sitenizin SEO uyumunu, ikna gücünü ve satışa dönüşüm performansını derinlemesine analiz eder; eksiklerinizi hazır çözümlerle sunar.",
+      "Sitenin SEO uyumunu, ikna gücünü ve dönüşüm performansını analiz eder; eksikleri hazır çözümlerle sunar.",
     );
     expect(SEN_VOICE.public.home.bench.find((item) => item.id === "tetkik")?.body).toBe(
-      "Sitenizin SEO, ikna ve dönüşüm performansını analiz eder; hazır çözümler sunar.",
+      "Sitenin SEO, ikna ve dönüşüm karnesini çıkar; eksikleri çözümüyle gör.",
     );
   });
 });

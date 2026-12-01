@@ -240,6 +240,11 @@ model PaymentOrder {
   consentVersion                        String?            @map("consent_version")
   distanceContractAccepted              Boolean?           @map("distance_contract_accepted")
   digitalImmediatePerformanceAccepted   Boolean?           @map("digital_immediate_performance_accepted")
+  /// Otomatik yenileme onayı. Tek seferlik sipariş ve eski satır false kalır; true geriye yazılmaz.
+  /// Kanıt, bu alanın true olması ve `autoRenewalConsentAt` dolu olmasıyla okunur.
+  autoRenewalAccepted                   Boolean            @default(false) @map("auto_renewal_accepted")
+  /// Bu siparişte yenileme onayının verildiği an. Eski ve tek seferlik satırlarda boştur.
+  autoRenewalConsentAt                  DateTime?          @map("auto_renewal_consent_at")
   /// Misafir ödeme e-postası. Fatura künyesi `guestBillingJson`'dadır (şifre yok, TCKN/VKN var).
   guestEmail                            String?            @map("guest_email") @db.VarChar(320)
   /// Tek kullanımlık hesap bağlama anahtarı. Kriptografik rastgele; `/claim/[token]` okur.

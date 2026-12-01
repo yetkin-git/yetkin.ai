@@ -36,7 +36,7 @@ export default async function TezgahPage({
     <RoomFrame className="space-y-3">
       <div className="flex items-end justify-between gap-3 print:hidden">
         <PageHeader
-          eyebrow="AI Tezgâh"
+          eyebrow="Tezgâh"
           title={firstVisit ? "İlk çıktını al — tek alan yeter" : "Dakikalar içinde kullanıma hazır çıktı"}
           tight
           className="min-w-0"

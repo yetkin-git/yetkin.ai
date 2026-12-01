@@ -1,5 +1,6 @@
 import "server-only";
 
+import { isPublicSealVisible, YETKINCV_PASS_SCORE } from "@/lib/career/yetkincv";
 import { getPrisma } from "@/lib/kernel/db";
 import { toAmountMinor, type AmountMinor } from "@/lib/kernel/money/amount-minor";
 import { logEvent } from "@/lib/kernel/observability/log";
@@ -15,11 +16,15 @@ import { createPrismaPriceCatalogStore } from "@/lib/kernel/pricing/prisma-catal
  * |---|---|---|
  * | Vaka sınavı, puanlama, SWOT, 30/60/90 planı | **Ücretsiz** | `lib/career/yetkincv-store.ts` |
  * | SHA-256 mühür (`YetkinCvSeal` satırı) | **Ücretsiz** | `sealYetkinCvSitting` |
- * | Kamuya açık kariyer kartı + uzman dizini görünürlüğü | **290 TL (tek seferlik)** | `sealedPublication` |
+ * | Kamuya açık kariyer kartı + uzman dizini görünürlüğü | **290 TL (tek seferlik)** | `sealedPublication` **ve** puan ≥ `YETKINCV_PASS_SCORE` (`isPublicSealVisible`) |
  *
  * Yani para **puanı değil yayını** satın alır: "Puan satın almadan değil test
  * sonucundan oluşur" cümlesi bozulmaz. Satın alma tek başına puan basmaz; puan
  * olmayan kullanıcı yayın satın alsa bile `/vize` kartı puan üretmez.
+ *
+ * Baraj (ANAYASA A4): puanı baraj altında olan mühür yayın satın alamaz ve kamuya
+ * açılmaz. Baraj, sahip görünümü, kamu kartı, uzman dizini ve iletişim kapısında
+ * aynı kuralla uygulanır.
  *
  * Mali akış: `POST /api/career/yetkincv/purchase` → `placeSingleCatalogPurchase`
  * (katalog `career/yetkincv-exam` = 29.000 kuruş) → PayTR CLEARED →
@@ -34,7 +39,9 @@ export const YETKINCV_PUBLICATION_RETURN_DESK = "career" as const;
 export type YetkinCvPublicationState = {
   /** Mühür var mı? Puan yoksa yayın satın alınamaz. */
   hasSeal: boolean;
-  /** Kamuya açık kart açık mı? */
+  /** Son mühür baraj (`YETKINCV_PASS_SCORE`) üstünde mi? Baraj altında yayın satın alınamaz (ANAYASA A4). */
+  passing: boolean;
+  /** Kamuya açık kart açık mı? Ücretli yayın **ve** baraj üstü puan gerekir. */
   published: boolean;
   /** Yayını açan sipariş (varsa). Tekrar ödemeyi durdurur. */
   paidMerchantOid: string | null;
@@ -63,6 +70,7 @@ export async function readYetkinCvPublicationAmount(): Promise<AmountMinor | nul
 
 const UNPUBLISHED: YetkinCvPublicationState = {
   hasSeal: false,
+  passing: false,
   published: false,
   paidMerchantOid: null,
   publishedAt: null,
@@ -71,7 +79,7 @@ const UNPUBLISHED: YetkinCvPublicationState = {
 
 /**
  * Kullanıcının **en son** mührünün yayın durumu. Mühür yoksa `hasSeal: false`
- * (satın alma kapalı, uydurma yayın yok).
+ * (satın alma kapalı, uydurma yayın yok). Hata durumunda da kapalı döner (fail-closed).
  */
 export async function loadYetkinCvPublicationState(
   userId: string,
@@ -82,6 +90,7 @@ export async function loadYetkinCvPublicationState(
       orderBy: { issuedAt: "desc" },
       select: {
         sealedPublication: true,
+        score: true,
         publicationPaidMerchantOid: true,
         publishedAt: true,
         certificateHash: true,
@@ -92,7 +101,8 @@ export async function loadYetkinCvPublicationState(
     }
     return {
       hasSeal: true,
-      published: row.sealedPublication,
+      passing: row.score >= YETKINCV_PASS_SCORE,
+      published: isPublicSealVisible(row),
       paidMerchantOid: row.publicationPaidMerchantOid,
       publishedAt: row.publishedAt?.toISOString() ?? null,
       certificateHash: row.certificateHash,
@@ -102,16 +112,16 @@ export async function loadYetkinCvPublicationState(
   }
 }
 
-/** Hash ile yayın durumu — `/vize/[hash]` özet kartı için. */
+/** Hash ile yayın durumu — `/vize/[hash]` özet kartı için. Baraj kuralı burada da uygulanır. */
 export async function loadYetkinCvPublicationByHash(
   certificateHash: string,
 ): Promise<{ published: boolean } | null> {
   try {
     const row = await getPrisma().yetkinCvSeal.findUnique({
       where: { certificateHash },
-      select: { sealedPublication: true },
+      select: { sealedPublication: true, score: true },
     });
-    return row ? { published: row.sealedPublication } : null;
+    return row ? { published: isPublicSealVisible(row) } : null;
   } catch {
     return null;
   }
@@ -123,9 +133,13 @@ export type FulfillPublicationResult = { applied: boolean; reason: string };
  * CLEARED sipariş → yayın açılır.
  *
  * Idempotent: aynı `merchantOid` ikinci kez yayın açmaz, ikinci kez ücret almaz.
+ * Bu kontrol baraj kontrolünden **önce** çalışır: baraj öncesi ödenmiş ve açılmış bir
+ * sipariş tekrar işlenirse `already_published` döner, yanlış `below_pass` alarmı üretmez.
+ *
  * `userId` zorunludur (misafir yayın satın alamaz: kart zaten bir hesaba bağlı
  * mühürdür). Mühür yoksa `no_seal` döner — **para alınmış ama ürün yok** durumu
  * operatöre `license_gap` alarmı olarak düşer (`lib/kernel/payments/license-gap`).
+ * Puan baraj altındaysa `below_pass` döner; aynı lisans-boşluğu yolu geçerlidir.
  *
  * Yayın **en son** mühre uygulanır: kullanıcı yeni bir sınav yaptıysa eski kart
  * kendiliğinden yayınlanmaz.
@@ -146,7 +160,7 @@ export async function fulfillYetkinCvPublication(
   const seal = await prisma.yetkinCvSeal.findFirst({
     where: { userId: order.userId },
     orderBy: { issuedAt: "desc" },
-    select: { id: true, sealedPublication: true, publicationPaidMerchantOid: true },
+    select: { id: true, sealedPublication: true, score: true, publicationPaidMerchantOid: true },
   });
   if (!seal) {
     logEvent({
@@ -163,6 +177,19 @@ export async function fulfillYetkinCvPublication(
   }
   if (seal.sealedPublication && seal.publicationPaidMerchantOid === order.merchantOid) {
     return { applied: false, reason: "already_published" };
+  }
+  if (seal.score < YETKINCV_PASS_SCORE) {
+    logEvent({
+      level: "warn",
+      event: "career.publication.below_pass",
+      userId: order.userId,
+      merchantOid: order.merchantOid,
+      orderId: order.id,
+      purpose: order.purpose,
+      applied: false,
+      reason: "below_pass",
+    });
+    return { applied: false, reason: "below_pass" };
   }
   await prisma.yetkinCvSeal.update({
     where: { id: seal.id },

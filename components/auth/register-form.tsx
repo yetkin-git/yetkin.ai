@@ -29,6 +29,13 @@ import { emitSemConversion } from "@/lib/kernel/sem/conversion";
 
 const REGISTER_DEBUG = "[rail-register]";
 
+function traceRegister(label: string, extra?: unknown): void {
+  if (process.env.NODE_ENV === "production") {
+    return;
+  }
+  console.error(REGISTER_DEBUG, label, extra);
+}
+
 async function withWatchdog<T>(work: Promise<T>, ms: number, timeoutError: Error): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -108,6 +115,12 @@ export function RegisterForm({ nextPath }: { nextPath?: string }) {
   const [canResend, setCanResend] = useState(false);
   const [resendPending, setResendPending] = useState(false);
   const [ageConfirmed, setAgeConfirmed] = useState(false);
+  /**
+   * H5: kullanım şartları + aydınlatma metni onayı **gerçek** kullanıcı
+   * etkileşimine bağlıdır. Eski kod gövdede sabit `termsConfirmed: true`
+   * gönderiyordu; sunucu doğrulasa da kanıt değeri yoktu (TESPIT_RAPORU §3.4/S2).
+   */
+  const [termsConfirmed, setTermsConfirmed] = useState(false);
 
   async function announceCopy(value: string) {
     const copied = await copyTextToClipboard(value);
@@ -132,6 +145,12 @@ export function RegisterForm({ nextPath }: { nextPath?: string }) {
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
+    // H5: onay kutusu işaretlenmeden form gönderilemez. Sunucu da `false` görürse reddeder.
+    if (!termsConfirmed) {
+      setError(copy.termsRequired);
+      setMessage(null);
+      return;
+    }
     setPending(true);
     setError(null);
     setMessage(null);
@@ -139,8 +158,8 @@ export function RegisterForm({ nextPath }: { nextPath?: string }) {
     try {
       // Üç alan: e-posta, şifre, yaş beyanı. Ad soyad istemiyoruz; sicil adı
       // e-posta yerelinden türetilir. Kullanım/KVKK kabulü kayıt ekranındaki
-      // açık cümle + bu düğmedir; kasa rızası Ödeme sayfasında ayrı tiklerle toplanır.
-      const metadata = buildSignupAuthMetadata(null, ageConfirmed, true);
+      // **ayrı onay kutusu** + bu düğmedir; kasa rızası Ödeme sayfasında ayrı tiklerle toplanır.
+      const metadata = buildSignupAuthMetadata(null, ageConfirmed, termsConfirmed);
       if (!metadata) {
         setError(copy.ageRequired);
         return;
@@ -159,7 +178,8 @@ export function RegisterForm({ nextPath }: { nextPath?: string }) {
             email,
             password,
             ageConfirmed,
-            termsConfirmed: true,
+            // H5: kullanıcının işaretlediği gerçek değer. Sabit `true` yok.
+            termsConfirmed,
           }),
         }),
         AUTH_BROWSER_FETCH_TIMEOUT_MS,
@@ -168,18 +188,19 @@ export function RegisterForm({ nextPath }: { nextPath?: string }) {
       const body: unknown = await response.json().catch(() => null);
       if (!response.ok || !body || typeof body !== "object" || !("ok" in body) || body.ok !== true) {
         const next = readRegisterFailMessage(body, copy);
-        console.error(REGISTER_DEBUG, "register:error", response.status, next);
+        traceRegister("register:error", response.status);
         setError(next);
         setCanResend(true);
         return;
       }
       const mail = readMail(body);
-      emitSemConversion("register");
       if (readSession(body)) {
+        emitSemConversion("register");
         window.location.assign(readPostLoginPathFromSearch(window.location.search, nextPath));
         return;
       }
       if (mail === "sent") {
+        emitSemConversion("register");
         setMessage(copy.pendingVerification);
         setCanResend(true);
         return;
@@ -187,7 +208,7 @@ export function RegisterForm({ nextPath }: { nextPath?: string }) {
       setCanResend(true);
       setError(mail === "unconfigured" ? copy.mailUnconfigured : copy.mailFailed);
     } catch (caught) {
-      console.error(REGISTER_DEBUG, "caught", caught);
+      traceRegister("caught", caught instanceof Error ? caught.name : "unknown");
       setError(resolveSignUpFailure(caught, copy));
     } finally {
       setPending(false);
@@ -282,26 +303,44 @@ export function RegisterForm({ nextPath }: { nextPath?: string }) {
         />
         <span>{copy.ageConfirm}</span>
       </label>
+      {/*
+        H5: kullanım şartları + KVKK aydınlatma onayı. Tıklanmadan form gönderilmez
+        ve sunucuya `termsConfirmed: true` yazılmaz — rıza kanıtı gerçek etkileşimdir.
+      */}
+      <label className="flex cursor-pointer items-start gap-2 text-sm font-medium" htmlFor="register-terms-confirm">
+        <input
+          id="register-terms-confirm"
+          type="checkbox"
+          name="termsConfirm"
+          className="mt-1 accent-[var(--safir)]"
+          checked={termsConfirmed}
+          onChange={(event) => setTermsConfirmed(event.target.checked)}
+          required
+          data-testid="register-terms-confirm"
+        />
+        <span>
+          <Link
+            href="/legal/kullanim"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[var(--safir)] underline hover:opacity-80"
+          >
+            {copy.termsTermsLink}
+          </Link>
+          {" ve "}
+          <Link
+            href="/legal/gizlilik"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[var(--safir)] underline hover:opacity-80"
+          >
+            {copy.termsKvkkLink}
+          </Link>
+          {copy.termsConsentSuffix}
+        </span>
+      </label>
       <p className="text-xs leading-5 text-slate-600">
-        {copy.signupConsentLead}{" "}
-        <Link
-          href="/legal/kullanim"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-[var(--safir)] underline hover:opacity-80"
-        >
-          {copy.termsTermsLink}
-        </Link>
-        {" ve "}
-        <Link
-          href="/legal/gizlilik"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-[var(--safir)] underline hover:opacity-80"
-        >
-          {copy.termsKvkkLink}
-        </Link>
-        {copy.signupConsentTail}
+        {copy.signupConsentLead} {copy.signupConsentTail}
       </p>
       </div>
       <div className="mt-2 flex shrink-0 flex-col gap-2">

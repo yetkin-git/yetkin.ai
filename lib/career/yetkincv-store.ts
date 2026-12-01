@@ -25,6 +25,7 @@ import {
   YETKINCV_MAX_ATTEMPTS,
   YETKINCV_SESSION_SIZE,
   YETKINCV_SITTING_MS,
+  isPublicSealVisible,
   type YetkinCvAnswer,
   type YetkinCvCardView,
   type YetkinCvChoiceOrder,
@@ -353,7 +354,7 @@ export type PublicYetkinCvSeal = YetkinCvCardView & {
    * Faz 3 / §4.3 — kamuya açık yayın mührü açık mı?
    * `false` ise `/vize/[hash]` yalnız **özet** kart basar (puan + temel beceriler)
    * ve 290 TL'lik yayın CTA'sını gösterir. `true` ise tam doğrulanabilir kart,
-   * paylaşım rozeti ve dizin görünürlüğü açılır.
+   * paylaşım rozeti ve dizin görünürlüğü açılır. Baraj altı puanda `false` kalır (ANAYASA A4).
    */
   published: boolean;
   /** HMAC imzası (varsa). Eski satırlarda null. */
@@ -383,7 +384,7 @@ export async function loadPublicYetkinCvByHash(rawHash: string): Promise<PublicY
   return {
     ...card,
     cvSignals: readStringList(row.cvSignals),
-    published: row.sealedPublication,
+    published: isPublicSealVisible(row),
     hmacSignature: row.hmacSignature,
     sittingId: row.sittingId,
     userId: row.userId,

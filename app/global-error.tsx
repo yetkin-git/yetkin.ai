@@ -118,12 +118,13 @@ export default function GlobalError({
               Bilinçli `<a>`: kök layout çöktüğünde App Router bağlamı da bozuk
               olabilir. `next/link` istemci gezinmesi router'a bağlıdır; burada
               tam sayfa yenileme ile ana sayfaya dönmek doğru kurtarma davranışıdır.
+              Destek bağlantısı (`/iletisim`) için kural tetiklenmez; o satırda
+              direktif taşınmaz (kullanılmayan direktif uyarısı üretiyordu).
             */}
             {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
             <a href="/" style={PRIMARY_LINK_STYLE}>
               {copy.homeCta}
             </a>
-            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
             <a href={copy.supportHref} style={SECONDARY_BUTTON_STYLE}>
               {copy.supportCta}
             </a>

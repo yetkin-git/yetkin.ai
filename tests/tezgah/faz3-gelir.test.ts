@@ -251,7 +251,7 @@ describe("PAKET 2 — YetkinCV ücretli yayın mührü (§4.3)", () => {
     expect(page).toContain("seal.published");
     expect(page).toContain("ProofShareBar");
     // Özet/tam ayrımı kaynağın kendisinde mühürlü.
-    expect(readSrc("lib/career/yetkincv-store.ts")).toContain("published: row.sealedPublication");
+    expect(readSrc("lib/career/yetkincv-store.ts")).toContain("published: isPublicSealVisible(row)");
     // CTA metni sözleşmede sabit.
     expect(YETKINCV_PUBLICATION_CTA_LABEL).toBe(
       "Kamuya Açık Kariyer Kartını ve Uzman Dizini Görünürlüğünü Aç",
@@ -369,7 +369,7 @@ describe("PAKET 3 — misafir ödeme ve hesap sahiplenme (§4.1)", () => {
     expect(normalizeGuestEmail("  Ayse@Example.COM ")).toBe("ayse@example.com");
     expect(normalizeGuestEmail("bozuk")).toBeNull();
     expect(normalizeGuestEmail("")).toBeNull();
-    expect(GUEST_EMAIL_REGISTERED).toContain("Giriş yapıp");
+    expect(GUEST_EMAIL_REGISTERED).toContain("Mevcut hesabınla giriş yapabilir");
     // Fatura künyesi olmadan satın alma yok.
     expect(parseGuestBilling(null)).toBeNull();
     expect(parseGuestBilling({ invoiceType: "individual" })).toBeNull();

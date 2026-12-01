@@ -14,7 +14,10 @@ import {
   listCommerceProducts,
   listCommerceStores,
 } from "@/lib/commerce/service";
-import { readCommerceMonthlyAmount } from "@/lib/commerce/paytr-license-bridge";
+import { commercePlanUnitOrDefault, resolveCommercePlanOffer } from "@/lib/commerce/plan-offer";
+import type { CommercePlanUnit } from "@/lib/commerce/plan-offer";
+import { COMMERCE_PLANS } from "@/lib/commerce/plan-gates";
+import type { CommerceLicensePlanOption } from "@/lib/commerce/cockpit-types";
 import { readCommerceTrialOffer } from "@/lib/commerce/trial-reservation";
 import { commerceLicenseActive } from "@/lib/commerce/subscription";
 import { createPrismaCommerceSubscriptionStore } from "@/lib/commerce/subscription-prisma";
@@ -327,13 +330,24 @@ export async function loadOwnerInventory(
   });
 }
 
-export async function loadOwnerLicense(userId: string, storeId: string): Promise<CockpitRead<CockpitLicense>> {
+export async function loadOwnerLicense(
+  userId: string,
+  storeId: string,
+  plan?: CommercePlanUnit | null,
+): Promise<CockpitRead<CockpitLicense>> {
   if (!ID.test(storeId)) {
     return { kind: "missing" };
   }
   return readDown<CockpitLicense>(async () => {
     const row = await createPrismaCommerceSubscriptionStore().findByStoreId(storeId);
-    const amountMinor = await readCommerceMonthlyAmount(createPrismaPriceCatalogStore());
+    const planUnit = commercePlanUnitOrDefault(plan);
+    const planOffer = await resolveCommercePlanOffer(createPrismaPriceCatalogStore(), planUnit);
+    const seated =
+      row?.status === "ACTIVE" || row?.status === "TRIALING" || row?.status === "PAST_DUE";
+    const amountMinor =
+      plan == null && seated && row != null && row.listPriceMinor > 0
+        ? row.listPriceMinor
+        : planOffer.amountMinor;
     const billing = await readBillingInfo(createPrismaBillingInfoStore(), userId);
     const now = new Date();
     let phase: CockpitLicense["phase"] = "absent";
@@ -370,8 +384,34 @@ export async function loadOwnerLicense(userId: string, storeId: string): Promise
   });
 }
 
-export async function loadOwnerChannel(
-  userId: string,
+/**
+ * H1: lisans ekranının üç kademeli paket listesi.
+ *
+ * Tutar canlı katalog satırından okunur (`resolveCommercePlanOffer`). Satır yoksa
+ * `live: false` → ekran "katalogda açık değil" basar, tutar uydurmaz.
+ */
+export async function loadLicensePlanOptions(): Promise<CommerceLicensePlanOption[]> {
+  const catalog = createPrismaPriceCatalogStore();
+  const offers = await Promise.all(
+    COMMERCE_PLANS.map((plan) => resolveCommercePlanOffer(catalog, plan.unit)),
+  );
+  return COMMERCE_PLANS.map((plan, index) => {
+    const offer = offers[index];
+    const live = offer != null && offer.honesty === "live" && offer.amountMinor > 0;
+    return {
+      unit: plan.unit,
+      code: plan.code,
+      title: plan.title,
+      summary: plan.summary,
+      amountMinor: live ? offer.amountMinor : null,
+      live,
+      lines: plan.lines,
+      featured: plan.featured,
+    };
+  });
+}
+
+export async function loadOwnerChannel(  userId: string,
   storeId: string,
   channel: CommerceChannelName,
 ): Promise<CockpitRead<CockpitChannel>> {

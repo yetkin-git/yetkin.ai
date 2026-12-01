@@ -119,7 +119,7 @@ describe("matchGrantProgramsForBrief", () => {
         poolAmountMinor: 444_444_444_00,
         eligibility: { ...OPEN_ELIGIBILITY, requiresExportActivity: true },
       }),
-    ]);
+    ], NOW);
 
     expect(result.eligible.map((row) => row.grantId)).toEqual(["acik"]);
     expect(result.closed.map((row) => row.grantId)).toEqual(["kapali", "gelecek"]);

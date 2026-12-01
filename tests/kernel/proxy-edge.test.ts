@@ -496,7 +496,7 @@ describe("proxy.ts kenar mühürleri", () => {
     const location = response.headers.get("location") ?? "";
     expect(location).not.toContain("evil");
     expect(location).not.toContain("tckn");
-    expect(location).not.toContain("utm_source");
+    expect(location).toContain("utm_source");
     const next = new URL(location).searchParams.get("next") ?? "";
     expect(new URL(`http://x${next}`).searchParams.get("pozisyon")).toBe("Satış Müdürü");
   });

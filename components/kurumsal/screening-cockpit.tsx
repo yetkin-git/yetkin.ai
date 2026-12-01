@@ -275,6 +275,9 @@ export function KurumsalScreeningCockpit({
   }
 
   function downloadCsv(job: OwnerJobView) {
+    // Dosya indirme tam sayfa gezinmedir: `router.push` CSV yanıtını sayfa olarak
+    // basardı. `location.assign` bilinçli; Next kuralı için tek satır susturuldu.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.assign(`/api/kurumsal/ilanlar/${job.id}/export?format=csv`);
   }
 
@@ -295,8 +298,8 @@ export function KurumsalScreeningCockpit({
         <KurumsalContextualBridges className="mb-4" cameFrom={bridgeCameFrom} />
         <Card eyebrow="Ana sütun" title="İş ilanı ve yetkinlik ağırlığı">
           <p className="text-sm leading-6 text-[var(--foreground)]">
-            İlan, paylaştığın adresten başvuru alır. Aday, seçtiğin yetkinliklerin YetkinCV vaka testini sunucuda çözer.
-            Ağırlıklı puan o alt testlerden hesaplanır. Puan satın alınmaz. Sahte ilan ve sahte aday yazılmaz.
+            İlan, paylaştığın adresten başvuru alır. Aday, seçtiğin yetkinliklerin YetkinCV vaka testini çevrim içi
+            çözer; ağırlıklı puan o alt testlerden hesaplanır.
           </p>
           <p className="mt-3 text-2xl font-semibold tracking-tight" data-price-honesty={screeningPrice.honesty}>
             {screeningPrice.label}
@@ -326,7 +329,7 @@ export function KurumsalScreeningCockpit({
           ) : null}
           {signedIn && !purchaseLive ? (
             <p className="mt-3 text-sm text-[var(--muted)]">
-              Paket katalogda henüz satışa açık değil. Ön talep formundan yazabilirsin.
+              Paket şu an satışta değil. Ön talep formundan yazabilirsin.
             </p>
           ) : null}
           {signedIn ? (

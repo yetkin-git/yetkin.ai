@@ -6,6 +6,7 @@ import {
   type CareerCvDraft,
   type CareerCvView,
 } from "@/lib/career/cv-model";
+import { isPublicSealVisible, YETKINCV_PASS_SCORE } from "@/lib/career/yetkincv";
 
 function toView(row: {
   fullName: string;
@@ -90,14 +91,25 @@ export async function deleteCareerCv(userId: string): Promise<void> {
   await getPrisma().careerCv.deleteMany({ where: { userId } });
 }
 
+/**
+ * Kamuya açık kart ve uzman dizini görünürlük kuralı (tek kaynak).
+ * Ana sayfa kanıt sayımları bu kuralı birebir kullanır (P0-02); kural değişirse
+ * sayım ve görünürlük birlikte değişir. Kart hash'i mührün kendisidir. Baraj (ANAYASA A4, puan ≥ YETKINCV_PASS_SCORE) bu kuralın parçasıdır.
+ */
+export const PUBLIC_SEAL_VISIBLE_WHERE = {
+  sealedPublication: true,
+  certificateHash: { not: "" },
+  score: { gte: YETKINCV_PASS_SCORE },
+} as const;
+
 /** Yayınlı mühür + contactOptInAt açık mı? Kamu vitrin iletişim formu için. */
 export async function loadContactOptInForSealHash(certificateHash: string): Promise<boolean> {
   try {
     const seal = await getPrisma().yetkinCvSeal.findUnique({
       where: { certificateHash },
-      select: { userId: true, sealedPublication: true },
+      select: { userId: true, sealedPublication: true, score: true },
     });
-    if (!seal?.sealedPublication) {
+    if (!seal || !isPublicSealVisible(seal)) {
       return false;
     }
     const cv = await getPrisma().careerCv.findUnique({

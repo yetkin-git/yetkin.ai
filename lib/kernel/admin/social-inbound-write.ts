@@ -421,7 +421,7 @@ export async function sendSocialInboundReply(input: {
   if (draft.length < 2 || draft.length > 4000) {
     throw new BadRequestError("Yanıt taslağı 2–4000 karakter olmalı.");
   }
-  const module = resolveInboundReplyModule({
+  const inboundModule = resolveInboundReplyModule({
     selected: input.module && isSocialModule(input.module) ? input.module : null,
     stored: row.replyModule && isSocialModule(row.replyModule) ? row.replyModule : null,
     inbound: row.text,
@@ -433,7 +433,7 @@ export async function sendSocialInboundReply(input: {
     data: {
       status: "SENDING",
       replyDraft: draft,
-      replyModule: module,
+      replyModule: inboundModule,
       lastError: "",
     },
   });
@@ -463,7 +463,7 @@ export async function sendSocialInboundReply(input: {
         status: "FAILED",
         lastError: outcome.reason.slice(0, 500),
         replyDraft: draft,
-        replyModule: module,
+        replyModule: inboundModule,
       },
     });
     return {
@@ -479,7 +479,7 @@ export async function sendSocialInboundReply(input: {
     data: {
       status: "SENT",
       replyDraft: draft,
-      replyModule: module,
+      replyModule: inboundModule,
       replyExternalId: outcome.externalReplyId,
       lastError: "",
       escalationReason: "",

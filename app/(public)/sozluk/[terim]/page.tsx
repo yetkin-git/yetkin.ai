@@ -73,7 +73,7 @@ export default async function SozlukTermPage({
         aria-labelledby="sozluk-tezgah"
       >
         <h2 id="sozluk-tezgah" className="text-lg font-semibold tracking-tight">
-          AI Tezgâh&apos;ta nasıl uygulanır?
+          Tezgâh&apos;ta nasıl uygulanır?
         </h2>
         <p className="mt-2 text-sm leading-6 text-slate-600">{term.tezgahExample}</p>
       </section>

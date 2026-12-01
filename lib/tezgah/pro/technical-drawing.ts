@@ -147,7 +147,7 @@ function titleBlock(input: {
     `<text x="${x + 10}" y="${y + 46}" font-size="11" font-family="system-ui,sans-serif" fill="#142033">Parça: ${name}</text>`,
     `<text x="${x + 10}" y="${y + 64}" font-size="11" font-family="system-ui,sans-serif" fill="#3d4d63">Ölçü: ${dims} · Ölçek 1:${scaleRatio}</text>`,
     `<text x="${x + 10}" y="${y + 82}" font-size="11" font-family="system-ui,sans-serif" fill="#3d4d63">Tolerans: ${escapeHtml(tolerance)}</text>`,
-    `<text x="${x + 10}" y="${y + 98}" font-size="10" font-family="system-ui,sans-serif" fill="#3d4d63">${materialLine} · yetkin.ai / AI Tezgâh</text>`,
+    `<text x="${x + 10}" y="${y + 98}" font-size="10" font-family="system-ui,sans-serif" fill="#3d4d63">${materialLine} · yetkin.ai / Tezgâh</text>`,
   ].join("");
 }
 

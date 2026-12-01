@@ -32,7 +32,10 @@ describe("ana sayfa yedili tezgâh vitrini", () => {
       "Otonom Reklam Paketi",
       "Hibe Proje Dosyası",
     ]);
-    expect(home.benchTitle).toBe("Yedi araç, bugün teslim");
+    expect(home.benchTitle).toBe("Yedi iş aracı, bugün kullanıma hazır");
+    // Sayı iddiası kart sayısından türetilir: başlık ile vitrin eşleşir.
+    expect(home.bench).toHaveLength(7);
+    expect(home.benchTitle.startsWith("Yedi")).toBe(true);
     expect(home.benchKicker).toBe("Tezgâh araçları");
 
     let cursor = copySrc.indexOf("bench:");

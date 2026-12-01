@@ -21,6 +21,24 @@ import { AUTH_SEN } from "@/lib/copy/sen-voice/auth";
 
 const LOGIN_DEBUG = "[rail-login]";
 
+/**
+ * H6: hata ayıklama izi yalnız üretim dışında basılır. Eski hâlde koşulsuz
+ * `console.log/error` Supabase host adını ve hata metnini tarayıcı konsoluna
+ * yazıyordu. `register-form.tsx` ile aynı desen.
+ */
+function traceDebug(label: string, extra?: unknown): void {
+  if (process.env.NODE_ENV !== "production") {
+    console.log(LOGIN_DEBUG, label, extra);
+  }
+}
+
+/** Gerçek hata izi: yalnız üretim dışında. */
+function traceError(label: string, ...extra: unknown[]): void {
+  if (process.env.NODE_ENV !== "production") {
+    console.error(LOGIN_DEBUG, label, ...extra);
+  }
+}
+
 async function withWatchdog<T>(work: Promise<T>, ms: number, timeoutError: Error): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -88,8 +106,7 @@ function resolveSignInMessage(message: string, copy: typeof AUTH_SEN.login): str
   return message.trim() || copy.fail;
 }
 
-export function LoginForm({ nextPath }: { nextPath?: string }) {
-  const [copy, setCopy] = useState(AUTH_SEN.login);
+export function LoginForm({ nextPath }: { nextPath?: string }) {  const [copy, setCopy] = useState(AUTH_SEN.login);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -104,48 +121,48 @@ export function LoginForm({ nextPath }: { nextPath?: string }) {
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
-    console.log(LOGIN_DEBUG, "submit:start");
+    traceDebug("submit:start");
     setPending(true);
     setError(null);
     setNotice(null);
     setNeedsConfirm(false);
     try {
       const envProbe = describePublicSupabaseBrowserEnv();
-      console.log(LOGIN_DEBUG, "env:probe", envProbe);
+      traceDebug("env:probe", envProbe);
       if (!envProbe.hasUrl || !envProbe.hasAnon) {
         throw new SupabaseBrowserEnvError("missing", copy.envMissing);
       }
 
-      console.log(LOGIN_DEBUG, "client:create");
+      traceDebug("client:create");
       const supabase = createSupabaseBrowserClient();
-      console.log(LOGIN_DEBUG, "client:ready", { host: envProbe.host });
+      traceDebug("client:ready", { host: envProbe.host });
 
-      console.log(LOGIN_DEBUG, "signIn:request");
+      traceDebug("signIn:request");
       const { error: signError } = await withWatchdog(
         supabase.auth.signInWithPassword({ email, password }),
         AUTH_BROWSER_FETCH_TIMEOUT_MS,
         new Error(copy.timeout),
       );
-      console.log(LOGIN_DEBUG, "signIn:result", {
+      traceDebug("signIn:result", {
         hasError: Boolean(signError),
         name: signError?.name ?? null,
         status: signError?.status ?? null,
       });
       if (signError) {
         const next = resolveSignInMessage(signError.message, copy);
-        console.error(LOGIN_DEBUG, "signIn:error", signError.name, signError.message);
+        traceError("signIn:error", signError.name, signError.message);
         setError(next);
         setNeedsConfirm(next === copy.unconfirmed);
         return;
       }
-      console.log(LOGIN_DEBUG, "signIn:ok → next");
+      traceDebug("signIn:ok → next");
       window.location.assign(readPostLoginPathFromSearch(window.location.search, nextPath));
     } catch (caught) {
-      console.error(LOGIN_DEBUG, "caught", caught);
+      traceError("caught", caught);
       setError(resolveLoginFailure(caught, copy));
     } finally {
       setPending(false);
-      console.log(LOGIN_DEBUG, "submit:finally pending=false");
+      traceDebug("submit:finally pending=false");
     }
   }
 

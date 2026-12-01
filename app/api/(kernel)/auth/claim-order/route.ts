@@ -136,8 +136,9 @@ export async function POST(request: NextRequest) {
     } else {
       if (signed.data.user?.identities != null && signed.data.user.identities.length === 0) {
         // Aynı e-posta başka bir oturumda açılmış: hesabı sahiplendirme kapalı.
+        // P1-09: hesap varlığı sızdırılmaz (e-posta numaralandırma); metin varlığı doğrulamaz.
         return jsonFail(
-          "Bu e-posta zaten kayıtlı. Giriş yapıp Tezgâh'a geç; destek gerekirse bağlantıyı kullan.",
+          "Bu e-posta adresiyle misafir işlemine devam edilemiyor. Mevcut hesabınla giriş yapabilir veya farklı bir e-posta kullanabilirsin.",
           409,
           requestId,
           request,

@@ -267,7 +267,7 @@ describe("asistan yüzey mührü", () => {
     expect(ASSISTANT_SEN.role).toBe("Kariyer Danışmanı");
     expect(ASSISTANT_CHAT_LIMIT_ERROR).toBe("Bugünlük soru limitine ulaştın.");
     expect(ASSISTANT_SEN.welcome).toContain(`${YETKIN_BRAND} kariyer danışmanınım`);
-    expect(ASSISTANT_SEN.welcome).toContain("AI Tezgâh");
+    expect(ASSISTANT_SEN.welcome).toContain("Tezgâh");
     expect(ASSISTANT_SEN.welcome).toContain("YetkinCV");
     expect(ASSISTANT_SEN.system).not.toContain("/academy");
     expect(ASSISTANT_SEN.system).not.toContain("Akademi odası");

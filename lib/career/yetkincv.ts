@@ -27,6 +27,15 @@ export {
 } from "@/lib/career/yetkincv-options";
 
 export const YETKINCV_PASS_SCORE = 70 as const;
+
+/**
+ * Kamuya açık kart ve uzman dizini için tek görünürlük kuralı: ücretli yayın **ve**
+ * baraj üstü puan. Baraj altı mühür, yayın satın alınmış olsa bile kamuya açılmaz
+ * (ANAYASA A4: başarı kanıtı baraj geçilmeden sunulamaz).
+ */
+export function isPublicSealVisible(seal: { sealedPublication: boolean; score: number }): boolean {
+  return seal.sealedPublication && seal.score >= YETKINCV_PASS_SCORE;
+}
 export const YETKINCV_PAYLOAD_VERSION = "yetkin-rail.career.yetkincv.v1" as const;
 export const YETKINCV_CATALOG_MODULE = "career" as const;
 export const YETKINCV_CATALOG_UNIT = "yetkincv-exam" as const;

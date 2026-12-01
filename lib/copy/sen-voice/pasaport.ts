@@ -3,10 +3,10 @@ export const PASAPORT_SEN = {
   eyebrow: "Uzmanlık Portföyü",
   title: "Uzmanlık Portföyü",
   description:
-    "YetkinCV Onaylı Yetenek Rozeti burada listelenir. Salt okunur — rozet eklenmez. Teklif Kapısı Kariyer’de açılır.",
-  auth: "Uzmanlık Portföyü oturum ister. Sahte rozet basılmaz.",
-  /** Sicil okunamadığında vatandaşa dürüst, gürültüsüz mesaj — geliştirici rozeti yok. */
-  loadSoft: "Sicil şu an okunamadı. Biraz sonra yenile; uydurma rozet basılmaz.",
+    "Doğrulanmış rozetlerin burada listelenir. Yeni rozet buradan eklenmez; Teklif Kapısı Kariyer’de açılır.",
+  auth: "Uzmanlık Portföyü oturum ister.",
+  /** Sicil okunamadığında vatandaşa gürültüsüz mesaj — geliştirici rozeti yok. */
+  loadSoft: "Sicil şu an okunamadı. Biraz sonra yenile.",
   stats: {
     totalLabel: "YetkinCV Onaylı Yetenek Rozeti",
     totalHintLive: "Toplam rozet",
@@ -14,25 +14,23 @@ export const PASAPORT_SEN = {
     guest: "Oturum yok",
     latestLabel: "Son rozet",
     latestHintLive: "Son YetkinCV Onaylı Yetenek Rozeti",
-    latestHintEmpty: "Uydurma başlık yok",
+    latestHintEmpty: "Henüz rozet yok",
     sourceLabel: "Kaynak",
     sourceHint: "YetkinCV ve kamu kanıtı",
     waiting: "Bekleniyor",
   },
-  honestyTitle: "Salt okunur portföy",
+  honestyTitle: "Doğrulanmış rozetler",
   honestyBody:
-    "Bu sayfada rozet ekleme veya düzenleme formu yoktur. YetkinCV puanı Kariyer (/career) sayfasında oluşur. Kamu kanıtı /vize/[id] adresindedir. Uzmanlık Portföyü yalnız kanıt listesidir.",
+    "Bu sayfa yalnız listeler. YetkinCV puanı Kariyer (/career) sayfasında oluşur; kamu kanıtı /vize adresindedir. Yeni rozet buradan eklenmez.",
   list: {
     title: "YetkinCV Onaylı Yetenek Rozeti",
-    eyebrow: "Salt okunur sicil",
-    intro:
-      "YetkinCV puanı ve kamu kanıtı burada listelenir. Rozeti Kariyer basar; bu defter yalnız taşır.",
-    empty:
-      "Henüz rozet yok. YetkinCV puanı Kariyer (/career) sayfasında YetkinCV Onaylı Yetenek Rozetine dönüşür. Kamu kanıtı /vize adresindedir. Uydurma rozet basılmaz.",
+    eyebrow: "Doğrulanmış rozetler",
+    intro: "YetkinCV puanı ve kamu kanıtı burada listelenir. Rozeti Kariyer basar; bu sayfa yalnız taşır.",
+    empty: "Henüz rozetin yok. Kariyer (/career) sayfasında testi çöz; rozet burada görünür.",
     sealed: "Doğrulanmış Rozet",
     doorHint: "Teklif Kapısı",
     copyVisa: "Rozet anahtarını kopyala",
-    hashLabel: "SHA-256 içerik özeti",
+    hashLabel: "Belge doğrulama kodu",
     verifyCta: "Doğrula",
     openContractCta: "Teslim sözleşmesini aç",
     openCourseCta: "Eğitime git",
@@ -41,14 +39,13 @@ export const PASAPORT_SEN = {
     title: "Büyüme Beşlisi Geçiş Karnesi",
     eyebrow: "Teklif Kapısı",
     intro:
-      "Beş compact yetkinlik. Kazanılan rozet ilgili uzmanlık belgesini açar; kazanılmamış sayfa kilitli kalır — uydurma rozet basılmaz.",
+      "Beş yetkinlik. Kazanılan rozet ilgili uzmanlık belgesini açar; kazanılmamış sayfa kilitli kalır.",
     locked: "Henüz rozet yok / Kilitli",
     held: "Erişim Hakkı açık",
   },
   freelancerStrip: {
     title: "Sertifika rozeti",
-    empty:
-      "Henüz teslim rozeti yok. YetkinCV kanıtı Kariyer’de ve /vize adresinde görünür; uydurma rozet basılmaz.",
+    empty: "Henüz teslim rozeti yok. YetkinCV kanıtı Kariyer’de ve /vize adresinde görünür.",
   },
   careerCta: "Kariyer",
   academyCta: "YetkinCV'yi aç",

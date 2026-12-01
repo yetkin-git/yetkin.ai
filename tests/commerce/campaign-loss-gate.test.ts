@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   storeFindFirst: vi.fn(),
+  subscriptionFindUnique: vi.fn(),
   variantFindFirst: vi.fn(),
   unitFindUnique: vi.fn(),
   channelFindUnique: vi.fn(),
@@ -12,6 +13,8 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/kernel/db", () => ({
   getPrisma: () => ({
     commerceStore: { findFirst: mocks.storeFindFirst },
+    // B1: kampanya simülatörü ücretli özelliktir; plan kapısı aktif lisans ister.
+    commerceSubscription: { findUnique: mocks.subscriptionFindUnique },
     commerceVariant: { findFirst: mocks.variantFindFirst },
     commerceUnitEconomics: { findUnique: mocks.unitFindUnique },
     commerceChannelEconomics: { findUnique: mocks.channelFindUnique },
@@ -28,7 +31,29 @@ const STORE = "store-loss";
 
 describe("N6 — zarar yazan kampanya kaydı", () => {
   beforeEach(() => {
-    mocks.storeFindFirst.mockReset().mockResolvedValue({ id: STORE });
+    mocks.storeFindFirst.mockReset().mockResolvedValue({ id: STORE, planCode: "GROWTH" });
+    // B1: lisans açık. Testin konusu kâr motoru, ödeme kapısı değil.
+    mocks.subscriptionFindUnique.mockReset().mockResolvedValue({
+      id: "sub-campaign",
+      storeId: STORE,
+      ownerUserId: OWNER,
+      status: "ACTIVE",
+      listPriceMinor: 399_000,
+      appliedMerchantOids: [],
+      expiresAt: new Date("2099-01-01T00:00:00.000Z"),
+      trialEndsAt: null,
+      currentPeriodEnd: new Date("2099-01-01T00:00:00.000Z"),
+      cancelAtPeriodEnd: false,
+      paytrUtoken: "",
+      paytrCtoken: "",
+      dunningAttempts: 0,
+      lastDunningAt: null,
+      trialPending: false,
+      trialQuestionsUsed: 0,
+      trialOptimizationsUsed: 0,
+      createdAt: new Date("2026-11-01T00:00:00.000Z"),
+      updatedAt: new Date("2026-11-01T00:00:00.000Z"),
+    });
     mocks.variantFindFirst.mockReset().mockResolvedValue({ id: "v-1", amountMinor: 10_000 });
     mocks.unitFindUnique.mockReset().mockResolvedValue({
       costMinor: 9_000,

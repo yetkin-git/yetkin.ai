@@ -23,10 +23,10 @@ describe("E-Ticaret kamu vitrini (/e-ticaret) ve kokpit ayrımı", () => {
     expect(page).toContain('export const dynamic = "force-dynamic"');
   });
 
-  it("kayıt ve giriş CTA'ları kokpite next parametresiyle gider", () => {
-    expect(page).toContain('const PANEL_PATH = "/panel/e-ticaret"');
-    expect(page).toContain("buildCitizenRegisterHref(PANEL_PATH)");
-    expect(page).toContain("buildCitizenLoginHref(PANEL_PATH)");
+  it("kayıt ve giriş CTA'ları kokpite seçilen planla gider", () => {
+    expect(page).toContain("const panelPath = `/panel/e-ticaret?plan=${selectedPlan}`");
+    expect(page).toContain("buildCitizenRegisterHref(panelPath)");
+    expect(page).toContain("buildCitizenLoginHref(panelPath)");
     expect(page).toContain("TRIAL_COPY.cta");
     expect(isProtectedCitizenPath("/panel/e-ticaret")).toBe(true);
   });

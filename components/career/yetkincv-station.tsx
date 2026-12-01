@@ -115,8 +115,7 @@ export function YetkinCvStation({
     <section id="yetkincv" data-yetkincv-station="true" className="scroll-mt-24 space-y-4">
       <Card eyebrow="YetkinCV" title="YetkinCV — yetkinlik testi">
         <p className="text-sm leading-6 text-[var(--foreground)]">
-          Kariyer odasının ana yetkinlik testidir. Üç adım sunucuda yürür. Puan ve SHA-256 kodu bu oturumun hesabıdır.
-          Sahte ilan ve şirket logosu basılmaz. İşe yerleşmeyi garanti etmez.
+          CV özetini yapıştır, vakayı çöz, puanını al. Puanı test belirler; satın alma puan basmaz.
         </p>
         <ol className="mt-4 grid gap-2 text-sm sm:grid-cols-3">
           {["CV girişi", "Vaka testi", "Mühürlü kart"].map((label, index) => (

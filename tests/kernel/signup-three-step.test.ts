@@ -31,6 +31,25 @@ describe("üç adımlı kayıt", () => {
     )).toMatchObject({ ok: true });
   });
 
+  it("H5: onay kutusu işaretlenmezse kayıt sunucuda da reddedilir", () => {
+    const denied = registerCitizen(
+      {
+        email: "ayse.kaya@example.com",
+        password: "rail-test-8",
+        ageConfirmed: true,
+        termsConfirmed: false,
+      },
+      "https://yetkin.ai",
+    );
+    expect(denied.ok).toBe(false);
+    if (!denied.ok) {
+      expect(denied.error).toBe(AUTH_SEN.register.termsRequired);
+      expect(denied.reason).toBe("validation");
+    }
+    // metadata mührü de rıza olmadan yazılmaz.
+    expect(buildSignupAuthMetadata(null, true, false, new Date("2026-10-29T00:00:00.000Z"))).toBeNull();
+  });
+
   it("metadata ad alanı boşken de mühürlenir; 18+ yoksa signUp gitmez", () => {
     const now = new Date("2026-10-29T00:00:00.000Z");
     const sealed = buildSignupAuthMetadata(null, true, true, now);
@@ -62,8 +81,10 @@ describe("üç adımlı kayıt", () => {
     }
   });
 
-  it("kayıt ekranı yasal tik taşımaz; kasa rızası ayrı sözlüktedir", () => {
-    expect(AUTH_SEN.register.signupConsentLead).toBe("Hesap oluşturarak");
+  it("kayıt ekranı yasal onayı gerçek kutuya bağlar; kasa rızası ayrı sözlüktedir", () => {
+    // H5: onay kutusu metni gerçeği söyler — sabit `true` değil, işaretlenen kutu.
+    expect(AUTH_SEN.register.signupConsentLead).toContain("Onay kutusunu işaretleyerek");
+    expect(AUTH_SEN.register.signupConsentLead).toContain("Kullanım Koşulları");
     expect(AUTH_SEN.register.signupConsentTail).toContain("Ödeme sayfasında ayrıca alınır");
     expect(AUTH_SEN.register.description).toContain("e-posta, şifre, yaş beyanı");
   });

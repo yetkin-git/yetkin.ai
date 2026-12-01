@@ -281,6 +281,9 @@ export async function createCommerceStore(
       status: "DRAFT",
       currencyCode: "TRY",
       whatsappE164: null,
+      // Lisanssız mağaza ücretli özellik almaz: yeni mağaza **her zaman** STARTER
+      // doğar. Yükseltme yalnız PayTR CLEARED ödeme/deneme köprüsündedir.
+      planCode: "STARTER",
       createdAt: now,
       updatedAt: now,
     });

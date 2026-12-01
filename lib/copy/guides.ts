@@ -7,7 +7,7 @@ export const GUIDE_HUB_PATH = "/rehber" as const;
 
 /** Rehber / sözlük sonu — aktif ürün hunisi. Kapalı Akademi kursu satılmaz. */
 export const GUIDE_TEZGAH_CTA_LABEL =
-  "Bu işlemleri saniyeler içinde yapmak için AI Tezgâhını ücretsiz dene" as const;
+  "Bu işlemleri saniyeler içinde yapmak için Tezgâhını ücretsiz dene" as const;
 export const GUIDE_TEZGAH_CTA_HREF = "/tezgah" as const;
 
 export type PublicGuide = {
@@ -30,7 +30,7 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
     slug: "trendyol-urun-aciklamasi",
     title: "Trendyol ürün açıklaması optimizasyonu",
     description:
-      "Trendyol ürün açıklamasında başlık, ölçü ve iade cümlesi. Metni AI Tezgâh yazar; sıra ve komisyon pazaryerinindir.",
+      "Trendyol ürün açıklamasında başlık, ölçü ve iade cümlesi. Metni Tezgâh yazar; sıra ve komisyon pazaryerinindir.",
     h1: "Trendyol ürün açıklamasını ölçülebilir yaz",
     lead: "Arama, ürünün adını ve ayırt edici ölçüsünü ilk satırda arar. Süs cümlesi tıklamayı büyütmez.",
     sections: [
@@ -50,9 +50,9 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
     ],
     steps: [
       "Ürünün ölçüsünü, malzemesini ve kime hitap ettiğini üç satır yaz.",
-      "AI Tezgâh pazaryeri aracında Trendyol metnini üret.",
+      "Tezgâh pazaryeri aracında Trendyol metnini üret.",
       "Başlığı 60 karakter civarında kırp, ilk cümleyi kendin oku.",
-      "Metni AI Tezgâh'ta yeniden üretip kendi sesinle düzelt.",
+      "Metni Tezgâh'ta yeniden üretip kendi sesinle düzelt.",
     ],
     faqs: [
       {
@@ -63,15 +63,11 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
         question: "Rakip açıklamayı kopyalayabilir miyim?",
         answer: "Hayır. Kendi ürününün ölçüsünü yaz. Kopya metin telif ve hesap riski taşır.",
       },
-      {
-        question: "Bu rehber kurs satar mı?",
-        answer: "Hayır. Rehber uygulama adımlarını anlatır. Üretim AI Tezgâh'tadır.",
-      },
     ],
     toolHref: "/tezgah?tool=pazaryeri",
     toolLabel: "Ürün açıklamasını Tezgâh'ta yaz",
     examHref: "/tezgah",
-    examLabel: "AI Tezgâh'ta devam et",
+    examLabel: "Tezgâh'ta devam et",
   },
   {
     slug: "kosgeb-is-plani",
@@ -93,7 +89,7 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
       "İş fikrini on iki satırda yaz: kim, hangi sorun, sen ne üreteceksin.",
       "Hibe aracında katalog eşleşmesini gör.",
       "Taslağı kendi evrakınla karşılaştır. Uymayan cümleyi sil.",
-      "Taslağı AI Tezgâh hibe aracında yeniden üret.",
+      "Taslağı Tezgâh hibe aracında yeniden üret.",
     ],
     faqs: [
       {
@@ -112,7 +108,7 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
     toolHref: "/tezgah?tool=grant",
     toolLabel: "İş planı taslağını üret",
     examHref: "/tezgah",
-    examLabel: "AI Tezgâh'ta devam et",
+    examLabel: "Tezgâh'ta devam et",
   },
   {
     slug: "kobi-whatsapp-chatbot",
@@ -134,7 +130,7 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
       "En sık üç müşteri cümlesini yaz.",
       "Her cümleye bot cevabı ve devretme kuralı ekle.",
       "Tezgâh'ta karşılama metnini üret, kendi sesinle düzelt.",
-      "Aynı akışı AI Tezgâh'ta metne döküp kendi sesinle düzelt.",
+      "Aynı akışı Tezgâh'ta metne döküp kendi sesinle düzelt.",
     ],
     faqs: [
       {
@@ -145,15 +141,11 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
         question: "Bot fiyat söyleyebilir mi?",
         answer: "Söylemesin. Fiyat değişir. Bot insan devretsin.",
       },
-      {
-        question: "Bu rehber kurs satar mı?",
-        answer: "Hayır. Karşılama ve akış metnini AI Tezgâh'ta üretirsin.",
-      },
     ],
     toolHref: "/tezgah",
     toolLabel: "Karşılama metnini yaz",
     examHref: "/tezgah",
-    examLabel: "AI Tezgâh'ta devam et",
+    examLabel: "Tezgâh'ta devam et",
   },
   {
     slug: "freelancer-teklif",
@@ -175,7 +167,7 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
       "Müşterinin cümlesini olduğu gibi alta yaz.",
       "Teklif aracında kapsam, süre ve teslimi üret.",
       "Fiyatı sen koy. Araç tutar uydurmasın.",
-      "Metni AI Tezgâh'ta yeniden üretip müşteriye gönder.",
+      "Metni Tezgâh'ta yeniden üretip müşteriye gönder.",
     ],
     faqs: [
       {
@@ -194,7 +186,7 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
     toolHref: "/tezgah?tool=proposal",
     toolLabel: "Teklif metnini üret",
     examHref: "/tezgah",
-    examLabel: "AI Tezgâh'ta devam et",
+    examLabel: "Tezgâh'ta devam et",
   },
   {
     slug: "hepsiburada-urun-karti",
@@ -226,15 +218,11 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
         question: "Stok cümlesi yazılır mı?",
         answer: "Yazma. Stok değişir. Kart özellik taşır.",
       },
-      {
-        question: "Bu rehber kurs satar mı?",
-        answer: "Hayır. Kart metnini AI Tezgâh'ta üretirsin.",
-      },
     ],
     toolHref: "/tezgah?tool=pazaryeri",
     toolLabel: "Kart metnini yaz",
     examHref: "/tezgah",
-    examLabel: "AI Tezgâh'ta devam et",
+    examLabel: "Tezgâh'ta devam et",
   },
   {
     slug: "instagram-reklam-metni",
@@ -264,17 +252,13 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
       },
       {
         question: "Beğeni sayısı yazılır mı?",
-        answer: "Yazılmaz. Uydurma sosyal kanıt yasaktır.",
-      },
-      {
-        question: "Bu rehber kurs satar mı?",
-        answer: "Hayır. Kancayı AI Tezgâh'ta üretirsin; yayın senin hesabındadır.",
+        answer: "Yazılmaz. Beğeni sayısı uydurulmaz.",
       },
     ],
     toolHref: "/tezgah?tool=reklam",
     toolLabel: "Reklam kancasını üret",
     examHref: "/tezgah",
-    examLabel: "AI Tezgâh'ta devam et",
+    examLabel: "Tezgâh'ta devam et",
   },
   {
     slug: "google-reklam-metni",
@@ -306,15 +290,11 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
         question: "Birden fazla vaat olur mu?",
         answer: "Olmasın. Tek çağrı yeter.",
       },
-      {
-        question: "Bu rehber kurs satar mı?",
-        answer: "Hayır. Arama metnini AI Tezgâh'ta üretirsin.",
-      },
     ],
     toolHref: "/tezgah?tool=reklam",
     toolLabel: "Arama metnini üret",
     examHref: "/tezgah",
-    examLabel: "AI Tezgâh'ta devam et",
+    examLabel: "Tezgâh'ta devam et",
   },
   {
     slug: "e-ticaret-seo",
@@ -346,15 +326,11 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
         question: "JavaScript ile çizilen fiyat ölçülür mü?",
         answer: "Hayır. Analiz ilk HTML'i okur. Sonradan çizilen vitrin skora girmez.",
       },
-      {
-        question: "Bu rehber kurs satar mı?",
-        answer: "Hayır. Skor /tetkik'te, metin üretimi AI Tezgâh'tadır.",
-      },
     ],
     toolHref: "/tetkik",
     toolLabel: "Sayfayı analiz et",
     examHref: "/tezgah",
-    examLabel: "AI Tezgâh'ta devam et",
+    examLabel: "Tezgâh'ta devam et",
   },
   {
     slug: "web-sitesi-tetkik",
@@ -395,7 +371,7 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
     toolHref: "/tetkik",
     toolLabel: "Analizi başlat",
     examHref: "/tezgah",
-    examLabel: "AI Tezgâh'ta devam et",
+    examLabel: "Tezgâh'ta devam et",
   },
   {
     slug: "prompt-yazma",
@@ -417,7 +393,7 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
       "İşi tek cümle yaz.",
       "Dört parçayı alta ekle.",
       "Tezgâh'ta aynı iskeletle bir çıktı al.",
-      "Aynı iskeleti AI Tezgâh'ta bir kez daha dene.",
+      "Aynı iskeleti Tezgâh'ta bir kez daha dene.",
     ],
     faqs: [
       {
@@ -428,21 +404,17 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
         question: "Müşteri listesini yapıştırır mıyım?",
         answer: "Hayır. Ad ve telefonu maskele.",
       },
-      {
-        question: "Bu rehber kurs satar mı?",
-        answer: "Hayır. Talimatı AI Tezgâh'ta pratikte dene.",
-      },
     ],
     toolHref: "/tezgah",
     toolLabel: "Talimatı tezgâhta dene",
     examHref: "/tezgah",
-    examLabel: "AI Tezgâh'ta devam et",
+    examLabel: "Tezgâh'ta devam et",
   },
   {
     slug: "excel-yapay-zeka",
     title: "Excel'de yapay zekâ rehberi",
     description:
-      "Dağınık tabloyu temizle, yönetim özetine indir, sayıyı kaynakla kilitle. Üretimi AI Tezgâh'ta dene.",
+      "Dağınık tabloyu temizle, yönetim özetine indir, sayıyı kaynakla kilitle. Üretimi Tezgâh'ta dene.",
     h1: "Excel tablosunu önce temizle, sonra özetle",
     lead: "Kirli sütun, güzel özet üretmez. Önce başlık satırı ve tek tip hücre, sonra üç maddelik yönetim özeti.",
     sections: [
@@ -456,14 +428,14 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
     ],
     steps: [
       "Başlık satırını tek satıra indir.",
-      "AI Tezgâh'ta üç maddelik yönetim özeti üret.",
+      "Tezgâh'ta üç maddelik yönetim özeti üret.",
       "Bir sayıyı kaynakla doğrula.",
       "Maskelenmiş kendi dosyanla aynı adımı tekrarla.",
     ],
     faqs: [
       {
         question: "Kayıt gerekir mi?",
-        answer: "Hayır. AI Tezgâh misafir kotasıyla denenebilir.",
+        answer: "Hayır. Tezgâh misafir kotasıyla denenebilir.",
       },
       {
         question: "Özet resmi belge midir?",
@@ -477,7 +449,7 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
     toolHref: "/tezgah",
     toolLabel: "Özeti tezgâhta dene",
     examHref: "/tezgah",
-    examLabel: "AI Tezgâh'ta devam et",
+    examLabel: "Tezgâh'ta devam et",
   },
   {
     slug: "hibe-proje-dosyasi",
@@ -517,7 +489,7 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
     toolHref: "/tezgah?tool=grant",
     toolLabel: "Proje taslağını üret",
     examHref: "/tezgah",
-    examLabel: "AI Tezgâh'ta devam et",
+    examLabel: "Tezgâh'ta devam et",
   },
   {
     slug: "dijital-dukkan",
@@ -550,15 +522,11 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
         question: "Hazır sektör metni benim midir?",
         answer: "Taslak senin hizmetinle yeniden yazılır. Olduğu gibi bırakma.",
       },
-      {
-        question: "Bu rehber kurs satar mı?",
-        answer: "Hayır. Dükkân sayfasını AI Tezgâh'ta üretirsin.",
-      },
     ],
     toolHref: "/tezgah?tool=dukkan",
     toolLabel: "Dükkân sayfasını üret",
     examHref: "/tezgah",
-    examLabel: "AI Tezgâh'ta devam et",
+    examLabel: "Tezgâh'ta devam et",
   },
   {
     slug: "musteri-hizmetleri-botu",
@@ -580,7 +548,7 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
       "Son yirmi konuşmadan üç soruyu seç.",
       "Her soruya kısa cevap ve devretme cümlesi yaz.",
       "Tezgâh'ta karşılama metnini düzelt.",
-      "Aynı metni AI Tezgâh'ta yeniden üretip düzelt.",
+      "Aynı metni Tezgâh'ta yeniden üretip düzelt.",
     ],
     faqs: [
       {
@@ -591,15 +559,11 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
         question: "Gece cevap verir mi?",
         answer: "Yazdığın karşılama evet. Karar vermesi hayır.",
       },
-      {
-        question: "Bu rehber kurs satar mı?",
-        answer: "Hayır. Bot metnini AI Tezgâh'ta üretirsin.",
-      },
     ],
     toolHref: "/tezgah",
     toolLabel: "Bot metnini yaz",
     examHref: "/tezgah",
-    examLabel: "AI Tezgâh'ta devam et",
+    examLabel: "Tezgâh'ta devam et",
   },
   {
     slug: "sosyal-medya-icerik-plani",
@@ -621,7 +585,7 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
       "Haftanın tek mesajını yaz.",
       "Üç kanca üret, birini seç.",
       "Yayından önce ölçü ve fiyat var mı diye bak.",
-      "Seçtiğin kancayı AI Tezgâh'ta yeniden üret.",
+      "Seçtiğin kancayı Tezgâh'ta yeniden üret.",
     ],
     faqs: [
       {
@@ -632,15 +596,11 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
         question: "Her gün paylaşmak şart mı?",
         answer: "Hayır. Üç sağlam içerik, yedi zayıf içerikten iyidir.",
       },
-      {
-        question: "Bu rehber kurs satar mı?",
-        answer: "Hayır. Haftalık kancayı AI Tezgâh'ta üretirsin.",
-      },
     ],
     toolHref: "/tezgah?tool=reklam",
     toolLabel: "Haftalık kancayı üret",
     examHref: "/tezgah",
-    examLabel: "AI Tezgâh'ta devam et",
+    examLabel: "Tezgâh'ta devam et",
   },
 ] as const;
 
