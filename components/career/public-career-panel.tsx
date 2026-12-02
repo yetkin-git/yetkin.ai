@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { CareerPathBar } from "@/components/career/career-path-bar";
 import { YetkinCvStation } from "@/components/career/yetkincv-station";
 import { VisaPageFrame, VisaWaxSeal } from "@/components/kernel/visa-wax-seal";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -36,6 +37,7 @@ export function PublicCareerPanel({ plan }: { plan?: ReactNode }) {
         }
       />
       <p className="text-sm leading-6 text-[var(--foreground)]">{copy.coachNote}</p>
+      <CareerPathBar done={[false, false, false, false]} />
       <YetkinCvStation signedIn={false} />
       {plan}
       <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2">

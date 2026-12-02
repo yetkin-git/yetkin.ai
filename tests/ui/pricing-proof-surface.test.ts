@@ -101,7 +101,7 @@ describe("fiyatlandırma karşılaştırma matrisi", () => {
     expect(page).toContain("scope=\"col\"");
     expect(page).toContain("scope=\"row\"");
     for (const feature of [
-      "Aylık Tezgâh Kredisi",
+      "Üretim hakkı",
       "DOCX / ZIP İndirme",
       "Pazaryeri Entegrasyonu",
       "Hibe Dosyası",

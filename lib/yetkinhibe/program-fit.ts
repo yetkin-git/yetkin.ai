@@ -30,9 +30,17 @@ export type GrantProgramFit = {
   /** Kısıtsız kriter yüzdeye eklenmez. */
   unconstrainedCount: number;
   reasons: readonly string[];
+  /** Geçmeyen kısıtlı şartların adları. Pencere notu bu listeye girmez. */
+  missingLabels: readonly string[];
   eligible: boolean;
   maxSupportMinor: number | null;
   ceilingLabel: string | null;
+  applicationDeadline: string | null;
+  remainingDays: number | null;
+  /** "Son başvuru: 15 Ocak 2027 · 44 gün" */
+  deadlineLabel: string | null;
+  /** Cron damgasının dürüst etiketi. Resmî kurum onayı değildir. */
+  catalogCheckedLabel: string;
 };
 
 function text(value: unknown): string | null {
@@ -48,6 +56,51 @@ function ceilingLabel(amount: number | null): string | null {
     return null;
   }
   return formatAmountMinorAsWholeTry(amount);
+}
+
+function trDate(iso: string): string | null {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
+  return date.toLocaleDateString("tr-TR", {
+    timeZone: "Europe/Istanbul",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+}
+
+export function formatApplicationDeadlineLabel(iso: string | null, remainingDays: number | null): string | null {
+  if (!iso) {
+    return null;
+  }
+  const when = trDate(iso);
+  if (!when) {
+    return null;
+  }
+  return remainingDays === null ? `Son başvuru: ${when}` : `Son başvuru: ${when} · ${remainingDays} gün`;
+}
+
+export function formatCatalogCheckLabel(iso: string | null): string {
+  if (!iso) {
+    return "Son katalog kontrolü yok";
+  }
+  const when = trDate(iso);
+  return when ? `Son katalog kontrolü: ${when}` : "Son katalog kontrolü yok";
+}
+
+export function grantFitGapLine(row: {
+  constrainedCount: number;
+  missingLabels: readonly string[];
+}): string {
+  if (row.constrainedCount === 0) {
+    return "Özel şart yok";
+  }
+  if (row.missingLabels.length === 0) {
+    return `${row.constrainedCount} şartın tamamı uyuyor`;
+  }
+  return `${row.missingLabels.length} şart eksik: ${row.missingLabels.join(", ")}`;
 }
 
 export function rankGrantProgramFits(
@@ -88,6 +141,8 @@ export function rankGrantProgramFits(
     const officialInfoUrl = url && url.startsWith("https://") ? url : null;
     const amount =
       Number.isSafeInteger(call.maxSupportMinor) && call.maxSupportMinor >= 0 ? call.maxSupportMinor : null;
+    const deadlineIso = text(call.applicationDeadline);
+    const remainingDays = Number.isInteger(call.remainingDays) ? call.remainingDays : null;
     rows.push({
       grantId: id,
       title,
@@ -98,10 +153,15 @@ export function rankGrantProgramFits(
       constrainedCount: constrained.length,
       passedConstrained: passed,
       unconstrainedCount,
-      reasons: reasons.length > 0 ? reasons : scopeLabel ? [scopeLabel] : ["Kısıtlı kriterlerin tamamı geçti."],
+      reasons: reasons.length > 0 ? reasons : scopeLabel ? [scopeLabel] : ["Şartların tamamı uyuyor."],
+      missingLabels: failed,
       eligible: eligibleIds.has(id),
       maxSupportMinor: amount,
       ceilingLabel: ceilingLabel(amount),
+      applicationDeadline: deadlineIso,
+      remainingDays,
+      deadlineLabel: formatApplicationDeadlineLabel(deadlineIso, remainingDays),
+      catalogCheckedLabel: formatCatalogCheckLabel(text(call.sourceVerifiedAt)),
     });
   }
 

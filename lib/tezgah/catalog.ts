@@ -19,6 +19,7 @@ import {
   STUDIO_SCENES,
 } from "@/lib/tezgah/pro/options";
 import { REKLAM_AIMS, REKLAM_FILE_STEM } from "@/lib/tezgah/reklam/copy";
+import { TEZGAH_NEXT_TOOL_IDS } from "@/lib/kernel/auth/tezgah-tool-next";
 
 const YES_NO = [
   { value: "evet", label: "Evet" },
@@ -47,13 +48,10 @@ export const TEZGAH_GUEST_DAILY_LIMIT = 3;
 export const TEZGAH_FREE_MONTHLY_CREDITS = 30;
 
 /**
- * Tezgâh Pro aylık kredi havuzu — 500 kredi (Faz 3 / S-01).
+ * Tezgâh Pro 30 günlük erişim paketi — 500 üretim hakkı (Faz 3 / S-01).
  *
- * Önce Pro hattı ücretsiz tavanı (3) döndürüyordu: aylık 590 TL ödeyen kullanıcı
- * ürünün kendi ekranında "3 / 3 ücretsiz hak" görüyordu (B-02). Tedavi günlük 100
- * ile bu algıyı düzeltti; Faz 3 aynı faydayı **aylık kredi** diline çevirir
- * (500 ÷ 30 ≈ 16.6× ücretsiz havuz). Rakam tek yerde durur: fiyat tablosu, kota
- * rozeti, panel kartı ve `llms.txt` bu sabitten okur.
+ * Paket takvim ayına değil, satın alma anından itibaren 30 güne bağlıdır.
+ * Otomatik yenileme yoktur. Ücretsiz ay içi kullanım bu 500 haktan düşülmez.
  */
 export const TEZGAH_PRO_MONTHLY_CREDITS = 500;
 
@@ -85,23 +83,23 @@ export const TEZGAH_GUEST_QUOTA_MESSAGE =
   "Bugünkü 3 ücretsiz hakkın doldu. Yarın (İstanbul gece yarısı) yenilenir.";
 
 export const TEZGAH_MEMBER_QUOTA_MESSAGE =
-  "Bu ayki ücretsiz kredin doldu. Yeni krediler ayın 1'inde (İstanbul saatiyle) tanımlanır; kalan kredinin yarısı o gün devreder.";
+  "Bu ayki ücretsiz üretim hakkın doldu. Yeni haklar ayın 1'inde (İstanbul saatiyle) tanımlanır; kalan hakkın yarısı o gün devreder.";
 
 export const TEZGAH_MEMBER_PAID_MESSAGE =
-  "Aylık ücretsiz kredin doldu. Tezgâh Pro aboneliğiyle veya tekil üretim kredisiyle kesintisiz devam et.";
+  "Aylık ücretsiz üretim hakkın doldu. 30 günlük erişim paketi · 500 kredi (otomatik yenileme yok) veya tekil üretim kredisiyle devam et.";
 
 export const TEZGAH_CATALOG_CLOSED_MESSAGE =
-  "Ücretli üretim şu an satışta değil. Ücretsiz kredin ayın 1'inde (İstanbul saatiyle) yenilenir.";
+  "Ücretli üretim şu an satışta değil. Ücretsiz üretim hakkın ayın 1'inde (İstanbul saatiyle) yenilenir.";
 
 /**
- * B-02 / S-01: Pro hattı tükendiğinde ücretsiz hat mesajı basılmaz.
- * Kullanıcı aylık ödeme yapıyor; "ücretsiz kredi doldu" cümlesi yanlış bilgi olur.
+ * Pro hattı tükendiğinde ücretsiz hat mesajı basılmaz.
+ * Paket 30 gündür ve kendiliğinden yenilenmez.
  */
 export const TEZGAH_PRO_QUOTA_MESSAGE =
-  "Aylık Pro kredin doldu. Yeni kredi ayın 1'inde (İstanbul saatiyle) tanımlanır; acele işin varsa tekil üretim kredisi kullanabilirsin.";
+  "30 günlük paketin üretim hakkı doldu. Paket kendiliğinden yenilenmez; acele işin varsa tekil üretim kredisi kullanabilirsin.";
 
 export const TEZGAH_TETKIK_GUEST_QUOTA_MESSAGE =
-  "Ücretsiz web site analizi hakkın kullanıldı. Giriş yapıp Pro abonelik veya kredi ile yeni analiz al.";
+  "Ücretsiz web site analizi hakkın kullanıldı. Giriş yapıp 30 günlük erişim paketi veya üretim kredisi ile yeni analiz al.";
 
 export const TEZGAH_TETKIK_MEMBER_QUOTA_MESSAGE =
   "Ücretsiz web site analizi hakkın (ömür boyu 1) kullanıldı.";
@@ -114,20 +112,9 @@ export const TEZGAH_CREDIT_PACK_SIZE = 10;
 export const TEZGAH_FAIL_MESSAGE =
   "Üretim tamamlanamadı. Hakkınız duruyor; biraz sonra yeniden deneyin.";
 
-export const TEZGAH_UNLIMITED_QUOTA_LINE = "Ücretsiz kullanım (Kota düşmez)" as const;
+export const TEZGAH_UNLIMITED_QUOTA_LINE = "Sınırsız — hak düşmez" as const;
 
-export const TEZGAH_TOOL_IDS = [
-  "ecommerce",
-  "proposal",
-  "grant",
-  "tetkik",
-  "dukkan",
-  "reklam",
-  "pazaryeri",
-  "studio-photo",
-  "technical-drawing",
-  "saas-builder",
-] as const;
+export const TEZGAH_TOOL_IDS = TEZGAH_NEXT_TOOL_IDS;
 
 export type TezgahToolId = (typeof TEZGAH_TOOL_IDS)[number];
 
@@ -227,7 +214,7 @@ export const TEZGAH_TOOLS: readonly TezgahTool[] = [
   {
     id: "ecommerce",
     label: "E-Ticaret Ürün Kartı",
-    blurb: "Trendyol ve Hepsiburada uyumlu başlık, madde işaretli açıklama, SEO ve soru yanıtı.",
+    blurb: "Trendyol, Hepsiburada, Amazon ve N11 uyumlu başlık, madde işaretli açıklama, arama kelimeleri ve soru yanıtı.",
     fileStem: "urun-karti",
     fields: [
       {
@@ -238,7 +225,7 @@ export const TEZGAH_TOOLS: readonly TezgahTool[] = [
       },
       {
         name: "category",
-        label: "Kategori (Ana kategori veya ürün türü)",
+        label: "Kategori (bilmiyorsan boş bırak — biz buluruz)",
         placeholder: "Kategoriyi yaz (veya boş bırak)...",
         kind: "text",
         optional: true,
@@ -272,7 +259,7 @@ export const TEZGAH_TOOLS: readonly TezgahTool[] = [
       },
       {
         name: "deliveryMode",
-        label: "Teslimat Modu",
+        label: "Bu teklif kime gidiyor?",
         placeholder: "Mod seç...",
         kind: "select",
         options: [
@@ -475,9 +462,8 @@ export const TEZGAH_TOOLS: readonly TezgahTool[] = [
   },
   {
     id: "reklam",
-    label: "Otonom Reklam Paketi",
-    blurb:
-      "Üç A/B varyantı, Google/Meta CSV ve bütçe dağılımı. Metin karakter sınırına sığar; metrik vaadi vermez.",
+    label: "Reklam Metni Paketi",
+    blurb: "Üç metin seçeneği, Google/Meta CSV ve bütçe dağılımı. Metin karakter sınırına sığar; metrik vaadi vermez.",
     fileStem: REKLAM_FILE_STEM,
     fields: [
       {
@@ -524,9 +510,9 @@ export const TEZGAH_TOOLS: readonly TezgahTool[] = [
   },
   {
     id: "pazaryeri",
-    label: "Pazaryeri Katalog Fabrikası",
+    label: "Pazaryeri Ürün Listesi",
     blurb:
-      "En çok 25 ürün. Blokları boş satırla ayır; isteğe bağlı `Ad | Marka | Fiyat | Stok`. CSV, Word ve PDF iner.",
+      "En çok 25 ürün. Satırları boş satırla ayır; isteğe bağlı `Ad | Marka | Fiyat | Stok`. CSV, Word ve PDF iner.",
     fileStem: "pazaryeri-katalog",
     fields: [
       {
@@ -538,7 +524,7 @@ export const TEZGAH_TOOLS: readonly TezgahTool[] = [
       },
       {
         name: "products",
-        label: "Ürün blokları",
+        label: "Ürün satırları",
         placeholder:
           "Pamuklu battaniye | SoftHome | 1499 | 25\nKategori: Anne ve bebek\nRenk: Ekru",
         kind: "textarea",
@@ -566,8 +552,8 @@ export const TEZGAH_TOOLS: readonly TezgahTool[] = [
       },
       {
         name: "scene",
-        label: "Hedef Pazaryeri Standardı",
-        placeholder: "Sahne seç",
+        label: "Görsel nerede yayınlanacak?",
+        placeholder: "Trendyol, Amazon veya Instagram",
         kind: "select",
         options: STUDIO_SCENES.map((scene) => ({ value: scene.value, label: scene.label })),
       },
@@ -583,9 +569,8 @@ export const TEZGAH_TOOLS: readonly TezgahTool[] = [
   },
   {
     id: "technical-drawing",
-    label: "Teknik Çizim & Ölçü Şeması",
-    blurb:
-      "Ön/yan/üst ortografik SVG, DXF, teknik föy PDF ve üretim zip. Ölçek, tolerans ve ölçü notları.",
+    label: "Ölçülü Ürün Şeması",
+    blurb: "İmalatçıya verilecek ölçülü şema. İndirmede SVG, DXF ve PDF çıkar.",
     fileStem: "olcu-semasi",
     fields: [
       {
@@ -638,15 +623,15 @@ export const TEZGAH_TOOLS: readonly TezgahTool[] = [
   },
   {
     id: "saas-builder",
-    label: "Mini SaaS & Kod Üretici",
+    label: "Siteye Eklenecek Küçük Araç",
     blurb:
-      "Kargo, marj, fiyat, sipariş, randevu, sayaç ve SSS için sekiz hazır iş aracı. Özelliği yaz, canlı önizle ve indir.",
+      "Kargo, kâr, fiyat, sipariş, randevu, sayaç ve SSS için sekiz hazır araç. Ne istediğini yaz, önizle ve indir.",
     fileStem: "mini-saas",
     fields: [
       {
         name: "platform",
-        label: "Altyapı",
-        placeholder: "Kurulum hedefi seç",
+        label: "Siteniz hangi sistemde?",
+        placeholder: "Sitenizin sistemini seç",
         kind: "select",
         options: SAAS_PLATFORMS,
       },
@@ -658,8 +643,8 @@ export const TEZGAH_TOOLS: readonly TezgahTool[] = [
       },
       {
         name: "widget",
-        label: "Bileşen",
-        placeholder: "Bileşen seç (boş bırakırsan özellikten seçilir)",
+        label: "Hazır araç",
+        placeholder: "Araç seç (boş bırakırsan yazdığından seçilir)",
         kind: "select",
         options: SAAS_WIDGETS,
       },
@@ -790,20 +775,18 @@ export function readTezgahPrefill(
 /**
  * Faz 3 / S-01 — kredi dili.
  *
- * Misafir hattı günlük kalır (`"Bugünkü ücretsiz hakkın: 2 / 3"`), üye hattı aylık
- * kredi havuzudur (`"Kalan kredi: 27 / 30"`). İki dil ayrı basılır: misafire
- * "aylık kredi" demek yanlış olur (kovası IP'dir, sözleşmesi günlüktür).
+ * Misafir hattı günlük kalır (`"Bugünkü ücretsiz hakkın: 2 / 3"`).
+ * Üye hattı "üretim hakkı" der. "Kredi" sözü yalnız satın alma ekranındadır.
  */
 export function tezgahQuotaLine(remaining: number, limit: number): string {
-  return `Kalan kredi: ${remaining} / ${limit}`;
+  return `Kalan üretim hakkı: ${remaining} / ${limit}`;
 }
 
 /**
- * B-02 / S-01: Pro hattı satırı. Ücretsiz sayaç dili burada basılmaz;
- * kullanıcı aylık ödeme yapıyor. Rakam `TEZGAH_PRO_MONTHLY_CREDITS`'ten gelir.
+ * Pro rozeti. 30 günlük paket dilidir; "aylık abonelik" demez.
  */
 export function tezgahProQuotaLine(remaining: number, limit: number): string {
-  return `Pro — aylık ${limit} kredi · kalan ${remaining}`;
+  return `30 günlük paket · kalan üretim hakkı ${remaining} / ${limit}`;
 }
 
 /** Misafir hattı satırı. Günlük tavan gerçekten günlüktür; aylık denmez. */
@@ -891,6 +874,11 @@ const TEZGAH_SEAL_PATHS: Record<TezgahToolId, typeof TEZGAH_SEAL_HREF> = {
 };
 
 /** Çıktının YetkinCV mühür masası. Akademi sınav yolu kapalıdır. */
-export function tezgahSealPath(tool: TezgahToolId): string {
-  return TEZGAH_SEAL_PATHS[tool];
+export function tezgahSealPath(tool: TezgahToolId, outputId?: string | null): string {
+  const base = TEZGAH_SEAL_PATHS[tool];
+  const id = outputId?.trim() ?? "";
+  if (!/^[A-Za-z0-9_-]{8,40}$/.test(id)) {
+    return base;
+  }
+  return `/career?fromOutput=${encodeURIComponent(id)}#yetkincv`;
 }

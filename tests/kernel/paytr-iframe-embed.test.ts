@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
+  decidePaytrIframeReturn,
   isPaytrIframeUrl,
   isPaytrMerchantReturnPathname,
   isPaytrReturnMessage,
@@ -100,6 +101,15 @@ describe("PayTR iFrame gömme", () => {
     expect(isPaytrMerchantReturnPathname("/kasa/donus")).toBe(true);
     expect(isPaytrMerchantReturnPathname("/kasa/donus/")).toBe(true);
     expect(isPaytrMerchantReturnPathname("/academy")).toBe(false);
+    expect(decidePaytrIframeReturn("?merchant_oid=TZP0123456789AB")).toEqual({
+      ok: true,
+      merchantOid: "TZP0123456789AB",
+    });
+    expect(decidePaytrIframeReturn("?sonuc=ok")).toEqual({ ok: false, merchantOid: null });
+    expect(decidePaytrIframeReturn("?sonuc=fail&merchant_oid=TZP0123456789AB")).toEqual({
+      ok: false,
+      merchantOid: "TZP0123456789AB",
+    });
     expect(
       isPaytrReturnMessage({
         type: PAYTR_RETURN_MESSAGE_TYPE,

@@ -33,6 +33,7 @@ function toDraft(job: {
   minScore: number;
   deadlineAt: Date | null;
   criteriaWeights: unknown;
+  verifiedEmployerAt?: Date | null;
 }): JobMatchDraft | null {
   if (!isKurumsalJobSlug(job.slug)) {
     return null;
@@ -59,6 +60,7 @@ function toDraft(job: {
     deadlineAt: job.deadlineAt,
     criteria,
     practiceHref: practiceHrefFor(job.vertical),
+    employerVerified: job.verifiedEmployerAt != null,
   };
 }
 
@@ -82,6 +84,7 @@ export async function loadCareerJobMatchBoard(userId: string, now: Date = new Da
         minScore: true,
         deadlineAt: true,
         criteriaWeights: true,
+        verifiedEmployerAt: true,
       },
     }),
     loadLatestYetkinCvCard(userId),

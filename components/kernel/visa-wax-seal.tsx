@@ -27,6 +27,13 @@ const SEAL: Record<
     fillTo: "#92400e",
     ring: "#f59e0b",
   },
+  YETKINCV_SEAL: {
+    label: "Safir · YetkinCV",
+    metal: "#e8f0ff",
+    fillFrom: "#93c5fd",
+    fillTo: "#1e3a8a",
+    ring: "#3b82f6",
+  },
 };
 
 const SIZE: Record<"sm" | "md" | "lg", string> = {
@@ -70,7 +77,13 @@ export function VisaWaxSeal({
   const fillId = `wax-fill-${uid}`;
   const sheenId = `wax-sheen-${uid}`;
   const mark =
-    sourceKind === "ACADEMY_CERTIFICATE" ? "AKA" : sourceKind === "YETKINHIBE_PROJECT" ? "HIB" : "FLN";
+    sourceKind === "ACADEMY_CERTIFICATE"
+      ? "AKA"
+      : sourceKind === "YETKINHIBE_PROJECT"
+        ? "HIB"
+        : sourceKind === "YETKINCV_SEAL"
+          ? "YCV"
+          : "FLN";
 
   return (
     <div

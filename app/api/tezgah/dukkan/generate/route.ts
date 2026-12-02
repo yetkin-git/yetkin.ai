@@ -7,6 +7,7 @@ import { guardTezgahGenerateRate } from "@/lib/tezgah/generate-guard";
 import { readTezgahCommandKey } from "@/lib/tezgah/command-key";
 import { generateDukkanPage } from "@/lib/tezgah/dukkan/engine";
 import { recordSignedTezgahOutput } from "@/lib/tezgah/record-output";
+import { clipFormSnapshot } from "@/lib/tezgah/form-snapshot";
 import { dukkanGenerateRequestSchema } from "@/lib/tezgah/dukkan/schema";
 
 /**
@@ -47,7 +48,7 @@ export async function POST(request: Request) {
       guest: actor.guest,
       toolKey: "dukkan",
       title: parsed.data.businessName,
-      inputSummary: `${parsed.data.place} · ${parsed.data.sector}`,
+      inputSummary: clipFormSnapshot(parsed.data),
       outputContent: result.html,
     });
     return jsonOk(

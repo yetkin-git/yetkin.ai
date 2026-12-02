@@ -31,6 +31,26 @@ export function isPaytrMerchantReturnPathname(pathname: string): boolean {
   );
 }
 
+const MERCHANT_OID_RE = /^[A-Za-z0-9_-]{6,64}$/;
+
+/**
+ * iFrame dönüş kararı. Başarı `sonuc` yokluğundan çıkmaz.
+ * `merchant_oid` varsa ve dönüş `fail` değilse üst pencere sunucu teyidine gider
+ * (`loadVerifiedPurchase` / `router.refresh`). `sonuc=fail` başarı sayılmaz.
+ */
+export function decidePaytrIframeReturn(search: string): { ok: boolean; merchantOid: string | null } {
+  const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
+  const raw = params.get("merchant_oid")?.trim() ?? "";
+  const merchantOid = MERCHANT_OID_RE.test(raw) ? raw : null;
+  if (params.get("sonuc") === "fail") {
+    return { ok: false, merchantOid };
+  }
+  if (!merchantOid) {
+    return { ok: false, merchantOid: null };
+  }
+  return { ok: true, merchantOid };
+}
+
 export function isPaytrReturnMessage(data: unknown): data is PaytrReturnMessagePayload {
   if (!data || typeof data !== "object") {
     return false;

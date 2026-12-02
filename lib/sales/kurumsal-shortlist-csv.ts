@@ -79,7 +79,7 @@ export function buildKurumsalShortlistCsv(rows: readonly KurumsalShortlistCsvRow
     "Aday adı",
     "E-posta",
     "Ağırlıklı puan",
-    "Band",
+    "Durum",
     "Mühür doğrulama hash",
     "Başvuru tarihi",
   ];
@@ -114,7 +114,7 @@ export function buildKurumsalShortlistCsv(rows: readonly KurumsalShortlistCsvRow
  * `filename*` ise RFC 5987 `UTF-8''…` yüzde kodlamasıyla gerçek Türkçe adı taşır.
  * Tarayıcılar `filename*` varsa onu kullanır.
  */
-export function kurumsalShortlistCsvFilename(title: string): string {
+export function kurumsalShortlistCsvFilename(title: string, prefix = "kisa-liste"): string {
   const normalized = title.toLocaleLowerCase("tr-TR");
   const ascii = normalized
     .replace(/ı/g, "i")
@@ -129,28 +129,30 @@ export function kurumsalShortlistCsvFilename(title: string): string {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 48);
-  return `kisa-liste-${ascii || "ilan"}.csv`;
+  const stem = prefix.replace(/[^a-z0-9-]/g, "") || "kisa-liste";
+  return `${stem}-${ascii || "ilan"}.csv`;
 }
 
 /**
  * `filename*` için okunabilir ad. Türkçe karakterler **korunur**; RFC 5987
  * yüzde kodlaması baytları taşıdığı için ByteString sınırı burada yoktur.
  */
-export function kurumsalShortlistCsvFilenameStar(title: string): string {
+export function kurumsalShortlistCsvFilenameStar(title: string, prefix = "kisa-liste"): string {
   const readable = title
     .toLocaleLowerCase("tr-TR")
     .replace(/[^a-z0-9çğıöşüâîû]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 48);
-  return encodeURIComponent(`kisa-liste-${readable || "ilan"}.csv`);
+  const stem = prefix.replace(/[^a-z0-9-]/g, "") || "kisa-liste";
+  return encodeURIComponent(`${stem}-${readable || "ilan"}.csv`);
 }
 
 /**
  * Tek `content-disposition` değeri. `filename` ASCII, `filename*` UTF-8.
  * Değer burada kurulur ki başlığa asla ham Türkçe karakter girmesin.
  */
-export function kurumsalShortlistCsvContentDisposition(title: string): string {
-  const asciiName = kurumsalShortlistCsvFilename(title);
-  const star = kurumsalShortlistCsvFilenameStar(title);
+export function kurumsalShortlistCsvContentDisposition(title: string, prefix = "kisa-liste"): string {
+  const asciiName = kurumsalShortlistCsvFilename(title, prefix);
+  const star = kurumsalShortlistCsvFilenameStar(title, prefix);
   return `attachment; filename="${asciiName}"; filename*=UTF-8''${star}`;
 }

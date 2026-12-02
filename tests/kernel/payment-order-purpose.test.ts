@@ -6,6 +6,8 @@ import {
   isActivatedProductRefundBlocked,
   isTezgahCreditOrderPurpose,
   isWalletTopUpPurpose,
+  ledgerCreditLineForOrder,
+  ledgerDeliveredProductDebitLine,
   PAYMENT_ORDER_PURPOSE,
 } from "@/lib/kernel/payments/order-purpose";
 import { tezgahCreditsToRevoke } from "@/lib/kernel/payments/wallet-card-refund";
@@ -47,6 +49,29 @@ describe("ödeme siparişi amacı", () => {
     expect(tezgahCreditsToRevoke({ remaining: 7, unitMinor: 100, refundedMinor: 300 })).toBe(3);
     expect(tezgahCreditsToRevoke({ remaining: 4, unitMinor: 0, refundedMinor: 50 })).toBe(4);
     expect(tezgahCreditsToRevoke({ remaining: 0, unitMinor: 100, refundedMinor: 100 })).toBe(0);
+  });
+
+  it("teslim edilmiş üç ürün karşılık DEBIT satırı üretir; dosya üretmez", () => {
+    for (const purpose of ["CAREER_PUBLICATION", "KURUMSAL_SCREENING", "HIBE_AGENCY"] as const) {
+      const debit = ledgerDeliveredProductDebitLine({ purpose, merchantOid: "OID" });
+      const credit = ledgerCreditLineForOrder({ purpose, merchantOid: "OID" });
+      expect(debit?.purpose).toBe(credit.purpose);
+      expect(debit?.label).toBe(credit.label);
+      expect(debit?.idempotencyKey.endsWith("-debit:OID")).toBe(true);
+    }
+    expect(ledgerDeliveredProductDebitLine({ purpose: "GRANT_DOSSIER", merchantOid: "OID" })).toBeNull();
+    expect(ledgerCreditLineForOrder({ purpose: "TEZGAH_PRO", merchantOid: "OID" }).label).toBe(
+      "Tezgâh Pro (30 günlük erişim)",
+    );
+    expect(ledgerCreditLineForOrder({ purpose: "TEZGAH_CREDIT", merchantOid: "OID" }).label).toBe(
+      "Tezgâh üretim kredisi paketi",
+    );
+    expect(ledgerCreditLineForOrder({ purpose: "COMMERCE_LICENSE", merchantOid: "OID" }).label).toBe(
+      "E-Ticaret mağaza lisansı",
+    );
+    expect(ledgerCreditLineForOrder({ purpose: "COMMERCE_LICENSE", merchantOid: "OID" }).purpose).toBe(
+      "wallet-top-up",
+    );
   });
 
   it("Pro aktivasyonu cüzdan DEBIT anahtarı taşır", () => {

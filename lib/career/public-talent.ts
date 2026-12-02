@@ -35,6 +35,10 @@ export type PublicTalentCard = {
   proofs: PublicTalentProof[];
   /** Ayrı etiket: Tezgâh kayıtlı portföy çıktıları. */
   tezgahProofs: PublicTalentProof[];
+  /** Aday işverenin mesajına izin verdi mi? */
+  contactOptIn: boolean;
+  /** İletişim formunun kullandığı yayınlı YetkinCV hash'i. Yoksa form açılmaz. */
+  contactSealHash: string | null;
 };
 
 export type PublicTalentResolution =
@@ -101,6 +105,8 @@ export function toPublicTalentCard(
       .filter((item) => liveIds.has(item.visaStampId))
       .map((item) => ({ title: item.title, visaStampId: item.visaStampId, kind: "visa" as const })),
     tezgahProofs: [],
+    contactOptIn: false,
+    contactSealHash: null,
   };
 }
 

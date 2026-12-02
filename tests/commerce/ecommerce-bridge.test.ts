@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { ecommerceCardToDraftProduct } from "@/lib/commerce/ecommerce-bridge";
+import { ecommerceCardToDraftProduct, parseEcommerceCardMarkdown, poolProductInput } from "@/lib/commerce/ecommerce-bridge";
+import { buildCitizenRegisterHref } from "@/lib/kernel/auth/redirects";
+import { TEZGAH_TOOLS, tezgahToolAnchorPath } from "@/lib/tezgah/catalog";
 
 const ROOT = process.cwd();
 
@@ -64,13 +66,104 @@ describe("e-ticaret kartı taslak aktarımı", () => {
     }
   });
 
-  it("köprü gerçek e-ticaret kartı stüdyosunda durur ve yeni tezgâh rotası açmaz", () => {
+  it("tezgâh kartını başlık, açıklama ve SEO olarak ayırır", () => {
+    const parsed = parseEcommerceCardMarkdown(
+      [
+        "Kategori: Anne ve Bebek > Bebek Tekstili > Battaniye",
+        "## Başlık",
+        "Pamuklu Bebek Battaniyesi",
+        "## Ürün açıklaması",
+        "- Yıkanabilir",
+        "## SEO anahtar kelimeleri",
+        "bebek battaniyesi, pamuk",
+        "## Müşteri sorusu yanıtı",
+        "Evet, makinede yıkanır.",
+      ].join("\n"),
+      { title: "Form adı", category: "Form" },
+    );
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) {
+      return;
+    }
+    expect(parsed.title).toBe("Pamuklu Bebek Battaniyesi");
+    expect(parsed.category).toBe("Anne ve Bebek > Bebek Tekstili > Battaniye");
+    expect(parsed.description).toContain("Yıkanabilir");
+    expect(parsed.description).toContain("bebek battaniyesi, pamuk");
+    expect(parsed.description).toContain("makinede yıkanır");
+    expect(parsed.description).not.toContain("Form adı");
+
+    const longCategory = parseEcommerceCardMarkdown("## Başlık\nBattaniye\n## Ürün açıklaması\n- İnce", {
+      category: "K".repeat(90),
+    });
+    expect(longCategory.ok).toBe(true);
+    if (longCategory.ok) {
+      expect(longCategory.category).toHaveLength(80);
+    }
+
+    const fallback = parseEcommerceCardMarkdown("## Başlık\nBattaniye\n## Ürün açıklaması\n- İnce", {
+      category: "Bebek",
+    });
+    expect(fallback.ok).toBe(true);
+    if (fallback.ok) {
+      expect(fallback.category).toBe("Bebek");
+    }
+
+    const general = parseEcommerceCardMarkdown("## Başlık\nBattaniye\n## Ürün açıklaması\n- İnce");
+    expect(general.ok).toBe(true);
+    if (general.ok) {
+      expect(general.category).toBe("Genel");
+    }
+    expect(parseEcommerceCardMarkdown("   ").ok).toBe(false);
+    expect(parseEcommerceCardMarkdown("yalnız gövde").ok).toBe(false);
+  });
+
+  it("havuz eylemi markdown kartını düz alanların önüne alır", () => {
+    const fromCard = poolProductInput({
+      action: "pool",
+      markdown: "## Başlık\nKart başlığı\n## Ürün açıklaması\n- Madde\n## SEO anahtar kelimeleri\npamuk",
+      title: "Form adı",
+      category: "Form kat",
+      description: "yok sayılır",
+    });
+    expect(fromCard).toMatchObject({
+      ok: true,
+      title: "Kart başlığı",
+      category: "Form kat",
+    });
+    if (fromCard.ok) {
+      expect(fromCard.description).toContain("Madde");
+      expect(fromCard.description).toContain("pamuk");
+      expect(fromCard.description).not.toContain("yok sayılır");
+    }
+    expect(
+      poolProductInput({ title: "Form adı", category: "Bebek", description: "Düz açıklama" }),
+    ).toEqual({
+      ok: true,
+      title: "Form adı",
+      category: "Bebek",
+      description: "Düz açıklama",
+    });
+  });
+
+  it("ürün kartı çıktısındaki aktarım düğmesi havuza yazar; misafir kayda döner", () => {
     const workbench = readFileSync(join(ROOT, "components/tezgah/workbench.tsx"), "utf8");
+    const transfer = readFileSync(join(ROOT, "components/tezgah/ecommerce-draft-transfer.tsx"), "utf8");
     const studio = readFileSync(join(ROOT, "components/commerce/product-card-studio.tsx"), "utf8");
-    // Y4: workbench'teki ölü e-ticaret dalı ve transfer bileşeni kaldırıldı.
-    expect(workbench).not.toContain("<EcommerceDraftTransfer");
-    expect(workbench).not.toContain('active.id === "ecommerce" && signedIn');
-    // Köprü hâlâ vardır — ama sahibi e-ticaret işletim sistemi kokpitidir.
+    const handlers = readFileSync(join(ROOT, "lib/commerce/os-handlers.ts"), "utf8");
+    expect(TEZGAH_TOOLS.find((tool) => tool.id === "ecommerce")?.blurb).toBe(
+      "Trendyol, Hepsiburada, Amazon ve N11 uyumlu başlık, madde işaretli açıklama, arama kelimeleri ve soru yanıtı.",
+    );
+    expect(workbench).toContain("<EcommerceDraftTransfer");
+    expect(workbench).toContain('active.id === "ecommerce"');
+    expect(transfer).toContain("E-Ticaret Havuzuma Aktar →");
+    expect(transfer).toContain('"/api/commerce/os"');
+    expect(transfer).toContain('action: "pool"');
+    expect(transfer).toContain('"/panel/e-ticaret?sekme=havuz"');
+    expect(transfer).toContain('tezgahToolAnchorPath("ecommerce")');
+    expect(buildCitizenRegisterHref(tezgahToolAnchorPath("ecommerce"))).toContain(
+      encodeURIComponent("/tezgah#ecommerce"),
+    );
+    expect(handlers).toContain("poolProductInput");
     expect(studio).toContain('"/api/commerce/os"');
     expect(studio).toContain('action: "pool"');
     expect(studio).toContain('"/api/tezgah/generate"');

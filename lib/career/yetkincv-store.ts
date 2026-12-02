@@ -23,6 +23,8 @@ import {
   yetkinCvSkillSeal,
   YETKINCV_ATTEMPT_WINDOW_MS,
   YETKINCV_MAX_ATTEMPTS,
+  YETKINCV_PASS_SCORE,
+  YETKINCV_VERTICALS,
   YETKINCV_SESSION_SIZE,
   YETKINCV_SITTING_MS,
   isPublicSealVisible,
@@ -40,7 +42,28 @@ export type YetkinCvStartResult = {
   sittingId: string;
   expiresAt: string;
   questions: YetkinCvPublicQuestion[];
+  /** Serbest sınavda bu oturumdan sonra kalan deneme. Kurumsal oturum yeniden açılışında yoktur. */
+  attemptsRemaining?: number;
 };
+
+export type YetkinCvAttemptBudget = Record<YetkinCvVerticalId, number>;
+
+async function issueYetkinCvBadge(input: { userId: string; sealId: string; score: number }): Promise<void> {
+  if (input.score < YETKINCV_PASS_SCORE) {
+    return;
+  }
+  try {
+    const { createPrismaCareerPorts } = await import("@/lib/career/runtime");
+    const { issueCareerVisaStamp } = await import("@/lib/career/engine");
+    await issueCareerVisaStamp(createPrismaCareerPorts(), {
+      sourceKind: "YETKINCV_SEAL",
+      sourceId: input.sealId,
+      actorUserId: input.userId,
+    });
+  } catch {
+    // Sayfa açılışındaki senkron aynı 70+ mührü rozete bağlar.
+  }
+}
 
 function isUniqueConflict(error: unknown): boolean {
   return Boolean(error && typeof error === "object" && "code" in error && (error as { code?: string }).code === "P2002");
@@ -97,6 +120,7 @@ function cardFromRow(row: {
   skillBreakdown: unknown;
   certificateHash: string;
   issuedAt: Date;
+  sealedPublication?: boolean;
 }): YetkinCvCardView | null {
   return toYetkinCvCardView({
     score: row.score,
@@ -105,6 +129,7 @@ function cardFromRow(row: {
     skills: readSkills(row.skillBreakdown),
     certificateHash: row.certificateHash,
     issuedAt: row.issuedAt,
+    published: row.sealedPublication === true,
   });
 }
 
@@ -130,9 +155,10 @@ export async function startYetkinCvSitting(input: {
   // `verticalKey` altında yazıldığı için eskiden kullanıcının ücretsiz sınav hakkını
   // sessizce tüketiyordu (3 şirket başvurusu = ücretsiz sınav hakkı bitti). İlişkili
   // kurumsal başvurusu olan satırlar bu kovaya girmez.
+  let usedAttempts = 0;
   if (!input.skillIds) {
     const since = new Date(now.getTime() - YETKINCV_ATTEMPT_WINDOW_MS);
-    const attempts = await prisma.yetkinCvSitting.count({
+    usedAttempts = await prisma.yetkinCvSitting.count({
       where: {
         userId: input.userId,
         verticalKey: input.verticalId,
@@ -140,7 +166,7 @@ export async function startYetkinCvSitting(input: {
         kurumsalApplication: { is: null },
       },
     });
-    if (attempts >= YETKINCV_MAX_ATTEMPTS) {
+    if (usedAttempts >= YETKINCV_MAX_ATTEMPTS) {
       throw new BadRequestError(
         `Bu uzmanlıkta 30 gün içinde en fazla ${YETKINCV_MAX_ATTEMPTS} deneme yapılabilir.`,
       );
@@ -182,6 +208,9 @@ export async function startYetkinCvSitting(input: {
     sittingId: sitting.id,
     expiresAt: sitting.expiresAt.toISOString(),
     questions: yetkinCvPublicQuestions(questions, choiceOrder),
+    attemptsRemaining: input.skillIds
+      ? YETKINCV_MAX_ATTEMPTS
+      : Math.max(0, YETKINCV_MAX_ATTEMPTS - usedAttempts - 1),
   };
 }
 
@@ -293,6 +322,11 @@ export async function sealYetkinCvSitting(input: {
       where: { id: sitting.id },
       data: { consumedAt: issuedAt },
     });
+    await issueYetkinCvBadge({
+      userId: sitting.userId,
+      sealId: seal.id,
+      score: graded.score,
+    });
     const card = cardFromRow(seal);
     if (!card) {
       throw new BadRequestError("Mühür kaydı okunamadı.");
@@ -309,6 +343,11 @@ export async function sealYetkinCvSitting(input: {
     if (!existing) {
       throw new BadRequestError("Mühür kaydı çakıştı. Yeniden dene.");
     }
+    await issueYetkinCvBadge({
+      userId: existing.userId,
+      sealId: existing.id,
+      score: existing.score,
+    });
     const card = cardFromRow(existing);
     if (!card) {
       throw new BadRequestError("Mühür kaydı okunamadı.");
@@ -334,6 +373,33 @@ export async function loadLatestYetkinCvEvidence(userId: string): Promise<Yetkin
     certificateHash: row.certificateHash,
     cvSignals: readStringList(row.cvSignals),
   });
+}
+
+export async function loadYetkinCvAttemptBudget(
+  userId: string,
+  now: Date = new Date(),
+): Promise<YetkinCvAttemptBudget> {
+  const prisma = getPrisma();
+  const since = new Date(now.getTime() - YETKINCV_ATTEMPT_WINDOW_MS);
+  const rows = await prisma.yetkinCvSitting.groupBy({
+    by: ["verticalKey"],
+    where: {
+      userId,
+      createdAt: { gte: since },
+      kurumsalApplication: { is: null },
+    },
+    _count: { _all: true },
+  });
+  const budget = Object.fromEntries(
+    YETKINCV_VERTICALS.map((row) => [row.id, YETKINCV_MAX_ATTEMPTS]),
+  ) as YetkinCvAttemptBudget;
+  for (const row of rows) {
+    if (row.verticalKey in budget) {
+      const key = row.verticalKey as YetkinCvVerticalId;
+      budget[key] = Math.max(0, YETKINCV_MAX_ATTEMPTS - row._count._all);
+    }
+  }
+  return budget;
 }
 
 export async function loadLatestYetkinCvCard(userId: string): Promise<YetkinCvCardView | null> {

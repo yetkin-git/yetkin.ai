@@ -28,8 +28,8 @@ describe("ana sayfa yedili tezgâh vitrini", () => {
       "Müşteri Teklif Yazıcı",
       "Web Site Analizi",
       "Sektörel Dijital Dükkan",
-      "Pazaryeri Katalog Fabrikası",
-      "Otonom Reklam Paketi",
+      "Pazaryeri Ürün Listesi",
+      "Reklam Metni Paketi",
       "Hibe Proje Dosyası",
     ]);
     expect(home.benchTitle).toBe("Yedi iş aracı, bugün kullanıma hazır");

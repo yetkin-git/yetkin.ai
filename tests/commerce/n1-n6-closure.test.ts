@@ -244,7 +244,7 @@ describe("N6 — kaydırıcı sunucu simülasyonuyla aynı girdiyi kullanır", (
   it("kokpit ikinci formu inkâr etmez; simülasyon yalnız PUSHED kanalı sayar", () => {
     const cockpit = readFileSync(join(ROOT, "components/commerce/os-cockpit.tsx"), "utf8");
     expect(cockpit).not.toContain("ikinci bir form yok");
-    expect(cockpit).toContain("Mağaza masasının kanal sayfası durur");
+    expect(cockpit).toContain("Ürün eşleştirme mağaza kanal sayfasında yapılır");
     const service = readFileSync(join(ROOT, "lib/commerce/os-service.ts"), "utf8");
     expect(service).not.toContain("Diğer kanallara eşitleme kaydı gitti");
     expect(simulationBroadcastNote({ broadcast: [{ status: "PUSHED" }, { status: "PUSHED" }] })).toBe(

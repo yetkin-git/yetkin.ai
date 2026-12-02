@@ -35,7 +35,9 @@ export function YetkinCvSummaryCard({ card }: { card: YetkinCvCardView }) {
         <span className="ml-1 text-base font-medium text-[var(--muted)]">/ 100</span>
       </p>
       <p className="mt-1 text-sm font-medium text-[var(--foreground)]">
-        {card.passed ? "Baraj 70 geçildi." : "Baraj 70 altı. Bu kayıt geçiş değildir."}
+        {card.passed
+          ? "70 barajını geçtin — puanın doğrulandı."
+          : "Puanın 70'in altında; bu sonuç belge sayılmaz."}
       </p>
       {topSkills.length > 0 ? (
         <>

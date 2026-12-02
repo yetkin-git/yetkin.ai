@@ -639,8 +639,8 @@ describe("kanal webhook stok köprüsü", () => {
     expect(prisma).toContain("syncApprovedTotal");
     expect(sql).toContain("stock_ledgers_quantity_signed");
     expect(sql).toContain("external_order_id");
-    expect(ui).toContain("Örnek Kanal Siparişi Simüle Et (Trendyol -1 Adet)");
-    expect(ui).toContain("SHOW_SIMULATION_CONTROLS");
-    expect(ui).toContain('action: "simulate-sale"');
+    expect(ui).not.toContain("Örnek Kanal Siparişi Simüle Et");
+    expect(ui).not.toContain("SHOW_SIMULATION_CONTROLS");
+    expect(ui).not.toContain('action: "simulate-sale"');
   });
 });

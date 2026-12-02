@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { DUKKAN_ECOMMERCE_HREF, dukkanReklamHandoffHref } from "@/lib/tezgah/dukkan/bridges";
+import { dukkanEcommerceHref, dukkanReklamHandoffHref } from "@/lib/tezgah/dukkan/bridges";
 import {
   DUKKAN_FILENAME,
   DUKKAN_PUBLISH_GUIDE_FILENAME,
@@ -140,7 +140,8 @@ describe("Masa 3 — dukkan istasyonu (72 → 88+)", () => {
     expect(href).toContain("businessName=");
     expect(href).toContain("Karao");
     expect(href).toContain("offer=");
-    expect(DUKKAN_ECOMMERCE_HREF).toBe("/panel/e-ticaret");
+    expect(dukkanEcommerceHref(true)).toBe("/panel/e-ticaret");
+    expect(dukkanEcommerceHref(false)).toContain("/register?next=");
 
     const preview = readSrc("components/tezgah/dukkan-preview.tsx");
     expect(preview).toContain("Bu Dükkan İçin Reklam Paketi Oluştur");

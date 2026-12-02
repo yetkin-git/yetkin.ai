@@ -46,7 +46,7 @@ export default async function EcommerceOsPage({
         compact
         eyebrow="Yetkin Commerce"
         title="E-Ticaret"
-        description="Stok, kanal ve sipariş kokpiti"
+        description="Stok, kanal ve sipariş tek ekranda"
       />
       <EcommerceOsCockpit
         initialTab={parseOsTab(Array.isArray(rawTab) ? rawTab[0] : rawTab)}

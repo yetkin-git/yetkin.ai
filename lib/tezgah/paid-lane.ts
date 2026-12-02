@@ -53,6 +53,11 @@ export type TezgahCreditHold = {
 
 type EntitlementReaders = {
   proActive(userId: string, now: Date): Promise<boolean>;
+  /**
+   * Aktif 30 günlük pencerenin başlangıcı. `expiresAt − 30 gün`.
+   * Paket yoksa `null`. Kota satırı bu tarihe bağlanır; takvim ayına değil.
+   */
+  proWindowStart(userId: string, now: Date): Promise<Date | null>;
   credits(userId: string): Promise<{ remaining: number; unitMinor: number } | null>;
   catalogAmount(moduleKey: string, unitKey: string): Promise<number | null>;
 };
@@ -86,6 +91,20 @@ const liveReaders: EntitlementReaders = {
       return row?.status === "ACTIVE" && row.expiresAt != null && row.expiresAt.getTime() > now.getTime();
     } catch {
       return false;
+    }
+  },
+  async proWindowStart(userId, now) {
+    if (testRuntime() || !process.env.DATABASE_URL?.trim()) {
+      return null;
+    }
+    try {
+      const row = await getPrisma().tezgahSubscription.findUnique({ where: { userId } });
+      if (row?.status !== "ACTIVE" || row.expiresAt == null || row.expiresAt.getTime() <= now.getTime()) {
+        return null;
+      }
+      return new Date(row.expiresAt.getTime() - TEZGAH_PRO_PERIOD_MS);
+    } catch {
+      return null;
     }
   },
   async credits(userId) {
@@ -132,6 +151,11 @@ export function tezgahRequestHash(value: unknown): string {
 
 export async function readTezgahProActive(userId: string, now = new Date()): Promise<boolean> {
   return readers.proActive(userId, now);
+}
+
+/** Satın alma anı. Kota periyodu bu tarihin İstanbul günüdür; takvim ayı değildir. */
+export async function readTezgahProWindowStart(userId: string, now = new Date()): Promise<Date | null> {
+  return readers.proWindowStart(userId, now);
 }
 
 export async function readTezgahCreditRemaining(
@@ -551,8 +575,8 @@ export async function fulfillTezgahOrder(input: {
     if (applied.includes(input.merchantOid)) {
       return { applied: false, reason: "already_settled" };
     }
-    // Ajans paketi cüzdan bakiyesinden düşmez: `clearing` zaten CREDIT yazdı.
-    // Burada yalnız paket hakkı açılır; ikinci CREDIT üretilmez.
+    // Ajans hakkı burada açılır. Karşılık DEBIT clearing / claim tx'indedir
+    // (`ledgerDeliveredProductDebitLine`); bu fonksiyon ikinci satır yazmaz.
     await prisma.hibeAgencyPackage.upsert({
       where: { userId: input.userId },
       create: {

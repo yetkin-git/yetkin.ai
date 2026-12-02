@@ -13,10 +13,10 @@ import { quarantineGrantCalls, scanYetkinhibeGrantCatalog } from "@/lib/yetkinhi
  * Haftalık katalog bakımı — katalog tazelik penceresinin tek bekçisi (Ş1 / B-01).
  *
  * Üç iş yapar:
- * 1. **Yeniden doğrular**: hâlâ açık ve doğrulaması `GRANT_REVERIFY_AFTER_DAYS` (25) günü
- *    aşan satırlara `sourceVerifiedAt = now` damgası basar (`VERIFY` revizyonu). 30 günlük
- *    tazelik penceresi böylece hiçbir zaman kırılmaz; 23 Aralık 2026 sabahı katalog
- *    sıfırlanmaz.
+ * 1. **Son katalog kontrolü**: hâlâ açık ve damgası `GRANT_REVERIFY_AFTER_DAYS` (25) günü
+ *    aşan satırlara `sourceVerifiedAt = now` yazar (`VERIFY` revizyonu). Bu damga resmî
+ *    kurum kontrolü değildir; arayüz "son katalog kontrolü" der. 30 günlük tazelik
+ *    penceresi böylece hiçbir zaman kırılmaz; 23 Aralık 2026 sabahı katalog sıfırlanmaz.
  * 2. **Karantinaya alır**: geçersiz satırı kalıcı kapatır. Bu yazım **yalnız** burada ve
  *    admin uçlarında olur; GET okuma yolu yazmaz (Ş11 / B-08).
  * 3. **Kapanan pencereyi uyarır**: `CLOSED` satırın doğrulama damgası tazelenmez.

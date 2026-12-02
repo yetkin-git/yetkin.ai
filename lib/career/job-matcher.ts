@@ -34,6 +34,8 @@ export type JobMatchDraft = {
   deadlineAt: Date | null;
   criteria: readonly ScreeningCriterion[];
   practiceHref: string;
+  /** İlan sahibinin kimliği doğrulanmış mı? */
+  employerVerified?: boolean;
 };
 
 export type CareerJobMatchCard =
@@ -47,6 +49,7 @@ export type CareerJobMatchCard =
       minScore: number;
       applyPath: string;
       badge: string;
+      employerVerified: boolean;
     }
   | {
       kind: "coach";
@@ -62,6 +65,7 @@ export type CareerJobMatchCard =
       skillLabel: string;
       points: number;
       badge: string;
+      employerVerified: boolean;
       roadmap: readonly [RoadmapWindow, RoadmapWindow, RoadmapWindow];
     };
 
@@ -182,6 +186,7 @@ export function matchCandidateToJob(
       minScore: job.minScore,
       applyPath: `/ilan/${job.slug}`,
       badge: readyMatchBadge(weightedScore, job.minScore),
+      employerVerified: job.employerVerified === true,
     };
   }
   const daysRemaining = job.deadlineAt ? daysUntilDeadline(job.deadlineAt, now) : 0;
@@ -211,6 +216,7 @@ export function matchCandidateToJob(
     skillLabel: gap.label,
     points: raise.points,
     badge: coachMatchBadge(job.minScore - weightedScore, daysRemaining),
+    employerVerified: job.employerVerified === true,
     roadmap: buildJobGapRoadmap({
       skillLabel: gap.label,
       points: raise.points,

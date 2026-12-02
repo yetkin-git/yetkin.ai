@@ -21,13 +21,16 @@ import {
 } from "@/lib/kernel/identity/billing-info";
 import { readPaytrIframeSrcFromCheckout } from "@/lib/kernel/payments/paytr/iframe-embed";
 import {
+  isKurumsalTaxNumber,
   KURUMSAL_CRITERIA_MAX,
   KURUMSAL_CRITERIA_MIN,
   KURUMSAL_DEFAULT_MIN_SCORE,
   KURUMSAL_DEFAULT_SHORTLIST,
   KURUMSAL_JOB_VERTICALS,
+  KURUMSAL_SCREENING_PRODUCT_NAME,
   KURUMSAL_SHORTLIST_MAX,
   type KurumsalJobVerticalId,
+  type KurumsalQuotaPanel,
   type KurumsalSkillCatalog,
   type KurumsalSkillOption,
   type OwnerJobView,
@@ -54,7 +57,7 @@ function openingKeys(skills: readonly KurumsalSkillOption[]): string[] {
 
 function bandLabel(job: OwnerJobView, band: OwnerJobView["applicants"][number]["band"]): string {
   if (band === "SHORTLISTED") {
-    return `Mülakata Uygun (Top ${job.shortlistLimit})`;
+    return `Mülakata uygun (ilk ${job.shortlistLimit})`;
   }
   if (band === "QUALIFIED_NOT_SHORTLISTED") {
     return "Barajı geçti — yedek liste";
@@ -74,6 +77,10 @@ export function KurumsalScreeningCockpit({
   screeningPrice,
   initialTitle = "",
   bridgeCameFrom = null,
+  initialVertical = null,
+  initialCriteria = null,
+  criteriaSuggested = false,
+  quota = null,
 }: {
   jobs: OwnerJobView[];
   skills: KurumsalSkillCatalog;
@@ -85,18 +92,31 @@ export function KurumsalScreeningCockpit({
   initialTitle?: string;
   /** `?kaynak=` — köprü döngüsünü kırmak için gelinen merkez. */
   bridgeCameFrom?: BridgeKaynak | null;
+  /** `?uzmanlik=` allowlist. */
+  initialVertical?: KurumsalJobVerticalId | null;
+  /** Tezgâh köprüsünün önerdiği 3 kriter. */
+  initialCriteria?: { keys: string[]; weights: Record<string, string> } | null;
+  criteriaSuggested?: boolean;
+  quota?: KurumsalQuotaPanel | null;
 }) {
   const router = useRouter();
+  const startVertical: KurumsalJobVerticalId =
+    initialVertical && skills[initialVertical]?.length ? initialVertical : "ECOMMERCE";
+  const startSkills = skills[startVertical] ?? [];
   const [companyName, setCompanyName] = useState("");
   const [taxNumber, setTaxNumber] = useState("");
   const [title, setTitle] = useState(initialTitle);
-  const [vertical, setVertical] = useState<KurumsalJobVerticalId>("ECOMMERCE");
+  const [vertical, setVertical] = useState<KurumsalJobVerticalId>(startVertical);
   const [description, setDescription] = useState("");
   const [minScore, setMinScore] = useState(String(KURUMSAL_DEFAULT_MIN_SCORE));
   const [shortlistLimit, setShortlistLimit] = useState(String(KURUMSAL_DEFAULT_SHORTLIST));
   const [deadlineAt, setDeadlineAt] = useState("");
-  const [included, setIncluded] = useState<string[]>(() => openingKeys(skills.ECOMMERCE));
-  const [weights, setWeights] = useState<Record<string, string>>(() => presetWeights(skills.ECOMMERCE));
+  const [included, setIncluded] = useState<string[]>(() =>
+    initialCriteria?.keys.length ? initialCriteria.keys : openingKeys(startSkills),
+  );
+  const [weights, setWeights] = useState<Record<string, string>>(() =>
+    initialCriteria?.keys.length ? initialCriteria.weights : presetWeights(startSkills),
+  );
   const [pending, setPending] = useState(false);
   const [jobActionPending, setJobActionPending] = useState(false);
   const [buyPending, setBuyPending] = useState(false);
@@ -109,6 +129,7 @@ export function KurumsalScreeningCockpit({
   const [billing, setBilling] = useState<CheckoutBillingFormState>(EMPTY_CHECKOUT_BILLING_FORM);
   const [iframeUrl, setIframeUrl] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [needsPurchase, setNeedsPurchase] = useState(false);
   const [copied, setCopied] = useState("");
   const [selectedId, setSelectedId] = useState(jobs[0]?.id ?? "");
 
@@ -133,6 +154,12 @@ export function KurumsalScreeningCockpit({
   const purchaseLive = screeningPrice.honesty === "live" && screeningPrice.amountMinor != null;
   const billingReady = isCheckoutBillingComplete(billing);
   const purchaseReady = purchaseLive && billingReady && distanceAccepted && digitalAccepted && !buyPending;
+  const taxDigits = taxNumber.replace(/\D/g, "");
+  const taxTouched = taxDigits.length > 0;
+  const taxValid = isKurumsalTaxNumber(taxDigits);
+  const taxError = taxTouched && taxDigits.length >= 10 && !taxValid ? "10 haneli geçerli VKN giriniz." : "";
+  const formLocked =
+    signedIn && quota != null && (quota.state === "missing" || quota.state === "exhausted" || quota.state === "unsold");
 
   function selectVertical(next: KurumsalJobVerticalId) {
     setVertical(next);
@@ -185,6 +212,9 @@ export function KurumsalScreeningCockpit({
         data?: Record<string, unknown>;
       } | null;
       if (!response.ok || body?.ok === false || !body?.data) {
+        if (response.status === 402) {
+          setNeedsPurchase(true);
+        }
         setError(typeof body?.error === "string" ? body.error : "Ödeme penceresi açılmadı.");
         return;
       }
@@ -211,8 +241,13 @@ export function KurumsalScreeningCockpit({
       setError("3 ile 5 yetkinlik seç. Ağırlıkların toplamı %100 olmalı.");
       return;
     }
+    if (!taxValid) {
+      setError("10 haneli geçerli VKN giriniz.");
+      return;
+    }
     setPending(true);
     setError("");
+    setNeedsPurchase(false);
     try {
       const response = await fetch(
         "/api/kurumsal/ilanlar",
@@ -234,6 +269,9 @@ export function KurumsalScreeningCockpit({
       );
       const parsed = parseRailClientJson<{ job?: { id?: string } }>(await response.json().catch(() => null));
       if (!parsed.ok) {
+        if (response.status === 402) {
+          setNeedsPurchase(true);
+        }
         setError(parsed.error);
         return;
       }
@@ -274,11 +312,58 @@ export function KurumsalScreeningCockpit({
     }
   }
 
-  function downloadCsv(job: OwnerJobView) {
+  function downloadCsv(job: OwnerJobView, scope: "shortlist" | "all") {
+    const kapsam = scope === "all" ? "&kapsam=tumu" : "";
     // Dosya indirme tam sayfa gezinmedir: `router.push` CSV yanıtını sayfa olarak
     // basardı. `location.assign` bilinçli; Next kuralı için tek satır susturuldu.
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    window.location.assign(`/api/kurumsal/ilanlar/${job.id}/export?format=csv`);
+    window.location.assign(`/api/kurumsal/ilanlar/${job.id}/export?format=csv${kapsam}`);
+  }
+
+  async function requestVerification(job: OwnerJobView) {
+    setJobActionPending(true);
+    setError("");
+    try {
+      const response = await fetch(
+        `/api/kurumsal/ilanlar/${job.id}/dogrulama`,
+        withRailApiVersion({ method: "POST" }),
+      );
+      const parsed = parseRailClientJson<{ requestedAt?: string }>(await response.json().catch(() => null));
+      if (!parsed.ok) {
+        setError(parsed.error);
+        return;
+      }
+      router.refresh();
+    } catch {
+      setError("Doğrulama talebi gönderilemedi. Yeniden dene.");
+    } finally {
+      setJobActionPending(false);
+    }
+  }
+
+  async function inviteApplicant(job: OwnerJobView, applicationId: string) {
+    setJobActionPending(true);
+    setError("");
+    try {
+      const response = await fetch(
+        `/api/kurumsal/ilanlar/${job.id}/davet`,
+        withRailApiVersion({
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ applicationId }),
+        }),
+      );
+      const parsed = parseRailClientJson<{ invited?: boolean }>(await response.json().catch(() => null));
+      if (!parsed.ok) {
+        setError(parsed.error);
+        return;
+      }
+      router.refresh();
+    } catch {
+      setError("Görüşme daveti gönderilemedi. Yeniden dene.");
+    } finally {
+      setJobActionPending(false);
+    }
   }
 
   async function copyLink(path: string) {
@@ -295,8 +380,12 @@ export function KurumsalScreeningCockpit({
   return (
     <>
       <section className="min-w-0" data-kurumsal-cockpit="create" data-kurumsal-column="compose">
-        <KurumsalContextualBridges className="mb-4" cameFrom={bridgeCameFrom} />
-        <Card eyebrow="Ana sütun" title="İş ilanı ve yetkinlik ağırlığı">
+        <KurumsalContextualBridges
+          className="mb-4"
+          cameFrom={bridgeCameFrom}
+          position={jobs.find((job) => job.isActive)?.title ?? null}
+        />
+        <Card eyebrow="Adım 1 · İlanı kur" title="İş ilanı ve yetkinlik ağırlığı">
           <p className="text-sm leading-6 text-[var(--foreground)]">
             İlan, paylaştığın adresten başvuru alır. Aday, seçtiğin yetkinliklerin YetkinCV vaka testini çevrim içi
             çözer; ağırlıklı puan o alt testlerden hesaplanır.
@@ -305,10 +394,18 @@ export function KurumsalScreeningCockpit({
             {screeningPrice.label}
           </p>
           <p className="mt-1 text-xs text-[var(--muted)]">
-            Kurumsal İlan ve Otomatik Aday Eleme Paketi. Lisans ilan açma hakkı verir; puan satın alınmaz.
+            {KURUMSAL_SCREENING_PRODUCT_NAME}. Lisans ilan açma hakkı verir; puan satın alınmaz.
           </p>
+          {signedIn && quota && quota.state !== "unknown" && quota.state !== "unsold" ? (
+            <p className="mt-3 text-sm font-semibold" data-kurumsal-quota="">
+              {quota.quota} ilan hakkından {quota.used} kullanıldı · {quota.remaining} kaldı
+            </p>
+          ) : null}
+          {signedIn && quota && (quota.state === "ready" || quota.state === "exhausted") ? (
+            <p className="mt-1 text-xs text-[var(--muted)]">Kapalı ilanlar kotadan düşmez.</p>
+          ) : null}
           {signedIn && purchaseLive ? (
-            <div className="mt-4 grid gap-3" data-kurumsal-purchase="">
+            <div className="mt-4 grid gap-3" id="kurumsal-paket" data-kurumsal-purchase="">
               <CheckoutBillingFields value={billing} onChange={setBilling} />
               <CheckoutConsentFields
                 distanceAccepted={distanceAccepted}
@@ -324,7 +421,16 @@ export function KurumsalScreeningCockpit({
                   Fatura künyesi olmadan tahsilat açılmaz. Ad, adres ve telefon zorunludur.
                 </p>
               ) : null}
-              {iframeUrl ? <PaytrCheckoutIframe src={iframeUrl} title="Kurumsal paket ödemesi" /> : null}
+              {iframeUrl ? (
+                <PaytrCheckoutIframe
+                  src={iframeUrl}
+                  title="Kurumsal paket ödemesi"
+                  onReturn={() => {
+                    setIframeUrl(null);
+                    router.refresh();
+                  }}
+                />
+              ) : null}
             </div>
           ) : null}
           {signedIn && !purchaseLive ? (
@@ -332,7 +438,22 @@ export function KurumsalScreeningCockpit({
               Paket şu an satışta değil. Ön talep formundan yazabilirsin.
             </p>
           ) : null}
-          {signedIn ? (
+          {signedIn && formLocked ? (
+            <div className="mt-4 grid gap-3">
+              <p className="text-sm leading-6">
+                {quota?.state === "unsold"
+                  ? `${KURUMSAL_SCREENING_PRODUCT_NAME} şu an satışta değil. Ön talep bırak.`
+                  : quota?.state === "exhausted"
+                    ? "İlan hakkın bitti. Yeni paket açmadan form kapanır."
+                    : `${KURUMSAL_SCREENING_PRODUCT_NAME} henüz hesabında yok.`}
+              </p>
+              {quota?.state === "unsold" ? (
+                <a href="/kurumsal#kurumsal-teklif" className={buttonClassName("primary", "md")}>
+                  Ön talep bırak
+                </a>
+              ) : null}
+            </div>
+          ) : signedIn ? (
             <form className="mt-4 grid gap-3" onSubmit={(event) => void onCreate(event)}>
               <label className="grid gap-1.5 text-sm font-medium">
                 Şirket adı
@@ -348,11 +469,14 @@ export function KurumsalScreeningCockpit({
                   minLength={10}
                   maxLength={11}
                   placeholder="10 veya 11 rakam"
+                  aria-invalid={taxError ? true : undefined}
                 />
               </label>
+              <p className="text-xs text-[var(--muted)]">VKN 10 hane · TCKN 11 hane</p>
+              {taxError ? <p className="text-sm text-rose-700">{taxError}</p> : null}
               <p className="text-xs text-[var(--muted)]">
-                Numara kaydedilir; kurumsal kimlik doğrulaması ayrı mühürdür. Doğrulanmamış ilan arama motorunda
-                indekslenmez.
+                Numaranı kaydediyoruz. Doğrulama ekibimiz sicilden kontrol eder (1 iş günü). Doğrulanmamış ilan arama
+                motorunda indekslenmez.
               </p>
               <label className="grid gap-1.5 text-sm font-medium">
                 Pozisyon adı
@@ -373,9 +497,16 @@ export function KurumsalScreeningCockpit({
                 </select>
               </label>
               <fieldset className="grid gap-2">
-                <legend className="text-sm font-medium">Yetkinlik ağırlıkları</legend>
+                <legend className="text-sm font-medium">
+                  Yetkinlik ağırlıkları
+                  {criteriaSuggested ? (
+                    <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">
+                      Önerilen
+                    </span>
+                  ) : null}
+                </legend>
                 <p className="text-xs leading-5 text-[var(--muted)]">
-                  Liste bu uzmanlığın vaka bankasından gelir. 3 ile 5 yetkinlik seç, toplam %100 olsun.
+                  Liste seçtiğin uzmanlığın becerilerinden gelir. 3 ile 5 yetkinlik seç, toplam %100 olsun.
                 </p>
                 <ul className="grid gap-2">
                   {verticalSkills.map((skill) => {
@@ -436,7 +567,7 @@ export function KurumsalScreeningCockpit({
                   />
                 </label>
                 <label className="grid gap-1.5 text-sm font-medium">
-                  Mülakata çağrılacak aday (N)
+                  Görüşmeye çağıracağın aday sayısı
                   <Input
                     type="number"
                     min={1}
@@ -448,7 +579,12 @@ export function KurumsalScreeningCockpit({
                 </label>
               </div>
               {error ? <p className="text-sm text-rose-700">{error}</p> : null}
-              <Button type="submit" disabled={pending || !weightsReady}>
+              {needsPurchase ? (
+                <a href="#kurumsal-paket" className={buttonClassName("primary", "md")}>
+                  {KURUMSAL_SCREENING_PRODUCT_NAME} satın al
+                </a>
+              ) : null}
+              <Button type="submit" disabled={pending || !weightsReady || Boolean(taxError)}>
                 {pending ? "Kaydediliyor" : "İlanı aç"}
               </Button>
             </form>
@@ -458,7 +594,12 @@ export function KurumsalScreeningCockpit({
             </a>
           )}
           {boardUnavailable ? (
-            <p className="mt-4 text-sm text-[var(--foreground)]">İlan listesi şu an okunamadı. Sahte ilan basılmaz.</p>
+            <p className="mt-4 text-sm text-[var(--foreground)]">
+              İlan listesi şu an okunamadı.{" "}
+              <button type="button" className="font-semibold text-[var(--safir)]" onClick={() => router.refresh()}>
+                Yeniden dene
+              </button>
+            </p>
           ) : null}
           {jobs.length > 0 ? (
             <ul className="mt-4 grid gap-2">
@@ -468,7 +609,12 @@ export function KurumsalScreeningCockpit({
                     <span className="block text-sm font-semibold">{job.title}</span>
                     <span className="block text-xs text-[var(--muted)]">
                       {job.companyName} · {job.verticalLabel} · {job.isActive ? "Açık" : "Kapalı"}
-                      {job.employerVerified ? " · Doğrulanmış İşveren ✓" : " · Kimlik doğrulaması beklemede"}
+                      {job.employerVerified
+                        ? " · Doğrulanmış İşveren ✓"
+                        : job.verificationRequested
+                          ? " · Doğrulama istendi · 1 iş günü"
+                          : " · Kimlik doğrulaması bekliyor"}
+                      {` · ${job.applicantTotal} başvuru`}
                     </span>
                     {job.deadlineLabel ? (
                       <span className="mt-1 block text-xs text-[var(--muted)]">Son başvuru {job.deadlineLabel}</span>
@@ -495,10 +641,27 @@ export function KurumsalScreeningCockpit({
                     <button
                       type="button"
                       className="text-xs font-semibold text-[var(--foreground)] underline-offset-2 hover:underline"
-                      onClick={() => downloadCsv(job)}
+                      onClick={() => downloadCsv(job, "shortlist")}
                     >
                       Kısa listeyi CSV indir
                     </button>
+                    <button
+                      type="button"
+                      className="text-xs font-semibold text-[var(--foreground)] underline-offset-2 hover:underline"
+                      onClick={() => downloadCsv(job, "all")}
+                    >
+                      Tüm başvuruları indir
+                    </button>
+                    {!job.employerVerified && !job.verificationRequested ? (
+                      <button
+                        type="button"
+                        className="text-xs font-semibold text-[var(--safir)] underline-offset-2 hover:underline"
+                        disabled={jobActionPending}
+                        onClick={() => void requestVerification(job)}
+                      >
+                        Doğrulama talep et
+                      </button>
+                    ) : null}
                   </div>
                 </li>
               ))}
@@ -509,7 +672,7 @@ export function KurumsalScreeningCockpit({
         </Card>
       </section>
       <section className="min-w-0" data-kurumsal-cockpit="shortlist" data-kurumsal-column="shortlist">
-        <Card eyebrow="Sıralama" title="Ağırlıklı mülakat kısa listesi">
+        <Card eyebrow="Adım 2 · Adaylar" title="Ağırlıklı mülakat kısa listesi">
           {!selected ? (
             <p className="text-sm leading-6 text-[var(--foreground)]">
               İlan açılınca testi bitiren adaylar ağırlıklı puana göre dizilir. Örnek aday yazılmaz.
@@ -532,12 +695,27 @@ export function KurumsalScreeningCockpit({
               </label>
               <p className="mt-3 text-sm leading-6">
                 {selected.criteriaLine ?? "Bu ilanın yetkinlik ağırlığı yok."}
-                {selected.deadlineLabel ? ` Son başvuru ${selected.deadlineLabel}.` : ""} Baraj {selected.minScore}/100. Mülakat
-                kontenjanı ilk {selected.shortlistLimit} aday. Sıra, yuvarlanmış ağırlıklı puana göredir. CV özeti yalnız
-                bu ilanın sahibine görünür.
+                {selected.deadlineLabel ? ` Son başvuru ${selected.deadlineLabel}.` : ""} Baraj {selected.minScore}/100.
+                Görüşmeye çağıracağın aday sayısı ilk {selected.shortlistLimit}. Serbest YetkinCV puanı genel vaka
+                testinden gelir; buradaki puan ilanın yetkinlik ağırlıklarıyla hesaplanır.
               </p>
+              {selected.applicantsTruncated ? (
+                <p className="mt-2 text-sm text-[var(--foreground)]" data-kurumsal-applicant-cap="">
+                  İlk {selected.applicants.length} başvuru gösteriliyor. Toplam {selected.applicantTotal}.
+                </p>
+              ) : null}
               {selected.applicants.length === 0 ? (
-                <p className="mt-3 text-sm text-[var(--muted)]">Bu ilana henüz başvuru yok.</p>
+                <div className="mt-3 grid gap-2">
+                  <p className="text-sm text-[var(--muted)]">Bu ilana henüz başvuru yok.</p>
+                  <button
+                    type="button"
+                    className="inline-flex w-fit items-center gap-1 text-sm font-semibold text-[var(--safir)]"
+                    onClick={() => void copyLink(selected.applyPath)}
+                  >
+                    <IconCopy className="h-3.5 w-3.5" />
+                    {copied === selected.applyPath ? "Kopyalandı" : "Başvuru bağlantısını kopyala"}
+                  </button>
+                </div>
               ) : (
                 <div className="mt-3 overflow-x-auto">
                   <table className="w-full min-w-[40rem] text-left text-sm">
@@ -547,7 +725,7 @@ export function KurumsalScreeningCockpit({
                         <th className="py-2 pr-3">Sıra</th>
                         <th className="py-2 pr-3">Aday</th>
                         <th className="py-2 pr-3">Ağırlıklı puan</th>
-                        <th className="py-2 pr-3">Alt kırılım</th>
+                        <th className="py-2 pr-3">Beceri puanları</th>
                         <th className="py-2 pr-3">Durum</th>
                       </tr>
                     </thead>
@@ -577,7 +755,10 @@ export function KurumsalScreeningCockpit({
                               : `${row.weightedScore}/100`}
                           </td>
                           <td className="py-2 pr-3 text-xs leading-5">
-                            {row.skillLine ?? (row.band === "PENDING_TEST" ? "Test bekleniyor" : "Alt kırılım yok")}
+                            {row.skillLine ?? (row.band === "PENDING_TEST" ? "Test bekleniyor" : "Beceri puanı yok")}
+                            {row.freeYetkinScore != null ? (
+                              <span className="mt-1 block text-[var(--muted)]">Serbest YetkinCV {row.freeYetkinScore}/100</span>
+                            ) : null}
                           </td>
                           <td className="py-2 pr-3">
                             <span
@@ -597,6 +778,16 @@ export function KurumsalScreeningCockpit({
                               <a href={row.verifyPath} className="mt-1 block text-xs font-semibold text-[var(--safir)]">
                                 Doğrulama bağı
                               </a>
+                            ) : null}
+                            {row.invitable ? (
+                              <button
+                                type="button"
+                                className="mt-1 block text-xs font-semibold text-[var(--safir)] disabled:text-[var(--muted)]"
+                                disabled={jobActionPending || row.invited}
+                                onClick={() => void inviteApplicant(selected, row.id)}
+                              >
+                                {row.invited ? "Görüşmeye çağrıldı" : "Görüşmeye çağır"}
+                              </button>
                             ) : null}
                           </td>
                         </tr>

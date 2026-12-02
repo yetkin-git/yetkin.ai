@@ -11,8 +11,29 @@ import {
 } from "@/lib/yetkinhibe/grant-lifecycle";
 import type { HibeApplicationView } from "@/lib/yetkinhibe/lifecycle-view";
 
-type ProgramOption = { id: string; title: string };
+type ProgramOption = {
+  id: string;
+  title: string;
+  applicationDeadline: string | null;
+  documents: readonly string[];
+};
 type ClientOption = { id: string; companyName: string };
+
+function dateInputValue(iso: string | null): string {
+  if (!iso) {
+    return "";
+  }
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Istanbul",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date);
+}
 
 async function postJson(url: string, method: "POST" | "PATCH", body: Record<string, unknown>) {
   const response = await fetch(url, {
@@ -41,6 +62,9 @@ export function HibeLifecycleDesk({
   const router = useRouter();
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  const [grantCallId, setGrantCallId] = useState("");
+  const [deadline, setDeadline] = useState("");
+  const selected = programs.find((program) => program.id === grantCallId) ?? null;
 
   async function run(task: () => Promise<void>) {
     if (pending) {
@@ -65,21 +89,22 @@ export function HibeLifecycleDesk({
         onSubmit={(event) => {
           event.preventDefault();
           const form = new FormData(event.currentTarget);
-          const grantCallId = String(form.get("grantCallId") ?? "");
           const title = String(form.get("title") ?? "");
           const clientId = String(form.get("clientId") ?? "");
-          const nextDeadlineAt = String(form.get("nextDeadlineAt") ?? "");
           const notes = String(form.get("notes") ?? "");
+          const chosenDeadline = deadline;
           const formEl = event.currentTarget;
           void run(async () => {
             await postJson("/api/yetkinhibe/applications", "POST", {
               grantCallId,
               title,
               clientId: clientId || null,
-              nextDeadlineAt: nextDeadlineAt ? new Date(nextDeadlineAt).toISOString() : null,
+              nextDeadlineAt: chosenDeadline ? new Date(chosenDeadline).toISOString() : null,
               notes: notes || null,
             });
             formEl.reset();
+            setGrantCallId("");
+            setDeadline("");
           });
         }}
       >
@@ -89,7 +114,18 @@ export function HibeLifecycleDesk({
         </p>
         <label className="text-sm font-medium">
           Çağrı
-          <select name="grantCallId" required className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm">
+          <select
+            name="grantCallId"
+            required
+            value={grantCallId}
+            className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
+            onChange={(event) => {
+              const id = event.target.value;
+              setGrantCallId(id);
+              const program = programs.find((row) => row.id === id);
+              setDeadline(dateInputValue(program?.applicationDeadline ?? null));
+            }}
+          >
             <option value="">Çağrı seç</option>
             {programs.map((program) => (
               <option key={program.id} value={program.id}>
@@ -98,24 +134,45 @@ export function HibeLifecycleDesk({
             ))}
           </select>
         </label>
+        {selected && selected.documents.length > 0 ? (
+          <div data-hibe-doc-preview="">
+            <p className="text-sm font-semibold">Bu çağrının evrak listesi eksik olarak açılır</p>
+            <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">
+              {selected.documents.map((document) => (
+                <li key={document}>{document}</li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
         <label className="text-sm font-medium">
           Başlık
           <input name="title" required minLength={2} maxLength={300} className="mt-1 w-full rounded-xl border border-[var(--border)] px-3 py-2 text-sm" />
         </label>
-        <label className="text-sm font-medium">
-          Müşteri kartı
-          <select name="clientId" className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm">
-            <option value="">Yok</option>
-            {clients.map((client) => (
-              <option key={client.id} value={client.id}>
-                {client.companyName}
-              </option>
-            ))}
-          </select>
-        </label>
+        {clients.length > 0 ? (
+          <label className="text-sm font-medium">
+            Müşteri kartı
+            <select name="clientId" className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm">
+              <option value="">Yok</option>
+              {clients.map((client) => (
+                <option key={client.id} value={client.id}>
+                  {client.companyName}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
         <label className="text-sm font-medium">
           Son tarih
-          <input name="nextDeadlineAt" type="date" className="mt-1 w-full rounded-xl border border-[var(--border)] px-3 py-2 text-sm" />
+          <input
+            name="nextDeadlineAt"
+            type="date"
+            value={deadline}
+            onChange={(event) => setDeadline(event.target.value)}
+            className="mt-1 w-full rounded-xl border border-[var(--border)] px-3 py-2 text-sm"
+          />
+          <span className="mt-1 block text-xs text-[var(--muted)]">
+            Çağrı seçilince katalog tarihi gelir. Değiştirebilirsin.
+          </span>
         </label>
         <label className="text-sm font-medium">
           Not
@@ -168,6 +225,16 @@ export function HibeLifecycleDesk({
                     {row.alert}
                   </p>
                 ) : null}
+                <button
+                  type="button"
+                  disabled={pending}
+                  className="mt-3 mr-2 h-10 rounded-xl border border-[var(--border)] px-3 text-sm font-semibold"
+                  onClick={() =>
+                    void run(() => postJson("/api/career/hibe-proof", "POST", { applicationId: row.id }))
+                  }
+                >
+                  Kariyer kanıtıma ekle
+                </button>
                 {next ? (
                   <button
                     type="button"
@@ -233,8 +300,8 @@ export function HibeLifecycleDesk({
                     });
                   }}
                 >
-                  <p className="text-sm font-semibold">Evrak ekle</p>
-                  <input name="title" required minLength={2} maxLength={200} placeholder="Evrak adı" className="rounded-xl border border-[var(--border)] px-3 py-2 text-sm" />
+                  <p className="text-sm font-semibold">Belge ekle</p>
+                  <input name="title" required minLength={2} maxLength={200} placeholder="Belge adı" className="rounded-xl border border-[var(--border)] px-3 py-2 text-sm" />
                   <select name="category" className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm">
                     {HIBE_DOCUMENT_CATEGORIES.map((category) => (
                       <option key={category} value={category}>
@@ -242,10 +309,10 @@ export function HibeLifecycleDesk({
                       </option>
                     ))}
                   </select>
-                  <input name="referenceCode" maxLength={80} placeholder="Referans kodu" className="rounded-xl border border-[var(--border)] px-3 py-2 text-sm" />
-                  <input name="fileUrl" maxLength={500} placeholder="https:// dosya adresi" className="rounded-xl border border-[var(--border)] px-3 py-2 text-sm" />
+                  <input name="referenceCode" maxLength={80} placeholder="Belge no (isteğe bağlı)" className="rounded-xl border border-[var(--border)] px-3 py-2 text-sm" />
+                  <input name="fileUrl" maxLength={500} placeholder="Belge bağlantısı veya sonra ekle" className="rounded-xl border border-[var(--border)] px-3 py-2 text-sm" />
                   <button type="submit" disabled={pending} className="h-10 rounded-xl bg-emerald-700 px-3 text-sm font-semibold text-white disabled:opacity-60">
-                    Evrak kasasına ekle
+                    Belgeyi listeye ekle
                   </button>
                 </form>
               </li>

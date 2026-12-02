@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   channelFindMany: vi.fn(),
   inboxFindMany: vi.fn(),
   receiptFindMany: vi.fn(),
+  fulfillmentFindMany: vi.fn(),
   channelEconomicsFindUnique: vi.fn(),
 }));
 
@@ -19,6 +20,7 @@ vi.mock("@/lib/kernel/db", () => ({
     salesChannel: { findMany: mocks.channelFindMany },
     commerceInboxEntry: { findMany: mocks.inboxFindMany },
     commerceMarketplaceWebhookReceipt: { findMany: mocks.receiptFindMany },
+    commerceFulfillmentOrder: { findMany: mocks.fulfillmentFindMany },
     commerceChannelEconomics: { findUnique: mocks.channelEconomicsFindUnique },
   }),
 }));
@@ -78,6 +80,7 @@ beforeEach(() => {
   mocks.channelFindMany.mockReset().mockResolvedValue([]);
   mocks.inboxFindMany.mockReset().mockResolvedValue([]);
   mocks.receiptFindMany.mockReset().mockResolvedValue([]);
+  mocks.fulfillmentFindMany.mockReset().mockResolvedValue([]);
   mocks.channelEconomicsFindUnique.mockReset().mockResolvedValue(null);
 });
 

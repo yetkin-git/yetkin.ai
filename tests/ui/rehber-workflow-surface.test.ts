@@ -26,19 +26,21 @@ function readSrc(relative: string): string {
 }
 
 describe("/rehber — Görsel İş Akış ve Kurulum Merkezi", () => {
-  it("dört aktif ticari modülü tekil kimlikle taşır; kapalı Akademi yoktur", () => {
+  it("beş aktif ticari modülü tekil kimlikle taşır; kapalı Akademi yoktur", () => {
     expect(WORKFLOW_MODULES.map((item) => item.id)).toEqual([
       "ecommerce",
       "hibe",
       "tezgah",
       "career",
+      "kurumsal",
     ]);
-    expect(new Set(WORKFLOW_MODULES.map((item) => item.id)).size).toBe(4);
+    expect(new Set(WORKFLOW_MODULES.map((item) => item.id)).size).toBe(5);
     expect(WORKFLOW_MODULES.map((item) => item.href)).toEqual([
       "/panel/e-ticaret",
       "/panel/hibe",
       "/tezgah",
       "/career",
+      "/kurumsal",
     ]);
     for (const item of WORKFLOW_MODULES) {
       expect(item.label.length).toBeGreaterThan(0);
@@ -71,18 +73,23 @@ describe("/rehber — Görsel İş Akış ve Kurulum Merkezi", () => {
   it("E-Ticaret akışı dört adımı korur ve ilk adım deneme vaadini vatandaş dilinde yazar", () => {
     const ecommerce = workflowModule("ecommerce");
     expect(ecommerce).not.toBeNull();
+    expect(ecommerce!.label).toBe("E-Ticaret");
     expect(ecommerce!.steps.map((step) => step.title)).toEqual([
       "30 gün ücretsiz denemeyi başlat",
-      "Pazaryeri bağlantısını kur",
-      "Ürünleri eşleştir, stoğu senkronla",
-      "Müşteri sorularına AI yanıtı aç",
+      "Kanalı bağla",
+      "Siparişi gör, kargoya ver",
+      "Kârını gör",
     ]);
     expect(ecommerce!.steps.map((step) => step.href)).toEqual([
-      "/panel/e-ticaret",
-      "/panel/e-ticaret",
-      "/panel/e-ticaret",
-      "/panel/e-ticaret",
+      "/panel/e-ticaret?sekme=havuz",
+      "/panel/e-ticaret?sekme=kanallar",
+      "/panel/e-ticaret?sekme=siparis",
+      "/panel/e-ticaret?sekme=buyume",
     ]);
+    expect(ecommerce!.blurb).toContain("Amazon");
+    expect(ecommerce!.blurb).toContain("kendi web siten");
+    expect(ecommerce!.steps.map((step) => step.cta).join(" ")).not.toContain("Otomasyonu ayarla");
+    expect(ecommerce!.steps.map((step) => step.samplePreview).join(" ")).not.toContain("Mağaza ekle");
     expect(ecommerce!.steps[1]!.input).toContain("Trendyol");
     expect(ecommerce!.steps[1]!.input).toContain("Hepsiburada");
 
@@ -116,30 +123,46 @@ describe("/rehber — Görsel İş Akış ve Kurulum Merkezi", () => {
     expect(trialRenewalAmountLabel(149_000)).toContain("1.490");
   });
 
-  it("YetkinHibe akışı NACE/ölçek → eşleştirme → proje dosyası sırasını korur", () => {
+  it("YetkinHibe akışı faaliyet alanı → çağrı → dosya → başvuru sırasını korur", () => {
     const hibe = workflowModule("hibe");
-    expect(hibe!.steps.map((step) => step.order)).toEqual([1, 2, 3]);
-    expect(hibe!.steps[0]!.input).toContain("NACE");
+    expect(hibe!.steps.map((step) => step.order)).toEqual([1, 2, 3, 4]);
+    expect(hibe!.steps[0]!.input).toContain("2 haneli grup");
+    expect(hibe!.steps[0]!.input).not.toContain("ölçeğiniz");
+    expect(hibe!.steps[0]!.tip).toContain("listeden seçin");
     expect(hibe!.steps[1]!.output).toContain("KOSGEB");
-    expect(hibe!.steps[2]!.output).toContain("kontrol listesi");
-    expect(hibe!.steps.every((step) => step.href === "/panel/hibe")).toBe(true);
+    expect(hibe!.steps[1]!.output).toContain("son başvuru tarihi");
+    expect(hibe!.steps[1]!.href).toBe("/panel/hibe?sekme=programlar");
+    expect(hibe!.steps[2]!.href).toBe("/panel/hibe?sekme=proje");
+    expect(hibe!.steps[2]!.output).toContain("90 günlük hazırlık planı");
+    expect(hibe!.steps[3]!.href).toBe("/panel/hibe?sekme=basvuru");
+    expect(hibe!.steps[3]!.output).toContain("7, 3 ve 1 gün");
+    expect(hibe!.invite.headline).toContain(String(moduleTotalMinutes(hibe!)));
   });
 
   it("Tezgâh akışı ücretsiz haktan pakete, paketten üretime gider", () => {
     const tezgah = workflowModule("tezgah");
-    expect(tezgah!.steps[0]!.href).toBe("/tezgah");
+    expect(tezgah!.steps[0]!.href).toBe("/tezgah?tool=proposal");
+    expect(tezgah!.steps[2]!.href).toBe("/tezgah?tool=pazaryeri");
     // Paket seçimi fiyatlandırmaya gider; tezgâh butonu değildir.
     expect(tezgah!.steps[1]!.href).toBe("/fiyatlandirma");
-    expect(tezgah!.steps[1]!.output).toContain("Tezgâh Pro");
-    expect(tezgah!.steps[1]!.output).toContain("kredi");
+    expect(tezgah!.steps[1]!.output).toContain("30 günlük erişim paketi");
+    expect(tezgah!.steps[1]!.output).toContain("500 kredi");
+    expect(tezgah!.steps[1]!.output).not.toContain("aboneliği");
     expect(tezgah!.steps[0]!.output).toMatch(/[Gg]ünde \d+ üretim/u);
+    expect(tezgah!.invite.headline).toContain("Görsel Stüdyo");
+    const told = JSON.stringify(tezgah);
+    expect(told).not.toContain("şablon listesi");
+    expect(told).not.toContain("10'lu kredi kartı yan yana");
+    expect(told).not.toContain("Yeniden yaz / kısalt");
+    expect(tezgah!.steps[0]!.samplePreview).toContain("Örnekle doldur");
+    expect(tezgah!.steps[0]!.samplePreview).toContain("Bugünkü ücretsiz hakkın");
   });
 
   it("YetkinCV akışı testten rozete, rozetten kamu kanıt linkine gider", () => {
     const career = workflowModule("career");
     expect(career!.steps[0]!.href).toBe("/career");
     expect(career!.steps[1]!.output).toContain("Rozet");
-    expect(career!.steps[2]!.href).toBe("/pasaport");
+    expect(career!.steps[2]!.href).toBe("/career#yetkincv");
     expect(career!.steps[2]!.output).toContain("/vize/[id]");
   });
 
@@ -171,11 +194,12 @@ describe("/rehber — Görsel İş Akış ve Kurulum Merkezi", () => {
     expect(workflowInviteHref(workflowModule("hibe")!)).toBe("/register?next=%2Fpanel%2Fhibe");
     expect(workflowInviteHref(workflowModule("tezgah")!)).toBe("/tezgah");
     expect(workflowInviteHref(workflowModule("career")!)).toBe("/career");
+    expect(workflowInviteHref(workflowModule("kurumsal")!)).toBe("/kurumsal");
   });
 
   it("açık misafir deneme yolları kayıt istemez", () => {
     expect(isOpenGuestTryPath("/tezgah")).toBe(true);
-    expect(isOpenGuestTryPath("/career")).toBe(true);
+    expect(isOpenGuestTryPath("/career")).toBe(false);
     expect(isOpenGuestTryPath("/tetkik")).toBe(true);
     expect(isOpenGuestTryPath("/e-ticaret")).toBe(false);
     expect(isOpenGuestTryPath("/hibe")).toBe(false);
@@ -193,8 +217,8 @@ describe("/rehber — Görsel İş Akış ve Kurulum Merkezi", () => {
     expect(stepMinutes("≈ 3 dk / çıktı")).toBe(3);
     expect(stepMinutes("süre yok")).toBe(0);
     const ecommerce = workflowModule("ecommerce")!;
-    expect(moduleTotalMinutes(ecommerce)).toBe(23);
-    expect(moduleTotalLabel(ecommerce)).toBe("≈ 23 dk");
+    expect(moduleTotalMinutes(ecommerce)).toBe(15);
+    expect(moduleTotalLabel(ecommerce)).toBe("≈ 15 dk");
     for (const item of WORKFLOW_MODULES) {
       expect(moduleTotalMinutes(item)).toBeGreaterThan(0);
       expect(moduleTotalLabel(item)).toMatch(/^≈ /u);
@@ -205,8 +229,8 @@ describe("/rehber — Görsel İş Akış ve Kurulum Merkezi", () => {
     ).toBe("≈ 1 sa 15 dk");
   });
 
-  it("modül zinciri Tezgâh → E-Ticaret → Hibe → Kariyer sırasını taşır", () => {
-    expect(WORKFLOW_CHAIN).toEqual(["tezgah", "ecommerce", "hibe", "career"]);
+  it("modül zinciri Tezgâh → E-Ticaret → Hibe → Kariyer → Kurumsal sırasını taşır", () => {
+    expect(WORKFLOW_CHAIN).toEqual(["tezgah", "ecommerce", "hibe", "career", "kurumsal"]);
     for (const id of WORKFLOW_CHAIN) {
       expect(workflowModule(id), id).not.toBeNull();
     }
@@ -234,7 +258,7 @@ describe("/rehber — Görsel İş Akış ve Kurulum Merkezi", () => {
     expect(page).not.toContain("guideArticleJsonLd");
   });
 
-  it("akış haritası dört modülü sıralı liste + SVG okla bağlar; kayıt duvarına atmaz", () => {
+  it("akış haritası beş modülü sıralı liste + SVG okla bağlar; kayıt duvarına atmaz", () => {
     const map = readSrc("components/rehber/workflow-flow-map.tsx");
     expect(map).toContain("data-workflow-flow-map");
     expect(map).toContain("data-workflow-flow-node");
@@ -244,8 +268,8 @@ describe("/rehber — Görsel İş Akış ve Kurulum Merkezi", () => {
     expect(map).toContain("<svg");
     expect(map).toContain("data-workflow-flow-arrow");
     expect(map).toContain("strokeLinejoin");
-    // Zincirin dört halkası ada ile bağlı.
-    for (const title of ["Tezgâh", "E-Ticaret İşletme OS", "YetkinHibe", "YetkinCV & Vize"]) {
+    // Zincirin beş halkası ada ile bağlı.
+    for (const title of ["Tezgâh", "E-Ticaret", "YetkinHibe", "YetkinCV & Vize", "Kurumsal"]) {
       expect(map, title).toContain(title);
     }
     // Modül seçimi rehber sekmesine gider; /register duvarı yok.

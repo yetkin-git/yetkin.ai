@@ -13,9 +13,12 @@ import { GrantCatalogUnavailableError } from "@/lib/yetkinhibe/grant-catalog-cor
 import { loadYetkinhibeGrantCatalog } from "@/lib/yetkinhibe/grant-catalog-live";
 import type { YetkinhibeGrantCatalogEntry } from "@/lib/yetkinhibe/grant-catalog-core";
 import {
+  hibeAnalysisGaps,
+  hibeAnalysisHasSignal,
   hibeAnalysisToBrief,
   HIBE_BUSINESS_KINDS,
   parseHibeAnalysis,
+  type HibeAnalysisGap,
   type HibeAnalysisInput,
 } from "@/lib/yetkinhibe/os-brief";
 import {
@@ -27,12 +30,13 @@ import {
 } from "@/lib/yetkinhibe/grant-brief-axes";
 import { buildGrantPrepMasterPlan, type GrantPrepMasterPlan } from "@/lib/yetkinhibe/master-plan";
 import {
+  formatCatalogCheckLabel,
   highestEligibleCeilingMinor,
   rankGrantProgramFits,
   type GrantProgramFit,
 } from "@/lib/yetkinhibe/program-fit";
 import type { GrantBriefCall } from "@/lib/yetkinhibe/match-grant-programs-for-brief";
-import type { GrantProgramSource } from "@/lib/yetkinhibe/types";
+import type { GrantCallStatus, GrantProgramSource } from "@/lib/yetkinhibe/types";
 
 export type HibePriceBand = {
   priceLabel: string | null;
@@ -60,6 +64,11 @@ export type HibeProgramCard = {
   documents: readonly string[];
   officialInfoUrl: string;
   windowLabel: string;
+  status: GrantCallStatus;
+  open: boolean;
+  applicationDeadline: string;
+  remainingDays: number;
+  catalogCheckedLabel: string;
 };
 
 export type HibeSavedProfile = HibeAnalysisInput;
@@ -85,6 +94,8 @@ export type HibeCockpitData = {
   savedProfile: HibeSavedProfile | null;
   analysis: readonly HibeAnalysisRow[] | null;
   analysisNote: string | null;
+  /** `hesap=1` eksik brief. Kırmızı cümle yerine tamamlatılacak alanlar. */
+  analysisGaps: readonly HibeAnalysisGap[] | null;
   applications: readonly HibeApplicationView[];
   clients: readonly AgencyClientCard[];
   agencyMatrix: readonly AgencyCatalogMatch[];
@@ -114,6 +125,7 @@ function toBriefCall(entry: YetkinhibeGrantCatalogEntry): GrantBriefCall {
     maxSupportMinor: entry.maxSupportMinor,
     supportRatioBps: entry.supportRatioBps,
     sourceVerifiedAt: entry.sourceVerifiedAt,
+    applicationDeadline: entry.applicationDeadline,
     eligibility: entry.eligibility,
     source: entry.source,
     dataVersion: entry.dataVersion,
@@ -146,9 +158,24 @@ function windowLabel(entry: YetkinhibeGrantCatalogEntry): string {
   return `Katalog son tarihi ${when}. Kalan gün: ${entry.remainingDays}.`;
 }
 
+function programOpen(status: GrantCallStatus): boolean {
+  return status === "ACTIVE" || status === "CLOSING_SOON";
+}
+
 function programCards(entries: readonly YetkinhibeGrantCatalogEntry[]): HibeProgramCard[] {
   return [...entries]
-    .sort((left, right) => AGENCY_ORDER.indexOf(left.source) - AGENCY_ORDER.indexOf(right.source))
+    .sort((left, right) => {
+      const openDelta = Number(programOpen(right.status)) - Number(programOpen(left.status));
+      if (openDelta !== 0) {
+        return openDelta;
+      }
+      const leftTime = new Date(left.applicationDeadline).getTime();
+      const rightTime = new Date(right.applicationDeadline).getTime();
+      if (leftTime !== rightTime) {
+        return leftTime - rightTime;
+      }
+      return AGENCY_ORDER.indexOf(left.source) - AGENCY_ORDER.indexOf(right.source);
+    })
     .map((entry) => ({
       id: entry.id,
       source: entry.source,
@@ -159,6 +186,11 @@ function programCards(entries: readonly YetkinhibeGrantCatalogEntry[]): HibeProg
       documents: entry.requiredDocuments,
       officialInfoUrl: entry.officialInfoUrl,
       windowLabel: windowLabel(entry),
+      status: entry.status,
+      open: programOpen(entry.status),
+      applicationDeadline: entry.applicationDeadline,
+      remainingDays: entry.remainingDays,
+      catalogCheckedLabel: formatCatalogCheckLabel(entry.sourceVerifiedAt),
     }));
 }
 
@@ -290,17 +322,50 @@ async function readArchive(userId: string): Promise<{
   }
 }
 
+export async function readHibeSavedProfile(userId: string): Promise<HibeSavedProfile | null> {
+  const archive = await readArchive(userId.trim());
+  return archive.savedProfile;
+}
+
 export async function readHibeCommandCounts(userId: string): Promise<{
   live: boolean;
   profiles: number;
   dossiers: number;
+  openMatches: number;
+  applications: number;
 }> {
   const id = userId.trim();
   if (!id) {
-    return { live: false, profiles: 0, dossiers: 0 };
+    return { live: false, profiles: 0, dossiers: 0, openMatches: 0, applications: 0 };
   }
   const archive = await readArchive(id);
-  return { live: archive.live, profiles: archive.profiles, dossiers: archive.dossiers };
+  let applications = 0;
+  try {
+    applications = await getPrisma().hibeApplication.count({ where: { userId: id } });
+  } catch {
+    applications = 0;
+  }
+  let openMatches = 0;
+  if (archive.savedProfile) {
+    try {
+      const now = new Date();
+      const catalog = await loadYetkinhibeGrantCatalog(now);
+      openMatches = rankGrantProgramFits(
+        hibeAnalysisToBrief(archive.savedProfile),
+        catalog.map(toBriefCall),
+        now,
+      ).filter((row) => row.eligible).length;
+    } catch {
+      openMatches = 0;
+    }
+  }
+  return {
+    live: archive.live,
+    profiles: archive.profiles,
+    dossiers: archive.dossiers,
+    openMatches,
+    applications,
+  };
 }
 
 export async function loadHibeCockpit(
@@ -334,15 +399,20 @@ export async function loadHibeCockpit(
   } catch (error) {
     programsNote =
       error instanceof GrantCatalogUnavailableError
-        ? "Hibe kataloğu okunamadı. Tutar, tarih ve belge listesi uydurulmaz."
-        : "Hibe kataloğu okunamadı. Tutar, tarih ve belge listesi uydurulmaz.";
+        ? "Hibe kataloğu şu an okunamadı. Biraz sonra yeniden dene. Tutar ve tarih uydurulmaz."
+        : "Hibe kataloğu şu an okunamadı. Biraz sonra yeniden dene. Tutar ve tarih uydurulmaz.";
   }
 
   const parsed = parseHibeAnalysis(params) ?? (params.hesap === "1" ? null : archive.savedProfile);
   let analysis: HibeAnalysisRow[] | null = null;
   let analysisNote: string | null = null;
+  let analysisGaps: readonly HibeAnalysisGap[] | null = null;
   if (params.hesap === "1" && !parsed) {
-    analysisNote = "Firma alanlarını listeden seç. Çalışan ve yaş tam sayı olsun.";
+    if (hibeAnalysisHasSignal(params)) {
+      analysisGaps = hibeAnalysisGaps(params);
+    } else {
+      analysisNote = "Firma alanlarını listeden seç. Çalışan ve yaş tam sayı olsun.";
+    }
   } else if (parsed && calls.length === 0) {
     analysisNote = programsNote;
   } else if (parsed) {
@@ -404,6 +474,7 @@ export async function loadHibeCockpit(
     savedProfile: archive.savedProfile,
     analysis,
     analysisNote,
+    analysisGaps,
     applications,
     clients,
     agencyMatrix,

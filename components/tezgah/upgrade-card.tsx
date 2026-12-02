@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { PaytrCheckoutIframe } from "@/components/kernel/paytr-checkout-iframe";
 import { CheckoutConsentFields } from "@/components/legal/checkout-consent-fields";
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,7 @@ type Offers = {
 };
 
 export function TezgahUpgradeCard() {
+  const router = useRouter();
   const [offers, setOffers] = useState<Offers | null>(null);
   const [distanceAccepted, setDistanceAccepted] = useState(false);
   const [digitalAccepted, setDigitalAccepted] = useState(false);
@@ -98,7 +100,9 @@ export function TezgahUpgradeCard() {
   return (
     <div className="print:hidden">
       <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">Aylık kredi</p>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">
+          30 günlük erişim paketi · 500 kredi (otomatik yenileme yok)
+        </p>
         <h2 className="mt-1 text-lg font-semibold text-[var(--foreground)]">
           {paywall ? TEZGAH_MEMBER_PAID_MESSAGE : TEZGAH_CATALOG_CLOSED_MESSAGE}
         </h2>
@@ -131,7 +135,18 @@ export function TezgahUpgradeCard() {
               ) : null}
             </div>
             {error ? <p className="text-sm text-[var(--rose)]">{error}</p> : null}
-            {iframeUrl ? <PaytrCheckoutIframe src={iframeUrl} title="Tezgâh ödemesi" /> : null}
+            {iframeUrl ? (
+              <PaytrCheckoutIframe
+                src={iframeUrl}
+                title="Tezgâh ödemesi"
+                onReturn={(event) => {
+                  if (!event.ok || !event.merchantOid) {
+                    return;
+                  }
+                  router.refresh();
+                }}
+              />
+            ) : null}
           </div>
         ) : (
           <p className="mt-3 text-sm leading-6 text-[var(--muted)]">

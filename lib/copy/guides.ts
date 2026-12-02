@@ -1,7 +1,10 @@
 /**
  * Kamuya açık rehber makaleleri. /rehber dizini durur; bunlar alt sayfadır.
  * Her biri gerçek tezgâh aracına gider. Kabul, tutar ve sıra uydurulmaz.
+ * Hibe rehberleri tezgâhın eski `?tool=grant` duvarına değil, hibe masasına gider.
  */
+
+import { buildCitizenRegisterHref } from "@/lib/kernel/auth/redirects";
 
 export const GUIDE_HUB_PATH = "/rehber" as const;
 
@@ -105,10 +108,10 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
         answer: "Hayır. Başvuru kurumun kendi sistemindedir.",
       },
     ],
-    toolHref: "/tezgah?tool=grant",
-    toolLabel: "İş planı taslağını üret",
-    examHref: "/tezgah",
-    examLabel: "Tezgâh'ta devam et",
+    toolHref: buildCitizenRegisterHref("/panel/hibe"),
+    toolLabel: "Hibe masasını aç",
+    examHref: buildCitizenRegisterHref("/panel/hibe"),
+    examLabel: "Hibe masasında devam et",
   },
   {
     slug: "kobi-whatsapp-chatbot",
@@ -486,10 +489,10 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
         answer: "Hayır. Dosyayı kendin üretebilir veya dizindeki rozetli kişiye kendi sözleşmenle bakabilirsin.",
       },
     ],
-    toolHref: "/tezgah?tool=grant",
-    toolLabel: "Proje taslağını üret",
-    examHref: "/tezgah",
-    examLabel: "Tezgâh'ta devam et",
+    toolHref: buildCitizenRegisterHref("/panel/hibe"),
+    toolLabel: "Hibe masasını aç",
+    examHref: buildCitizenRegisterHref("/panel/hibe"),
+    examLabel: "Hibe masasında devam et",
   },
   {
     slug: "dijital-dukkan",

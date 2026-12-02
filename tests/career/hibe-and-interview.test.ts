@@ -17,6 +17,9 @@ describe("Y6 / F2.5 — YetkinHibe proje kanıtı", () => {
   it("Prisma enum + ProofReadPort + hibe-proof API IDOR korumalı", () => {
     const schema = readFileSync(join(process.cwd(), "prisma/schema/career.prisma"), "utf8");
     expect(schema).toContain("YETKINHIBE_PROJECT");
+    expect(schema).toContain("YETKINCV_SEAL");
+    expect(PASSPORT_STAMP_SOURCE_KINDS).toContain("YETKINCV_SEAL");
+    expect(careerVisaKey("YETKINCV_SEAL", "seal1")).toBe("yetkincv.seal:seal1");
     const proof = readFileSync(join(process.cwd(), "lib/kernel/proof/prisma-read.ts"), "utf8");
     expect(proof).toContain("getYetkinHibeProjectProofRow");
     expect(proof).toContain('sourceKind: "YETKINHIBE_PROJECT"');

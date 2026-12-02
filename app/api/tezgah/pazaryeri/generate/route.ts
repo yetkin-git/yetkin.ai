@@ -7,6 +7,7 @@ import { guardTezgahGenerateRate } from "@/lib/tezgah/generate-guard";
 import { readTezgahCommandKey } from "@/lib/tezgah/command-key";
 import { generatePazaryeriCatalog } from "@/lib/tezgah/pazaryeri/engine";
 import { recordSignedTezgahOutput } from "@/lib/tezgah/record-output";
+import { clipFormSnapshot } from "@/lib/tezgah/form-snapshot";
 import { pazaryeriGenerateRequestSchema } from "@/lib/tezgah/pazaryeri/schema";
 
 /**
@@ -47,7 +48,7 @@ export async function POST(request: Request) {
       guest: actor.guest,
       toolKey: "pazaryeri",
       title: parsed.data.market,
-      inputSummary: parsed.data.products.slice(0, 500),
+      inputSummary: clipFormSnapshot(parsed.data),
       outputContent: result.csv,
     });
     return jsonOk(

@@ -62,6 +62,9 @@ export function careerVisaKey(sourceKind: CareerVisaSourceKind, sourceId: string
   if (sourceKind === "YETKINHIBE_PROJECT") {
     return `yetkinhibe.project:${sourceId}`;
   }
+  if (sourceKind === "YETKINCV_SEAL") {
+    return `yetkincv.seal:${sourceId}`;
+  }
   return `freelancer.release:${sourceId}`;
 }
 
@@ -71,6 +74,9 @@ export function careerSourceModuleId(sourceKind: CareerVisaSourceKind): string {
   }
   if (sourceKind === "YETKINHIBE_PROJECT") {
     return "yetkinhibe";
+  }
+  if (sourceKind === "YETKINCV_SEAL") {
+    return "career";
   }
   return "freelancer";
 }

@@ -8,7 +8,7 @@ const ANON_SUMMARY = "Kişisel veri KVKK talebiyle silindi." as const;
 
 /**
  * KVKK silme / anonimleştirme.
- * CV, mühür, portföy ve iletişim talepleri silinir.
+ * CV, mühür, oturum, portföy, rozet (vize damgası) ve iletişim talepleri silinir.
  * Kurumsal başvurulardaki kişisel alanlar anonimleştirilir (ilan sahibi sıralaması bozulmaz).
  */
 export async function eraseCareerPersonalData(userId: string): Promise<{
@@ -16,15 +16,17 @@ export async function eraseCareerPersonalData(userId: string): Promise<{
   sealsDeleted: number;
   sittingsDeleted: number;
   portfolioDeleted: number;
+  stampsDeleted: number;
   contactsDeleted: number;
   applicationsAnonymized: number;
 }> {
   const prisma = getPrisma();
-  const [cv, seals, sittings, portfolio, contacts, applications] = await prisma.$transaction([
-    prisma.careerCv.deleteMany({ where: { userId } }),
+  const [portfolio, stamps, seals, sittings, cv, contacts, applications] = await prisma.$transaction([
+    prisma.careerPortfolioItem.deleteMany({ where: { userId } }),
+    prisma.careerVisaStamp.deleteMany({ where: { userId } }),
     prisma.yetkinCvSeal.deleteMany({ where: { userId } }),
     prisma.yetkinCvSitting.deleteMany({ where: { userId } }),
-    prisma.careerPortfolioItem.deleteMany({ where: { userId } }),
+    prisma.careerCv.deleteMany({ where: { userId } }),
     prisma.careerContactRequest.deleteMany({ where: { talentUserId: userId } }),
     prisma.kurumsalJobApplication.updateMany({
       where: { candidateUserId: userId },
@@ -40,6 +42,7 @@ export async function eraseCareerPersonalData(userId: string): Promise<{
     sealsDeleted: seals.count,
     sittingsDeleted: sittings.count,
     portfolioDeleted: portfolio.count,
+    stampsDeleted: stamps.count,
     contactsDeleted: contacts.count,
     applicationsAnonymized: applications.count,
   };

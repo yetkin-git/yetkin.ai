@@ -13,7 +13,11 @@ export function CareerPrivacyPanel() {
   const [error, setError] = useState<string | null>(null);
 
   async function onErase() {
-    if (!window.confirm("CV, mühür, portföy ve iletişim kayıtların silinsin mi? Bu işlem geri alınamaz.")) {
+    if (
+      !window.confirm(
+        "CV, sınav kayıtları, rozetler, portföy ve iletişim talepleri silinsin mi? Kurumsal başvurudaki adın anonimleşir. Bu işlem geri alınamaz.",
+      )
+    ) {
       return;
     }
     setPending(true);
@@ -39,8 +43,9 @@ export function CareerPrivacyPanel() {
   return (
     <Card title="Gizlilik (KVKK)">
       <p className="text-sm text-[var(--muted)]">
-        CV&apos;ni, YetkinCV mühürlerini, portföy kayıtlarını silebilir; kurumsal başvurulardaki ad, e-posta
-        ve CV özetini anonimleştirebilirsin.
+        CV&apos;n, YetkinCV sınav kayıtların, puan mühürlerin, rozetlerin (vize damgaları), portföy
+        kayıtların ve iletişim taleplerin silinir. Kurumsal başvurulardaki ad, e-posta ve CV özeti
+        anonimleşir. Silinen rozetin kamu kartı kapanır.
       </p>
       {done ? (
         <p className="mt-3 text-sm text-[var(--emerald)]">Kişisel verilerin silindi / anonimleştirildi.</p>

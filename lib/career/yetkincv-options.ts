@@ -34,4 +34,6 @@ export type YetkinCvCardView = {
   certificateHash: string;
   verifyPath: string;
   issuedAt: string;
+  /** Kamuya açık vitrin yayını açık mı? Eski kartlarda yok sayılır. */
+  published?: boolean;
 };

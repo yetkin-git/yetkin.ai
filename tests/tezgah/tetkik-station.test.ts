@@ -295,7 +295,7 @@ describe("tetkik istasyonu — snippet, SEO, PDF, handoff, TTL, misafir hash", (
     const reportUi = readSrc("components/tezgah/tetkik-report.tsx");
     expect(reportUi).toContain("buildTetkikPdf");
     expect(reportUi).toContain("PDF İndir");
-    expect(reportUi).toContain("Otonom Reklam Paketi Oluştur");
+    expect(reportUi).toContain("Reklam Metni Paketi Oluştur");
     expect(reportUi).toContain("onAdsPack");
 
     const workbench = readSrc("components/tezgah/workbench.tsx");

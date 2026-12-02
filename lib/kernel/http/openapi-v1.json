@@ -3336,7 +3336,8 @@
                                 "enum": [
                                   "ACADEMY_CERTIFICATE",
                                   "FREELANCER_RELEASE",
-                                  "YETKINHIBE_PROJECT"
+                                  "YETKINHIBE_PROJECT",
+                                  "YETKINCV_SEAL"
                                 ]
                               },
                               "sourceId": {
@@ -10351,7 +10352,8 @@
             "enum": [
               "ACADEMY_CERTIFICATE",
               "FREELANCER_RELEASE",
-              "YETKINHIBE_PROJECT"
+              "YETKINHIBE_PROJECT",
+              "YETKINCV_SEAL"
             ]
           },
           "sourceId": {
@@ -10532,7 +10534,8 @@
                 "enum": [
                   "ACADEMY_CERTIFICATE",
                   "FREELANCER_RELEASE",
-                  "YETKINHIBE_PROJECT"
+                  "YETKINHIBE_PROJECT",
+                  "YETKINCV_SEAL"
                 ]
               },
               "sourceId": {
@@ -11033,7 +11036,8 @@
                   "enum": [
                     "ACADEMY_CERTIFICATE",
                     "FREELANCER_RELEASE",
-                    "YETKINHIBE_PROJECT"
+                    "YETKINHIBE_PROJECT",
+                    "YETKINCV_SEAL"
                   ]
                 },
                 "sourceId": {

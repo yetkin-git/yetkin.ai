@@ -28,8 +28,9 @@ export type ContextualBridgeStripProps = {
   from: BridgeEmitKaynak;
   title: string;
   body: string;
-  /** En fazla 2 hedef; fazlası sessizce kesilir. */
+  /** Varsayılan tavan 2. E-Ticaret şeridi Tezgâh ile 3 hedef taşır. */
   targets: readonly ContextualBridgeTarget[];
+  limit?: number;
   /**
    * Kullanıcının geldiği merkez (`?kaynak=`). Denetim (443363f4): bu değer
    * okunmadığı için YetkinHibe'ye `?kaynak=e-ticaret` ile gelen kullanıcıya
@@ -50,13 +51,14 @@ export function ContextualBridgeStrip({
   body,
   targets,
   cameFrom = null,
+  limit = 2,
   className = "",
 }: ContextualBridgeStripProps) {
   // `tezgah` yayan taraf olamaz; tip düzeyinde kapalı ama çalışma zamanı da kapansın.
   if (!isBridgeEmitKaynak(from)) {
     return null;
   }
-  const links = selectBridgeTargets({ from, cameFrom, targets });
+  const links = selectBridgeTargets({ from, cameFrom, targets, limit });
   if (links.length === 0) {
     return null;
   }

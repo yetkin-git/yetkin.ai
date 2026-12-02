@@ -85,6 +85,10 @@ type BriefPayload = {
     netSellableQty: number;
     returnedUnits: number;
     cancelledUnits: number;
+    /** Gerçekleşen satış cirosu, kuruş. Eski özetlerde yoktur. */
+    revenueMinor: number;
+    commissionMinor: number;
+    cargoMinor: number;
   };
 };
 
@@ -227,6 +231,9 @@ export function summarizeRealizedSales(input: {
   soldUnits: number;
   returnedUnits: number;
   cancelledUnits: number;
+  revenueMinor: number;
+  commissionMinor: number;
+  cargoMinor: number;
 } {
   const byId = new Map(input.variants.map((row) => [row.id, row]));
   const byProduct = new Map<string, RealizedVariantPrice[]>();
@@ -240,6 +247,9 @@ export function summarizeRealizedSales(input: {
   let soldUnits = 0;
   let returnedUnits = 0;
   let cancelledUnits = 0;
+  let revenueMinor = 0;
+  let commissionMinor = 0;
+  let cargoMinor = 0;
   for (const move of input.moves) {
     if (move.kind === "SALE") {
       soldUnits += move.quantity;
@@ -270,24 +280,37 @@ export function summarizeRealizedSales(input: {
     if (!economics) {
       continue;
     }
-    const net = calculateUnitNet({
+    const cargoCharge = input.cargoMinor(variant.desiGrams, channelKey);
+    const unit = calculateUnitNet({
       priceMinor: salePriceMinor,
       quantity: move.quantity,
       costMinor: variant.costMinor,
       commissionBps: economics.commissionBps,
-      cargoMinor: input.cargoMinor(variant.desiGrams, channelKey),
+      cargoMinor: cargoCharge,
       returnRateBps: economics.returnRateBps,
       adCostMinorPerOrder: economics.adCostMinorPerOrder,
       vatBps: variant.vatBps,
       costIncludesVat: variant.costIncludesVat,
-    }).netMinor;
+    });
     if (move.kind === "SALE") {
-      realizedNetMinor += net;
+      realizedNetMinor += unit.netMinor;
+      revenueMinor += unit.revenueMinor;
+      commissionMinor += unit.commissionMinor;
+      cargoMinor += cargoCharge;
     } else {
-      returnImpactMinor += net;
+      returnImpactMinor += unit.netMinor;
     }
   }
-  return { realizedNetMinor, returnImpactMinor, soldUnits, returnedUnits, cancelledUnits };
+  return {
+    realizedNetMinor,
+    returnImpactMinor,
+    soldUnits,
+    returnedUnits,
+    cancelledUnits,
+    revenueMinor,
+    commissionMinor,
+    cargoMinor,
+  };
 }
 
 /** Ağırlığa uyan barem — aynı bandın **en güncel** satırı kazanır (`profit.cargoForWeight`). */
@@ -558,6 +581,9 @@ async function scanStoreSkus(storeId: string): Promise<BriefPayload> {
       netSellableQty,
       returnedUnits: realized.returnedUnits,
       cancelledUnits: realized.cancelledUnits,
+      revenueMinor: realized.revenueMinor,
+      commissionMinor: realized.commissionMinor,
+      cargoMinor: realized.cargoMinor,
     },
   };
 }

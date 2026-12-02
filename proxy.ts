@@ -131,7 +131,7 @@ export async function proxy(request: NextRequest) {
     requestHeaders.set(RAIL_PATHNAME_HEADER, pathname);
     requestHeaders.set(RAIL_REQUEST_METHOD_HEADER, request.method);
     requestHeaders.delete(RAIL_SEARCH_HEADER);
-    attachEdgeNonceRequestHeaders(requestHeaders, nonce);
+    attachEdgeNonceRequestHeaders(requestHeaders, nonce, process.env, pathname);
     const response = NextResponse.next({
       request: { headers: requestHeaders },
     });
@@ -354,7 +354,7 @@ export async function proxy(request: NextRequest) {
    */
   requestHeaders.delete(RAIL_SEARCH_HEADER);
   requestHeaders.set(RAIL_SEARCH_HEADER, request.nextUrl.search);
-  attachEdgeNonceRequestHeaders(requestHeaders, nonce);
+  attachEdgeNonceRequestHeaders(requestHeaders, nonce, process.env, pathname);
   if (v1) {
     requestHeaders.set(RAIL_API_VERSION_REQUEST_HEADER, RAIL_API_VERSION_LABEL);
     const url = request.nextUrl.clone();

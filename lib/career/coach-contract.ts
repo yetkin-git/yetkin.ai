@@ -80,13 +80,13 @@ const TEZGAH_TOOLS: readonly TezgahTool[] = [
   },
   {
     id: "pazaryeri",
-    label: "Pazaryeri Katalog Fabrikası",
+    label: "Pazaryeri Ürün Listesi",
     href: "/tezgah?tool=pazaryeri",
     hints: ["katalog", "trendyol", "hepsiburada"],
   },
   {
     id: "reklam",
-    label: "Otonom Reklam Paketi",
+    label: "Reklam Metni Paketi",
     href: "/tezgah?tool=reklam",
     hints: ["reklam", "sosyal", "pazarlama"],
   },

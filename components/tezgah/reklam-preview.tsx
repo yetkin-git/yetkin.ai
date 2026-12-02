@@ -1,6 +1,7 @@
 "use client";
 
 import type { Route } from "next";
+import { DeskDeliverButton } from "@/components/tezgah/desk-deliver-button";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { LinkButton } from "@/components/ui/link-button";
@@ -51,6 +52,8 @@ export function ReklamPreview({
   offer,
   onCopy,
   copied,
+  signedIn = false,
+  deskTaskId = "",
 }: {
   markdown: string;
   googleCsv: string;
@@ -61,6 +64,8 @@ export function ReklamPreview({
   offer: string;
   onCopy: () => void;
   copied: boolean;
+  signedIn?: boolean;
+  deskTaskId?: string;
 }) {
   const pack = parseSealedReklamMarkdown(markdown);
   const creativeBrief =
@@ -81,6 +86,15 @@ export function ReklamPreview({
           <Button type="button" variant="secondary" onClick={onCopy}>
             {copied ? "Kopyalandı" : "Tek Tıkla Kopyala"}
           </Button>
+          {signedIn && deskTaskId ? (
+            <DeskDeliverButton
+              taskId={deskTaskId}
+              tool="reklam"
+              filename={`${REKLAM_FILE_STEM}.md`}
+              summary={(businessName.trim() ? `Reklam paketi: ${businessName.trim()}` : "Reklam paketi").slice(0, 500)}
+              body={markdown}
+            />
+          ) : null}
           <Button
             type="button"
             variant="outline"

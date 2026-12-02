@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { PublicTalentBoard } from "@/components/career/public-talent-board";
-import { TalentContactForm } from "@/components/career/talent-contact-form";
+import { TalentContactGate } from "@/components/career/talent-contact-form";
 import { YetkinCvCard } from "@/components/career/yetkincv-card";
 import { YetkinCvSummaryCard } from "@/components/career/yetkincv-summary-card";
 import { YetkinCvPublicationCta } from "@/components/career/yetkincv-publication-cta";
@@ -22,7 +22,7 @@ import { getSession } from "@/lib/kernel/auth/session";
 import {
   readYetkinCvPublicationAmount,
 } from "@/lib/career/yetkincv-publication";
-import { loadContactOptInForSealHash } from "@/lib/career/cv-store";
+import { loadPublicContactGate } from "@/lib/career/cv-store";
 import { JsonLd } from "@/components/seo/json-ld";
 import { buildCredentialJsonLd, jsonLdDocument } from "@/lib/copy/json-ld";
 import { verifyCareerSealHmac } from "@/lib/career/seal-hmac";
@@ -204,9 +204,17 @@ export default async function PublicTalentPage({
                 {/* Viral büyüme döngüsü (Faz 2 / P4): YetkinCV puan kartı paylaşılır.
                     `verifyPath` kanonik `/vize/<sha256>` yoludur (yetkinCvVerifyPath). */}
                 <ProofShareBar path={seal.verifyPath} title={`YetkinCV ${seal.score}/100`} />
-                {signedInViewer && (await loadContactOptInForSealHash(seal.certificateHash)) ? (
-                  <TalentContactForm sealHash={seal.certificateHash} />
-                ) : null}
+                {await (async () => {
+                  const gate = await loadPublicContactGate(seal.certificateHash);
+                  const loginHref = `/login?next=${encodeURIComponent(`/vize/${seal.certificateHash}`)}`;
+                  if (gate === "unavailable") {
+                    return null;
+                  }
+                  const mode = gate === "closed" ? "closed" : signedInViewer ? "form" : "login";
+                  return (
+                    <TalentContactGate mode={mode} sealHash={seal.certificateHash} loginHref={loginHref} />
+                  );
+                })()}
                 <p className="text-sm leading-6 text-[var(--muted)]">{copy.privacy}</p>
               </>
             ) : (
@@ -304,7 +312,20 @@ export default async function PublicTalentPage({
         </p>
         <h1 className="text-3xl font-semibold tracking-tight">{copy.title}</h1>
         <p className="text-base leading-7 text-slate-600">{copy.description}</p>
-        <PublicTalentBoard card={resolution.card} />
+        <PublicTalentBoard
+          card={resolution.card}
+          sealHash={resolution.card.contactSealHash}
+          loginHref={`/login?next=${encodeURIComponent(publicTalentPath(resolution.card.featured.id))}`}
+          contactMode={
+            !resolution.card.contactOptIn
+              ? "closed"
+              : !signedInViewer
+                ? "login"
+                : resolution.card.contactSealHash
+                  ? "form"
+                  : "unavailable"
+          }
+        />
         <div className="flex flex-wrap gap-2">
           <LinkButton href="/career" variant="outline" size="sm">
             {copy.academyCta}

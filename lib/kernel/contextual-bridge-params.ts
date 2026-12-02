@@ -1,7 +1,7 @@
 /**
  * Bağlamsal geçiş köprüleri — query parametre sanitizer.
  *
- * Köprü URL'leri yalnız bilgi / ön-doldurma taşır (`kaynak`, `pozisyon`, `konu`).
+ * Köprü URL'leri yalnız bilgi / ön-doldurma taşır (`kaynak`, `pozisyon`, `konu`, `uzmanlik`).
  * TCKN, VKN, telefon, IBAN ve e-posta query string'ine yazılmaz; okurken de reddedilir.
  *
  * Denetim (443363f4 sonrası) — eski sürüm şu payload'ları **geçiriyordu**:
@@ -92,7 +92,21 @@ export function selectBridgeTargets<T extends { id?: string }>(input: {
 }
 
 /** Köprü query'sinde taşınabilen tek anahtarlar. Başkası yazılmaz, okunmaz. */
-export const BRIDGE_QUERY_KEYS = ["kaynak", "pozisyon", "konu"] as const;
+export const BRIDGE_QUERY_KEYS = ["kaynak", "pozisyon", "konu", "uzmanlik"] as const;
+
+/**
+ * İlan uzmanlığı. Serbest metin değil: yanlış değer sessizce e-ticarete düşmesin diye
+ * allowlist dışındaki her girdi `null` olur.
+ */
+export const BRIDGE_UZMANLIK_VALUES = [
+  "ECOMMERCE",
+  "GRANT",
+  "MARKETING",
+  "OFFICE",
+  "SOFTWARE",
+] as const;
+
+export type BridgeUzmanlik = (typeof BRIDGE_UZMANLIK_VALUES)[number];
 
 export type BridgeQueryKey = (typeof BRIDGE_QUERY_KEYS)[number];
 
@@ -261,6 +275,22 @@ export function parseBridgeKonu(raw: string | string[] | null | undefined): stri
   return sanitizeBridgeQueryValue(raw, 120);
 }
 
+/** Allowlist `uzmanlik`. Tanınmayan veya küçük harf dışı yazım büyük harfe katlanır; dışı `null`. */
+export function parseBridgeUzmanlik(
+  raw: string | string[] | null | undefined,
+): BridgeUzmanlik | null {
+  const value = sanitizeBridgeQueryValue(raw, 16).toUpperCase();
+  if (!value || !/^[A-Z]+$/.test(value)) {
+    return null;
+  }
+  for (const id of BRIDGE_UZMANLIK_VALUES) {
+    if (id === value) {
+      return id;
+    }
+  }
+  return null;
+}
+
 /** Query anahtarı köprü sözleşmesinde mi? Bilinmeyen anahtar taşınmaz. */
 export function isBridgeQueryKey(key: string): key is BridgeQueryKey {
   return (BRIDGE_QUERY_KEYS as readonly string[]).includes(key);
@@ -293,6 +323,10 @@ export function sanitizeBridgeSearch(
   const konu = parseBridgeKonu(params.get("konu"));
   if (konu) {
     out.set("konu", konu);
+  }
+  const uzmanlik = parseBridgeUzmanlik(params.get("uzmanlik"));
+  if (uzmanlik) {
+    out.set("uzmanlik", uzmanlik);
   }
   return out.toString();
 }

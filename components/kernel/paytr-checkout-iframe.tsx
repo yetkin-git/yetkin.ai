@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { trackPaytrIframeLoaded } from "@/lib/kernel/telemetry/funnel";
 import {
   getPaytrIframeUrl,
+  decidePaytrIframeReturn,
   isPaytrIframeUrl,
   isPaytrMerchantReturnPathname,
   isPaytrReturnMessage,
@@ -15,6 +16,8 @@ export type PaytrIframeReturnEvent = {
   pathname: string;
   search: string;
   ok: boolean;
+  /** Dönüş adresindeki ödeme emri. Sunucu teyidi bu kimlikle yapılır. */
+  merchantOid: string | null;
 };
 
 type PaytrIFrameResize = (
@@ -98,12 +101,12 @@ export function PaytrCheckoutIframe({
       }
       returnedRef.current = true;
       const search = typeof event.data.search === "string" ? event.data.search : "";
-      const outcome = new URLSearchParams(search).get("sonuc");
-      const ok = typeof event.data.ok === "boolean" ? event.data.ok : outcome !== "fail";
+      const decision = decidePaytrIframeReturn(search);
       onReturnRef.current?.({
         pathname: event.data.pathname,
         search,
-        ok,
+        ok: decision.ok,
+        merchantOid: decision.merchantOid,
       });
     }
     window.addEventListener("message", handleMessage);
@@ -168,11 +171,12 @@ export function PaytrCheckoutIframe({
           if (pathname && isPaytrMerchantReturnPathname(pathname)) {
             returnedRef.current = true;
             const search = loc?.search ?? "";
-            const outcome = new URLSearchParams(search).get("sonuc");
+            const decision = decidePaytrIframeReturn(search);
             onReturnRef.current?.({
               pathname,
               search,
-              ok: outcome !== "fail",
+              ok: decision.ok,
+              merchantOid: decision.merchantOid,
             });
           }
         } catch {

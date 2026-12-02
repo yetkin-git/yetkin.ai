@@ -18,12 +18,19 @@ import { withRailApiVersion } from "@/lib/ui/rail-client-fetch";
 
 type ActionKind = "grant" | "revoke" | "refund" | "employerVerify";
 
+export type PendingEmployerOption = {
+  id: string;
+  label: string;
+};
+
 export function AdminOpsActions({
   slugs,
   gaps,
+  pendingVerifications = [],
 }: {
   slugs: readonly string[];
   gaps: readonly AdminOpsGapRow[] | null;
+  pendingVerifications?: readonly PendingEmployerOption[] | null;
 }) {
   const router = useRouter();
   const copy = ADMIN_SEN.ops;
@@ -34,7 +41,7 @@ export function AdminOpsActions({
   const [revokeReason, setRevokeReason] = useState("");
   const [refundReason, setRefundReason] = useState("");
   const [refundOid, setRefundOid] = useState<string | null>(null);
-  const [jobId, setJobId] = useState("");
+  const [jobId, setJobId] = useState(pendingVerifications?.[0]?.id ?? "");
   const [employerReason, setEmployerReason] = useState("");
   const [pending, setPending] = useState<ActionKind | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -202,22 +209,32 @@ export function AdminOpsActions({
           {copy.employerVerifyTitle}
         </h3>
         <p className="text-sm text-[var(--muted)]">{copy.employerVerifyHint}</p>
-        <label className="block text-xs font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
-          {copy.jobIdLabel}
-          <input
-            className={INPUT_SURFACE_CLASS}
-            value={jobId}
-            autoComplete="off"
-            spellCheck={false}
-            onChange={(event) => setJobId(event.target.value)}
-          />
-        </label>
+        {pendingVerifications === null ? (
+          <p className="text-sm text-[var(--muted)]">{copy.unavailable}</p>
+        ) : pendingVerifications.length === 0 ? (
+          <p className="text-sm text-[var(--muted)]">Bekleyen doğrulama talebi yok.</p>
+        ) : (
+          <label className="block text-xs font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
+            {copy.jobIdLabel}
+            <select
+              className={INPUT_SURFACE_CLASS}
+              value={jobId}
+              onChange={(event) => setJobId(event.target.value)}
+            >
+              {pendingVerifications.map((row) => (
+                <option key={row.id} value={row.id}>
+                  {row.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <ReasonField label={copy.reasonLabel} value={employerReason} onChange={setEmployerReason} />
         <Button
           type="button"
           size="sm"
           onClick={() => setConfirm("employerVerify")}
-          disabled={pending !== null}
+          disabled={pending !== null || !jobId}
         >
           {copy.submitEmployerVerify}
         </Button>

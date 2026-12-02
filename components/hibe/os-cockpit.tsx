@@ -11,6 +11,9 @@ import { EmptyAwareSelect } from "@/components/ui/empty-aware-select";
 import { IconLeaf, IconShield } from "@/components/ui/icons";
 import { PLACEHOLDER_TYPO_CLASS } from "@/components/ui/input";
 import { SEN_VOICE } from "@/lib/copy/sen-voice";
+import { hibeTezgahProposalHref } from "@/lib/tezgah/proposal/bridges";
+import type { StoreFieldSource } from "@/lib/yetkinhibe/store-prefill";
+import { grantFitGapLine } from "@/lib/yetkinhibe/program-fit";
 import {
   HIBE_BUSINESS_KINDS,
   HIBE_FORM_LISTS,
@@ -24,7 +27,7 @@ import type { HibeCockpitData } from "@/lib/yetkinhibe/os-load";
 
 const TAB_LABEL: Record<HibeTab, string> = {
   analiz: "Firma Hibe Uygunluk Analizi",
-  programlar: "Destek ve Kredi Rehberi",
+  programlar: "Açık Destek Programları",
   proje: "Proje Dosyası",
   arsiv: "Proje Dosyalarım",
   basvuru: "Başvurularım & Evraklar",
@@ -50,16 +53,39 @@ const ORIENTATION = [
   },
 ] as const;
 
-function tabHref(tab: HibeTab, extra?: Record<string, string>): Route {
-  const search = new URLSearchParams({ sekme: tab, ...extra });
+const QUERY_KEYS = ["odeme", "kaynak", "grantId", "fikir", "store", "acik"] as const;
+
+type HibeQueryContext = Partial<Record<(typeof QUERY_KEYS)[number], string>>;
+
+function tabHref(tab: HibeTab, context: HibeQueryContext, extra?: Record<string, string | null>): Route {
+  const search = new URLSearchParams();
+  for (const key of QUERY_KEYS) {
+    const raw = extra && key in extra ? extra[key] : context[key];
+    const value = (raw ?? "").trim();
+    if (value) {
+      search.set(key, value);
+    }
+  }
+  if (extra) {
+    for (const [key, value] of Object.entries(extra)) {
+      if ((QUERY_KEYS as readonly string[]).includes(key)) {
+        continue;
+      }
+      if (value) {
+        search.set(key, value);
+      }
+    }
+  }
+  search.set("sekme", tab);
   if (tab === "ajans" && !search.get("mod")) {
     search.set("mod", "agency");
   }
   return `/panel/hibe?${search.toString()}` as Route;
 }
 
-function projectHref(grantId: string, defaults: Record<string, string>): Route {
-  return tabHref("proje", {
+function projectHref(grantId: string, defaults: Record<string, string>, context: HibeQueryContext): Route {
+  const ihracat = defaults.ihracat === "evet" || defaults.ihracat === "hayir" ? defaults.ihracat : "";
+  return tabHref("proje", context, {
     grantId,
     hesap: "1",
     ad: defaults.ad ?? "",
@@ -70,8 +96,9 @@ function projectHref(grantId: string, defaults: Record<string, string>): Route {
     calisan: defaults.calisan ?? "",
     yas: defaults.yas ?? "",
     arge: defaults.arge || "NONE",
-    ihracat: defaults.ihracat || "hayir",
+    ihracat,
     patent: defaults.patent || "hayir",
+    acik: null,
   });
 }
 
@@ -91,9 +118,13 @@ export function HibeOsCockpit({
   grantId,
   defaults,
   storeNote,
+  fieldSources = [],
   paymentCommandKey = null,
   bridgeNoteKey = null,
   bridgeCameFrom = null,
+  idea = "",
+  openOnly = false,
+  queryContext = {},
 }: {
   tab: HibeTab;
   data: HibeCockpitData;
@@ -101,6 +132,7 @@ export function HibeOsCockpit({
   grantId: string;
   defaults: Record<string, string>;
   storeNote?: string | null;
+  fieldSources?: readonly StoreFieldSource[];
   /** `/cuzdan?odeme=…` dönüşünde taşınan ödeme anahtarı (Ş3). */
   paymentCommandKey?: string | null;
   /**
@@ -112,12 +144,63 @@ export function HibeOsCockpit({
   bridgeNoteKey?: "ecommerce" | "kurumsal" | null;
   /** `?kaynak=` — köprü döngüsünü kırmak için gelinen merkez. */
   bridgeCameFrom?: BridgeKaynak | null;
+  /** Tezgâh köprüsünden gelen proje fikri. Firma adına yazılmaz. */
+  idea?: string;
+  /** Programlar sekmesinde yalnız açık çağrılar. */
+  openOnly?: boolean;
+  /** Sekme geçişinde korunan bağlam: ödeme, kaynak, çağrı, fikir, mağaza. */
+  queryContext?: HibeQueryContext;
 }) {
   const price = data.price;
   const matchedPlan = data.analysis?.find((row) => row.grantId === grantId)?.masterPlan ?? null;
   const planNote = matchedPlan ? grantPrepPlanNote(matchedPlan) : null;
+  const go = (next: HibeTab, extra?: Record<string, string | null>) => tabHref(next, queryContext, extra);
+  const tezgahSeed =
+    data.analysis?.find((row) => row.grantId === grantId) ??
+    data.analysis?.find((row) => row.eligible) ??
+    null;
+  const tezgahHref = tezgahSeed
+    ? hibeTezgahProposalHref({
+        grantId: tezgahSeed.grantId,
+        title: tezgahSeed.title,
+        sourceLabel: tezgahSeed.sourceLabel,
+        ceilingLabel: tezgahSeed.ceilingLabel,
+      })
+    : null;
+  const wizardPrograms = data.programs
+    .filter((program) => program.open || program.id === grantId)
+    .map((program) => ({
+      grantId: program.id,
+      title: program.title,
+      sourceLabel: program.sourceLabel,
+    }));
   return (
     <div className="space-y-4" data-hibe-os="">
+      {data.savedProfile === null ? (
+        <section
+          className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4"
+          data-hibe-onboarding=""
+        >
+          <h2 className="text-base font-semibold text-emerald-950">Üç adımda dosyana ulaş</h2>
+          <ol className="mt-3 grid gap-2 text-sm leading-6 sm:grid-cols-3">
+            <li>
+              <Link href={go("analiz")} className="font-semibold text-emerald-900">
+                ① İşletmeni tanıt
+              </Link>
+            </li>
+            <li>
+              <Link href={go("programlar", { acik: "1" })} className="font-semibold text-emerald-900">
+                ② Sana uyan açık çağrıyı seç
+              </Link>
+            </li>
+            <li>
+              <Link href={go("proje")} className="font-semibold text-emerald-900">
+                ③ Proje dosyasını üret
+              </Link>
+            </li>
+          </ol>
+        </section>
+      ) : null}
       <section
         className={cn(
           "flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center sm:justify-between",
@@ -134,12 +217,9 @@ export function HibeOsCockpit({
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-emerald-800">Tam Proje Dosyası</p>
             <p className="mt-1 text-sm leading-6">
-              {price.priceLabel ? <strong>{price.priceLabel}</strong> : "Katalog satırı açık değil. Tutar uydurulmaz."}
+              {price.priceLabel ? <strong>{price.priceLabel}</strong> : "Fiyat şu an yayınlanmadı. Ücretsiz taslak çalışmaya devam eder."}
               {price.proActive ? " Tezgâh Pro aktif. Tam dosya yine katalog tutarıyla tahsil edilir." : ""}
             </p>
-            {price.dossierCatalogLabel ? (
-              <p className="mt-1 text-xs text-[var(--muted)]">Dosya kataloğu: {price.dossierCatalogLabel}</p>
-            ) : null}
             <HibeGrantDossierBuy priceLabel={price.priceLabel} />
           </div>
         </div>
@@ -156,13 +236,13 @@ export function HibeOsCockpit({
         <Kpi label="En yüksek tek program tavanı" value={data.kpis.scopeLabel} />
       </section>
 
-      <HibeContextualBridges cameFrom={bridgeCameFrom} />
+      <HibeContextualBridges cameFrom={bridgeCameFrom} tezgahHref={tezgahHref} />
 
       <nav className="flex gap-2 overflow-x-auto" aria-label="Hibe sekmeleri">
         {HIBE_TABS.map((id) => (
           <Link
             key={id}
-            href={tabHref(id)}
+            href={go(id)}
             className={cn(
               "shrink-0 rounded-full px-3 py-2 text-sm font-medium",
               tab === id
@@ -192,6 +272,20 @@ export function HibeOsCockpit({
               {storeNote}
             </p>
           ) : null}
+          {fieldSources.length > 0 ? (
+            <ul className="grid gap-1 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 text-sm" data-hibe-field-sources="">
+              {fieldSources.map((row) => (
+                <li key={row.field}>
+                  <span className="font-semibold">{row.field}:</span> {row.origin}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {idea ? (
+            <p className="text-sm" data-hibe-idea="">
+              Proje fikri firma adından ayrı tutuldu. Proje Dosyası sekmesinde hazır.
+            </p>
+          ) : null}
           <form className="grid gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4" action="/panel/hibe" method="get">
             <input type="hidden" name="sekme" value="analiz" />
             <input type="hidden" name="hesap" value="1" />
@@ -209,14 +303,15 @@ export function HibeOsCockpit({
               </label>
               <label className="text-sm font-medium">
                 İşletme türü
-                <select name="isletme" defaultValue={defaults.isletme || "kobi"} className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm not-italic font-medium text-slate-900">
+                <select name="isletme" defaultValue={defaults.isletme || ""} className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm not-italic font-medium text-slate-900">
+                  <option value="">İşletme türü seç</option>
                   {HIBE_BUSINESS_KINDS.map((row) => (
                     <option key={row.id} value={row.id}>{row.label}</option>
                   ))}
                 </select>
               </label>
               <label className="text-sm font-medium">
-                Sektör / NACE
+                Faaliyet alanın
                 <EmptyAwareSelect
                   name="nace"
                   defaultValue={defaults.nace || ""}
@@ -243,7 +338,8 @@ export function HibeOsCockpit({
               </label>
               <label className="text-sm font-medium">
                 Yatırım amacı
-                <select name="yatirim" defaultValue={defaults.yatirim || "makine_techizat"} className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm">
+                <select name="yatirim" defaultValue={defaults.yatirim || ""} className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm">
+                  <option value="">Amaç seç</option>
                   {HIBE_FORM_LISTS.foci.map((row) => (
                     <option key={row.id} value={row.id}>{row.label}</option>
                   ))}
@@ -277,7 +373,8 @@ export function HibeOsCockpit({
               </label>
               <label className="text-sm font-medium">
                 Ar-Ge
-                <select name="arge" defaultValue={defaults.arge || "NONE"} className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm">
+                <select name="arge" defaultValue={defaults.arge || ""} className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm">
+                  <option value="">Ar-Ge seç</option>
                   {HIBE_FORM_LISTS.rd.map((row) => (
                     <option key={row.id} value={row.id}>{row.label}</option>
                   ))}
@@ -285,14 +382,16 @@ export function HibeOsCockpit({
               </label>
               <label className="text-sm font-medium">
                 İhracat
-                <select name="ihracat" defaultValue={defaults.ihracat || "hayir"} className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm">
+                <select name="ihracat" defaultValue={defaults.ihracat || ""} className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm">
+                  <option value="">Beyan gerekli</option>
                   <option value="hayir">Hayır</option>
                   <option value="evet">Evet</option>
                 </select>
               </label>
               <label className="text-sm font-medium">
                 Patent veya faydalı model
-                <select name="patent" defaultValue={defaults.patent || "hayir"} className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm">
+                <select name="patent" defaultValue={defaults.patent || ""} className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm">
+                  <option value="">Beyan gerekli</option>
                   <option value="hayir">Hayır</option>
                   <option value="evet">Evet</option>
                 </select>
@@ -302,14 +401,31 @@ export function HibeOsCockpit({
               Hesapla
             </button>
           </form>
+          {data.analysisGaps && data.analysisGaps.length > 0 ? (
+            <section className="rounded-2xl border border-amber-300 bg-amber-50 p-4" data-hibe-gaps="">
+              <h2 className="text-sm font-semibold text-amber-950">Şu alanları tamamla</h2>
+              <p className="mt-1 text-sm leading-6">Analiz, eksik beyanı senin yerine yazmadan durdu.</p>
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
+                {data.analysisGaps.map((gap) => (
+                  <li key={gap.key}>{gap.label}</li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
           {data.analysisNote ? <p className="text-sm text-[var(--rose)]">{data.analysisNote}</p> : null}
           {data.analysis ? (
+            <div className="space-y-3">
+              {data.analysis.filter((row) => row.eligible).length > 0 ? (
+                <h2 className="text-base font-semibold" data-hibe-open-count="">
+                  {data.analysis.filter((row) => row.eligible).length} açık çağrı sana uyuyor
+                </h2>
+              ) : null}
             <ul className="space-y-3">
               {data.analysis.length === 0 ? (
-                <li className="text-sm">Katalogda bu profil için çağrı listelenmedi.</li>
+                <li className="text-sm">Katalogda bu profil için çağrı listelenmedi. Faaliyet alanını veya ili değiştirip yeniden hesapla.</li>
               ) : (
                 data.analysis.map((row) => {
-                  const next = projectHref(row.grantId, defaults);
+                  const next = projectHref(row.grantId, defaults, queryContext);
                   return (
                     <li key={row.grantId} className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
                       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -320,19 +436,17 @@ export function HibeOsCockpit({
                         <div className="text-right">
                           <p className="text-2xl font-semibold tabular-nums">
                             {row.fitPct === null ? "—" : `%${row.fitPct}`}
+                            <span className="ml-2 align-middle text-sm font-semibold text-[var(--muted)]">ön uyum</span>
                           </p>
-                          <p className="text-xs text-[var(--muted)]">
-                            {row.constrainedCount === 0
-                              ? "Kısıtlı kriter yok"
-                              : `Kısıtlı kriter ${row.passedConstrained}/${row.constrainedCount}`}
-                          </p>
-                          <p className="text-xs text-[var(--muted)]">Kısıt yok: {row.unconstrainedCount}</p>
+                          <p className="text-sm">{grantFitGapLine(row)}</p>
                         </div>
                       </div>
-                      <p className="mt-1 text-xs text-[var(--muted)]">
-                        Kısıtlı kriter uyumu. Kısıtsız kriter yüzdeye eklenmez. Resmî onay oranı değildir.
-                      </p>
-                      {row.ceilingLabel ? <p className="mt-2 text-sm">Katalog tavanı: {row.ceilingLabel}</p> : null}
+                      <p className="mt-1 text-xs text-[var(--muted)]">Ön uyum resmî onay oranı değildir.</p>
+                      {row.deadlineLabel ? <p className="mt-2 text-sm" data-hibe-deadline="">{row.deadlineLabel}</p> : null}
+                      <p className="mt-1 text-xs text-[var(--muted)]">{row.catalogCheckedLabel}</p>
+                      {row.ceilingLabel ? (
+                        <p className="mt-2 text-sm">Program üst limiti (senin alacağın tutar değil): {row.ceilingLabel}</p>
+                      ) : null}
                       <ul className="mt-2 space-y-1 text-sm leading-6">
                         {row.reasons.map((reason) => (
                           <li key={reason}>{reason}</li>
@@ -347,6 +461,7 @@ export function HibeOsCockpit({
                 })
               )}
             </ul>
+            </div>
           ) : null}
         </section>
       ) : null}
@@ -362,14 +477,24 @@ export function HibeOsCockpit({
             ))}
           </ul>
           {data.programsNote ? <p className="text-sm">{data.programsNote}</p> : null}
+          <p>
+            <Link
+              href={go("programlar", { acik: openOnly ? null : "1" })}
+              className="text-sm font-semibold text-emerald-800"
+              data-hibe-open-filter=""
+            >
+              {openOnly ? "Tüm çağrıları göster" : "Sadece açık çağrılar"}
+            </Link>
+          </p>
           <ul className="grid gap-3">
-            {data.programs.map((card) => (
+            {(openOnly ? data.programs.filter((card) => card.open) : data.programs).map((card) => (
               <li key={card.id} className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
                 <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">{card.sourceLabel}</p>
                 <h3 className="mt-1 text-base font-semibold">{card.title}</h3>
                 <p className="mt-2 text-sm leading-6">{card.summary}</p>
                 <p className="mt-2 text-sm">Kimler: {card.who}</p>
                 <p className="mt-1 text-sm">{card.windowLabel}</p>
+                <p className="mt-1 text-xs text-[var(--muted)]">{card.catalogCheckedLabel}</p>
                 {card.documents.length > 0 ? (
                   <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
                     {card.documents.map((doc) => (
@@ -379,11 +504,16 @@ export function HibeOsCockpit({
                 ) : (
                   <p className="mt-2 text-sm text-[var(--muted)]">Belge listesi bu satırda yok. Kurum ilanına bak.</p>
                 )}
-                {card.officialInfoUrl.startsWith("https://") ? (
-                  <a href={card.officialInfoUrl} className="mt-2 inline-flex text-sm font-semibold text-[var(--safir-deep)]">
-                    Resmî ilan
-                  </a>
-                ) : null}
+                <p className="mt-3 flex flex-wrap gap-3">
+                  {card.officialInfoUrl.startsWith("https://") ? (
+                    <a href={card.officialInfoUrl} className="inline-flex text-sm font-semibold text-[var(--safir-deep)]">
+                      Resmî ilan
+                    </a>
+                  ) : null}
+                  <Link href={projectHref(card.id, defaults, queryContext)} className="inline-flex text-sm font-semibold text-emerald-800">
+                    Bu çağrıyla proje hazırla →
+                  </Link>
+                </p>
               </li>
             ))}
           </ul>
@@ -396,15 +526,22 @@ export function HibeOsCockpit({
           grantId={grantId}
           initialBusinessName={defaults.ad}
           initialInvestmentFocus={defaults.yatirim}
+          initialProject={idea}
           planNote={planNote}
           paymentCommandKey={paymentCommandKey}
+          catalogPrograms={wizardPrograms}
         />
       ) : null}
 
       {tab === "basvuru" ? (
         <HibeLifecycleDesk
           applications={data.applications}
-          programs={data.programs.map((program) => ({ id: program.id, title: program.title }))}
+          programs={data.programs.map((program) => ({
+            id: program.id,
+            title: program.title,
+            applicationDeadline: program.applicationDeadline,
+            documents: program.documents,
+          }))}
           clients={data.clients.map((client) => ({ id: client.id, companyName: client.companyName }))}
         />
       ) : null}

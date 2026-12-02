@@ -1,14 +1,15 @@
 import "server-only";
 
-import { getPrisma } from "@/lib/kernel/db";
-import { findPassportStampsForUser } from "@/lib/kernel/passport/load";
-import { projectLivePassportStamps } from "@/lib/kernel/passport/live";
-import { createPrismaProofReadPort } from "@/lib/kernel/proof/prisma-read";
 import {
   parsePublicTalentId,
   toPublicTalentCard,
   type PublicTalentResolution,
 } from "@/lib/career/public-talent";
+import { isPublicSealVisible } from "@/lib/career/yetkincv";
+import { getPrisma } from "@/lib/kernel/db";
+import { findPassportStampsForUser } from "@/lib/kernel/passport/load";
+import { projectLivePassportStamps } from "@/lib/kernel/passport/live";
+import { createPrismaProofReadPort } from "@/lib/kernel/proof/prisma-read";
 
 /**
  * Kamuya açık yetkinlik kartı. Oturum yok.
@@ -52,7 +53,7 @@ export async function loadPublicTalentCard(rawId: string): Promise<PublicTalentR
     }
 
     const liveIds = live.map((stamp) => stamp.id);
-    const [portfolio, tezgahProofs] = await Promise.all([
+    const [portfolio, tezgahProofs, cv, publishedSeal] = await Promise.all([
       liveIds.length === 0
         ? Promise.resolve([])
         : prisma.careerPortfolioItem.findMany({
@@ -64,7 +65,16 @@ export async function loadPublicTalentCard(rawId: string): Promise<PublicTalentR
         where: { userId: featured.userId, sourceKey: { startsWith: "tezgah:" } },
         orderBy: { createdAt: "desc" },
         take: 8,
-        select: { title: true, body: true },
+        select: { title: true, body: true, bodyPublic: true },
+      }),
+      prisma.careerCv.findUnique({
+        where: { userId: featured.userId },
+        select: { contactOptInAt: true },
+      }),
+      prisma.yetkinCvSeal.findFirst({
+        where: { userId: featured.userId, sealedPublication: true },
+        orderBy: { issuedAt: "desc" },
+        select: { certificateHash: true, sealedPublication: true, score: true },
       }),
     ]);
 
@@ -75,15 +85,19 @@ export async function loadPublicTalentCard(rawId: string): Promise<PublicTalentR
         item.visaStampId ? [{ title: item.title, visaStampId: item.visaStampId }] : [],
       ),
     );
+    const contactSeal =
+      publishedSeal && isPublicSealVisible(publishedSeal) ? publishedSeal.certificateHash : null;
     return {
       status: "found",
       card: {
         ...card,
-        // Y2: tezgâh kanıtı sahte visaStampId bağlamaz; ayrı dürüst bölüm.
+        contactOptIn: cv?.contactOptInAt != null,
+        contactSealHash: contactSeal,
+        // Y2: tezgâh kanıtı sahte visaStampId bağlamaz. Gövde yalnız açık onayda.
         tezgahProofs: tezgahProofs.map((item) => ({
           title: item.title,
           kind: "tezgah" as const,
-          ...(item.body ? { detail: item.body } : {}),
+          ...(item.bodyPublic && item.body ? { detail: item.body } : {}),
         })),
       },
     };

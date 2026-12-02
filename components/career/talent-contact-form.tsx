@@ -1,12 +1,57 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import type { Route } from "next";
 import { Button } from "@/components/ui/button";
+import { LinkButton } from "@/components/ui/link-button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { parseRailClientJson } from "@/lib/ui/parse-rail-json";
 import { withRailApiVersion } from "@/lib/ui/rail-client-fetch";
+
+export function TalentContactGate({
+  mode,
+  sealHash,
+  loginHref,
+}: {
+  mode: "form" | "login" | "closed" | "unavailable";
+  sealHash: string;
+  loginHref: string;
+}) {
+  if (mode === "form" && sealHash) {
+    return <TalentContactForm sealHash={sealHash} />;
+  }
+  if (mode === "login") {
+    return (
+      <Card title="İletişim">
+        <p className="text-sm leading-6 text-[var(--muted)]">Mesaj göndermek için giriş yap.</p>
+        <div className="mt-3">
+          <LinkButton href={loginHref as Route} size="sm">
+            Giriş yap
+          </LinkButton>
+        </div>
+      </Card>
+    );
+  }
+  if (mode === "closed") {
+    return (
+      <Card title="İletişim">
+        <p className="text-sm leading-6 text-[var(--muted)]">Aday iletişim izni vermemiş. Mesaj gönderilemez.</p>
+      </Card>
+    );
+  }
+  if (mode === "unavailable") {
+    return (
+      <Card title="İletişim">
+        <p className="text-sm leading-6 text-[var(--muted)]">
+          Bu kartta yayınlı YetkinCV kaydı yok; mesaj gönderilemez.
+        </p>
+      </Card>
+    );
+  }
+  return null;
+}
 
 /** Kamu kartında iletişim talebi. Aday e-postası HTML'e basılmaz. */
 export function TalentContactForm({ sealHash }: { sealHash: string }) {

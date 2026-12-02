@@ -364,7 +364,18 @@ export function LicenseCheckout({
       ) : null}
       {license.cancelAtPeriodEnd ? <p className="text-sm">{copy.cancelPending}</p> : null}
       {cancelNote ? <p className="text-sm">{cancelNote}</p> : null}
-      {iframeUrl ? <PaytrCheckoutIframe src={iframeUrl} title={copy.iframeTitle} /> : null}
+      {iframeUrl ? (
+        <PaytrCheckoutIframe
+          src={iframeUrl}
+          title={copy.iframeTitle}
+          onReturn={(event) => {
+            if (!event.ok || !event.merchantOid) {
+              return;
+            }
+            router.refresh();
+          }}
+        />
+      ) : null}
     </div>
   );
 }

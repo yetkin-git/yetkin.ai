@@ -1,4 +1,4 @@
-import { attachTezgahOutputToPortfolio } from "@/lib/career/tezgah-portfolio";
+import { attachTezgahOutputToPortfolio, setTezgahPortfolioBodyPublic } from "@/lib/career/tezgah-portfolio";
 import { requireSession } from "@/lib/kernel/auth/session";
 import { jsonFail, jsonFromUnknown, jsonOk } from "@/lib/kernel/http/json";
 import { resolveRequestId } from "@/lib/kernel/http/request-id";
@@ -57,6 +57,23 @@ export async function POST(request: Request) {
       return idempotency.response;
     }
     const raw = await request.json().catch(() => ({}));
+    if (
+      raw &&
+      typeof raw === "object" &&
+      "portfolioItemId" in raw &&
+      typeof (raw as { portfolioItemId?: unknown }).portfolioItemId === "string" &&
+      typeof (raw as { bodyPublic?: unknown }).bodyPublic === "boolean"
+    ) {
+      const updated = await setTezgahPortfolioBodyPublic(
+        user.id,
+        (raw as { portfolioItemId: string }).portfolioItemId,
+        (raw as { bodyPublic: boolean }).bodyPublic,
+      );
+      if (!updated) {
+        return jsonFail("Kayıt bulunamadı.", 404, requestId, request);
+      }
+      return jsonOk({ bodyPublic: (raw as { bodyPublic: boolean }).bodyPublic }, 200, requestId, request);
+    }
     const tezgahOutputId =
       raw &&
       typeof raw === "object" &&

@@ -5,7 +5,7 @@ import { formatMinor } from "@/lib/kernel/money/format";
 /**
  * Tezgâh kotasının panel dili.
  * `FREE_DAILY` günlük ücretsiz haktır. `CREDIT_PACK` üretim kredisidir.
- * `PRO` sınırsız erişimdir. `CLOSED` ücretsiz hak bitmiş, kredi ve Pro yoktur.
+ * `PRO` otuz günlük pakettir. `CLOSED` ücretsiz hak bitmiş, kredi ve Pro yoktur.
  */
 export type CommandQuotaLane = "FREE_DAILY" | "CREDIT_PACK" | "PRO" | "CLOSED";
 
@@ -48,6 +48,12 @@ export type CommandHibeRead = {
   profiles: number;
   dossiers: number;
 };
+
+/** Kurumsal ilan kotası. Okunamadıysa `live: false`. Paket yoksa `active: false`. */
+export type CommandKurumsalRead =
+  | { live: false }
+  | { live: true; active: false }
+  | { live: true; active: true; quota: number; used: number; remaining: number };
 
 export type CommandCardModel = {
   key: "tezgah" | "commerce" | "hibe" | "career" | "kurumsal";
@@ -213,13 +219,24 @@ function careerCard(pulse: DashboardPulse): CommandCardModel {
   };
 }
 
-function kurumsalCard(): CommandCardModel {
+function kurumsalQuotaValue(quota: CommandKurumsalRead | undefined): string {
+  const copy = SEN_VOICE.dashboard.command;
+  if (!quota?.live) {
+    return copy.unknown;
+  }
+  if (!quota.active) {
+    return copy.kurumsalInactive;
+  }
+  return copy.kurumsalQuotaValue(quota.quota, quota.used, quota.remaining);
+}
+
+function kurumsalCard(quota: CommandKurumsalRead | undefined): CommandCardModel {
   const copy = SEN_VOICE.dashboard.command;
   return {
     key: "kurumsal",
     eyebrow: copy.kurumsalEyebrow,
     title: copy.kurumsalTitle,
-    stats: [{ label: copy.kurumsalStat, value: copy.kurumsalStatValue }],
+    stats: [{ label: copy.kurumsalStat, value: kurumsalQuotaValue(quota) }],
     detail: copy.kurumsalDetail,
     href: "/kurumsal/ilanlar",
     cta: copy.kurumsalCta,
@@ -236,12 +253,13 @@ export function projectCommandCenter(input: {
   quota: CommandQuotaRead;
   toolCount: number;
   hibe?: CommandHibeRead;
+  kurumsal?: CommandKurumsalRead;
 }): CommandCenterModel {
   return [
     commerceCard(input.stores),
     hibeCard(input.hibe),
     tezgahCard(input.quota, input.toolCount),
     careerCard(input.pulse),
-    kurumsalCard(),
+    kurumsalCard(input.kurumsal),
   ];
 }

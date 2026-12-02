@@ -2,7 +2,7 @@ import type { Route } from "next";
 import { CertificateShareActions } from "@/components/academy/certificate-share-actions";
 import { CertificateVerifyQr } from "@/components/academy/certificate-verify-qr";
 import { ProofShareBar } from "@/components/career/proof-share-bar";
-import { TalentContactForm } from "@/components/career/talent-contact-form";
+import { TalentContactGate } from "@/components/career/talent-contact-form";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { LinkButton } from "@/components/ui/link-button";
@@ -76,10 +76,14 @@ export function PublicTalentBoard({
   card,
   contactEnabled = false,
   sealHash = null,
+  contactMode = null,
+  loginHref = "/login",
 }: {
   card: PublicTalentCard;
   contactEnabled?: boolean;
   sealHash?: string | null;
+  contactMode?: "form" | "login" | "closed" | "unavailable" | null;
+  loginHref?: string;
 }) {
   const copy = CAREER_SEN.publicPage;
   const otherSeals = card.seals.filter((seal) => seal.id !== card.featured.id);
@@ -125,6 +129,7 @@ export function PublicTalentBoard({
         )}
       </Card>
       <Card title={copy.tezgahProofsTitle}>
+        <p className="mb-3 text-sm text-[var(--muted)]">Tam metin yalnız aday izin verdiyse görünür.</p>
         {tezgahProofs.length === 0 ? (
           <p>{copy.tezgahProofEmpty}</p>
         ) : (
@@ -140,7 +145,11 @@ export function PublicTalentBoard({
           </ul>
         )}
       </Card>
-      {contactEnabled && sealHash ? <TalentContactForm sealHash={sealHash} /> : null}
+      {contactMode ? (
+        <TalentContactGate mode={contactMode} sealHash={sealHash ?? ""} loginHref={loginHref} />
+      ) : contactEnabled && sealHash ? (
+        <TalentContactGate mode="form" sealHash={sealHash} loginHref={loginHref} />
+      ) : null}
       <SealShareQuickBar url={publicTalentPath(card.featured.id)} text={card.featured.title} />
       <p className="text-xs text-[var(--muted)]">{copy.privacy}</p>
     </div>

@@ -173,11 +173,10 @@ describe("PAKET 1 — aylık kredi havuzu (S-01 / §4.2)", () => {
     expect(workbench).toContain("tezgahToolQuotaLineForLane");
     expect(workbench).toContain("quota.guest");
     const page = readSrc("app/(public)/fiyatlandirma/page.tsx");
-    expect(page).toContain("Aylık Tezgâh Kredisi");
+    expect(page).toContain("30 günlük erişim paketi");
     expect(page).toContain("TEZGAH_PRO_MONTHLY_CREDITS");
     expect(page).toContain("TEZGAH_FREE_MONTHLY_CREDITS");
-    // Üye satırı "Kalan kredi: N / M" biçimindedir.
-    expect(readSrc("lib/tezgah/catalog.ts")).toContain("`Kalan kredi: ${remaining} / ${limit}`");
+    expect(readSrc("lib/tezgah/catalog.ts")).toContain("`Kalan üretim hakkı: ${remaining} / ${limit}`");
   });
 });
 
@@ -475,6 +474,8 @@ describe("PAKET 3 — misafir ödeme ve hesap sahiplenme (§4.1)", () => {
     const bind = readSrc("lib/tezgah/guest-claim-bind.ts");
     expect(bind).toContain("appendLedgerEntry");
     expect(bind).toContain("walletTopUpLedgerIdempotencyKey");
+    expect(bind).toContain("ledgerDeliveredProductDebitLine");
+    expect(bind).toContain("$transaction");
     expect(bind).toContain("fulfillTezgahOrder");
     expect(bind).toContain("claimTokenUsedAt");
     // CAS: yalnız sahipsiz satır bağlanır (iki eşzamanlı claim tek kazanır).

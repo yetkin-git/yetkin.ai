@@ -8,8 +8,10 @@ import { LinkButton } from "@/components/ui/link-button";
 import { readCitizenEnvelope } from "@/lib/kernel/http/citizen-json";
 import {
   TEZGAH_SEAL_LABEL,
+  isTezgahDeskTool,
   tezgahSealPath,
   tezgahToolById,
+  type TezgahDeskToolId,
   type TezgahToolId,
 } from "@/lib/tezgah/catalog";
 import { PAZARYERI_FILENAME } from "@/lib/tezgah/pazaryeri/copy";
@@ -50,6 +52,7 @@ import {
   parseTechnicalDrawingArchive,
   readTechnicalDrawingSvg,
 } from "@/lib/tezgah/pro/technical-drawing-export";
+import { ArchiveWorkOrder } from "@/components/tezgah/archive-work-order";
 import { withRailApiVersion } from "@/lib/ui/rail-client-fetch";
 
 export type TezgahHistoryItem = {
@@ -57,6 +60,7 @@ export type TezgahHistoryItem = {
   toolKey: string;
   title: string;
   createdAt: string;
+  inputSummary?: string;
 };
 
 type TezgahHistoryPage = {
@@ -169,7 +173,7 @@ export function TezgahOutputBridge({
   return (
     <div className="flex flex-wrap items-center gap-3 print:hidden" data-tezgah-output-bridge="">
       {signedIn && outputId ? <PortfolioAddButton outputId={outputId} /> : null}
-      <LinkButton href={tezgahSealPath(toolId) as Route} variant="outline" size="sm">
+      <LinkButton href={tezgahSealPath(toolId, outputId) as Route} variant="outline" size="sm">
         {TEZGAH_SEAL_LABEL}
       </LinkButton>
     </div>
@@ -660,9 +664,15 @@ function ArchiveItemActions({ item }: { item: TezgahHistoryItem }) {
 export function TezgahHistoryDrawer({
   items,
   nextCursor = null,
+  signedIn = false,
+  onOpenTool,
+  onReplay,
 }: {
   items: readonly TezgahHistoryItem[];
   nextCursor?: string | null;
+  signedIn?: boolean;
+  onOpenTool?: (toolId: TezgahDeskToolId) => void;
+  onReplay?: (toolId: TezgahDeskToolId, values: Record<string, string>) => void;
 }) {
   const [rows, setRows] = useState<readonly TezgahHistoryItem[]>(items);
   const [cursor, setCursor] = useState<string | null>(nextCursor);
@@ -680,7 +690,11 @@ export function TezgahHistoryDrawer({
   }, [items, nextCursor]);
 
   if (rows.length === 0) {
-    return null;
+    return (
+      <p className="text-sm text-[var(--muted)] print:hidden" data-tezgah-history-empty="">
+        İlk çıktın burada birikecek.
+      </p>
+    );
   }
 
   async function loadMore() {
@@ -726,6 +740,14 @@ export function TezgahHistoryDrawer({
                 {tool?.label ?? item.toolKey} · {formatWhen(item.createdAt)}
               </p>
               <ArchiveItemActions item={item} />
+              {onOpenTool && onReplay && isTezgahDeskTool(item.toolKey) ? (
+                <ArchiveWorkOrder
+                  item={item}
+                  signedIn={signedIn}
+                  onOpenTool={onOpenTool}
+                  onReplay={onReplay}
+                />
+              ) : null}
             </li>
           );
         })}

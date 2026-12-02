@@ -14,7 +14,7 @@ export const GRANT_CLOSED_WINDOW_NOTE = "katalog kaydı, başvuru penceresi kapa
 export const GRANT_UPCOMING_WINDOW_NOTE =
   "katalog kaydı, başvuru penceresi henüz açılmadı";
 
-export const GRANT_UNVERIFIED_NOTE = "katalog kaydı, resmî kaynak doğrulanmadı";
+export const GRANT_UNVERIFIED_NOTE = "katalog kaydı, son katalog kontrolü yok";
 
 /** Tam dosya mühürü. Onay, çağrı kodu ve destek tavanı taşımaz. */
 export const GRANT_DOSSIER_DISCLAIMER =

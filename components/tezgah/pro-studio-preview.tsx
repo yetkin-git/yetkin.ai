@@ -17,8 +17,8 @@ import {
   STUDIO_PHOTO_ZIP_FILENAME,
 } from "@/lib/tezgah/pro/studio-photo";
 import {
-  SAAS_BUILDER_ECOMMERCE_HREF,
   saasBuilderDukkanHandoffHref,
+  saasBuilderEcommerceHref,
 } from "@/lib/tezgah/pro/saas-builder-bridges";
 import {
   SAAS_HTML_FILENAME,
@@ -556,7 +556,7 @@ export function ProStudioPreview({
               Dijital Dükkan Vitrinine Geç (dukkan)
             </LinkButton>
             <LinkButton
-              href={SAAS_BUILDER_ECOMMERCE_HREF as Route}
+              href={saasBuilderEcommerceHref(signedIn)}
               variant="outline"
               data-saas-ecommerce=""
             >

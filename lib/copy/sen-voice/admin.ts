@@ -211,8 +211,8 @@ export const ADMIN_SEN = {
     submitRefund: "Sipariş tutarını iade et",
     employerVerifyTitle: "İşveren doğrula",
     employerVerifyHint:
-      "İlan kimliği ve gerekçe. Aynı vergi / TCKN altındaki aktif ilanlar da mühürlenir. Otomatik sicil yok.",
-    jobIdLabel: "İlan kimliği",
+      "Bekleyen ilanı seç ve gerekçeyi yaz. Aynı vergi numarası altındaki ilanlar da mühürlenir. Otomatik sicil yok.",
+    jobIdLabel: "Bekleyen ilan",
     submitEmployerVerify: "İşvereni doğrula",
     saved: "Yazıldı.",
     failed: "Yazılamadı.",

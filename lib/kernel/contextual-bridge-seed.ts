@@ -85,9 +85,9 @@ export function tezgahBridgeHintFor(input: {
 /**
  * YetkinHibe analiz formunun köprüden gelen başlangıç bağlamı.
  *
- * Yalnız **katalogda tanımlı** eksen kimlikleri yazılır (NACE `47`, yatırım
- * odağı `ihracat` / `arge`). Uydurma kimlik forma yazılırsa `parseHibeAnalysis`
- * reddeder ve kullanıcı sebepsiz hata görür; bu yüzden liste burada sabittir.
+ * Yalnız **katalogda tanımlı** eksen kimlikleri yazılır (E-Ticaret için NACE
+ * `47`, Kurumsal için yatırım odağı `arge`). İhracat beyanı yazılmaz: mağazada
+ * yurt dışı sipariş izi yoksa alan boş kalır, kullanıcı kendi beyanını seçer.
  *
  * Kullanıcıya görünen metin burada **yazılmaz**: marka aksı ve kopya sahipliği
  * `lib/copy/sen-voice/bridges.ts`'tedir (`verify:sen-axis` o klasörü tarar).
@@ -99,7 +99,7 @@ export type HibeBridgeNoteKey = "ecommerce" | "kurumsal";
 
 export type HibeBridgeContext = {
   /** Forma yazılacak varsayılanlar. Kullanıcının verdiği değer önceliklidir. */
-  defaults: { nace?: string; yatirim?: string; ihracat?: string };
+  defaults: { nace?: string; yatirim?: string };
   /** `SEN_VOICE.bridges.hibeContext` içindeki metin anahtarı. */
   noteKey: HibeBridgeNoteKey;
 };
@@ -107,7 +107,7 @@ export type HibeBridgeContext = {
 export function hibeBridgeContext(kaynak: BridgeKaynak | null): HibeBridgeContext | null {
   if (kaynak === "e-ticaret") {
     return {
-      defaults: { nace: "47", yatirim: "ihracat", ihracat: "evet" },
+      defaults: { nace: "47" },
       noteKey: "ecommerce",
     };
   }

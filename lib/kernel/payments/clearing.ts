@@ -3,7 +3,12 @@ import type { LedgerStore } from "@/lib/kernel/ledger/types";
 import { toPositiveAmountMinor } from "@/lib/kernel/money/amount-minor";
 import type { CurrencyCode } from "@/lib/kernel/money/currency";
 import { emitTransactionNotice } from "@/lib/kernel/observability/transaction-notice";
-import { classifyPaymentOrderPurpose, ledgerCreditLineForOrder, PAYMENT_ORDER_PURPOSE } from "@/lib/kernel/payments/order-purpose";
+import {
+  classifyPaymentOrderPurpose,
+  ledgerCreditLineForOrder,
+  ledgerDeliveredProductDebitLine,
+  PAYMENT_ORDER_PURPOSE,
+} from "@/lib/kernel/payments/order-purpose";
 
 export const WALLET_TOP_UP_PURPOSE = "wallet-top-up" as const;
 
@@ -159,6 +164,24 @@ export async function clearSuccessfulPaymentOrder(
       purpose: line.purpose,
       idempotencyKey: line.idempotencyKey,
     });
+    // P0-01 — teslim edilmiş dijital ürün aynı tx içinde karşılık DEBIT yazar.
+    // Junior `junior-license-debit:` ile aynı ayrım: anahtar CREDIT ile çakışmaz,
+    // ikinci clearing (CLEARED kısa devre) bakiyeyi yeniden düşürmez.
+    const debit = ledgerDeliveredProductDebitLine({
+      purpose: order.purpose,
+      merchantOid: order.merchantOid,
+    });
+    if (debit) {
+      await appendLedgerEntry(tx.ledger, {
+        userId: order.userId,
+        currencyCode: order.currencyCode,
+        amountMinor,
+        direction: "DEBIT",
+        label: debit.label,
+        purpose: debit.purpose,
+        idempotencyKey: debit.idempotencyKey,
+      });
+    }
 
     const paid = order.status === "PAID" ? order : await tx.orders.markPaid(order.id, now);
     const cleared = await tx.orders.markCleared(paid.id, now);

@@ -170,7 +170,23 @@ describe("Faz 2B fiyat, mağaza ve şerit", () => {
     const small = prefillFromStore({ storeName: "Moda Evi", categories: ["Giyim", "Giyim"] });
     expect(small.nace).toBe("13");
     expect(small.isletme).toBe("esnaf");
-    expect(small.yatirim).toBe("ihracat");
+    expect(small.yatirim).toBe("");
+    expect(small.ihracat).toBe("");
+    const exported = prefillFromStore({
+      storeName: "Moda Evi",
+      categories: ["Giyim"],
+      orders: [
+        { channel: "OWN_STORE", status: "SHIPPED", totalMinor: 250_000, shippingAddress: "Berlin Almanya" },
+        { channel: "OWN_STORE", status: "CANCELED", totalMinor: 9_999_00, shippingAddress: "Berlin Almanya" },
+      ],
+    });
+    expect(exported.ihracat).toBe("evet");
+    expect(exported.yatirim).toBe("ihracat");
+    expect(exported.orderCount).toBe(1);
+    expect(exported.revenueLabel).toContain("2.500");
+    expect(exported.sources.some((row) => row.field === "Çalışan sayısı" && row.origin.includes("sen yaz"))).toBe(
+      true,
+    );
     const wide = prefillFromStore({
       storeName: "Market",
       categories: Array.from({ length: 25 }, () => "Perakende"),

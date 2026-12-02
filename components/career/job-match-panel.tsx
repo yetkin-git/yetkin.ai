@@ -16,7 +16,7 @@ export function CareerJobMatchPanel({
         {board.state === "matches" ? (
           <>
             <p className="text-sm leading-6 text-[var(--muted)]">
-              Ağırlıklı puan, YetkinCV alt beceri puanın ile ilanın ağırlık matrisinden hesaplanır.
+              Serbest sınav puanın genel yetkinliğini gösterir; ilan kartındaki sayı ise ilanın istediği becerilere göre yeniden hesaplanır, bu yüzden ikisi farklı olabilir.
             </p>
             <ul className="mt-4 grid gap-3">
               {board.cards.map((card) => {
@@ -35,7 +35,14 @@ export function CareerJobMatchPanel({
                           : "rounded-2xl border border-amber-200 bg-amber-50/40 p-4"
                     }
                   >
-                    <p className="text-xs font-medium text-[var(--muted)]">{card.companyName}</p>
+                    <p className="text-xs font-medium text-[var(--muted)]">
+                      {card.companyName}
+                      {card.employerVerified ? (
+                        <span className="ml-2 inline-flex rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-900">
+                          Doğrulanmış İşveren
+                        </span>
+                      ) : null}
+                    </p>
                     <p className="mt-1 text-sm font-semibold text-[var(--foreground)]">{card.title}</p>
                     <p
                       className={

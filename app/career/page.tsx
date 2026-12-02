@@ -1,4 +1,6 @@
 import type { Metadata, Route } from "next";
+import { CareerPathBar } from "@/components/career/career-path-bar";
+import { TezgahProofList } from "@/components/career/tezgah-proof-list";
 import { ActionPlanPanel } from "@/components/career/action-plan-panel";
 import { YetkinCvStation } from "@/components/career/yetkincv-station";
 import { CareerCvEditor } from "@/components/career/career-cv-editor";
@@ -15,7 +17,7 @@ import { InterviewInvitePanel } from "@/components/career/interview-invite-panel
 import { CareerContextualBridges } from "@/components/kernel/contextual-bridge-presets";
 import { parseBridgeKaynak, type BridgeKaynak } from "@/lib/kernel/contextual-bridge-params";
 import { loadCareerCv } from "@/lib/career/cv-store";
-import { listTezgahPortfolioForUser } from "@/lib/career/tezgah-portfolio";
+import { listTezgahPortfolioForUser, loadTezgahOutputExamPrefill } from "@/lib/career/tezgah-portfolio";
 import { loadCandidateApplicationStatuses } from "@/lib/career/application-status";
 import { listInterviewInvitesForTalent } from "@/lib/career/interview-invite";
 import { Card } from "@/components/ui/card";
@@ -33,7 +35,7 @@ import {
 import { loadCareerEvidence } from "@/lib/career/evidence";
 import { loadCareerJobMatchBoard } from "@/lib/career/job-match-load";
 import { UNREAD_CAREER_JOB_MATCH_BOARD, type CareerJobMatchBoard } from "@/lib/career/job-matcher";
-import { loadLatestYetkinCvCard } from "@/lib/career/yetkincv-store";
+import { loadLatestYetkinCvCard, loadYetkinCvAttemptBudget } from "@/lib/career/yetkincv-store";
 import { buildCareerRoadmap } from "@/lib/career/roadmap";
 import { buildCareerSwot, type CareerEvidence } from "@/lib/career/swot";
 import { loadCareerDeskTasks } from "@/lib/career/desk-load";
@@ -60,13 +62,18 @@ export const metadata: Metadata = pageMetadata(PAGE_SEO.career);
 export default async function CareerPage({
   searchParams,
 }: {
-  searchParams: Promise<{ hedef?: string | string[]; kaynak?: string | string[] }>;
+  searchParams: Promise<{
+    hedef?: string | string[];
+    kaynak?: string | string[];
+    fromOutput?: string | string[];
+  }>;
 }) {
   const [session, query] = await Promise.all([getSession(), searchParams]);
   if (!session) {
     return <PublicCareerPanel plan={<ActionPlanPanel live={EMPTY_CAREER_ACTION_LIVE} />} />;
   }
   const hedef = Array.isArray(query.hedef) ? query.hedef[0] : query.hedef;
+  const fromOutput = Array.isArray(query.fromOutput) ? query.fromOutput[0] : query.fromOutput;
   /**
    * Köprü döngüsü: `/career?kaynak=hibe` ile gelen kullanıcıya "YetkinHibe'ye
    * dön" köprüsü basılmaz. Şerit hedefleri bugün `ilan` + `e-ticaret` olsa da
@@ -76,7 +83,13 @@ export default async function CareerPage({
   const bridgeCameFrom = parseBridgeKaynak(
     Array.isArray(query.kaynak) ? query.kaynak[0] : query.kaynak,
   );
-  return <SignedInCareerPage hedef={hedef ?? null} bridgeCameFrom={bridgeCameFrom} />;
+  return (
+    <SignedInCareerPage
+      hedef={hedef ?? null}
+      bridgeCameFrom={bridgeCameFrom}
+      fromOutput={fromOutput ?? null}
+    />
+  );
 }
 
 async function loadCareerActionStores(userId: string): Promise<CareerActionStoreSignal[]> {
@@ -149,12 +162,14 @@ function careerPlan(evidence: CareerEvidence | null, board: CareerJobMatchBoard,
 async function SignedInCareerPage({
   hedef,
   bridgeCameFrom = null,
+  fromOutput = null,
 }: {
   hedef: string | null;
   bridgeCameFrom?: BridgeKaynak | null;
+  fromOutput?: string | null;
 }) {
   const session = await requirePageSession();
-  const [board, deskTasks, yetkinCard, matchBoard, careerCv, tezgahProofs, applicationStatuses, interviewInvites] =
+  const [board, deskTasks, yetkinCard, matchBoard, careerCv, tezgahProofs, applicationStatuses, interviewInvites, attemptBudget, examPrefill] =
     await Promise.all([
       loadCareerBoard(session.id),
       loadCareerDeskTasks(session.id),
@@ -164,6 +179,8 @@ async function SignedInCareerPage({
       listTezgahPortfolioForUser(session.id).catch(() => []),
       loadCandidateApplicationStatuses(session.id).catch(() => []),
       listInterviewInvitesForTalent(session.id).catch(() => []),
+      loadYetkinCvAttemptBudget(session.id).catch(() => null),
+      fromOutput ? loadTezgahOutputExamPrefill(session.id, fromOutput).catch(() => "") : Promise.resolve(""),
     ]);
   const actionLive = await loadSignedInActionLive(session.id, board);
   const evidence = await loadCareerEvidence(session.id).catch(() => null);
@@ -217,32 +234,38 @@ async function SignedInCareerPage({
       {board === null ? (
         <p className="text-sm text-[var(--muted)]">{copy.loadSoft}</p>
       ) : null}
-      <YetkinCvStation signedIn initialCard={yetkinCard} />
-      <CareerCvEditor initialCv={careerCv} />
-      <ApplicationStatusCards cards={applicationStatuses} />
-      <InterviewInvitePanel initialInvites={interviewInvites} />
+      <CareerPathBar
+        done={[
+          yetkinCard != null,
+          yetkinCard?.passed === true,
+          yetkinCard?.published === true,
+          applicationStatuses.length > 0,
+        ]}
+      />
+      <YetkinCvStation
+        signedIn
+        initialCard={yetkinCard}
+        initialCvText={examPrefill}
+        attemptBudget={attemptBudget}
+      />
       <MeritSealBand
         stamps={stamps}
         proofCount={portfolio.length}
         publicTalentHref={publicTalentHref}
       />
-      <CareerContextualBridges cameFrom={bridgeCameFrom} />
+      <CareerJobMatchPanel board={matchBoard} activeSlug={coachTarget(matchBoard, hedef)?.slug ?? null} />
+      <ApplicationStatusCards cards={applicationStatuses} />
+      <InterviewInvitePanel initialInvites={interviewInvites} />
+      <CareerCvEditor initialCv={careerCv} />
       {tezgahProofs.length > 0 ? (
-        <Card title="Portföy Çıktıları (Tezgâh Kayıtlı)">
-          <ul className="space-y-2">
-            {tezgahProofs.map((item) => (
-              <li key={item.id} className="space-y-1">
-                <p className="text-sm font-medium text-[var(--foreground)]">{item.title}</p>
-                {item.body ? <p className="text-sm text-[var(--muted)]">{item.body}</p> : null}
-              </li>
-            ))}
-          </ul>
+        <Card title="Tezgâh'ta ürettiklerin">
+          <TezgahProofList items={tezgahProofs} />
         </Card>
       ) : null}
-      <CareerJobMatchPanel board={matchBoard} activeSlug={coachTarget(matchBoard, hedef)?.slug ?? null} />
-      {careerPlan(evidence, matchBoard, hedef)}
       <CareerDeskBoard tasks={deskTasks} />
       <AiCareerStudio verifiedBadges={verifiedBadges} />
+      {careerPlan(evidence, matchBoard, hedef)}
+      <CareerContextualBridges cameFrom={bridgeCameFrom} />
       <CareerPrivacyPanel />
       <div className="flex flex-wrap gap-2">
         <SealShareGuideButtons model={shareModel} />

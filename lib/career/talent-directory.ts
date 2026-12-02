@@ -5,6 +5,7 @@ import {
   publishedDirectoryCells,
   TALENT_DIRECTORY_K_MIN,
 } from "@/lib/career/k-anonymity";
+import { YETKINCV_VERTICALS, type YetkinCvVerticalId } from "@/lib/career/yetkincv-options";
 import { parsePublicTalentId, publicTalentPath } from "@/lib/career/public-talent";
 
 /**
@@ -19,20 +20,42 @@ export const TALENT_DIRECTORY_EXAM_HREF = "/career" as const;
 export const TALENT_DIRECTORY_EXAM_CTA = "Sınava gir" as const;
 export const TALENT_DIRECTORY_JOBS_HREF = "/ilan" as const;
 export const TALENT_DIRECTORY_JOBS_CTA = "Açık Kurumsal İlanları İncele" as const;
+export const CAREER_VITRIN_RULE =
+  "Vitrinde görünmek için yayın ücreti gerekir ve aynı grupta en az 5 yayınlanmış profil olmalıdır." as const;
 export const TALENT_DIRECTORY_EMPTY_MESSAGE =
-  "Henüz yayınlanmış profil yok. İlk profili sen oluştur: 60 soruluk sınavı çöz." as const;
+  `Henüz yayınlanmış profil yok. 8 soruluk uygulamalı testi çöz. ${CAREER_VITRIN_RULE}` as const;
 export const TALENT_DIRECTORY_UNAVAILABLE_MESSAGE =
   "Vitrin şu an yüklenemedi. Biraz sonra yenile." as const;
 
-export const TALENT_DIRECTORY_VERTICALS = [
-  { id: "eticaret", label: "E-Ticaret", slugs: ["02_ecommerce_ai", "ecommerce"] },
-  { id: "ofis", label: "Ofis & Veri", slugs: ["01_office_ai", "01_office_ai_ileri", "office"] },
-  { id: "sosyal", label: "Sosyal Medya", slugs: ["03_social_media_ai", "marketing"] },
-  { id: "chatbot", label: "Chatbot", slugs: ["04_chatbot_nocode", "software"] },
-  { id: "prompt", label: "Prompt", slugs: ["05_prompt_practice"] },
-] as const;
+const TALENT_VERTICAL_SLUGS: Record<YetkinCvVerticalId, readonly string[]> = {
+  ecommerce: ["02_ecommerce_ai", "ecommerce", "eticaret"],
+  grant: ["grant", "hibe"],
+  marketing: ["03_social_media_ai", "marketing", "sosyal"],
+  office: ["01_office_ai", "01_office_ai_ileri", "office", "ofis"],
+  software: ["04_chatbot_nocode", "05_prompt_practice", "software", "chatbot", "prompt"],
+};
 
-export type TalentVerticalId = (typeof TALENT_DIRECTORY_VERTICALS)[number]["id"];
+/** Sınav sözlüğüyle aynı 5 kimlik ve aynı Türkçe etiket. */
+export const TALENT_DIRECTORY_VERTICALS: readonly {
+  id: YetkinCvVerticalId;
+  label: string;
+  slugs: readonly string[];
+}[] = YETKINCV_VERTICALS.map((row) => ({
+  id: row.id,
+  label: row.label,
+  slugs: TALENT_VERTICAL_SLUGS[row.id],
+}));
+
+export type TalentVerticalId = YetkinCvVerticalId;
+
+const TALENT_VERTICAL_ALIASES: Record<string, TalentVerticalId> = {
+  eticaret: "ecommerce",
+  hibe: "grant",
+  ofis: "office",
+  sosyal: "marketing",
+  chatbot: "software",
+  prompt: "software",
+};
 
 export const TALENT_DIRECTORY_PROVINCES = [
   "Adana",
@@ -182,7 +205,8 @@ export function talentVerticalById(id: string): (typeof TALENT_DIRECTORY_VERTICA
 
 export function parseTalentVertical(raw: string | null | undefined): TalentVerticalId | null {
   const id = raw?.trim().toLowerCase() ?? "";
-  const vertical = talentVerticalById(id);
+  const alias = TALENT_VERTICAL_ALIASES[id];
+  const vertical = talentVerticalById(alias ?? id);
   return vertical ? vertical.id : null;
 }
 
@@ -349,4 +373,21 @@ export function projectTalentDirectory(
           return [{ verticalId: vertical.id, label: vertical.label, count: cell.count }];
         });
   return { status: "listed", experts, stats, kMin: TALENT_DIRECTORY_K_MIN };
+}
+
+/**
+ * K-anonimlik eşiği filtrelenmiş kümenin tamamına uygulanır (`projectTalentDirectory`).
+ * Sayfa dilimi bundan sonradır: dilim eşiğin altında kalsa da küme eşiği geçtiyse
+ * kartlar basılır.
+ */
+export function pageListedTalentDirectory(
+  view: TalentDirectoryView,
+  window: { skip: number; take: number },
+): TalentDirectoryView {
+  if (view.status !== "listed") {
+    return view;
+  }
+  const skip = Number.isInteger(window.skip) && window.skip > 0 ? window.skip : 0;
+  const take = Number.isInteger(window.take) && window.take > 0 ? window.take : view.experts.length;
+  return { ...view, experts: view.experts.slice(skip, skip + take) };
 }

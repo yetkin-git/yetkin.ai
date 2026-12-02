@@ -136,6 +136,35 @@ describe("çalışma odası teslimatı", () => {
     ).toBeNull();
   });
 
+  it("pazaryeri ve reklam teslimini kabul eder", () => {
+    const command = readCareerDeskCommand({
+      taskId: "task-1234",
+      delivery: {
+        tool: "pazaryeri",
+        filename: "pazaryeri-katalog.csv",
+        summary: "Pazaryeri kataloğu hazır.",
+        body: "sku,ad\n1,Çanta",
+      },
+    });
+    expect(command?.command).toMatchObject({ type: "deliver", delivery: { tool: "pazaryeri" } });
+    expect(
+      readCareerDeskCommand({
+        taskId: "task-1234",
+        delivery: {
+          tool: "reklam",
+          filename: "reklam-paketi.md",
+          summary: "Reklam paketi hazır.",
+          body: "Başlık\nMetin",
+        },
+      })?.command,
+    ).toMatchObject({ type: "deliver", delivery: { tool: "reklam" } });
+    expect(readFileSync(join(ROOT, "components/tezgah/desk-deliver-button.tsx"), "utf8")).toContain(
+      "Teslimat Olarak Ekle",
+    );
+    expect(readFileSync(join(ROOT, "components/tezgah/pazaryeri-preview.tsx"), "utf8")).toContain("DeskDeliverButton");
+    expect(readFileSync(join(ROOT, "components/tezgah/reklam-preview.tsx"), "utf8")).toContain("DeskDeliverButton");
+  });
+
   it("canlı yazma gelen kutu durumunu da günceller", () => {
     const sync = readFileSync(join(ROOT, "lib/career/desk-sync.ts"), "utf8");
     const service = readFileSync(join(ROOT, "lib/commerce/os-service.ts"), "utf8");

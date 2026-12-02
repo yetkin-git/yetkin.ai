@@ -65,6 +65,7 @@ export function GrantDetailWizard({
   briefReady,
   error,
   initialGrantId = "",
+  startOpen = false,
   onSubmit,
 }: {
   programs: readonly GrantWizardProgram[];
@@ -73,6 +74,7 @@ export function GrantDetailWizard({
   briefReady: boolean;
   error: string;
   initialGrantId?: string;
+  startOpen?: boolean;
   onSubmit: (details: GrantDetailsInput) => void;
 }) {
   const [targetGrantId, setTargetGrantId] = useState(initialGrantId);
@@ -131,9 +133,10 @@ export function GrantDetailWizard({
     <details
       data-grant-detail-wizard=""
       className="rounded-[var(--radius-card)] border border-[color-mix(in_srgb,var(--safir)_18%,transparent)] bg-[var(--surface)] print:hidden"
+      {...(startOpen ? { open: true } : {})}
     >
       <summary className="cursor-pointer px-6 py-4 text-base font-semibold text-[var(--foreground)]">
-        Başvuru Dosyasını Derinleştir (Kuruma Özel Ek Bilgiler)
+        Programa özel bilgileri ekle (isteğe bağlı)
       </summary>
       <div className="px-6 pb-6">
         <p className="text-sm leading-6 text-[var(--muted)]">{GRANT_DOSSIER_WIZARD_NOTE}</p>

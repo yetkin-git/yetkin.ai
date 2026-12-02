@@ -8,6 +8,7 @@ import {
   TEZGAH_GUEST_QUOTA_MESSAGE,
   TEZGAH_MEMBER_QUOTA_MESSAGE,
 } from "@/lib/tezgah/catalog";
+import { clipFormSnapshot } from "@/lib/tezgah/form-snapshot";
 import { withTezgahDeliverySignature } from "@/lib/tezgah/delivery-signature";
 import { applyPriceShield } from "@/lib/tezgah/guard/price-shield";
 import { tezgahSystemPrompt, tezgahUserPrompt } from "@/lib/tezgah/prompts";
@@ -175,7 +176,7 @@ export async function generateTezgahOutput(
     guest: input.guest,
     toolKey: parsed.data.tool,
     title,
-    inputSummary: tezgahUserPrompt(parsed.data),
+    inputSummary: clipFormSnapshot(parsed.data),
     outputContent: delivered,
   });
   const outputId = recorded.id;

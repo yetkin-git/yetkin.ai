@@ -74,7 +74,9 @@ async function withUniqueRetry<T>(work: () => Promise<T>): Promise<T> {
 
 function sealedCertificateHash(proof: SealedCareerProof): string | null {
   if (
-    (proof.sourceKind !== "ACADEMY_CERTIFICATE" && proof.sourceKind !== "YETKINHIBE_PROJECT") ||
+    (proof.sourceKind !== "ACADEMY_CERTIFICATE" &&
+      proof.sourceKind !== "YETKINHIBE_PROJECT" &&
+      proof.sourceKind !== "YETKINCV_SEAL") ||
     !proof.certificateHash
   ) {
     return null;

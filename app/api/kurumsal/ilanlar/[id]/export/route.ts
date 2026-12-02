@@ -37,9 +37,12 @@ export async function GET(
     if (format !== "csv") {
       throw new BadRequestError("Yalnız format=csv desteklenir.");
     }
+    const kapsam = new URL(request.url).searchParams.get("kapsam")?.trim().toLowerCase() ?? "";
+    const scope = kapsam === "tumu" ? "all" : "shortlist";
     const { title, rows } = await loadKurumsalShortlistCsvRows({
       ownerUserId: user.id,
       jobId: id,
+      scope,
     });
     const csv = buildKurumsalShortlistCsv(rows);
     return new Response(csv, {
@@ -47,7 +50,10 @@ export async function GET(
       headers: {
         "content-type": "text/csv; charset=utf-8",
         // Başlık değeri daima ASCII taşır; Türkçe ad `filename*` ile gider (ByteString sınırı).
-        "content-disposition": kurumsalShortlistCsvContentDisposition(title),
+        "content-disposition": kurumsalShortlistCsvContentDisposition(
+          title,
+          scope === "all" ? "tum-basvurular" : "kisa-liste",
+        ),
         "cache-control": "no-store",
         "x-request-id": requestId,
       },

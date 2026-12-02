@@ -7,7 +7,7 @@ import { SEN_VOICE } from "@/lib/copy/sen-voice";
 import { toAmountMinor } from "@/lib/kernel/money/amount-minor";
 import { formatMinor } from "@/lib/kernel/money/format";
 import { SETTLEMENT_CURRENCY } from "@/lib/kernel/money/currency";
-import { TEZGAH_FREE_MONTHLY_CREDITS, TEZGAH_TOOLS } from "@/lib/tezgah/catalog";
+import { TEZGAH_FREE_MONTHLY_CREDITS, TEZGAH_PRO_MONTHLY_CREDITS, TEZGAH_TOOLS } from "@/lib/tezgah/catalog";
 
 const ROOT = process.cwd();
 
@@ -181,9 +181,12 @@ describe("komuta merkezi projeksiyonu", () => {
       quota: { live: true, remaining: 3, limit: 3, lane: "PRO" },
       toolCount: TEZGAH_TOOLS.length,
     })[2];
-    expect(pro.stats[0]).toEqual({ label: "Tezgâh Pro", value: "Sınırsız Erişim" });
+    expect(pro.stats[0]).toEqual({
+      label: "Tezgâh Pro",
+      value: `30 günlük paket · ${TEZGAH_PRO_MONTHLY_CREDITS} hak`,
+    });
     expect(`${pro.stats[0]?.label} (${pro.stats[0]?.value})`).toBe(
-      "Tezgâh Pro (Sınırsız Erişim)",
+      `Tezgâh Pro (30 günlük paket · ${TEZGAH_PRO_MONTHLY_CREDITS} hak)`,
     );
     expect(pro.stats[0]?.value).not.toBe("3/3");
 
@@ -192,6 +195,25 @@ describe("komuta merkezi projeksiyonu", () => {
     expect(commandQuotaLane("prepaid")).toBe("CREDIT_PACK");
     expect(commandQuotaLane("pro")).toBe("PRO");
     expect(commandQuotaLane("closed")).toBe("CLOSED");
+    const inactive = projectCommandCenter({
+      pulse: EMPTY_DASHBOARD_PULSE,
+      stores: { kind: "ok", stores: [] },
+      quota: quotaDown,
+      toolCount: TEZGAH_TOOLS.length,
+      kurumsal: { live: true, active: false },
+    })[4];
+    expect(inactive.stats[0]).toEqual({ label: "İlan hakkı", value: "Paket aktif değil" });
+
+    const liveJobs = projectCommandCenter({
+      pulse: EMPTY_DASHBOARD_PULSE,
+      stores: { kind: "ok", stores: [] },
+      quota: quotaDown,
+      toolCount: TEZGAH_TOOLS.length,
+      kurumsal: { live: true, active: true, quota: 3, used: 1, remaining: 2 },
+    })[4];
+    expect(liveJobs.stats[0]?.value).toBe("3 ilan hakkından 1 kullanıldı · 2 kaldı");
+
+    expect(readSrc("app/dashboard/page.tsx")).toContain("readMemberKurumsalQuota");
     expect(readSrc("app/dashboard/load-command.ts")).toContain("commandQuotaLane");
     expect(readSrc("app/dashboard/load-command.ts")).toContain("quota.error");
   });

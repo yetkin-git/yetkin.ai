@@ -27,6 +27,7 @@ import {
   readTezgahCreditRemaining,
   readTezgahPackAmount,
   readTezgahProActive,
+  readTezgahProWindowStart,
   releaseTezgahCredit,
   type TezgahCreditHold,
 } from "@/lib/tezgah/paid-lane";
@@ -45,7 +46,7 @@ import {
  * |----------------|----------|-------------------------|------------------------------|
  * | Misafir        | `lite`   | `YYYY-MM-DD` (günlük)   | `TEZGAH_GUEST_DAILY_LIMIT`   |
  * | Üye (ücretsiz) | `lite`   | `YYYY-MM` (aylık)       | `TEZGAH_FREE_MONTHLY_CREDITS`|
- * | Üye (Pro)      | `lite`   | `YYYY-MM` (aylık)       | `TEZGAH_PRO_MONTHLY_CREDITS` |
+ * | Üye (Pro)      | `lite`   | `pro:YYYY-MM-DD`        | `TEZGAH_PRO_MONTHLY_CREDITS` |
  * | Herkes         | `tetkik` | `lifetime`              | 1 (ömür boyu)                |
  * | Herkes         | `free_template` | sayılmaz        | sınırsız                     |
  *
@@ -388,6 +389,35 @@ export function tezgahQuotaPeriodKey(
   return guest ? tezgahDayKey(now) : tezgahMonthKey(now);
 }
 
+/**
+ * Pro `lite` periyodu. `date_key` kolonu 16 karakterdir; kullanıcı kimliği
+ * zaten `subject_key` içindedir. Anahtar satın alma günüdür (`pro:YYYY-MM-DD`),
+ * takvim ayı (`YYYY-MM`) ile aynı satırı paylaşmaz.
+ * Pencere bilinmiyorsa `pro:open` — ücretsiz ay havuzundan ayrı durur.
+ */
+export function tezgahProWindowPeriodKey(start: Date | null): string {
+  if (!start || Number.isNaN(start.getTime())) {
+    return "pro:open";
+  }
+  const { year, month, day } = istanbulParts(start);
+  const key = `pro:${year}-${month}-${day}`;
+  return key.length <= 16 ? key : "pro:open";
+}
+
+async function actorPeriodKey(
+  actorId: string,
+  guest: boolean,
+  now: Date,
+  poolKey: TezgahPoolKey,
+  pro: boolean,
+): Promise<string> {
+  if (pro && poolKey === "lite") {
+    const start = await readTezgahProWindowStart(actorId, now);
+    return tezgahProWindowPeriodKey(start);
+  }
+  return tezgahQuotaPeriodKey(poolKey, now, guest);
+}
+
 /** Geriye dönük ad. `tezgahQuotaPeriodKey(pool, now)` ile aynıdır (üye hattı). */
 export function tezgahQuotaDateKey(poolKey: TezgahPoolKey, now = new Date()): string {
   return tezgahQuotaPeriodKey(poolKey, now);
@@ -539,7 +569,8 @@ async function effectiveLimitFor(input: {
   const baseLimit = input.pro
     ? tezgahProPoolLimit(input.poolKey)
     : tezgahPoolLimit(input.poolKey, input.guest);
-  if (input.guest || input.poolKey !== "lite" || baseLimit <= 0) {
+  // Pro 30 günlük penceredir; takvim ayı devri ve ücretsiz ay kullanımı ona yazılmaz.
+  if (input.pro || input.guest || input.poolKey !== "lite" || baseLimit <= 0) {
     return { limit: baseLimit, rollover: 0 };
   }
   let previousUsed: number | null = null;
@@ -565,11 +596,11 @@ export async function peekTezgahQuota(
   if (poolKey === "free_template") {
     return unlimitedSnapshot(guest, poolKey);
   }
-  const periodKey = tezgahQuotaPeriodKey(poolKey, now, guest);
   const proActive = !guest && (await readTezgahProActive(actorId, now));
+  const periodKey = await actorPeriodKey(actorId, guest, now, poolKey, proActive);
   if (proActive) {
-    // B-02 / S-01: Pro hattı kendi aylık tavanıyla (+devir) sayılır. Kota
-    // `tezgah_daily_quotas` periyot satırında durur; ayın 1'inde yenilenir.
+    // Pro hattı satın alma gününden 30 gün boyunca kendi satırında sayılır.
+    // Ücretsiz ay havuzu (`YYYY-MM`) bu 500 haktan düşülmez.
     const { limit: proLimit, rollover } = await effectiveLimitFor({
       poolKey,
       guest: false,
@@ -647,7 +678,7 @@ export async function peekTezgahQuota(
       guest,
       lane: "closed",
       poolKey,
-      error: guest ? "Günlük hak okunamadı." : "Aylık kredi okunamadı.",
+      error: guest ? "Günlük hak okunamadı." : "Üretim hakkı okunamadı.",
       status: 429,
       rollover,
       periodKey,
@@ -736,9 +767,10 @@ export async function consumeTezgahQuota(
   if (poolKey === "free_template") {
     return unlimitedSnapshot(guest, poolKey);
   }
-  const periodKey = tezgahQuotaPeriodKey(poolKey, now, guest);
-  if (!guest && (await readTezgahProActive(actorId, now))) {
-    // B-02 / S-01: Pro hattı gerçek aylık sayacı kullanır.
+  const proActive = !guest && (await readTezgahProActive(actorId, now));
+  const periodKey = await actorPeriodKey(actorId, guest, now, poolKey, proActive);
+  if (proActive) {
+    // Pro hattı 30 günlük pencere sayacını kullanır; ücretsiz ay satırına yazmaz.
     const { limit: proLimit, rollover } = await effectiveLimitFor({
       poolKey,
       guest: false,
@@ -758,7 +790,7 @@ export async function consumeTezgahQuota(
         guest: false,
         lane: "pro",
         poolKey,
-        error: "Aylık Pro kredisi yazılamadı.",
+        error: "30 günlük paket hakkı yazılamadı.",
         status: 429,
         rollover,
         periodKey,
@@ -882,7 +914,7 @@ export async function consumeTezgahQuota(
       guest,
       lane: "closed",
       poolKey,
-      error: guest ? "Günlük hak yazılamadı." : "Aylık kredi yazılamadı.",
+      error: guest ? "Günlük hak yazılamadı." : "Üretim hakkı yazılamadı.",
       status: 429,
       rollover,
       periodKey,
@@ -1016,7 +1048,8 @@ export async function refundTezgahQuota(
   if (poolKey === "free_template") {
     return peekTezgahQuota(actorId, guest, now, poolKey);
   }
-  const periodKey = tezgahQuotaPeriodKey(poolKey, now, guest);
+  const pro = lane === "pro";
+  const periodKey = await actorPeriodKey(actorId, guest, now, poolKey, pro && poolKey === "lite");
   if (options.command?.key) {
     await activeStore().forgetCommand(periodKey, actorId, poolKey, options.command.key);
   }
@@ -1029,7 +1062,6 @@ export async function refundTezgahQuota(
   if (lane !== "free" && lane !== "pro") {
     return peekTezgahQuota(actorId, guest, now, poolKey);
   }
-  const pro = lane === "pro";
   const { limit, rollover } = await effectiveLimitFor({
     poolKey,
     guest,

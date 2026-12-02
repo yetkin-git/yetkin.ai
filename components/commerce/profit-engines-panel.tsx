@@ -101,6 +101,43 @@ function verdictLabel(verdict: CampaignVerdict): string {
   return "Güvenli";
 }
 
+const DECISION_LABEL: Record<string, string> = {
+  PROPOSED: "Öneri",
+  ACCEPTED: "Kabul edildi",
+  DISMISSED: "Reddedildi",
+  SUGGESTED: "Öneri",
+  APPLIED: "Uygulandı",
+  NEW: "Yeni",
+};
+
+const ACTION_KIND_LABEL: Record<string, string> = {
+  REPRICE: "Fiyatı güncelle",
+  BUNDLE: "Paketle",
+  RESTOCK: "Stok yenile",
+};
+
+function verdictText(value: string): string {
+  if (value === "LOSS" || value === "THIN" || value === "SAFE") {
+    return verdictLabel(value);
+  }
+  return "Sonuç yok";
+}
+
+function decisionText(value: string): string {
+  return DECISION_LABEL[value] ?? "Durum";
+}
+
+function actionKindText(value: string): string {
+  return ACTION_KIND_LABEL[value] ?? "İşlem";
+}
+
+type PeriodTotals = {
+  revenueMinor?: number;
+  commissionMinor?: number;
+  cargoMinor?: number;
+  netMinor?: number;
+};
+
 /** "85,00" veya "85.00" → 8500 kuruş. Boş/bozuk → null. */
 function parseTryMinor(raw: string): number | null {
   const text = raw.trim().replace(/\s|₺|tl/gi, "");
@@ -180,6 +217,7 @@ export function ProfitEnginesPanel({ view }: { view: OsCockpitView }) {
   const [sim, setSim] = useState<SimResult | null>(null);
 
   const [bundles, setBundles] = useState<BundleRow[]>([]);
+  const [period, setPeriod] = useState<PeriodTotals | null>(null);
   const [briefSummary, setBriefSummary] = useState("");
   const [actions, setActions] = useState<ActionRow[]>([]);
   const [suggestions, setSuggestions] = useState<SuggestionRow[]>([]);
@@ -398,15 +436,35 @@ export function ProfitEnginesPanel({ view }: { view: OsCockpitView }) {
 
   async function loadBrief() {
     const data = await run<{
-      brief?: { summaryText?: string };
+      brief?: { summaryText?: string; netMinor?: number; payload?: { totals?: PeriodTotals } };
       actions?: ActionRow[];
       message?: string;
     }>(`/api/commerce/stores/${storeId}/briefs/today`, "GET");
     if (data?.brief?.summaryText) {
       setBriefSummary(data.brief.summaryText);
     }
+    const totals = data?.brief?.payload?.totals;
+    if (totals) {
+      setPeriod({
+        revenueMinor: totals.revenueMinor,
+        commissionMinor: totals.commissionMinor,
+        cargoMinor: totals.cargoMinor,
+        netMinor: totals.netMinor ?? data.brief?.netMinor,
+      });
+    } else if (typeof data?.brief?.netMinor === "number") {
+      setPeriod({ netMinor: data.brief.netMinor });
+    }
     if (data?.actions) {
       setActions(data.actions);
+    }
+  }
+
+  async function refreshToday(includeRadar: boolean) {
+    await loadBrief();
+    await loadBundles();
+    await loadCampaigns();
+    if (includeRadar) {
+      await scanRadar();
     }
   }
 
@@ -429,10 +487,19 @@ export function ProfitEnginesPanel({ view }: { view: OsCockpitView }) {
     }
   }
 
+  useEffect(() => {
+    if (!storeId) {
+      return;
+    }
+    void refreshToday(false);
+    // Mağaza değişince özet, paket ve kampanya kendiliğinden okunur.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [storeId]);
+
   if (!storeId) {
     return (
       <p className="mt-4 text-sm text-[var(--muted)]">
-        Kâr motorları için önce Ürün ve Stok Havuzu&apos;nda mağaza aç.
+        Kâr hesabı için önce ürün ekle.
       </p>
     );
   }
@@ -443,6 +510,62 @@ export function ProfitEnginesPanel({ view }: { view: OsCockpitView }) {
 
   return (
     <div className="mt-6 grid gap-4" data-profit-engines="">
+      <section className="rounded-2xl border border-[var(--border)] p-4" data-period-profit="">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-semibold">Dönem Kâr Özeti</h2>
+            <p className="mt-1 text-xs text-[var(--muted)]">
+              Bugünün gerçekleşen satışı: ciro, komisyon, kargo ve net kâr.
+            </p>
+          </div>
+          <Button type="button" size="sm" disabled={pending} onClick={() => void refreshToday(true)}>
+            Bugünü yenile
+          </Button>
+        </div>
+        {period ? (
+          <dl className="mt-3 grid gap-3 sm:grid-cols-4">
+            <div>
+              <dt className="text-xs text-[var(--muted)]">Ciro</dt>
+              <dd className="text-lg font-semibold">
+                {typeof period.revenueMinor === "number" ? formatTryMinor(period.revenueMinor) : "—"}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-[var(--muted)]">Komisyon</dt>
+              <dd className="text-lg font-semibold">
+                {typeof period.commissionMinor === "number" ? formatTryMinor(period.commissionMinor) : "—"}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-[var(--muted)]">Kargo</dt>
+              <dd className="text-lg font-semibold">
+                {typeof period.cargoMinor === "number" ? formatTryMinor(period.cargoMinor) : "—"}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-[var(--muted)]">Net kâr</dt>
+              <dd className="text-lg font-semibold">
+                {typeof period.netMinor === "number" ? formatTryMinor(period.netMinor) : "—"}
+              </dd>
+            </div>
+          </dl>
+        ) : (
+          <p className="mt-3 text-sm text-[var(--muted)]">Özet yükleniyor.</p>
+        )}
+        {briefSummary ? <p className="mt-3 text-sm">{briefSummary}</p> : null}
+      </section>
+
+      <section className="rounded-2xl border border-[var(--border)] p-4">
+        <h2 className="text-sm font-semibold">Toplu maliyet</h2>
+        <p className="mt-1 text-xs text-[var(--muted)]">
+          Çok ürünün maliyetini tek dosyadan yaz. Şablonu indir, doldur, yükle. Plan bu yüklemeyi kilitlemişse nedeni
+          ekranda yazar.
+        </p>
+        <a href="#toplu-maliyet" className="mt-2 inline-block text-sm font-semibold text-[var(--safir-deep)] hover:underline">
+          Toplu maliyet yüklemeyi aç
+        </a>
+      </section>
+
       {(message || error) && (
         <p
           className={`text-sm ${error ? "text-[var(--rose)]" : "text-[var(--foreground)]"}`}
@@ -582,7 +705,12 @@ export function ProfitEnginesPanel({ view }: { view: OsCockpitView }) {
         </div>
         {listPriceMinor < 1 && selected ? (
           <p className="mt-2 text-xs text-[var(--rose)]">
-            Bu varyantın fiyatı yok. Önce ürün kartında fiyat yaz.
+            <Link
+              href={cockpitHref(`/magazam/${selected.product.storeId}/urunler/${selected.product.id}`)}
+              className="font-semibold underline"
+            >
+              Bu varyantın fiyatı yok. Ürün kartında fiyat yaz.
+            </Link>
           </p>
         ) : null}
         {options.length === 0 ? (
@@ -625,9 +753,6 @@ export function ProfitEnginesPanel({ view }: { view: OsCockpitView }) {
             onClick={() => void saveCampaign()}
           >
             Kaydet ve metin üret
-          </Button>
-          <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => void loadCampaigns()}>
-            Kampanyaları getir
           </Button>
         </div>
         {live ? (
@@ -683,7 +808,7 @@ export function ProfitEnginesPanel({ view }: { view: OsCockpitView }) {
                 <p className="font-semibold">{row.title}</p>
                 <p className="mt-1 text-xs text-[var(--muted)]">{row.body}</p>
                 <p className="mt-1 text-xs">
-                  İndirim %{(row.discountBps / 100).toFixed(0)} · net {formatTryMinor(row.netMinor)} · {row.verdict}
+                  İndirim %{(row.discountBps / 100).toFixed(0)} · net {formatTryMinor(row.netMinor)} · {verdictText(row.verdict)}
                 </p>
               </li>
             ))}
@@ -699,9 +824,6 @@ export function ProfitEnginesPanel({ view }: { view: OsCockpitView }) {
         <div className="mt-3 flex flex-wrap gap-2">
           <Button type="button" size="sm" disabled={pending} onClick={() => void proposeBundles()}>
             Paket tara
-          </Button>
-          <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => void loadBundles()}>
-            Önerileri getir
           </Button>
         </div>
         {bundles.length === 0 ? (
@@ -732,7 +854,7 @@ export function ProfitEnginesPanel({ view }: { view: OsCockpitView }) {
                     Tek tıkla set ürün oluştur
                   </Button>
                 ) : (
-                  <p className="mt-2 text-xs font-semibold text-[var(--safir-deep)]">{row.status}</p>
+                  <p className="mt-2 text-xs font-semibold text-[var(--safir-deep)]">{decisionText(row.status)}</p>
                 )}
               </li>
             ))}
@@ -743,23 +865,14 @@ export function ProfitEnginesPanel({ view }: { view: OsCockpitView }) {
       <section className="rounded-2xl border border-[var(--border)] p-4">
         <h2 className="text-sm font-semibold">Kâr özeti ve fırsat radarı</h2>
         <p className="mt-1 text-xs text-[var(--muted)]">
-          Zarar eden SKU&apos;lar, kritik stok ve katalog boşlukları. Rakam uydurulmaz.
+          Zarar eden SKU&apos;lar, kritik stok ve katalog boşlukları. Rakam uydurulmaz. «Bugünü yenile» radarı da tarar.
         </p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <Button type="button" size="sm" disabled={pending} onClick={() => void loadBrief()}>
-            Bugünün özetini getir
-          </Button>
-          <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => void scanRadar()}>
-            Fırsat radarı tara
-          </Button>
-        </div>
-        {briefSummary ? <p className="mt-3 text-sm">{briefSummary}</p> : null}
         {actions.length > 0 ? (
           <ul className="mt-2 grid gap-2">
             {actions.map((action) => (
               <li key={action.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
                 <span className="min-w-0">
-                  <span className="font-semibold">{action.kind}</span>
+                  <span className="font-semibold">{actionKindText(action.kind)}</span>
                   <span className="mt-0.5 block text-xs text-[var(--muted)]">{action.rationale}</span>
                 </span>
                 {action.status === "SUGGESTED" ? (
@@ -767,7 +880,7 @@ export function ProfitEnginesPanel({ view }: { view: OsCockpitView }) {
                     Tek tıkla uygula
                   </Button>
                 ) : (
-                  <span className="text-xs text-[var(--muted)]">{action.status}</span>
+                  <span className="text-xs text-[var(--muted)]">{decisionText(action.status)}</span>
                 )}
               </li>
             ))}

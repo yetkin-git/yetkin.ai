@@ -1,5 +1,6 @@
 import type { Route } from "next";
 import type { DukkanSectorId } from "@/lib/tezgah/dukkan/copy";
+import { buildCitizenRegisterHref } from "@/lib/kernel/auth/redirects";
 
 /** Dükkan → reklam masası. İşletme adı ve hizmet özeti ön-dolgulu. */
 export function dukkanReklamHandoffHref(input: {
@@ -24,5 +25,8 @@ export function dukkanReklamHandoffHref(input: {
   return `/tezgah?${params.toString()}` as Route;
 }
 
-/** Dükkan → e-ticaret işletim sistemi. */
-export const DUKKAN_ECOMMERCE_HREF = "/panel/e-ticaret" as const;
+/** Dükkan → e-ticaret. Misafir kayıt yoluyla, üye doğrudan kokpite gider. */
+export function dukkanEcommerceHref(signedIn: boolean): Route {
+  const target = "/panel/e-ticaret";
+  return (signedIn ? target : buildCitizenRegisterHref(target)) as Route;
+}

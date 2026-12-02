@@ -8,6 +8,7 @@ import { guardTezgahGenerateRate } from "@/lib/tezgah/generate-guard";
 import { generateStudioPhotoPack } from "@/lib/tezgah/pro/studio-photo-engine";
 import { studioPhotoGenerateRequestSchema } from "@/lib/tezgah/pro/studio-photo-schema";
 import { recordSignedTezgahOutput } from "@/lib/tezgah/record-output";
+import { clipFormSnapshot } from "@/lib/tezgah/form-snapshot";
 
 /**
  * Görsel & Ürün Stüdyosu — `generateImage` gümrüğü.
@@ -46,7 +47,7 @@ export async function POST(request: Request) {
       guest: actor.guest,
       toolKey: "studio-photo",
       title: result.pack.summary.slice(0, 160),
-      inputSummary: `${parsed.data.scene} · ${result.pack.standardLabel}`.slice(0, 500),
+      inputSummary: clipFormSnapshot(parsed.data),
       outputContent: result.archiveContent,
     });
     return jsonOk(

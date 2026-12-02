@@ -36,7 +36,8 @@ function StepCard({
   last: boolean;
   signedIn: boolean;
 }) {
-  const protectedTarget = isProtectedCitizenPath(step.href);
+  const stepPath = step.href.split("?")[0] ?? step.href;
+  const protectedTarget = isProtectedCitizenPath(stepPath);
   const openTry = isOpenGuestTryPath(step.href);
 
   return (
@@ -274,7 +275,7 @@ export function WorkflowModuleTabs({
 }) {
   return (
     <nav aria-label="Modül seç" className="mt-6">
-      <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+      <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
         {modules.map((module) => {
           const active = module.id === activeId;
           return (

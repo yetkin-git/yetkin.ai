@@ -8,6 +8,8 @@ import type { YetkinCvVerticalId } from "@/lib/career/yetkincv-options";
 
 export const KURUMSAL_SCREENING_MODULE = "kurumsal" as const;
 export const KURUMSAL_SCREENING_UNIT = "job-screening-pack" as const;
+/** İşverenin gördüğü ürün adı. Katalog birim anahtarı ekrana basılmaz. */
+export const KURUMSAL_SCREENING_PRODUCT_NAME = "Kurumsal İlan ve Aday Eleme Paketi" as const;
 export const KURUMSAL_DEFAULT_MIN_SCORE = 70 as const;
 export const KURUMSAL_DEFAULT_SHORTLIST = 5 as const;
 export const KURUMSAL_SHORTLIST_MAX = 50 as const;
@@ -71,11 +73,23 @@ export type OwnerApplicantView = {
   cvSummary: string;
   testScore: number | null;
   weightedScore: number | null;
+  /** Serbest YetkinCV mührü. İlan sınavından ayrıdır; yoksa null. */
+  freeYetkinScore: number | null;
   skillLine: string | null;
   certificateCode: string | null;
+  /** İlana özel başvuru özeti. Ücretli vitrin sayfası değildir. */
   verifyPath: string | null;
   band: KurumsalApplicationBand;
   rank: number | null;
+  invitable: boolean;
+  invited: boolean;
+};
+
+export type KurumsalQuotaPanel = {
+  state: "ready" | "missing" | "exhausted" | "unsold" | "unknown";
+  used: number;
+  remaining: number;
+  quota: number;
 };
 
 export type OwnerJobView = PublicKurumsalJobView & {
@@ -83,6 +97,9 @@ export type OwnerJobView = PublicKurumsalJobView & {
   isActive: boolean;
   applyPath: string;
   applicants: OwnerApplicantView[];
+  applicantTotal: number;
+  applicantsTruncated: boolean;
+  verificationRequested: boolean;
 };
 
 export type RankableApplication = {
@@ -251,7 +268,7 @@ export function parseCriteriaWeights(
     const key = row.key.trim();
     const label = byKey.get(key);
     if (!SKILL_KEY_RE.test(key) || !label) {
-      return { ok: false, error: "Yetkinlik bu uzmanlığın vaka bankasından seçilir." };
+      return { ok: false, error: "Bu yetkinlik seçtiğin uzmanlıkta yok." };
     }
     if (seen.has(key)) {
       return { ok: false, error: "Aynı yetkinlik iki kez seçilemez." };
@@ -275,6 +292,31 @@ export function readStoredCriteria(
 ): ScreeningCriterion[] {
   const parsed = parseCriteriaWeights(raw, allowed);
   return parsed.ok ? parsed.value : [];
+}
+
+/**
+ * Kokpit bandı, dilimlenmiş listeden yeniden hesaplanmaz.
+ * SHORTLISTED yalnız kalıcı durumdan gelir; aksi halde 80 satırlık pencere yanlış kişiyi öne alır.
+ */
+export function bandFromPersistedStatus(
+  status: string,
+  weightedScore: number | null,
+  minScore: number,
+): KurumsalApplicationBand {
+  if (status === "SHORTLISTED") {
+    return "SHORTLISTED";
+  }
+  if (status === "QUALIFIED_NOT_SHORTLISTED") {
+    return "QUALIFIED_NOT_SHORTLISTED";
+  }
+  if (status === "REJECTED") {
+    return "BELOW_THRESHOLD";
+  }
+  if (status === "TESTED" && weightedScore != null) {
+    const bar = Number.isInteger(minScore) && minScore >= 0 && minScore <= 100 ? minScore : KURUMSAL_DEFAULT_MIN_SCORE;
+    return weightedScore >= bar ? "QUALIFIED_NOT_SHORTLISTED" : "BELOW_THRESHOLD";
+  }
+  return "PENDING_TEST";
 }
 
 export function rankJobApplications<T extends RankableApplication>(
@@ -505,7 +547,7 @@ export function parseKurumsalJobDraft(
   if (!isKurumsalTaxNumber(taxNumber)) {
     return {
       ok: false,
-      error: "Vergi / TCKN numarası geçersiz. 10 haneli VKN veya 11 haneli TCKN checksum’ı tutmalı.",
+      error: "10 haneli geçerli VKN giriniz.",
     };
   }
   if (typeof minScore !== "number" || !Number.isInteger(minScore) || minScore < 0 || minScore > 100) {

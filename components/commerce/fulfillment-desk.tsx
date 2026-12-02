@@ -43,6 +43,8 @@ const COLUMNS = [
   { id: "NEW", label: "Sipariş geldi" },
   { id: "PREPARED", label: "Hazırlandı" },
   { id: "SHIPPED", label: "Kargoya verildi" },
+  { id: "DELIVERED", label: "Teslim edildi" },
+  { id: "CANCELED", label: "İptal" },
 ] as const;
 
 function toLabel(order: DeskOrder, sender: DeskLabel, trackingCode: string): ShippingLabelItem {
@@ -129,6 +131,18 @@ export function FulfillmentDesk({ storeId }: { storeId: string | null }) {
     );
     if (data) {
       setMessage("Sipariş hazırlandı.");
+    }
+  }
+
+  async function moveStatus(orderId: string, status: "DELIVERED" | "CANCELED") {
+    if (!storeId) {
+      return;
+    }
+    const data = await run(() =>
+      commerceMutate(`/api/commerce/stores/${storeId}/orders/${orderId}/status`, "PATCH", { status }, true),
+    );
+    if (data) {
+      setMessage(status === "DELIVERED" ? "Sipariş teslim edildi." : "Sipariş iptal edildi.");
     }
   }
 
@@ -289,6 +303,27 @@ export function FulfillmentDesk({ storeId }: { storeId: string | null }) {
                         {order.status === "NEW" ? (
                           <Button type="button" size="sm" disabled={pending} onClick={() => void markPrepared(order.id)}>
                             Hazırlandı işaretle
+                          </Button>
+                        ) : null}
+                        {order.status === "NEW" || order.status === "PREPARED" ? (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            disabled={pending}
+                            onClick={() => void moveStatus(order.id, "CANCELED")}
+                          >
+                            İptal et
+                          </Button>
+                        ) : null}
+                        {order.status === "SHIPPED" ? (
+                          <Button
+                            type="button"
+                            size="sm"
+                            disabled={pending}
+                            onClick={() => void moveStatus(order.id, "DELIVERED")}
+                          >
+                            Teslim edildi
                           </Button>
                         ) : null}
                       </div>

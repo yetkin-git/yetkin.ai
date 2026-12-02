@@ -155,7 +155,12 @@ export function jsonFromUnknown(
     return jsonFail(error.message, 401, requestId, request);
   }
   if (error instanceof PaymentRequiredError) {
-    return jsonFail(error.message, 402, requestId, request);
+    const response = jsonFail(error.message, 402, requestId, request);
+    // Zarf köküne alan eklenmez. Satın alma yolu başlıktadır; kokpit 402'de düğmeyi açar.
+    if (error.purchasePath.startsWith("/")) {
+      response.headers.set("x-yetkin-purchase-path", error.purchasePath);
+    }
+    return response;
   }
   if (error instanceof ForbiddenError) {
     return jsonFail(error.message, 403, requestId, request);

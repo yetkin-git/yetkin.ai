@@ -197,7 +197,7 @@ describe("studio-photo istasyonu — generateImage, iade, dürüst standart, kö
     expect(src).toContain("Hedef Pazaryeri Standardı");
 
     const catalog = readSrc("lib/tezgah/catalog.ts");
-    expect(catalog).toContain("Hedef Pazaryeri Standardı");
+    expect(catalog).toContain("Görsel nerede yayınlanacak?");
     expect(catalog).not.toContain('name: "widthPx"');
     expect(catalog).toContain('"studio-photo": "lite"');
   });

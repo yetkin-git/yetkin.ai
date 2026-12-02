@@ -45,7 +45,19 @@ describe("Auth redirect sicili", () => {
     expect(isSafeAuthNextPath("/panel/e-ticaret")).toBe(true);
     expect(isSafeAuthNextPath("/hibe")).toBe(true);
     expect(buildCitizenLoginHref("/hibe")).toBe("/login?next=%2Fhibe");
-    expect(resolvePostLoginPath("/hibe?sekme=analiz")).toBe("/hibe");
+    expect(resolvePostLoginPath("/hibe?sekme=analiz")).toBe("/hibe?sekme=analiz");
+    expect(resolvePostLoginPath("/panel/hibe?sekme=evil&fikir=Depo+yazılımı")).toBe(
+      `/panel/hibe?${new URLSearchParams({ fikir: "Depo yazılımı" }).toString()}`,
+    );
+    expect(resolvePostLoginPath("/panel/e-ticaret?sekme=havuz")).toBe("/panel/e-ticaret?sekme=havuz");
+    expect(resolvePostLoginPath("/vize/abc123")).toBe("/vize/abc123");
+    expect(isSafeAuthNextPath("/vize/abc123")).toBe(true);
+    expect(resolvePostLoginPath("/panel/hibe?fikir=" + "a".repeat(500))).toBe(
+      `/panel/hibe?fikir=${"a".repeat(400)}`,
+    );
+    expect(resolvePostLoginPath("/tezgah?tool=pazaryeri")).toBe("/tezgah?tool=pazaryeri");
+    expect(resolvePostLoginPath("/tezgah?tool=evil")).toBe("/tezgah");
+    expect(resolvePostLoginPath("/tezgah#studio-photo")).toBe("/tezgah#studio-photo");
     expect(isSafeAuthNextPath("/kurumsal")).toBe(true);
     expect(isSafeAuthNextPath("/kurumsal/ilanlar")).toBe(true);
     expect(isSafeAuthNextPath("/kurumsal/ilan/yeni")).toBe(false);

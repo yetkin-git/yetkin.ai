@@ -7,9 +7,12 @@ import {
   type CheckoutBillingInfo,
 } from "@/lib/kernel/identity/billing-info";
 import { appendLedgerEntry } from "@/lib/kernel/ledger/engine";
-import { createPrismaLedgerStore } from "@/lib/kernel/ledger/prisma-store";
+import { bindLedgerStore } from "@/lib/kernel/ledger/prisma-store";
 import { toPositiveAmountMinor } from "@/lib/kernel/money/amount-minor";
-import { ledgerCreditLineForOrder } from "@/lib/kernel/payments/order-purpose";
+import {
+  ledgerCreditLineForOrder,
+  ledgerDeliveredProductDebitLine,
+} from "@/lib/kernel/payments/order-purpose";
 import { logEvent } from "@/lib/kernel/observability/log";
 import {
   fulfillTezgahOrder,
@@ -102,17 +105,39 @@ export async function bindGuestOrderToUser(
   // `wallet-top-up:{merchantOid}` anahtarı burada ilk kez kullanılır.
   // Ürün siparişi (hibe) kendi etiketiyle yazılır (Ş3 / B-03); `walletTopUpLedgerIdempotencyKey`
   // sabiti o satırlar için kullanılmaz, anahtar `ledgerCreditLineForOrder` üretir.
+  // Teslim edilmiş dijital ürün (YetkinCV, kurumsal paket, hibe ajans) CREDIT ile
+  // aynı tx içinde karşılık DEBIT yazar; harcanabilir bakiye kalmaz.
   let walletCredited = false;
   try {
     const line = ledgerCreditLineForOrder({ purpose: order.purpose, merchantOid: order.merchantOid });
-    const appended = await appendLedgerEntry(createPrismaLedgerStore(), {
-      userId: input.userId,
-      currencyCode: "TRY",
-      amountMinor: toPositiveAmountMinor(order.amountMinor),
-      direction: "CREDIT",
-      label: line.label,
-      purpose: line.purpose,
-      idempotencyKey: line.idempotencyKey,
+    const debit = ledgerDeliveredProductDebitLine({
+      purpose: order.purpose,
+      merchantOid: order.merchantOid,
+    });
+    const amountMinor = toPositiveAmountMinor(order.amountMinor);
+    const appended = await prisma.$transaction(async (tx) => {
+      const ledger = bindLedgerStore(tx);
+      const credited = await appendLedgerEntry(ledger, {
+        userId: input.userId,
+        currencyCode: "TRY",
+        amountMinor,
+        direction: "CREDIT",
+        label: line.label,
+        purpose: line.purpose,
+        idempotencyKey: line.idempotencyKey,
+      });
+      if (debit) {
+        await appendLedgerEntry(ledger, {
+          userId: input.userId,
+          currencyCode: "TRY",
+          amountMinor,
+          direction: "DEBIT",
+          label: debit.label,
+          purpose: debit.purpose,
+          idempotencyKey: debit.idempotencyKey,
+        });
+      }
+      return credited;
     });
     walletCredited = appended.applied;
   } catch (error) {

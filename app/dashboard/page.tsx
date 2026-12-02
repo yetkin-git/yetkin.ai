@@ -4,7 +4,11 @@ import { NextBestActionCard } from "@/components/dashboard/next-best-action-card
 import { DashboardPulseProvider } from "@/components/dashboard/dashboard-pulse-provider";
 import { PageHeader, RoomFrame } from "@/components/ui/page-header";
 import { emptyDashboardPulse, loadDashboardPulse } from "@/app/api/dashboard/pulse/load";
-import { assembleSignedInCommand, readMemberTezgahQuota } from "@/app/dashboard/load-command";
+import {
+  assembleSignedInCommand,
+  readMemberKurumsalQuota,
+  readMemberTezgahQuota,
+} from "@/app/dashboard/load-command";
 import { readHibeCommandCounts } from "@/lib/yetkinhibe/os-load";
 import { loadOwnerStores } from "@/lib/commerce/cockpit-load";
 import { SEN_VOICE } from "@/lib/copy/sen-voice";
@@ -25,14 +29,15 @@ export default async function DashboardPage() {
 async function SignedInDashboard() {
   const copy = SEN_VOICE.dashboard;
   const session = await requirePageSession();
-  const [board, pulse, stores, quota, hibe] = await Promise.all([
+  const [board, pulse, stores, quota, hibe, kurumsal] = await Promise.all([
     loadIdentityBoard(session.id),
     loadDashboardPulse(session.id).catch(() => emptyDashboardPulse()),
     loadOwnerStores(session.id).catch(() => ({ kind: "down" as const })),
     readMemberTezgahQuota(session.id),
     readHibeCommandCounts(session.id),
+    readMemberKurumsalQuota(session.id),
   ]);
-  const command = assembleSignedInCommand({ pulse, stores, quota, hibe });
+  const command = assembleSignedInCommand({ pulse, stores, quota, hibe, kurumsal });
   const title = copy.welcomeTitle({
     signedIn: true,
     displayName: board?.user?.displayName,

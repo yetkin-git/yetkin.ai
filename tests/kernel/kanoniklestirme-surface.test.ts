@@ -172,7 +172,7 @@ describe("Faz 1 kanonikleştirme yüzeyi", () => {
     });
     expect(unversioned).toEqual({
       ok: false,
-      error: "v1 zarfı okunamadı.",
+      error: "İşlem tamamlanamadı, yeniden dene.",
       envelope: "unknown",
     });
 

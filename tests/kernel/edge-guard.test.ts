@@ -266,6 +266,7 @@ describe("kenar güvenlik başlıkları", () => {
     expectClientStyleCsp(csp, nonce);
     expect(headers.get("X-Content-Type-Options")).toBe("nosniff");
     expect(headers.get("X-Frame-Options")).toBe("DENY");
+    expect(csp).toContain("frame-ancestors 'none'");
     expect(headers.get("Referrer-Policy")).toBe("strict-origin-when-cross-origin");
     expect(headers.get("Permissions-Policy")).toBe(EDGE_PERMISSIONS_POLICY_VALUE);
     expect(EDGE_PERMISSIONS_POLICY_VALUE).toContain("microphone=()");
@@ -274,6 +275,36 @@ describe("kenar güvenlik başlıkları", () => {
     expect(EDGE_PERMISSIONS_POLICY_VALUE).toContain("https://www.paytr.com");
     expect(EDGE_PERMISSIONS_POLICY_VALUE).not.toContain("payment=()");
     expect(headers.has("Strict-Transport-Security")).toBe(false);
+  });
+
+  it("ödeme dönüş köprüsü kendi kökende çerçevelenir; diğer yollar kapanır", () => {
+    function frameFor(pathname: string | undefined) {
+      const headers = new Map<string, string>();
+      applyEdgeSecurityHeaders(
+        {
+          headers: {
+            set(name, value) {
+              headers.set(name, value);
+            },
+          },
+        },
+        { nonce: "frame-nonce", env: { NODE_ENV: "test" }, pathname },
+      );
+      return {
+        csp: headers.get("Content-Security-Policy") ?? "",
+        frame: headers.get("X-Frame-Options"),
+      };
+    }
+    for (const path of ["/cuzdan", "/kasa/donus", "/cuzdan/", "/kasa/donus/"]) {
+      const row = frameFor(path);
+      expect(row.csp, path).toContain("frame-ancestors 'self'");
+      expect(row.csp, path).not.toContain("frame-ancestors 'none'");
+      expect(row.frame, path).toBe("SAMEORIGIN");
+    }
+    const academy = frameFor("/academy");
+    expect(academy.csp).toContain("frame-ancestors 'none'");
+    expect(academy.frame).toBe("DENY");
+    expect(frameFor(undefined).frame).toBe("DENY");
   });
 
   it("mikrofon sitede kapalıdır; yalnız /junior yolunda self izni vardır", () => {

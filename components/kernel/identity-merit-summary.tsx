@@ -22,6 +22,7 @@ const SOURCE_TONE: Record<PassportStampSourceKind, "safir" | "emerald" | "amber"
   ACADEMY_CERTIFICATE: "safir",
   FREELANCER_RELEASE: "emerald",
   YETKINHIBE_PROJECT: "amber",
+  YETKINCV_SEAL: "safir",
 };
 
 export function IdentityMeritSummary({

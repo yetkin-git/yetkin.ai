@@ -80,7 +80,7 @@ export async function GET(request: Request) {
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       // Bir fazla satır oku: "daha var mı" sorusu tek sorguda yanıtlanır.
       take: ARCHIVE_PAGE_SIZE + 1,
-      select: { id: true, toolKey: true, title: true, createdAt: true },
+      select: { id: true, toolKey: true, title: true, inputSummary: true, createdAt: true },
     });
     const page = rows.slice(0, ARCHIVE_PAGE_SIZE);
     const last = page[page.length - 1];
@@ -90,6 +90,7 @@ export async function GET(request: Request) {
           id: row.id,
           toolKey: row.toolKey,
           title: row.title,
+          inputSummary: row.inputSummary,
           createdAt: row.createdAt.toISOString(),
         })),
         nextCursor: rows.length > ARCHIVE_PAGE_SIZE && last ? cursorFor(last) : null,

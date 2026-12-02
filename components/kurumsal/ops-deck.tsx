@@ -1,7 +1,12 @@
 import { KurumsalRoadmapCards } from "@/components/kurumsal/roadmap-cards";
 import { KurumsalScreeningCockpit } from "@/components/kurumsal/screening-cockpit";
 import type { KurumsalOfferQuote } from "@/lib/sales/kurumsal-offers";
-import type { KurumsalSkillCatalog, OwnerJobView } from "@/lib/sales/kurumsal-screening";
+import type {
+  KurumsalJobVerticalId,
+  KurumsalQuotaPanel,
+  KurumsalSkillCatalog,
+  OwnerJobView,
+} from "@/lib/sales/kurumsal-screening";
 import type { BridgeKaynak } from "@/lib/kernel/contextual-bridge-params";
 
 export function KurumsalOpsDeck({
@@ -14,6 +19,10 @@ export function KurumsalOpsDeck({
   offerHref,
   initialTitle = "",
   bridgeCameFrom = null,
+  initialVertical = null,
+  initialCriteria = null,
+  criteriaSuggested = false,
+  quota = null,
 }: {
   jobs: OwnerJobView[];
   skills: KurumsalSkillCatalog;
@@ -24,6 +33,10 @@ export function KurumsalOpsDeck({
   offerHref: string;
   initialTitle?: string;
   bridgeCameFrom?: BridgeKaynak | null;
+  initialVertical?: KurumsalJobVerticalId | null;
+  initialCriteria?: { keys: string[]; weights: Record<string, string> } | null;
+  criteriaSuggested?: boolean;
+  quota?: KurumsalQuotaPanel | null;
 }) {
   return (
     <div className="grid items-start gap-4 xl:grid-cols-3" data-kurumsal-ops="center">
@@ -36,6 +49,10 @@ export function KurumsalOpsDeck({
         screeningPrice={screeningPrice}
         initialTitle={initialTitle}
         bridgeCameFrom={bridgeCameFrom}
+        initialVertical={initialVertical}
+        initialCriteria={initialCriteria}
+        criteriaSuggested={criteriaSuggested}
+        quota={quota}
       />
       <KurumsalRoadmapCards offerHref={offerHref} />
     </div>

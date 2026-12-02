@@ -9,8 +9,8 @@
  *
  * Sözleşme:
  * - Dönüşüm yalnız **sunucuda doğrulanmış** ödeme emriyle basılır
- *   (`loadVerifiedPurchase`: oturum sahibi + status PAID/CLEARED). `sonuc=ok`
- *   tek başına yetmez; kullanıcı o parametreyi elle yazabilir.
+ *   (`loadVerifiedPurchase`: oturum sahibi + status PAID/CLEARED). `merchant_oid`
+ *   yoksa veya emir kapanmadıysa kart basılmaz.
  * - `sessionStorage` + `transaction_id` (merchantOid) ile **idempotent**:
  *   sayfa yenilemede mükerrer `purchase` gitmez.
  * - `masa` ürün bağlamıdır; buton satın alınan masaya tek tıkla geçirir.
@@ -28,6 +28,8 @@ const RETURN_HREF = {
   "e-ticaret": "/panel/e-ticaret",
   hibe: "/panel/hibe",
   junior: "/junior",
+  kurumsal: "/kurumsal/ilanlar",
+  career: "/career",
   cuzdan: "/cuzdan",
 } as const satisfies Record<string, Route>;
 
@@ -36,6 +38,8 @@ const RETURN_LABEL = {
   "e-ticaret": "E-Ticaret Paneline Geç",
   hibe: "Hibe Proje Dosyasına Geç",
   junior: "Junior Derslerine Geç",
+  kurumsal: "İlanlar ve Kısa Listeye Geç",
+  career: "YetkinCV Kartıma Dön",
   cuzdan: "Cüzdanda Kal",
 } as const satisfies Record<keyof typeof RETURN_HREF, string>;
 
@@ -55,6 +59,12 @@ export function cuzdanReturnDesk(raw: string | null | undefined): CuzdanReturnDe
   }
   if (value === "tezgah") {
     return "tezgah";
+  }
+  if (value === "kurumsal" || value === "ilan") {
+    return "kurumsal";
+  }
+  if (value === "career" || value === "yetkincv" || value === "kariyer") {
+    return "career";
   }
   return "cuzdan";
 }
@@ -86,7 +96,7 @@ export function CuzdanReturnSignal({ purchase }: { purchase: CuzdanVerifiedPurch
       return;
     }
     trackPurchase({
-      itemId: purchase.desk,
+      itemId: cuzdanReturnDesk(purchase.desk),
       valueMinor: purchase.amountMinor,
       currency: purchase.currencyCode,
       transactionId: purchase.merchantOid,
@@ -103,7 +113,7 @@ export function CuzdanReturnSignal({ purchase }: { purchase: CuzdanVerifiedPurch
   // doldurmaz, dosya üretimi aynı `commandKey` ile bağlanır.
   const returnHref =
     desk === "hibe"
-      ? (`${RETURN_HREF.hibe}?odeme=${encodeURIComponent(purchase.merchantOid)}` as Route)
+      ? (`${RETURN_HREF.hibe}?sekme=proje&odeme=${encodeURIComponent(purchase.merchantOid)}` as Route)
       : RETURN_HREF[desk];
   return (
     <div
@@ -115,7 +125,9 @@ export function CuzdanReturnSignal({ purchase }: { purchase: CuzdanVerifiedPurch
     >
       <p className="text-sm font-semibold text-emerald-900">Ödeme alındı.</p>
       <p className="mt-1 text-sm leading-6 text-emerald-900/80">
-        Bakiyen ve satın aldığın paket hesabına işlendi.
+        {desk === "kurumsal" || desk === "career"
+          ? "Paketin hesabına işlendi."
+          : "Bakiyen ve satın aldığın paket hesabına işlendi."}
         {emitted ? " Dönüşüm ölçümü kaydedildi." : ""}
       </p>
       <div className="mt-3">

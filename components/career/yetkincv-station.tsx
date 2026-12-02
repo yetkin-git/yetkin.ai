@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { YetkinCvCard } from "@/components/career/yetkincv-card";
@@ -20,29 +20,53 @@ import {
 import { parseRailClientJson } from "@/lib/ui/parse-rail-json";
 import { withRailApiVersion } from "@/lib/ui/rail-client-fetch";
 
+const YETKINCV_ATTEMPT_CAP = 3;
+
 type StartData = {
   sittingId: string;
   expiresAt: string;
   questions: YetkinCvPublicQuestion[];
 };
 
+function formatRemaining(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const minutes = Math.floor(total / 60);
+  const seconds = total % 60;
+  return `${minutes}:${String(seconds).padStart(2, "0")}`;
+}
+
 export function YetkinCvStation({
   signedIn,
   initialCard = null,
+  initialCvText = "",
+  attemptBudget = null,
 }: {
   signedIn: boolean;
   initialCard?: YetkinCvCardView | null;
+  initialCvText?: string;
+  attemptBudget?: Partial<Record<YetkinCvVerticalId, number>> | null;
 }) {
   const router = useRouter();
   const [roleId, setRoleId] = useState<YetkinCvRoleId>("corporate");
   const [verticalId, setVerticalId] = useState<YetkinCvVerticalId>("ecommerce");
-  const [cvText, setCvText] = useState("");
+  const [cvText, setCvText] = useState(initialCvText);
   const [sitting, setSitting] = useState<StartData | null>(null);
   const [choices, setChoices] = useState<Record<string, number>>({});
-  const [card, setCard] = useState<YetkinCvCardView | null>(initialCard);
+  const [card, setCard] = useState<YetkinCvCardView | null>(initialCvText ? null : initialCard);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [attemptsLeft, setAttemptsLeft] = useState<number | null>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const step = card && !sitting ? 3 : sitting ? 2 : 1;
+  const budgetLeft = attemptsLeft ?? attemptBudget?.[verticalId] ?? YETKINCV_ATTEMPT_CAP;
+
+  useEffect(() => {
+    if (!sitting?.expiresAt) {
+      return;
+    }
+    const timer = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [sitting]);
 
   async function post(body: Record<string, unknown>): Promise<Record<string, unknown> | null> {
     const response = await fetch(
@@ -75,6 +99,9 @@ export function YetkinCvStation({
         expiresAt: typeof data.expiresAt === "string" ? data.expiresAt : "",
         questions: data.questions as YetkinCvPublicQuestion[],
       });
+      if (typeof data.attemptsRemaining === "number") {
+        setAttemptsLeft(data.attemptsRemaining);
+      }
       setChoices({});
       setCard(null);
     } finally {
@@ -118,7 +145,7 @@ export function YetkinCvStation({
           CV özetini yapıştır, vakayı çöz, puanını al. Puanı test belirler; satın alma puan basmaz.
         </p>
         <ol className="mt-4 grid gap-2 text-sm sm:grid-cols-3">
-          {["CV girişi", "Vaka testi", "Mühürlü kart"].map((label, index) => (
+          {["CV girişi", "Vaka testi", "Doğrulanmış kart"].map((label, index) => (
             <li
               key={label}
               className={
@@ -178,10 +205,18 @@ export function YetkinCvStation({
               />
             </div>
           </label>
+          <p className="mt-3 text-sm text-[var(--muted)]">
+            {signedIn
+              ? `Bu uzmanlıkta 30 günde ${budgetLeft} deneme hakkın kaldı. Sınav 45 dakika sürer.`
+              : "Sınav için ücretsiz giriş gerekir. Süre 45 dakikadır. Her uzmanlıkta 30 günde 3 deneme hakkın vardır."}
+          </p>
+          {initialCvText ? (
+            <p className="mt-2 text-sm text-[var(--foreground)]">Tezgâh çıktısı CV özetine alındı. İstersen düzenle.</p>
+          ) : null}
           {error ? <p className="mt-3 text-sm text-rose-700">{error}</p> : null}
           <div className="mt-4 flex flex-wrap gap-2">
             {signedIn ? (
-              <Button type="button" disabled={pending} onClick={() => void onStart()}>
+              <Button type="button" disabled={pending || budgetLeft <= 0} onClick={() => void onStart()}>
                 {pending ? "Oturum açılıyor" : "Testi başlat"}
               </Button>
             ) : (
@@ -194,6 +229,12 @@ export function YetkinCvStation({
       ) : null}
       {step === 2 && sitting ? (
         <Card title="Adım 2 — Uygulamalı vaka testi">
+          <p className="mb-4 text-sm font-medium text-[var(--foreground)]" data-yetkincv-timer="">
+            {sitting.expiresAt
+              ? `Kalan süre: ${formatRemaining(new Date(sitting.expiresAt).getTime() - nowMs)} · sınav 45 dakika`
+              : "Sınav 45 dakika sürer."}
+            {` · Bu uzmanlıkta ${budgetLeft} deneme hakkın kaldı.`}
+          </p>
           <ol className="grid gap-5">
             {sitting.questions.map((question, index) => (
               <li key={question.id}>

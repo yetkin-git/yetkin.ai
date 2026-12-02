@@ -101,22 +101,46 @@ export function AiCareerStudio({ verifiedBadges }: { verifiedBadges: readonly st
     setError(null);
     setCopyNotice(null);
     try {
+      const currentResponse = await fetch("/api/career/cv", withRailApiVersion({ method: "GET" }));
+      const currentParsed = parseRailClientJson<{
+        cv?: {
+          fullName?: string;
+          headline?: string;
+          city?: string;
+          experiences?: unknown;
+          educations?: unknown;
+          skills?: unknown;
+          languages?: unknown;
+          links?: unknown;
+          contactOptIn?: boolean;
+        };
+      }>(await currentResponse.json().catch(() => null));
+      if (!currentParsed.ok) {
+        setError(currentParsed.error || copy.error);
+        return;
+      }
+      const current = currentParsed.data.cv;
+      const fullName = typeof current?.fullName === "string" ? current.fullName : "";
+      if (fullName.trim().length < 2) {
+        setError("Aktarım yalnız özeti günceller. Önce CV bilgilerinde adını kaydet.");
+        return;
+      }
       const response = await fetch(
         "/api/career/cv",
         withRailApiVersion({
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            fullName: targetRole.trim() || "Ad Soyad",
-            headline: targetRole.trim(),
-            city: "",
+            fullName,
+            headline: typeof current?.headline === "string" ? current.headline : "",
+            city: typeof current?.city === "string" ? current.city : "",
             summary: cvText.slice(0, 4000),
-            experiences: [],
-            educations: [],
-            skills: [],
-            languages: [],
-            links: [],
-            contactOptIn: false,
+            experiences: Array.isArray(current?.experiences) ? current.experiences : [],
+            educations: Array.isArray(current?.educations) ? current.educations : [],
+            skills: Array.isArray(current?.skills) ? current.skills : [],
+            languages: Array.isArray(current?.languages) ? current.languages : [],
+            links: Array.isArray(current?.links) ? current.links : [],
+            contactOptIn: current?.contactOptIn === true,
           }),
         }),
       );
@@ -125,7 +149,7 @@ export function AiCareerStudio({ verifiedBadges }: { verifiedBadges: readonly st
         setError(parsed.error || copy.error);
         return;
       }
-      setCopyNotice("CV editörüne aktarıldı.");
+      setCopyNotice("CV özeti güncellendi. Adın ve şehrin duruyor.");
     } catch {
       setError(copy.error);
     } finally {

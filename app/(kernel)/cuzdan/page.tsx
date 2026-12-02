@@ -30,15 +30,13 @@ export default async function WalletPage({
 }) {
   const session = await requirePageSession();
   const query = await searchParams;
-  // PayTR tarayıcı dönüşü: `?sonuc=ok&masa=…&merchant_oid=…`.
-  // GA4 `purchase` yalnız sunucuda doğrulanmış ödeme emriyle basılır.
-  const sonuc = firstQuery(query.sonuc);
+  // PayTR tarayıcı dönüşü `merchant_oid` taşır; `sonuc` eklemez.
+  // Başarı kartı ve GA4 `purchase` yalnız sunucuda PAID/CLEARED emirle basılır.
   const masa = firstQuery(query.masa);
   const merchantOid = firstQuery(query.merchant_oid);
-  const settled =
-    sonuc === "ok" || sonuc === "success"
-      ? await loadVerifiedPurchase({ userId: session.id, merchantOid })
-      : null;
+  const settled = merchantOid
+    ? await loadVerifiedPurchase({ userId: session.id, merchantOid })
+    : null;
   const purchase = settled
     ? {
         merchantOid: settled.merchantOid,

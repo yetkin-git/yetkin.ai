@@ -523,7 +523,7 @@ function actorLabel(actor: GrantPrepTask["actor"]): string {
 
 export function renderGrantPrepMasterPlan(plan: GrantPrepMasterPlan): string {
   const lines: string[] = [
-    "Hibe Hazırlık Master Planı",
+    "90 Günlük Hazırlık Planı",
     `${plan.sourceLabel} — ${plan.title}`,
   ];
   if (plan.businessName) {
@@ -557,7 +557,7 @@ export function renderGrantPrepMasterPlan(plan: GrantPrepMasterPlan): string {
 
 function masterPlanBlocks(plan: GrantPrepMasterPlan): DocumentBlock[] {
   const blocks: DocumentBlock[] = [
-    { kind: "h1", text: "Hibe Hazırlık Master Planı" },
+    { kind: "h1", text: "90 Günlük Hazırlık Planı" },
     { kind: "p", text: `${plan.sourceLabel} — ${plan.title}` },
     { kind: "p", text: plan.disclaimer },
     { kind: "p", text: plan.scoreLine },

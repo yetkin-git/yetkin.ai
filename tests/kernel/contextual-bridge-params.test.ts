@@ -10,6 +10,7 @@ import {
   parseBridgeKaynak,
   parseBridgeKonu,
   parseBridgePozisyon,
+  parseBridgeUzmanlik,
   sanitizeBridgeQueryValue,
   sanitizeBridgeSearch,
   selectBridgeTargets,
@@ -184,7 +185,13 @@ describe("kaynak allowlist — keyfi string yansımaz", () => {
     expect(isBridgeQueryKey("kaynak")).toBe(true);
     expect(isBridgeQueryKey("pozisyon")).toBe(true);
     expect(isBridgeQueryKey("konu")).toBe(true);
+    expect(isBridgeQueryKey("uzmanlik")).toBe(true);
     expect(isBridgeQueryKey("tckn")).toBe(false);
+    expect(parseBridgeUzmanlik("GRANT")).toBe("GRANT");
+    expect(parseBridgeUzmanlik("grant")).toBe("GRANT");
+    expect(parseBridgeUzmanlik("ECOMMERCE")).toBe("ECOMMERCE");
+    expect(parseBridgeUzmanlik("FINANCE")).toBeNull();
+    expect(parseBridgeUzmanlik("GRANT<script>")).toBeNull();
     expect(isBridgeQueryKey("redirect")).toBe(false);
   });
 });
@@ -327,7 +334,8 @@ describe("köprü hedefleri — kırık bağlantı ve donmuş oda", () => {
     expect(blocks.length).toBe(4);
     for (const block of blocks) {
       const rows = block.split("},").filter((row) => row.includes("id:"));
-      expect(rows.length).toBeLessThanOrEqual(2);
+      const cap = block.includes('id: "tezgah"') ? 3 : 2;
+      expect(rows.length).toBeLessThanOrEqual(cap);
     }
   });
 });
@@ -347,7 +355,9 @@ describe("köprü kopyası — sen aksı ve döngü metni", () => {
         (value): value is { label: string; cta: string; href: string } =>
           typeof value === "object" && value !== null && "href" in value,
       );
-      expect(links.length).toBe(2);
+      expect(links.length).toBe(
+        room === BRIDGES_SEN.ecommerce || room === BRIDGES_SEN.hibe || room === BRIDGES_SEN.kurumsal ? 3 : 2,
+      );
       for (const link of links) {
         expect(link.label.trim().length).toBeGreaterThan(0);
         expect(link.cta.trim().length).toBeGreaterThan(3);

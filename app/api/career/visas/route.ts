@@ -1,8 +1,9 @@
-import { requireSession } from "@/lib/kernel/auth/session";
-import { jsonFromUnknown, jsonOk } from "@/lib/kernel/http/json";
-import { createPrismaCareerPorts } from "@/lib/career/runtime";
 import { syncCareerVisaStamps } from "@/lib/career/engine";
 import { projectLiveCareerBoard } from "@/lib/career/live";
+import { createPrismaCareerPorts } from "@/lib/career/runtime";
+import type { CareerVisaSourceKind } from "@/lib/career/types";
+import { requireSession } from "@/lib/kernel/auth/session";
+import { jsonFromUnknown, jsonOk } from "@/lib/kernel/http/json";
 import {
   applyHttpRateLimit,
   HTTP_RATE_LIMITS,
@@ -14,7 +15,7 @@ export const auth = "session" as const;
 function toVisaStampWire(stamp: {
   id: string;
   userId: string;
-  sourceKind: "ACADEMY_CERTIFICATE" | "FREELANCER_RELEASE" | "YETKINHIBE_PROJECT";
+  sourceKind: CareerVisaSourceKind;
   sourceId: string;
   visaKey: string;
   moduleId: string;

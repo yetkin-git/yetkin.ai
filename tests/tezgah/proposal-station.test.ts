@@ -256,7 +256,7 @@ describe("proposal UI sözleşmesi", () => {
     expect(workbench).toContain("proposalHibeAnalysisHref");
     expect(workbench).toContain("buildProposalDocx");
     const upgrade = readSrc("components/tezgah/upgrade-card.tsx");
-    expect(upgrade).toContain("Aylık kredi");
+    expect(upgrade).toContain("30 günlük erişim paketi");
     expect(upgrade).toContain("Her ayın 1");
     expect(upgrade).not.toContain("İstanbul gece yarısında yenilenir");
   });

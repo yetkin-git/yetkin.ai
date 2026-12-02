@@ -9,7 +9,10 @@ export const PAYMENT_ORDER_PURPOSE = {
   TEZGAH_CREDIT: "TEZGAH_CREDIT",
   COMMERCE_LICENSE: "COMMERCE_LICENSE",
   GRANT_DOSSIER: "GRANT_DOSSIER",
-  /** Ş6 / B-04 — Ajans paketi. Cüzdan bakiyesine yazılır, müşteri dosyalarında düşer. */
+  /**
+   * Ş6 / B-04 — Ajans paketi. CREDIT ürün etiketini taşır; CLEARED anında aynı
+   * işlemde karşılık DEBIT yazılır. Harcanabilir bakiye olarak kalmaz.
+   */
   HIBE_AGENCY: "HIBE_AGENCY",
   /**
    * Faz 3 / §4.3 — YetkinCV kamuya açık yayın mührü (tek seferlik).
@@ -238,9 +241,60 @@ export function ledgerCreditLineForOrder(input: {
       idempotencyKey: `${JUNIOR_LICENSE_LEDGER_PURPOSE}:${input.merchantOid}`,
     };
   }
+  // P1-15 — bu üç ürün hâlâ `wallet-top-up` purpose'u ile yazılır (gelir kovası
+  // değişmez). Vatandaş etiketinde "Cüzdan yükleme" görünmez.
+  if (kind === PAYMENT_ORDER_PURPOSE.TEZGAH_PRO) {
+    return {
+      purpose: "wallet-top-up",
+      label: "Tezgâh Pro (30 günlük erişim)",
+      idempotencyKey: `wallet-top-up:${input.merchantOid}`,
+    };
+  }
+  if (kind === PAYMENT_ORDER_PURPOSE.TEZGAH_CREDIT) {
+    return {
+      purpose: "wallet-top-up",
+      label: "Tezgâh üretim kredisi paketi",
+      idempotencyKey: `wallet-top-up:${input.merchantOid}`,
+    };
+  }
+  if (kind === PAYMENT_ORDER_PURPOSE.COMMERCE_LICENSE) {
+    return {
+      purpose: "wallet-top-up",
+      label: "E-Ticaret mağaza lisansı",
+      idempotencyKey: `wallet-top-up:${input.merchantOid}`,
+    };
+  }
   return {
     purpose: "wallet-top-up",
     label: "Cüzdan yükleme",
     idempotencyKey: `wallet-top-up:${input.merchantOid}`,
+  };
+}
+
+/**
+ * Teslim edilmiş dijital ürünün karşılık DEBIT satırı.
+ *
+ * Junior lisansındaki ayrımla aynıdır: CREDIT purpose'u durur, idempotency
+ * anahtarı `…-debit:` önekiyle çakışmaz, ikinci çağrı bakiyeyi yeniden düşürmez.
+ * Yalnız satış anında teslim sayılan üç ürün. Hibe dosyası, Tezgâh Pro ve
+ * Junior kendi harcama yollarını kullanır; burada çift düşüm olmaz.
+ */
+export function ledgerDeliveredProductDebitLine(input: {
+  purpose: string | null | undefined;
+  merchantOid: string;
+}): LedgerCreditLine | null {
+  const kind = classifyPaymentOrderPurpose(input.purpose);
+  if (
+    kind !== PAYMENT_ORDER_PURPOSE.CAREER_PUBLICATION &&
+    kind !== PAYMENT_ORDER_PURPOSE.KURUMSAL_SCREENING &&
+    kind !== PAYMENT_ORDER_PURPOSE.HIBE_AGENCY
+  ) {
+    return null;
+  }
+  const credit = ledgerCreditLineForOrder(input);
+  return {
+    purpose: credit.purpose,
+    label: credit.label,
+    idempotencyKey: `${credit.purpose}-debit:${input.merchantOid}`,
   };
 }

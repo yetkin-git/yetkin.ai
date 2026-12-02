@@ -40,7 +40,7 @@ describe("B-02 / S-01 — Tezgâh Pro kredisi gerçek ve tek kaynaklı", () => {
     expect(catalog).toContain("tezgahToolQuotaLineForLane");
     expect(catalog).toContain("TEZGAH_PRO_QUOTA_MESSAGE");
     // Ücretsiz satır hâlâ ücretsiz kullanıcı için durur (regresyon değil, ayrım).
-    expect(catalog).toContain("Kalan kredi");
+    expect(catalog).toContain("Kalan üretim hakkı");
 
     const route = readSrc("app/api/tezgah/quota/route.ts");
     expect(route).toContain("tezgahToolQuotaLineForLane");

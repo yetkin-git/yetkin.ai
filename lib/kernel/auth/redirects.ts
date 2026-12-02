@@ -6,6 +6,7 @@
 import { sanitizeBridgeSearch } from "@/lib/kernel/contextual-bridge-params";
 import { PASSWORD_RECOVERY_PATH } from "@/lib/kernel/auth/password";
 import { ADMIN_CATALOG_LOGIN_NEXT, CITIZEN_LOGIN_PATH } from "@/lib/kernel/security/edge-guard";
+import { TEZGAH_NEXT_TOOL_IDS } from "@/lib/kernel/auth/tezgah-tool-next";
 
 export const AUTH_CALLBACK_PATH = "/auth/callback";
 export const AUTH_CALLBACK_ERROR_PATH = "/login";
@@ -96,6 +97,7 @@ const NEXT_PREFIXES = [
   "/panel/hibe",
   "/hibe",
   "/ilan",
+  "/vize",
 ] as const;
 
 function stripTrailingSlash(origin: string): string {
@@ -117,11 +119,31 @@ function sanitizeNextPathname(raw: string | null | undefined): string | null {
  * Köprü anahtarları sanitizer'dan geçer. `utm_source`, `utm_medium`,
  * `utm_campaign`, `utm_term` ve `utm_content` dar bir kampanya alfabesiyle
  * korunur; kayıt duvarı kampanya kaynağını koparmaz. `plan` yalnız
- * `starter|growth|scale` ise kalır. `redirect`, `next` ve diğer anahtarlar düşer.
+ * `starter|growth|scale` ise kalır. Tezgâh derin bağlantısı `tool` yalnız
+ * `TEZGAH_NEXT_TOOL_IDS` (katalogdaki `TEZGAH_TOOL_IDS` ile aynı dizi)
+ * allowlist'indeyse kalır. `redirect`, `next` ve diğer anahtarlar düşer.
  */
 const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content"] as const;
+const TEZGAH_TOOL_QUERY = new Set<string>(TEZGAH_NEXT_TOOL_IDS);
 const UTM_VALUE = /^[A-Za-z0-9][A-Za-z0-9._~+\-]{0,79}$/;
 const COMMERCE_PLAN_QUERY = /^(starter|growth|scale)$/;
+/**
+ * Misafir dönüşünde taşınan sekme. Hibe sekmeleri ve e-ticaret havuz sekmeleri.
+ * Tanınmayan değer düşer.
+ */
+const SAFE_NEXT_SEKME = new Set([
+  "analiz",
+  "programlar",
+  "proje",
+  "arsiv",
+  "basvuru",
+  "ajans",
+  "havuz",
+  "kanallar",
+  "siparis",
+  "buyume",
+]);
+const FIKIR_MAX_LEN = 400;
 
 function sanitizeUtmValue(raw: string | null): string | null {
   const value = raw?.trim() ?? "";
@@ -146,6 +168,42 @@ function sanitizeCampaignSearch(rawQuery: string): string {
     out.set("plan", plan);
   }
   return out.toString();
+}
+
+function sanitizeFikirValue(raw: string | null): string | null {
+  const value = raw?.replace(/\s+/g, " ").trim() ?? "";
+  if (!value) {
+    return null;
+  }
+  const limited = value.length > FIKIR_MAX_LEN ? value.slice(0, FIKIR_MAX_LEN).trim() : value;
+  if (!limited || /[\u0000-\u001F\u007F<>`]/.test(limited) || /javascript\s*:|data\s*:/i.test(limited)) {
+    return null;
+  }
+  return limited;
+}
+
+/** `fikir` uzunluk sınırlı düz metin; `sekme` yalnız allowlist. */
+function sanitizeGuestContextSearch(rawQuery: string): string {
+  const params = new URLSearchParams(rawQuery);
+  const out = new URLSearchParams();
+  const sekme = params.get("sekme")?.trim().toLowerCase() ?? "";
+  if (SAFE_NEXT_SEKME.has(sekme)) {
+    out.set("sekme", sekme);
+  }
+  const fikir = sanitizeFikirValue(params.get("fikir"));
+  if (fikir) {
+    out.set("fikir", fikir);
+  }
+  return out.toString();
+}
+
+/** `?tool=` yalnız tezgâh araç kimliğiyse korunur. Başka değer düşer. */
+function sanitizeTezgahToolSearch(rawQuery: string): string {
+  const tool = new URLSearchParams(rawQuery).get("tool")?.trim() ?? "";
+  if (!TEZGAH_TOOL_QUERY.has(tool)) {
+    return "";
+  }
+  return new URLSearchParams({ tool }).toString();
 }
 
 function mergeSearch(bridge: string, campaign: string): string {
@@ -197,9 +255,15 @@ function parseSafeAuthNext(
     return null;
   }
   const hash = hashRaw && SAFE_NEXT_HASH.test(hashRaw) ? `#${hashRaw}` : "";
-  // Köprü anahtarları sanitizer'dan geçer; kampanya ve paket seçimi ayrıca korunur.
+  // Köprü anahtarları, kampanya etiketleri ve tezgâh `tool` allowlist'i korunur.
   const query = rawQuery
-    ? mergeSearch(sanitizeBridgeSearch(rawQuery), sanitizeCampaignSearch(rawQuery))
+    ? mergeSearch(
+        mergeSearch(
+          mergeSearch(sanitizeBridgeSearch(rawQuery), sanitizeCampaignSearch(rawQuery)),
+          sanitizeTezgahToolSearch(rawQuery),
+        ),
+        sanitizeGuestContextSearch(rawQuery),
+      )
     : "";
   return { pathname, hash, query };
 }

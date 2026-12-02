@@ -102,6 +102,28 @@ export const PUBLIC_SEAL_VISIBLE_WHERE = {
   score: { gte: YETKINCV_PASS_SCORE },
 } as const;
 
+/** Yayınlı mühürde iletişim kapısı: açık, kapalı (izin yok) veya formun bağlanacağı kayıt yok. */
+export async function loadPublicContactGate(
+  certificateHash: string,
+): Promise<"open" | "closed" | "unavailable"> {
+  try {
+    const seal = await getPrisma().yetkinCvSeal.findUnique({
+      where: { certificateHash },
+      select: { userId: true, sealedPublication: true, score: true },
+    });
+    if (!seal || !isPublicSealVisible(seal)) {
+      return "unavailable";
+    }
+    const cv = await getPrisma().careerCv.findUnique({
+      where: { userId: seal.userId },
+      select: { contactOptInAt: true },
+    });
+    return cv?.contactOptInAt ? "open" : "closed";
+  } catch {
+    return "unavailable";
+  }
+}
+
 /** Yayınlı mühür + contactOptInAt açık mı? Kamu vitrin iletişim formu için. */
 export async function loadContactOptInForSealHash(certificateHash: string): Promise<boolean> {
   try {

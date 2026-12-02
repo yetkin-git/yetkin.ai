@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { PaytrCheckoutIframe } from "@/components/kernel/paytr-checkout-iframe";
 import { CheckoutBillingFields } from "@/components/legal/checkout-billing-fields";
 import { CheckoutConsentFields } from "@/components/legal/checkout-consent-fields";
@@ -28,6 +29,7 @@ import { withRailApiVersion } from "@/lib/ui/rail-client-fetch";
  * e-postadaki `/claim/[token]` bağlantısında belirlenir.
  */
 export function TezgahGuestCheckoutCard() {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [priceLabel, setPriceLabel] = useState<string | null>(null);
   const [email, setEmail] = useState("");
@@ -136,7 +138,9 @@ export function TezgahGuestCheckoutCard() {
             Misafir ödeme
           </p>
           <h3 className="mt-1 text-base font-semibold text-[var(--foreground)]">
-            {priceLabel ? `Tezgâh Pro — ${priceLabel}/ay` : "Katalog fiyatı yükleniyor"}
+            {priceLabel
+              ? `Tezgâh Pro — 30 günlük erişim paketi · 500 kredi (otomatik yenileme yok) · ${priceLabel}`
+              : "Katalog fiyatı yükleniyor"}
           </h3>
         </div>
       </div>
@@ -168,12 +172,23 @@ export function TezgahGuestCheckoutCard() {
           />
           <div className="flex flex-wrap gap-2">
             <Button type="button" disabled={!ready} onClick={() => void pay()}>
-              {pending ? "Ödeme açılıyor" : `${priceLabel}/ay ile öde`}
+              {pending ? "Ödeme açılıyor" : `${priceLabel} ile 30 günlük paketi aç`}
             </Button>
           </div>
           {error ? <p className="text-sm text-[var(--rose)]">{error}</p> : null}
           {notice ? <p className="text-sm text-[var(--emerald)]">{notice}</p> : null}
-          {iframeUrl ? <PaytrCheckoutIframe src={iframeUrl} title="Tezgâh Pro ödemesi" /> : null}
+          {iframeUrl ? (
+            <PaytrCheckoutIframe
+              src={iframeUrl}
+              title="Tezgâh Pro ödemesi"
+              onReturn={(event) => {
+                if (!event.ok || !event.merchantOid) {
+                  return;
+                }
+                router.refresh();
+              }}
+            />
+          ) : null}
         </div>
       ) : (
         <p className="mt-3 text-sm leading-6 text-[var(--muted)]">

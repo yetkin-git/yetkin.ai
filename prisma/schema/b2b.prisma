@@ -130,6 +130,8 @@ model KurumsalJobPosting {
   taxNumber           String              @default("") @map("tax_number") @db.VarChar(20)
   /// Null = kurumsal kimlik doğrulanmamış; kamu ilan noindex.
   verifiedEmployerAt  DateTime?           @map("verified_employer_at")
+  /// İşverenin "Doğrulama talep et" anı. Null = henüz istenmedi.
+  verificationRequestedAt DateTime?       @map("verification_requested_at")
   deadlineAt          DateTime?           @map("deadline_at")
   createdAt           DateTime            @default(now()) @map("created_at")
 
@@ -140,6 +142,7 @@ model KurumsalJobPosting {
   @@index([ownerUserId, taxNumber])
   @@index([taxNumber])
   @@index([isActive, deadlineAt])
+  @@index([verificationRequestedAt])
   @@map("kurumsal_job_postings")
 }
 

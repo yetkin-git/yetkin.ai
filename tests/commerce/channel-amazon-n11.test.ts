@@ -346,9 +346,9 @@ describe("sırrın ekrana çıkmaması ve kuyruk", () => {
     expect(load).not.toContain("apiKeySeal");
     expect(load).not.toContain("refreshTokenSeal");
     const ui = read("components/commerce/os-cockpit.tsx");
-    expect(ui).toContain(
-      "Trendyol, Hepsiburada, Amazon ve N11 kanallarını aynı kimlikle bağlayıp stok ve siparişlerini tek kuyruktan eşitleyebilirsin.",
-    );
+    expect(ui).toContain("Trendyol, Hepsiburada, Amazon ve N11");
+    expect(ui).toContain("Kanalları şimdi güncelle");
+    expect(ui).not.toContain("tek kuyruktan");
     expect(ui).toContain("••••••••");
     expect(ui).toContain('aria-label="N11 API Key"');
     expect(ui).toContain('aria-label="Amazon Refresh Token"');

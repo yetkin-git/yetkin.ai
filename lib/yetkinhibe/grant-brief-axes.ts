@@ -19,7 +19,7 @@ export const GRANT_INVESTMENT_FOCI = [
 export const GRANT_RD_LEVELS = [
   { id: "NONE", label: "Ar-Ge yok" },
   { id: "EARLY", label: "Erken" },
-  { id: "ESTABLISHED", label: "Yerleşik" },
+  { id: "ESTABLISHED", label: "Düzenli Ar-Ge yapıyoruz (ekip + bütçe var)" },
   { id: "ADVANCED", label: "İleri" },
 ] as const;
 

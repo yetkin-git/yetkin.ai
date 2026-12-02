@@ -267,7 +267,7 @@ export function RepricerPanel({
   const logs = (desk?.logs ?? []).filter((row) => row.variantId === variantId).slice(0, 8);
 
   return (
-    <section className="rounded-2xl border border-[var(--border)] p-4" data-repricer-desk="">
+    <section id="toplu-maliyet" className="rounded-2xl border border-[var(--border)] p-4" data-repricer-desk="">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold">Kanal bazlı fiyat ve akıllı rekabet</h2>
@@ -281,7 +281,7 @@ export function RepricerPanel({
             CSV dışa aktar
           </Button>
           <label className="inline-flex cursor-pointer items-center rounded-full border border-[var(--border)] px-3 py-1.5 text-sm font-semibold">
-            Toplu yükle
+            Toplu maliyet yükle
             <input
               type="file"
               accept=".csv,text/csv"

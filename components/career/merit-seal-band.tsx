@@ -2,6 +2,7 @@ import type { Route } from "next";
 import { Card } from "@/components/ui/card";
 import { IconBadge, IconLock } from "@/components/ui/icons";
 import { LinkButton } from "@/components/ui/link-button";
+import { CAREER_VITRIN_RULE, TALENT_DIRECTORY_PATH } from "@/lib/career/talent-directory";
 import { CAREER_SEN } from "@/lib/copy/sen-voice/career";
 
 const PREVIEW = 8;
@@ -92,6 +93,12 @@ export function MeritSealBand({
             </ul>
           </details>
         ) : null}
+        <div className="flex flex-col gap-2">
+          <LinkButton href={TALENT_DIRECTORY_PATH} variant="primary" size="sm">
+            Kartını Vitrine Taşı →
+          </LinkButton>
+          <p className="text-sm leading-6 text-[var(--muted)]">{CAREER_VITRIN_RULE}</p>
+        </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
             <p className="text-xs font-semibold text-[var(--foreground)]">{scope.benefitResume}</p>

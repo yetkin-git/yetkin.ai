@@ -86,17 +86,17 @@ export function HibeAgencyDesk({
         <h2 className="text-base font-semibold">Ajans portföyü</h2>
         <p className="mt-1 text-sm text-[var(--muted)]">
           {agency
-            ? "Tek hesapta müşteri kartlarını sen tutarsın. Matris yalnız açık ve doğrulanmış çağrıları yazar."
+            ? "Tek hesapta müşteri kartlarını sen tutarsın. Tablo yalnız açık ve doğrulanmış çağrıları gösterir."
             : "Ajans modu kapalı."}
         </p>
         <p className="mt-2 text-sm" data-hibe-agency-price="">
           {agencyActive
-            ? "Ajans paketi açık. Portföy matrisi ve yatırım odağı eşleşmesi etkin."
-            : agencyPriceLabel ?? "Ajans katalog satırı açık değil. Tutar uydurulmaz."}
+            ? "Ajans paketi açık. Portföy tablosu ve yatırım odağı eşleşmesi etkin."
+            : agencyPriceLabel ?? "Ajans fiyatı şu an yayınlanmadı."}
         </p>
         <p className="mt-1 text-xs text-[var(--muted)]">
           Kart yatırım odağını taşır. Odak belirtilmezse yatırım odaklı çağrı uyum listesine girmez,
-          «eksik» kovasında tek tek görünür.
+          uygun olmayan çağrılar listesinde tek tek görünür.
         </p>
         {!agencyActive && agencyPriceLabel ? (
           <div className="mt-3 space-y-2" data-hibe-agency-buy="">
@@ -172,7 +172,7 @@ export function HibeAgencyDesk({
           <input name="companyName" required minLength={2} maxLength={160} className="mt-1 w-full rounded-xl border border-[var(--border)] px-3 py-2 text-sm" />
         </label>
         <label className="text-sm font-medium">
-          NACE
+          Faaliyet alanı
           <select name="naceGroup" required className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm">
             {GRANT_NACE_GROUPS.map((row) => (
               <option key={row.id} value={row.id}>
@@ -192,7 +192,7 @@ export function HibeAgencyDesk({
           </select>
         </label>
         <label className="text-sm font-medium">
-          Kitle
+          Kime uygun
           <select name="audience" className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm">
             <option value="mevcut_kobi">Mevcut KOBİ</option>
             <option value="yeni_girisimci">Yeni girişimci</option>

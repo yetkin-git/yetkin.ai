@@ -13,6 +13,12 @@ import {
   selectCockpitStore,
 } from "@/lib/commerce/os-rules";
 import type { OsChannelView, OsCockpitView, OsGrantLine, OsInboxView, OsProductView } from "@/lib/commerce/os-types";
+import {
+  fulfillmentChannelLabel,
+  fulfillmentStatusLabel,
+  isFulfillmentChannel,
+  isFulfillmentStatus,
+} from "@/lib/commerce/fulfillment-rules";
 import { effectiveApprovedQty, effectiveSku } from "@/lib/commerce/stock-sync";
 import { selectVerifiedGrantRibbon } from "@/lib/commerce/grant-ribbon";
 import { loadYetkinhibeGrantCatalog } from "@/lib/yetkinhibe/grant-catalog-live";
@@ -94,7 +100,7 @@ export async function loadOsCockpit(userId: string, preferredStoreId?: string | 
       select: { id: true, name: true, slug: true, planCode: true },
     });
     const pool = selectCockpitStore(stores, preferredStoreId);
-    const [products, channelRows, entries, receipts, channelEconomics] = await Promise.all([
+    const [products, channelRows, entries, receipts, fulfillmentOrders, channelEconomics] = await Promise.all([
       pool == null
         ? Promise.resolve([])
         : db.commerceProduct.findMany({
@@ -142,6 +148,21 @@ export async function loadOsCockpit(userId: string, preferredStoreId?: string | 
             orderBy: { createdAt: "desc" },
             take: 20,
             include: { variant: { select: { product: { select: { id: true, title: true } } } } },
+          })
+        : Promise.resolve([]),
+      pool
+        ? db.commerceFulfillmentOrder.findMany({
+            where: { storeId: pool.id },
+            orderBy: { createdAt: "desc" },
+            take: 40,
+            select: {
+              id: true,
+              channel: true,
+              externalOrderNo: true,
+              customerName: true,
+              status: true,
+              createdAt: true,
+            },
           })
         : Promise.resolve([]),
       pool
@@ -243,7 +264,34 @@ export async function loadOsCockpit(userId: string, preferredStoreId?: string | 
       };
     });
 
-    const orders: OsInboxView[] = receipts.map((receipt) => ({
+    const deskKeys = new Set(fulfillmentOrders.map((row) => `${row.channel}:${row.externalOrderNo}`));
+    const deskOrders: OsInboxView[] = fulfillmentOrders.map((row) => {
+      const status = isFulfillmentStatus(row.status) ? row.status : "NEW";
+      const open = status === "NEW" || status === "PREPARED";
+      return {
+        id: `ff:${row.id}`,
+        kind: "ORDER" as const,
+        channelLabel: isFulfillmentChannel(row.channel) ? fulfillmentChannelLabel(row.channel) : channelLabel(row.channel),
+        title: `Sipariş ${row.externalOrderNo}`,
+        body: [row.customerName, fulfillmentStatusLabel(status)].filter((part) => part.length > 0).join(" · "),
+        priority: 0,
+        orderStatus: status === "CANCELED" ? "CANCELLED" : open ? "OPEN" : null,
+        messageStatus: null,
+        productId: null,
+        productTitle: null,
+        replyBody: "",
+        replySentAt: null,
+        createdAt: row.createdAt.toISOString(),
+        canSuggest: false,
+        canSend: false,
+        deskStatus: null,
+        deskNote: "",
+      };
+    });
+
+    const orders: OsInboxView[] = receipts
+      .filter((receipt) => !deskKeys.has(`${receipt.channel}:${receipt.externalOrderId}`))
+      .map((receipt) => ({
       id: `wh:${receipt.id}`,
       kind: "ORDER",
       channelLabel: channelLabel(receipt.channel),
@@ -266,7 +314,7 @@ export async function loadOsCockpit(userId: string, preferredStoreId?: string | 
       deskNote: "",
     }));
 
-    const inbox = [...questions, ...orders]
+    const inbox = [...questions, ...deskOrders, ...orders]
       .sort((left, right) => right.priority - left.priority || right.createdAt.localeCompare(left.createdAt))
       .slice(0, 40);
 

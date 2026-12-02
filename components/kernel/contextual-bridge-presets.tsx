@@ -1,4 +1,5 @@
 import { ContextualBridgeStrip } from "@/components/kernel/contextual-bridge-strip";
+import { kurumsalTezgahHref } from "@/lib/copy/sen-voice/bridges";
 import { SEN_VOICE } from "@/lib/copy/sen-voice";
 import type { BridgeKaynak } from "@/lib/kernel/contextual-bridge-params";
 
@@ -10,7 +11,7 @@ const copy = SEN_VOICE.bridges;
  */
 type Came = { cameFrom?: BridgeKaynak | null };
 
-/** E-Ticaret kokpiti → YetkinHibe + Kurumsal. */
+/** E-Ticaret paneli → Tezgâh + YetkinHibe + Kurumsal. */
 export function EcommerceContextualBridges({
   className = "mt-4",
   cameFrom = null,
@@ -23,7 +24,9 @@ export function EcommerceContextualBridges({
       title={row.title}
       body={row.body}
       cameFrom={cameFrom}
+      limit={3}
       targets={[
+        { id: "tezgah", ...row.tezgah },
         { id: "hibe", ...row.hibe },
         { id: "kurumsal", ...row.kurumsal },
       ]}
@@ -31,12 +34,14 @@ export function EcommerceContextualBridges({
   );
 }
 
-/** YetkinHibe analizi → Tezgâh + Yetenek Vitrini. */
+/** YetkinHibe analizi → Tezgâh + Yetenek Vitrini + Kurumsal ilan. */
 export function HibeContextualBridges({
   className,
   cameFrom = null,
-}: Came & { className?: string }) {
+  tezgahHref,
+}: Came & { className?: string; tezgahHref?: string | null }) {
   const row = copy.hibe;
+  const tezgah = tezgahHref ? { ...row.tezgah, href: tezgahHref } : row.tezgah;
   return (
     <ContextualBridgeStrip
       from="hibe"
@@ -44,20 +49,24 @@ export function HibeContextualBridges({
       title={row.title}
       body={row.body}
       cameFrom={cameFrom}
+      limit={3}
       targets={[
-        { id: "tezgah", ...row.tezgah },
+        { id: "tezgah", ...tezgah },
         { id: "kariyer", ...row.vitrin },
+        { id: "kurumsal", ...row.kurumsal },
       ]}
     />
   );
 }
 
-/** Kurumsal eleme kokpiti → Tezgâh + YetkinHibe. */
+/** Kurumsal eleme kokpiti → Tezgâh + YetkinHibe + rozetli uzman vitrini. */
 export function KurumsalContextualBridges({
   className,
   cameFrom = null,
-}: Came & { className?: string }) {
+  position = null,
+}: Came & { className?: string; position?: string | null }) {
   const row = copy.kurumsal;
+  const tezgah = position ? { ...row.tezgah, href: kurumsalTezgahHref(position) } : row.tezgah;
   return (
     <ContextualBridgeStrip
       from="kurumsal"
@@ -65,9 +74,11 @@ export function KurumsalContextualBridges({
       title={row.title}
       body={row.body}
       cameFrom={cameFrom}
+      limit={3}
       targets={[
-        { id: "tezgah", ...row.tezgah },
+        { id: "tezgah", ...tezgah },
         { id: "hibe", ...row.hibe },
+        { id: "kariyer", ...row.vitrin },
       ]}
     />
   );

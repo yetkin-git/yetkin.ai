@@ -79,11 +79,11 @@ function text(value: unknown, min: number, max: number): string | null {
 async function ensurePoolStore(
   repo: CommerceRepository,
   userId: string,
-): Promise<{ id: string } | CommerceResult<Record<string, unknown>>> {
+): Promise<{ id: string; created: boolean } | CommerceResult<Record<string, unknown>>> {
   const stores = await repo.listStores(userId);
   const existing = pickPoolStore(stores);
   if (existing) {
-    return { id: existing.id };
+    return { id: existing.id, created: false };
   }
   const created = await createCommerceStore(repo, userId, { name: POOL_STORE_NAME });
   if (!created.ok) {
@@ -93,19 +93,19 @@ async function ensurePoolStore(
   if (typeof id !== "string") {
     return commerceFail(422, "Havuz mağazası açılamadı.");
   }
-  return { id };
+  return { id, created: true };
 }
 
 function poolId(
-  value: { id: string } | CommerceResult<Record<string, unknown>>,
-): { ok: true; id: string } | Extract<CommerceResult<Record<string, unknown>>, { ok: false }> {
+  value: { id: string; created: boolean } | CommerceResult<Record<string, unknown>>,
+): { ok: true; id: string; created: boolean } | Extract<CommerceResult<Record<string, unknown>>, { ok: false }> {
   if ("ok" in value) {
     if (value.ok) {
       return commerceFail(422, "Havuz mağazası açılamadı.");
     }
     return value;
   }
-  return { ok: true, id: value.id };
+  return { ok: true, id: value.id, created: value.created };
 }
 
 /** Ürün ve tüm varyantları. Onaylı stok ve SKU kararları bütün varyantlara bakar. */
@@ -158,8 +158,16 @@ export async function importPoolProduct(
   userId: string,
   raw: { title: string; category: string; description: string },
   httpKey: string,
+  amountMinor: number | null = null,
+  onHandQty = 0,
 ): Promise<CommerceResult<Record<string, unknown>>> {
-  const draft = ecommerceCardToDraftProduct(raw);
+  if (amountMinor == null || amountMinor <= 0) {
+    return commerceFail(422, "Hedef satış fiyatı zorunludur.");
+  }
+  if (!Number.isInteger(onHandQty) || onHandQty < 0 || onHandQty > 1_000_000) {
+    return commerceFail(422, "Başlangıç stoğu 0 ile 1000000 arasında tam sayı olmalıdır.");
+  }
+  const draft = ecommerceCardToDraftProduct({ ...raw, onHandQty });
   if (!draft.ok) {
     return commerceFail(422, draft.error);
   }
@@ -167,7 +175,14 @@ export async function importPoolProduct(
   if (!pool.ok) {
     return pool;
   }
-  const created = await createCommerceProduct(repo, userId, pool.id, draft.body, httpKey);
+  const saleMinor = amountMinor != null && amountMinor > 0 ? amountMinor : null;
+  const created = await createCommerceProduct(
+    repo,
+    userId,
+    pool.id,
+    saleMinor != null ? { ...draft.body, amountMinor: saleMinor } : draft.body,
+    httpKey,
+  );
   if (!created.ok) {
     return created;
   }
@@ -184,11 +199,18 @@ export async function importPoolProduct(
       data: {
         source: "TEZGAH_PAZARYERI",
         sku: variant?.sku ?? "",
-        basePriceMinor: variant?.amountMinor && variant.amountMinor > 0 ? variant.amountMinor : 0,
-        approvedStockQty: 0,
+        basePriceMinor:
+          saleMinor ?? (variant?.amountMinor && variant.amountMinor > 0 ? variant.amountMinor : 0),
+        approvedStockQty: onHandQty,
         criticalStockQty: 5,
       },
     });
+    if (saleMinor != null && variant) {
+      await getPrisma().commerceVariant.update({
+        where: { id: variant.id },
+        data: { amountMinor: saleMinor },
+      });
+    }
   } catch (error) {
     logEvent({
       level: "warn",
@@ -197,14 +219,17 @@ export async function importPoolProduct(
       errorName: error instanceof Error ? error.name : "Error",
     });
   }
+  const written = draft.trimmed
+    ? "Ürün kartı E-Ticaret havuzuna yazıldı. Açıklama 4000 karakterde kesildi."
+    : "Ürün kartı E-Ticaret havuzuna yazıldı.";
   return {
     ok: true,
     data: {
       productId,
       storeId,
-      message: draft.trimmed
-        ? "Ürün kartı E-Ticaret havuzuna yazıldı. Açıklama 4000 karakterde kesildi."
-        : "Ürün kartı E-Ticaret havuzuna yazıldı.",
+      storeCreated: pool.created,
+      href: "/panel/e-ticaret?sekme=havuz",
+      message: pool.created ? `Taslak mağaza açıldı. ${written}` : written,
     },
   };
 }
@@ -485,8 +510,29 @@ function broadcastKey(kind: OsChannelKind, credential: Extract<ReadCredential, {
 export type ChannelConnectExtras = {
   refreshToken?: unknown;
   marketplaceId?: unknown;
+  /** Seçili mağaza. Doluysa bağlantı bu mağazaya yazılır; havuz zorlanmaz. */
+  storeId?: unknown;
   fetchImpl?: (url: string, init: RequestInit) => Promise<Response>;
 };
+
+async function resolveChannelStore(
+  repo: CommerceRepository,
+  userId: string,
+  storeIdRaw: unknown,
+): Promise<{ ok: true; id: string } | Extract<CommerceResult<Record<string, unknown>>, { ok: false }>> {
+  if (typeof storeIdRaw === "string" && storeIdRaw.trim()) {
+    const owned = await repo.findStoreForOwner(userId, storeIdRaw.trim());
+    if (!owned) {
+      return commerceFail(404, MISSING);
+    }
+    return { ok: true, id: owned.id };
+  }
+  const pool = poolId(await ensurePoolStore(repo, userId));
+  if (!pool.ok) {
+    return pool;
+  }
+  return { ok: true, id: pool.id };
+}
 
 export async function connectChannel(
   repo: CommerceRepository,
@@ -505,17 +551,18 @@ export async function connectChannel(
   if (connect && channelComingSoon(kind)) {
     return commerceFail(422, "Bu kanal yakında.");
   }
-  const pool = poolId(await ensurePoolStore(repo, userId));
-  if (!pool.ok) {
-    return pool;
+  const target = await resolveChannelStore(repo, userId, extras?.storeId);
+  if (!target.ok) {
+    return target;
   }
+  const storeId = target.id;
   const db = getPrisma();
   if (!connect) {
     await db.salesChannel.upsert({
-      where: { storeId_kind: { storeId: pool.id, kind } },
+      where: { storeId_kind: { storeId, kind } },
       create: {
         id: randomUUID(),
-        storeId: pool.id,
+        storeId,
         kind,
         status: "DISCONNECTED",
         apiKeyHint: "",
@@ -526,7 +573,7 @@ export async function connectChannel(
     });
     if (isMarketplaceChannel(kind)) {
       try {
-        await db.commerceMarketplaceCredential.deleteMany({ where: { storeId: pool.id, channel: kind } });
+        await db.commerceMarketplaceCredential.deleteMany({ where: { storeId, channel: kind } });
       } catch (error) {
         logEvent({
           level: "warn",
@@ -540,7 +587,7 @@ export async function connectChannel(
     return { ok: true, data: { status: "DISCONNECTED", message: "Kanal bağlantısı kesildi." } };
   }
   // Lisans kapısı sunucuda. Arayüzdeki düğme tek başına koruma değildir. Bağlantı kesme her zaman açıktır.
-  const subscription = await createPrismaCommerceSubscriptionStore().findByStoreId(pool.id);
+  const subscription = await createPrismaCommerceSubscriptionStore().findByStoreId(storeId);
   if (!commerceLicenseActive(subscription, new Date())) {
     return commerceFail(403, "Kanal bağlamak için aktif lisans gerekir.");
   }
@@ -584,7 +631,7 @@ export async function connectChannel(
     // Yayın adaptörü mühürlü düz metni açar. Trendyol/Hepsiburada üçlü, N11 ve Amazon JSON'dur.
     const broadcastPlain = broadcastKey(kind, credential);
     try {
-      apiKeySeal = sealCommerceCredential(broadcastPlain, "apiKey", pool.id, process.env, kind);
+      apiKeySeal = sealCommerceCredential(broadcastPlain, "apiKey", storeId, process.env, kind);
     } catch (error) {
       if (!(error instanceof CommerceCredentialSealError)) {
         throw error;
@@ -594,10 +641,10 @@ export async function connectChannel(
     apiKeyHint = credential.apiKey.slice(-4);
   }
   await db.salesChannel.upsert({
-    where: { storeId_kind: { storeId: pool.id, kind } },
+    where: { storeId_kind: { storeId, kind } },
     create: {
       id: randomUUID(),
-      storeId: pool.id,
+      storeId,
       kind,
       status: "CONNECTED",
       apiKeyHint,
@@ -616,18 +663,18 @@ export async function connectChannel(
   if (isMarketplaceChannel(kind) && credential.apiSecret && vaultSupplier !== null) {
     try {
       await db.commerceMarketplaceCredential.upsert({
-        where: { storeId_channel: { storeId: pool.id, channel: kind } },
+        where: { storeId_channel: { storeId, channel: kind } },
         create: {
           id: randomUUID(),
-          storeId: pool.id,
+          storeId,
           channel: kind,
           supplierHint: supplierHint(vaultSupplier),
-          supplierSeal: sealCommerceCredential(vaultSupplier, "supplier", pool.id, process.env, kind),
-          apiKeySeal: sealCommerceCredential(credential.apiKey, "apiKey", pool.id, process.env, kind),
-          apiSecretSeal: sealCommerceCredential(credential.apiSecret, "apiSecret", pool.id, process.env, kind),
+          supplierSeal: sealCommerceCredential(vaultSupplier, "supplier", storeId, process.env, kind),
+          apiKeySeal: sealCommerceCredential(credential.apiKey, "apiKey", storeId, process.env, kind),
+          apiSecretSeal: sealCommerceCredential(credential.apiSecret, "apiSecret", storeId, process.env, kind),
           refreshTokenSeal:
             kind === "AMAZON" && credential.refreshToken
-              ? sealCommerceCredential(credential.refreshToken, "refreshToken", pool.id, process.env, kind)
+              ? sealCommerceCredential(credential.refreshToken, "refreshToken", storeId, process.env, kind)
               : "",
           marketplaceId: kind === "AMAZON" ? (credential.marketplaceId ?? AMAZON_TR_MARKETPLACE_ID) : "",
           createdAt: new Date(),
@@ -635,12 +682,12 @@ export async function connectChannel(
         },
         update: {
           supplierHint: supplierHint(vaultSupplier),
-          supplierSeal: sealCommerceCredential(vaultSupplier, "supplier", pool.id, process.env, kind),
-          apiKeySeal: sealCommerceCredential(credential.apiKey, "apiKey", pool.id, process.env, kind),
-          apiSecretSeal: sealCommerceCredential(credential.apiSecret, "apiSecret", pool.id, process.env, kind),
+          supplierSeal: sealCommerceCredential(vaultSupplier, "supplier", storeId, process.env, kind),
+          apiKeySeal: sealCommerceCredential(credential.apiKey, "apiKey", storeId, process.env, kind),
+          apiSecretSeal: sealCommerceCredential(credential.apiSecret, "apiSecret", storeId, process.env, kind),
           refreshTokenSeal:
             kind === "AMAZON" && credential.refreshToken
-              ? sealCommerceCredential(credential.refreshToken, "refreshToken", pool.id, process.env, kind)
+              ? sealCommerceCredential(credential.refreshToken, "refreshToken", storeId, process.env, kind)
               : "",
           marketplaceId: kind === "AMAZON" ? (credential.marketplaceId ?? AMAZON_TR_MARKETPLACE_ID) : "",
           updatedAt: new Date(),
@@ -674,7 +721,7 @@ export async function syncCatalog(userId: string): Promise<CommerceResult<Record
     ok: true,
     data: {
       synced: stamped,
-      message: "Güncelleme kuyruğa alındı; periyodik senkronizasyonda işlenecek.",
+      message: "Fiyat ve stok güncellemesi kayda alındı. Pazaryerine aktarım ayrıca işlenir.",
     },
   };
 }

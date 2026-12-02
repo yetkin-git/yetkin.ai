@@ -21,7 +21,7 @@ import {
 /**
  * /rehber — Görsel İş Akış ve Kurulum Merkezi.
  *
- * Makale dizini değil: dört aktif ticari modülün uçtan uca kurulum akışı.
+ * Makale dizini değil: beş aktif ticari modülün uçtan uca kurulum akışı.
  * Modül sekmesi sunucuda çözülür (`?modul=`); JS çalışmadan da akış okunur.
  * Oturum açmış kullanıcıda tamamlanan adımlar rozetlenir; okuma fırlatmaz,
  * hata olursa ziyaretçi görünümüne düşer (`lib/rehber/progress.ts`).
@@ -68,7 +68,7 @@ export default async function GuidePage({
       <PublicHero
         eyebrow="Rehber · İş akışı"
         title="Hangi modülü kuruyorsun? Adım adım gör."
-        description="Dört aktif modülün uçtan uca kurulum akışı: her adımda süre, somut girdi → çıktı, kritik ipucu ve örnek ekran. Makale değil, süreç şeması — önce anla, sonra hesabını aç."
+        description="Beş aktif modülün uçtan uca kurulum akışı: Üret → Sat → Finanse et → Kanıtla → Ekibini Kur. Her adımda süre, somut girdi → çıktı, kritik ipucu ve örnek ekran. Makale değil, süreç şeması — önce anla, sonra hesabını aç."
       >
         <div className="flex flex-wrap gap-3">
           <LinkButton href="/tezgah" size="lg" variant="success">

@@ -72,7 +72,7 @@ describe("Faz 5 — barkod, sipariş masası ve plan kapısı", () => {
     }
     const notice = queueCargoNotice("TRENDYOL", "TRK12345");
     expect(notice.queued).toBe(true);
-    expect(notice.message).toContain("Trendyol");
+    expect(notice.message).toBe("Takip kodu kaydedildi. Pazaryerine bildirim ayrıca gönderilir.");
   });
 
   it("pazar yeri çekimi ve kanal olayı NEW taslak üretir; depo listesi SKU toplar", () => {

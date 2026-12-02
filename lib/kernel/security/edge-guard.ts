@@ -15,6 +15,7 @@ import { readMediaPublicBaseUrl } from "@/lib/media/public-url";
 import { isFrozenShellPagePath } from "../compliance/circuit-breakers";
 import {
   EDGE_HSTS_VALUE,
+  edgeFrameAncestorsDirective,
   edgeSecurityHeaderEntriesForPath,
 } from "./edge-security-headers";
 
@@ -345,7 +346,11 @@ export function createEdgeNonce(): string {
   return Buffer.from(crypto.randomUUID()).toString("base64");
 }
 
-export function buildEdgeCsp(nonce: string, env: EdgeCspEnv = process.env): string {
+export function buildEdgeCsp(
+  nonce: string,
+  env: EdgeCspEnv = process.env,
+  pathname?: string | null,
+): string {
   const isDev = env.NODE_ENV === "development";
   const scriptEval = isDev ? " 'unsafe-eval'" : "";
   const upgrade = env.NODE_ENV === "production" ? "; upgrade-insecure-requests" : "";
@@ -361,7 +366,7 @@ export function buildEdgeCsp(nonce: string, env: EdgeCspEnv = process.env): stri
     "default-src 'self'; " +
     "base-uri 'self'; " +
     "form-action 'self'; " +
-    "frame-ancestors 'none'; " +
+    `${edgeFrameAncestorsDirective(pathname)}; ` +
     "object-src 'none'; " +
     `${imgSrc}; ` +
     `${EDGE_CSP_STYLE_SRC_DIRECTIVE}; ` +
@@ -381,8 +386,9 @@ export function attachEdgeNonceRequestHeaders(
   headers: Headers,
   nonce: string,
   env: EdgeCspEnv = process.env,
+  pathname?: string | null,
 ): void {
-  const csp = buildEdgeCsp(nonce, env);
+  const csp = buildEdgeCsp(nonce, env, pathname);
   headers.set(EDGE_NONCE_HEADER, nonce);
   headers.set("Content-Security-Policy", csp);
 }
@@ -392,7 +398,7 @@ export function applyEdgeSecurityHeaders(
   input: { nonce: string; env?: EdgeCspEnv; pathname?: string | null },
 ): void {
   const env = input.env ?? process.env;
-  response.headers.set("Content-Security-Policy", buildEdgeCsp(input.nonce, env));
+  response.headers.set("Content-Security-Policy", buildEdgeCsp(input.nonce, env, input.pathname));
   for (const [key, value] of edgeSecurityHeaderEntriesForPath(input.pathname)) {
     response.headers.set(key, value);
   }

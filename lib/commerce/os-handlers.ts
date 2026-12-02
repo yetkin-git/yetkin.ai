@@ -18,6 +18,7 @@ import {
   syncCatalog,
 } from "@/lib/commerce/os-service";
 import type { CommerceResult } from "@/lib/commerce/types";
+import { poolProductInput } from "@/lib/commerce/ecommerce-bridge";
 import { commerceSimulationAllowed } from "@/lib/commerce/simulation-gate";
 
 const ROUTE = "/api/commerce/os";
@@ -39,6 +40,17 @@ function readQty(value: unknown): number | null {
   return typeof value === "number" && Number.isInteger(value) ? value : null;
 }
 
+/** Hedef satış fiyatı kuruş. Alan yoksa null; bozuksa geçersiz. */
+function readAmountMinor(value: unknown): number | null | "invalid" {
+  if (value == null) {
+    return null;
+  }
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 0 || value > 100_000_000_00) {
+    return "invalid";
+  }
+  return value;
+}
+
 async function runAction(
   repo: CommerceRepository,
   userId: string,
@@ -47,16 +59,22 @@ async function runAction(
 ): Promise<CommerceResult<Record<string, unknown>>> {
   const action = body.action;
   if (action === "pool") {
-    return importPoolProduct(
-      repo,
-      userId,
-      {
-        title: typeof body.title === "string" ? body.title : "",
-        category: typeof body.category === "string" ? body.category : "",
-        description: typeof body.description === "string" ? body.description : "",
-      },
-      httpKey,
-    );
+    const input = poolProductInput(body);
+    if (!input.ok) {
+      return { ok: false, status: 422, error: input.error };
+    }
+    const amountMinor = readAmountMinor(body.amountMinor);
+    if (amountMinor === "invalid") {
+      return { ok: false, status: 422, error: "Fiyat kuruş tam sayısı olmalıdır." };
+    }
+    if (amountMinor == null || amountMinor <= 0) {
+      return { ok: false, status: 422, error: "Hedef satış fiyatı zorunludur." };
+    }
+    const onHandQty = readQty(body.onHandQty);
+    if (onHandQty == null || onHandQty < 0 || onHandQty > 1_000_000) {
+      return { ok: false, status: 422, error: "Başlangıç stoğu 0 ile 1000000 arasında tam sayı olmalıdır." };
+    }
+    return importPoolProduct(repo, userId, input, httpKey, amountMinor, onHandQty);
   }
   if (action === "stock-draft") {
     const productId = typeof body.productId === "string" ? body.productId : "";
@@ -79,6 +97,7 @@ async function runAction(
     return connectChannel(repo, userId, kind, body.connect === true, body.apiKey, body.supplierId, body.apiSecret, {
       refreshToken: body.refreshToken,
       marketplaceId: body.marketplaceId,
+      storeId: body.storeId,
     });
   }
   if (action === "sync") {

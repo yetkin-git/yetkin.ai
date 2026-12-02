@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { SEN_VOICE } from "@/lib/copy/sen-voice";
+import { FREELANCER_PUBLIC_SURFACE_LOCKED } from "@/lib/kernel/compliance/circuit-breakers";
 import { ACADEMY_COURSE_TITLES } from "@yetkin/kernel/catalog-ids";
 import {
   countPassportSourceKinds,
@@ -77,7 +78,8 @@ describe("pasaport vize yüzeyi", () => {
     expect(
       passportAcademyVerifyHref({ sourceKind: "FREELANCER_RELEASE", certificateHash: SAMPLE.certificateHash }),
     ).toBeNull();
-    expect(passportFreelancerContractHref(RELEASE)).toBe("/freelancer/contracts/contract_abc");
+    expect(FREELANCER_PUBLIC_SURFACE_LOCKED).toBe(true);
+    expect(passportFreelancerContractHref(RELEASE)).toBeNull();
     expect(passportFreelancerContractHref(SAMPLE)).toBeNull();
     expect(
       passportFreelancerContractHref({ sourceKind: "FREELANCER_RELEASE", sourceId: "  " }),

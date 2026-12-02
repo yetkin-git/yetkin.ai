@@ -1,5 +1,5 @@
 import type { Route } from "next";
-import { IconArrow, IconCheck, IconPassport, IconSpark, IconStore, IconTrophy } from "@/components/ui/icons";
+import { IconArrow, IconBuilding, IconCheck, IconPassport, IconSpark, IconStore, IconTrophy } from "@/components/ui/icons";
 import { cn } from "@/components/ui/cn";
 import type { WorkflowModuleId } from "@/lib/rehber/workflows";
 import { moduleTotalLabel, workflowModule } from "@/lib/rehber/workflows";
@@ -8,8 +8,8 @@ import { PAGE_SEO } from "@/lib/copy/seo";
 /**
  * Platformun uçtan uca çalışma mantığı — modüller arası akış şeması.
  *
- * Dört modül birbirinin yerine geçmez; bir zincirdir:
- * Tezgâh (üret) → E-Ticaret (sat) → YetkinHibe (finanse et) → YetkinCV / Vize (kanıtla).
+ * Beş modül birbirinin yerine geçmez; bir zincirdir:
+ * Tezgâh (üret) → E-Ticaret (sat) → YetkinHibe (finanse et) → YetkinCV / Vize (kanıtla) → Kurumsal (ekibini kur).
  *
  * Teknik gerçek: saf HTML + semantik `<ol>` ve SVG ok başları. JavaScript gerekmez,
  * istemci bileşeni değildir. Mobilde ok aşağı, masaüstünde sağa bakar. Oklar
@@ -39,8 +39,8 @@ const CHAIN_NODES: readonly ChainNode[] = [
   {
     id: "ecommerce",
     step: "2 · Sat",
-    title: "E-Ticaret İşletme OS",
-    body: "Trendyol ve Hepsiburada'da stok, sipariş ve müşteri sorusunu tek panelden yönet.",
+    title: "E-Ticaret",
+    body: "Dört pazaryeri ve kendi web sitende ürün, stok, sipariş ve kârı tek panelden yönet.",
     href: "/e-ticaret",
     icon: IconStore,
     tone: "bg-[var(--emerald-soft)] text-[var(--emerald)]",
@@ -62,6 +62,15 @@ const CHAIN_NODES: readonly ChainNode[] = [
     href: "/career",
     icon: IconPassport,
     tone: "bg-[var(--safir-soft)] text-[var(--safir-deep)]",
+  },
+  {
+    id: "kurumsal",
+    step: "5 · Ekibini Kur",
+    title: "Kurumsal",
+    body: "İlanı ve yetkinlik ağırlıklarını kur, adayı puanla, görüşmeye çağır.",
+    href: "/kurumsal",
+    icon: IconBuilding,
+    tone: "bg-[var(--emerald-soft)] text-[var(--emerald)]",
   },
 ] as const;
 
@@ -110,7 +119,7 @@ export function WorkflowFlowMap({ activeId }: { activeId: WorkflowModuleId }) {
             Uçtan uca akış
           </p>
           <h2 id="rehber-akis-basligi" className="mt-1 text-lg font-semibold tracking-tight">
-            Üret → Sat → Finanse et → Kanıtla
+            Üret → Sat → Finanse et → Kanıtla → Ekibini Kur
           </h2>
         </div>
         <p className="max-w-md text-xs leading-5 text-[var(--muted)]">
@@ -120,7 +129,7 @@ export function WorkflowFlowMap({ activeId }: { activeId: WorkflowModuleId }) {
       </div>
 
       {/* Zincir semantiği: sıralı liste. Oklar dekoratiftir (aria-hidden). */}
-      <ol className="mt-4 grid gap-3 lg:grid-cols-4">
+      <ol className="mt-4 grid gap-3 lg:grid-cols-5">
         {CHAIN_NODES.map((node, index) => {
           const active = node.id === activeId;
           const chainModule = workflowModule(node.id);

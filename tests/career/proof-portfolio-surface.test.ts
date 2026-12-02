@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { SEN_VOICE } from "@/lib/copy/sen-voice";
 import { ACADEMY_COURSE_TITLES, ACADEMY_CANON_SKU_SLUGS } from "@/lib/academy/course-titles";
+import { FREELANCER_PUBLIC_SURFACE_LOCKED } from "@/lib/kernel/compliance/circuit-breakers";
 import {
   careerStampContractHref,
   careerStampCourseHref,
@@ -119,11 +120,11 @@ describe("kariyer kanıt portföyü yüzeyi", () => {
     expect(copy).toContain("footnoteVerifyCta");
     expect(copy).toContain("openCourseCta");
     expect(copy).toContain("openContractCta");
-    expect(copy).toContain("Teklif Kapısı");
+    expect(copy).toContain("Başvuru hakkı");
     expect(copy).toContain("Doğrulanmış Rozet");
     expect(copy).toContain("YetkinCV Onaylı Yetenek Rozeti");
     expect(copy).not.toContain("Doğrulanmış Freelancer Rozeti");
-    expect(copy).toContain("Erişim Hakkı");
+    expect(copy).toContain("Başvuru açık");
     expect(copy).toContain("Doğrulanmış İşveren Ağına Görünürlük");
     expect(copy).toContain("Paylaşılabilir Özgeçmiş Bağlantısı");
     expect(copy).toContain("Proje Kanıt Dosyası");
@@ -152,18 +153,19 @@ describe("kariyer kanıt portföyü yüzeyi", () => {
     expect(SEN_VOICE.career.sealed).toBe("Doğrulanmış Rozet");
     expect(SEN_VOICE.career.sealed).not.toBe("Onaylı");
     expect(SEN_VOICE.career.ledger.eyebrow).toBe("YetkinCV Onaylı Yetenek Rozeti");
-    expect(SEN_VOICE.career.scope.eyebrow).toBe("Teklif Kapısı");
-    expect(SEN_VOICE.career.scope.title).toBe("Teklif Kapısı");
-    expect(SEN_VOICE.career.scope.open).toBe("Erişim Hakkı açık");
-    expect(SEN_VOICE.career.scope.closed).toBe("Erişim Hakkı kapalı");
+    expect(SEN_VOICE.career.scope.eyebrow).toBe("Başvuru hakkı");
+    expect(SEN_VOICE.career.scope.title).toBe("Başvuru hakkı");
+    expect(SEN_VOICE.career.scope.open).toBe("Başvuru açık");
+    expect(SEN_VOICE.career.scope.closed).toBe("Başvuru kapalı");
     expect(SEN_VOICE.career.scope.held).toBe("Sınav tamam");
-    expect(SEN_VOICE.career.scope.examGate).toBe("8 ders + baraj 70");
+    expect(SEN_VOICE.career.scope.examGate).toBe("8 soruluk test, eşik 70");
     expect(copy).not.toContain("Belge yok");
     expect(copy).not.toContain("Belgen var");
     expect(copy).toContain("Sınav tamam");
-    expect(copy).toContain("8 ders + baraj 70");
-    // Sadeleştirme turu: 224 karakterlik "üç hak doğar" anlatımı tek cümleye indi.
-    expect(SEN_VOICE.career.scope.lead).toBe("Sınavı 70+ ile geçince işverenlere görünür olursun.");
+    expect(copy).toContain("8 soruluk test, eşik 70");
+    expect(SEN_VOICE.career.scope.lead).toBe(
+      "70 ve üzeri puan rozet üretir. Vitrinde görünmek için yayın ücreti ve en az 5 kişilik anonimlik eşiği gerekir.",
+    );
     expect(ledger).not.toContain('href="/freelancer"');
     for (const noise of MUSEUM_ROUTE_NOISE) {
       expect(page.toLowerCase()).not.toContain(noise);
@@ -179,7 +181,7 @@ describe("kariyer kanıt portföyü yüzeyi", () => {
     expect(page).not.toContain("yetkin.ai");
   });
 
-  it("liyakat defteri damga → Akademi dersi / Freelancer sözleşme href üretir", () => {
+  it("liyakat defteri damga → Akademi dersi; kilitliyken sözleşme href'i basılmaz", () => {
     expect(Object.keys(ACADEMY_COURSE_TITLES)).toEqual([...ACADEMY_CANON_SKU_SLUGS]);
 
     const academyStamp = stamp({
@@ -197,7 +199,8 @@ describe("kariyer kanıt portföyü yüzeyi", () => {
       title: "Teslim",
       sourceId: "contract_abc",
     });
-    expect(careerStampContractHref(releaseStamp)).toBe("/freelancer/contracts/contract_abc");
+    expect(FREELANCER_PUBLIC_SURFACE_LOCKED).toBe(true);
+    expect(careerStampContractHref(releaseStamp)).toBeNull();
     expect(careerStampCourseHref(releaseStamp)).toBeNull();
   });
 

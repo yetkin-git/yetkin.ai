@@ -2,13 +2,15 @@ import { HibeOsCockpit } from "@/components/hibe/os-cockpit";
 import { PageHeader } from "@/components/ui/page-header";
 import { requirePageSession } from "@/lib/kernel/auth/session";
 import { parseBridgeKaynak } from "@/lib/kernel/contextual-bridge-params";
-import {
-  applyHibeBridgeDefaults,
-  hibeBridgeContext,
-} from "@/lib/kernel/contextual-bridge-seed";
+import { hibeBridgeContext } from "@/lib/kernel/contextual-bridge-seed";
 import { saveHibeCompanyProfile } from "@/lib/yetkinhibe/company-profile";
-import { parseHibeAnalysis, parseHibeTab } from "@/lib/yetkinhibe/os-brief";
-import { loadHibeCockpit } from "@/lib/yetkinhibe/os-load";
+import {
+  hibeProfileToParams,
+  mergeHibeAnalysisParams,
+  parseHibeAnalysis,
+  parseHibeTab,
+} from "@/lib/yetkinhibe/os-brief";
+import { loadHibeCockpit, readHibeSavedProfile } from "@/lib/yetkinhibe/os-load";
 import { readStoreHibePrefill } from "@/lib/yetkinhibe/store-prefill-live";
 
 export default async function HibeOsPage({
@@ -35,47 +37,63 @@ export default async function HibeOsPage({
     ad: one("ad"),
     hesap: one("hesap"),
   };
-  const submitted = parseHibeAnalysis(params);
+  const storeId = one("store");
+  const bridgeKaynak = parseBridgeKaynak(one("kaynak"));
+  const bridge = hibeBridgeContext(bridgeKaynak);
+  const [storeSeed, saved] = await Promise.all([
+    storeId ? readStoreHibePrefill(session.id, storeId) : Promise.resolve(null),
+    readHibeSavedProfile(session.id),
+  ]);
+  /**
+   * E-Ticaret / Tezgâh köprüsü `hesap=1` ile gelir ama zorunlu alanların bir kısmı
+   * URL'de yoktur. Mağaza sinyali, kayıtlı profil ve köprü varsayılanı aynı brifte
+   * birleşir; analiz bu briften yürür. Eksik kalan alan kırmızı cümle değil,
+   * tamamlatma kartıdır (`loadHibeCockpit`).
+   */
+  const merged = mergeHibeAnalysisParams({
+    url: params,
+    layers: [
+      storeSeed
+        ? {
+            ad: storeSeed.ad,
+            isletme: storeSeed.isletme,
+            nace: storeSeed.nace,
+            yatirim: storeSeed.yatirim,
+            ihracat: storeSeed.ihracat,
+          }
+        : null,
+      saved ? hibeProfileToParams(saved) : null,
+      bridge?.defaults ?? null,
+    ],
+  });
+  const submitted = parseHibeAnalysis(merged);
   if (submitted) {
     await saveHibeCompanyProfile(session.id, submitted);
   }
-  const storeId = one("store");
-  const storeSeed = storeId ? await readStoreHibePrefill(session.id, storeId) : null;
-  const data = await loadHibeCockpit(session.id, params);
-  const seed = parseHibeAnalysis(params) ?? data.savedProfile;
-  const saved = data.savedProfile;
-  // Ş3 — `/cuzdan` dönüşü ödeme anahtarını taşır: dosya üretimi aynı komuta bağlanır.
+  const data = await loadHibeCockpit(session.id, merged);
+  const seed = submitted ?? data.savedProfile;
   const paymentCommandKey = one("odeme") ?? null;
-  /**
-   * Denetim (443363f4): `/panel/hibe?kaynak=e-ticaret|kurumsal` köprüsü
-   * geliyordu ama sayfa `kaynak`'ı **hiç okumuyordu** — parametre sessizce
-   * yutuluyor, kullanıcı boş formla baş başa kalıyordu. Artık tanınan köprü
-   * forma başlangıç bağlamı yazar; kullanıcının açık girdisi ezilmez.
-   */
-  const bridgeKaynak = parseBridgeKaynak(one("kaynak"));
-  const bridge = hibeBridgeContext(bridgeKaynak);
-  const defaults = applyHibeBridgeDefaults(    {
-      ad: params.ad ?? storeSeed?.ad ?? saved?.businessName ?? "",
-      isletme: params.isletme ?? (storeSeed?.isletme || saved?.businessKind) ?? "",
-      nace: params.nace ?? (storeSeed?.nace || saved?.naceGroup) ?? "",
-      il: params.il ?? saved?.provinceCode ?? "",
-      yatirim: params.yatirim ?? storeSeed?.yatirim ?? saved?.investmentFocus ?? "",
-      calisan: params.calisan ?? (saved ? String(saved.employeeCount) : ""),
-      yas: params.yas ?? (saved ? String(saved.companyAgeYears) : ""),
-      arge: params.arge ?? saved?.rdMaturityLevel ?? "",
-      ihracat: params.ihracat ?? (saved ? (saved.exportActive ? "evet" : "hayir") : ""),
-      patent: params.patent ?? (saved ? (saved.hasPatentOrUtilityModel ? "evet" : "hayir") : ""),
-    },
-    bridge,
-  );
+  const idea = one("fikir") ?? "";
+  const defaults = {
+    ad: merged.ad ?? "",
+    isletme: merged.isletme ?? "",
+    nace: merged.nace ?? "",
+    il: merged.il ?? "",
+    yatirim: merged.yatirim ?? "",
+    calisan: merged.calisan ?? "",
+    yas: merged.yas ?? "",
+    arge: merged.arge ?? "",
+    ihracat: merged.ihracat ?? "",
+    patent: merged.patent ?? "",
+  };
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-4 px-4 py-4 sm:px-6">
       <PageHeader
         compact
         eyebrow="YetkinHibe"
-        title="Hibe İşletim Sistemi"
-        description="Firma uygunluğu, hazırlık planı, destek rehberi ve proje dosyası. Katalog tutarı veritabanından okunur."
+        title="Hibe Masası"
+        description="Firma uygunluğu, hazırlık planı, açık destek programları ve proje dosyası. Fiyat katalogdan gelir, sabit değildir."
       />
       <HibeOsCockpit
         tab={parseHibeTab(one("sekme"))}
@@ -83,10 +101,21 @@ export default async function HibeOsPage({
         seed={seed}
         grantId={one("grantId") ?? ""}
         storeNote={storeSeed?.scaleLabel ?? null}
+        fieldSources={storeSeed?.sources ?? []}
         paymentCommandKey={paymentCommandKey}
         bridgeNoteKey={bridge?.noteKey ?? null}
         bridgeCameFrom={bridgeKaynak}
         defaults={defaults}
+        idea={idea}
+        openOnly={one("acik") === "1"}
+        queryContext={{
+          odeme: paymentCommandKey ?? "",
+          kaynak: one("kaynak") ?? "",
+          grantId: one("grantId") ?? "",
+          fikir: idea,
+          store: storeId ?? "",
+          acik: one("acik") ?? "",
+        }}
       />
     </div>
   );

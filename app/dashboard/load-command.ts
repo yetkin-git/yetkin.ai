@@ -3,9 +3,11 @@ import {
   projectCommandCenter,
   type CommandCenterModel,
   type CommandHibeRead,
+  type CommandKurumsalRead,
   type CommandQuotaRead,
   type CommandStoreRead,
 } from "@/lib/dashboard/command-center";
+import { readKurumsalScreeningQuota } from "@/lib/sales/kurumsal-screening-entitlement";
 import type { DashboardPulse } from "@/lib/dashboard/pulse";
 import { TEZGAH_FREE_MONTHLY_CREDITS, TEZGAH_TOOLS } from "@/lib/tezgah/catalog";
 import { peekTezgahQuota } from "@/lib/tezgah/quota";
@@ -49,12 +51,35 @@ export async function readMemberTezgahQuota(userId: string): Promise<CommandQuot
   }
 }
 
+/** Üyenin kurumsal ilan kotası. Okunamazsa kart sayı uydurmaz. */
+export async function readMemberKurumsalQuota(userId: string): Promise<CommandKurumsalRead> {
+  const id = userId.trim();
+  if (!id) {
+    return { live: false };
+  }
+  const snapshot = await readKurumsalScreeningQuota(id);
+  if (!snapshot.ok) {
+    return { live: false };
+  }
+  if (!snapshot.active) {
+    return { live: true, active: false };
+  }
+  return {
+    live: true,
+    active: true,
+    quota: snapshot.quota,
+    used: snapshot.used,
+    remaining: snapshot.remaining,
+  };
+}
+
 /** Paralel okumaların dürüst karta dönüşü. Yazma yok. */
 export function assembleSignedInCommand(input: {
   pulse: DashboardPulse;
   stores: StoreLoad;
   quota: CommandQuotaRead;
   hibe?: CommandHibeRead;
+  kurumsal?: CommandKurumsalRead;
 }): SignedInCommand {
   const storeRead: CommandStoreRead =
     input.stores.kind === "ok"
@@ -68,6 +93,7 @@ export function assembleSignedInCommand(input: {
       quota: input.quota,
       toolCount: TEZGAH_TOOLS.length,
       hibe: input.hibe,
+      kurumsal: input.kurumsal,
     }),
   };
 }

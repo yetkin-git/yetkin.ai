@@ -223,11 +223,12 @@ describe("Tezgâh ipucu şeridi — vaat ile davranış aynı", () => {
 
 describe("YetkinHibe köprü bağlamı — ölü parametre artık yaşıyor", () => {
   /** 443363f4: `/panel/hibe?kaynak=e-ticaret` hiç okunmuyordu. */
-  it("E-Ticaret köprüsü perakende ve ihracat odağını seçer", () => {
+  it("E-Ticaret köprüsü perakende sektörünü seçer, ihracat beyanı yazmaz", () => {
     const context = hibeBridgeContext("e-ticaret");
     expect(context).not.toBeNull();
     expect(context?.noteKey).toBe("ecommerce");
-    expect(context?.defaults).toEqual({ nace: "47", yatirim: "ihracat", ihracat: "evet" });
+    expect(context?.defaults).toEqual({ nace: "47" });
+    expect(context?.defaults).not.toHaveProperty("ihracat");
   });
 
   it("Kurumsal köprüsü Ar-Ge odağını seçer", () => {
@@ -248,7 +249,7 @@ describe("YetkinHibe köprü bağlamı — ölü parametre artık yaşıyor", ()
       { nace: "", yatirim: "", ihracat: "", il: "34" },
       hibeBridgeContext("e-ticaret"),
     );
-    expect(defaults).toEqual({ nace: "47", yatirim: "ihracat", ihracat: "evet", il: "34" });
+    expect(defaults).toEqual({ nace: "47", yatirim: "", ihracat: "", il: "34" });
   });
 
   /** Kullanıcının açık seçimi her zaman kazanır. */

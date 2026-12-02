@@ -144,7 +144,7 @@ describe("Tezgâh kamu yüzeyi", () => {
     expect(readSrc("lib/tezgah/catalog.ts")).toContain(
       "Bugünkü 3 ücretsiz hakkın doldu. Yarın (İstanbul gece yarısı) yenilenir.",
     );
-    expect(tezgahQuotaLine(27, 30)).toBe("Kalan kredi: 27 / 30");
+    expect(tezgahQuotaLine(27, 30)).toBe("Kalan üretim hakkı: 27 / 30");
     expect(readSrc("lib/tezgah/catalog.ts")).toContain("TEZGAH_TETKIK_DOMAIN_CLAIMED_MESSAGE");
     expect(readSrc("lib/tezgah/tetkik/engine.ts")).toContain("claimTetkikDomain");
     expect(readSrc("lib/tezgah/tetkik/engine.ts")).toContain("isTetkikDomainClaimed");
@@ -279,7 +279,7 @@ describe("Tezgâh kamu yüzeyi", () => {
     // Hibe raporu bileşeni hâlâ vardır; sahibi `components/hibe/project-desk.tsx`.
     expect(readSrc("components/hibe/project-desk.tsx")).toContain("GrantProjectReportView");
     const wizard = readSrc("components/tezgah/grant-detail-wizard.tsx");
-    expect(wizard).toContain("Başvuru Dosyasını Derinleştir (Kuruma Özel Ek Bilgiler)");
+    expect(wizard).toContain("Programa özel bilgileri ekle (isteğe bağlı)");
     expect(wizard).toContain("Tam Proje Dosyasını Oluştur");
     expect(wizard).toContain("data-grant-detail-wizard");
     expect(wizard).not.toContain("/api/");
@@ -356,7 +356,7 @@ describe("Tezgâh kamu yüzeyi", () => {
 
   it("altıncı sekme reklam paketidir; markdown iner, amaç çağrısı katalogda kilitlidir", () => {
     const reklam = TEZGAH_TOOLS.find((tool) => tool.id === "reklam");
-    expect(reklam?.label).toBe("Otonom Reklam Paketi");
+    expect(reklam?.label).toBe("Reklam Metni Paketi");
     expect(reklam?.cta).toBeNull();
     expect(reklam?.fileStem).toBe("reklam-paketi");
     expect(reklam?.fields.map((field) => field.name)).toEqual([
@@ -385,7 +385,7 @@ describe("Tezgâh kamu yüzeyi", () => {
 
   it("yedinci sekme pazaryeri kataloğudur; tablo önizlenir ve csv iner", () => {
     const pazaryeri = TEZGAH_TOOLS.find((tool) => tool.id === "pazaryeri");
-    expect(pazaryeri?.label).toBe("Pazaryeri Katalog Fabrikası");
+    expect(pazaryeri?.label).toBe("Pazaryeri Ürün Listesi");
     expect(pazaryeri?.cta).toBeNull();
     expect(pazaryeri?.fileStem).toBe("pazaryeri-katalog");
     expect(pazaryeri?.fields.map((field) => field.name)).toEqual(["market", "products"]);
@@ -396,9 +396,9 @@ describe("Tezgâh kamu yüzeyi", () => {
     ]);
     const workbench = readSrc("components/tezgah/workbench.tsx");
     expect(workbench).toContain("/api/tezgah/pazaryeri/generate");
-    expect(workbench).toContain("Kataloğu Üret");
+    expect(workbench).toContain("Listeyi Üret");
     expect(workbench).toContain("PAZARYERI_FILENAME");
-    expect(workbench).toContain("en çok 25");
+    expect(pazaryeri?.blurb).toContain("En çok 25");
     const preview = readSrc("components/tezgah/pazaryeri-preview.tsx");
     expect(preview).toContain("data-pazaryeri-preview");
     expect(preview).toContain("<table");
@@ -417,7 +417,8 @@ describe("Tezgâh kamu yüzeyi", () => {
     expect(workbench).toContain('router.replace(tezgahDeskHref(id, deskTaskId) as Route, { scroll: false })');
     expect(workbench).not.toContain("academyCheckoutHref");
     expect(workbench).not.toContain("Stüdyo Kotası Yükselt");
-    expect(workbench).toContain("Kurs satın almak aylık kredi havuzunu yükseltmez.");
+    expect(workbench).not.toContain("Kurs satın almak aylık kredi havuzunu yükseltmez.");
+    expect(workbench).toContain("Pro, 30 günlük erişim paketidir. Otomatik yenileme yoktur.");
     expect(workbench).toContain('href="/panel/hibe"');
     expect(workbench).toContain("YetkinHibe’yi aç");
     expect(workbench).toContain("TEZGAH_MEMBER_QUOTA_MESSAGE");
@@ -440,7 +441,7 @@ describe("Tezgâh kamu yüzeyi", () => {
     expect(page).not.toContain("müşterine");
     const ecommerce = TEZGAH_TOOLS.find((tool) => tool.id === "ecommerce");
     const category = ecommerce?.fields.find((field) => field.name === "category");
-    expect(category?.label).toBe("Kategori (Ana kategori veya ürün türü)");
+    expect(category?.label).toBe("Kategori (bilmiyorsan boş bırak — biz buluruz)");
     expect(category?.placeholder).toBe("Kategoriyi yaz (veya boş bırak)...");
     expect(category?.optional).toBe(true);
     // Y4 — e-ticaret kartı UI'si workbench'ten çıktı; gerçek yeri
@@ -459,7 +460,7 @@ describe("Tezgâh kamu yüzeyi", () => {
       "Aksesuar",
     ]);
     expect(workbench).toContain(
-      "Formu doldurup çıktıyı üret. Hazırlanan çıktı burada kart olarak görünür; doğrudan kopyalayabilir veya indirebilirsin.",
+      "Formu doldur veya «Örnekle doldur»a bas. Hazırlanan çıktı burada kart olarak görünür.",
     );
     expect(workbench).not.toContain("müşterine");
     expect(TEZGAH_TOOLS.find((tool) => tool.id === "tetkik")?.blurb).toBe(

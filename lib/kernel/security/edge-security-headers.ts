@@ -40,12 +40,38 @@ export function edgePermissionsPolicyForPath(pathname?: string | null): string {
   return EDGE_PERMISSIONS_POLICY_VALUE;
 }
 
+/**
+ * PayTR dönüş köprüsü. Üst pencere aynı kökendir; yalnız bu iki yol
+ * `frame-ancestors 'self'` alır. Sitenin geri kalanı `'none'` kalır.
+ */
+export function isPaytrReturnBridgePath(pathname?: string | null): boolean {
+  const bare = (pathname ?? "").split("#")[0]?.split("?")[0] ?? "";
+  if (!bare.startsWith("/")) {
+    return false;
+  }
+  const path = bare.length > 1 && bare.endsWith("/") ? bare.slice(0, -1) : bare;
+  return path === "/cuzdan" || path === "/kasa/donus";
+}
+
+/** CSP `frame-ancestors`. Dönüş köprüsü kendi kökende çerçevelenir. */
+export function edgeFrameAncestorsDirective(pathname?: string | null): string {
+  return isPaytrReturnBridgePath(pathname) ? "frame-ancestors 'self'" : "frame-ancestors 'none'";
+}
+
+/**
+ * `X-Frame-Options` CSP ile çelişmesin. Dönüş köprüsünde SAMEORIGIN,
+ * diğer her yerde DENY.
+ */
+export function edgeFrameOptionsForPath(pathname?: string | null): "DENY" | "SAMEORIGIN" {
+  return isPaytrReturnBridgePath(pathname) ? "SAMEORIGIN" : "DENY";
+}
+
 export function edgeSecurityHeaderEntriesForPath(
   pathname?: string | null,
 ): ReadonlyArray<readonly [string, string]> {
   return [
     ["X-Content-Type-Options", "nosniff"],
-    ["X-Frame-Options", "DENY"],
+    ["X-Frame-Options", edgeFrameOptionsForPath(pathname)],
     ["Referrer-Policy", "strict-origin-when-cross-origin"],
     ["Permissions-Policy", edgePermissionsPolicyForPath(pathname)],
   ];

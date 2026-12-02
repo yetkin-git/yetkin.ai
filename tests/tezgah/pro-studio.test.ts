@@ -194,7 +194,7 @@ describe("uzman tezgâh yüzeyi", () => {
     expect(workbench).toContain("buildProStudio");
     expect(workbench).toContain("Stüdyoyu Üret");
     expect(workbench).toContain("Şemayı Üret");
-    expect(workbench).toContain("Bileşeni Üret");
+    expect(workbench).toContain("Aracı Üret");
     expect(workbench).toContain("/api/tezgah/studio-photo");
     expect(preview).toContain("Teslimat Olarak Ekle");
     expect(preview).toContain('sandbox="allow-scripts"');

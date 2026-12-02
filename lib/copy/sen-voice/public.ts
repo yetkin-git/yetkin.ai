@@ -44,7 +44,7 @@ export const PUBLIC_SEN = {
     description:
       "KOBİ'ler ve e-ticaret satıcıları için: teklif ve ürün metnini dakikalar içinde hazırla, pazaryeri stoklarını tek panelden yönet, hibe fırsatlarını gör.",
     /** Kapalı Akademi yüzeyi hâlâ bu anahtarı okur; ana sayfa kullanmaz. */
-    academyCta: "YetkinHibe İşletim Sistemi",
+    academyCta: "Hibe Masası",
     /** Kök iniş — zincir / tezgâh bağlantısı. */
     tezgahCta: "Tezgâhı Aç",
     /** Kök iniş — birincil eylem: kayıtsız tezgâh. */
@@ -93,13 +93,13 @@ export const PUBLIC_SEN = {
       },
       {
         id: "pazaryeri",
-        title: "Pazaryeri Katalog Fabrikası",
+        title: "Pazaryeri Ürün Listesi",
         body: "Ürün bloklarından tablo ve csv katalog çıkarırsın.",
         href: "/tezgah?tool=pazaryeri",
       },
       {
         id: "reklam",
-        title: "Otonom Reklam Paketi",
+        title: "Reklam Metni Paketi",
         body: "Üç kanca, arama metni ve görsel brifini tek pakette alırsın.",
         href: "/tezgah?tool=reklam",
       },

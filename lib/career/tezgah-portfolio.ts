@@ -65,11 +65,59 @@ export async function attachTezgahOutputToPortfolio(
 
 /** Kullanıcının kendi /career ekranında tezgâh kanıtları (O7). */
 export async function listTezgahPortfolioForUser(userId: string): Promise<
-  { id: string; title: string; body: string; outputHash: string | null; createdAt: Date }[]
+  {
+    id: string;
+    title: string;
+    body: string;
+    outputHash: string | null;
+    bodyPublic: boolean;
+    createdAt: Date;
+  }[]
 > {
   return getPrisma().careerPortfolioItem.findMany({
     where: { userId, sourceKey: { startsWith: "tezgah:" } },
     orderBy: { createdAt: "desc" },
-    select: { id: true, title: true, body: true, outputHash: true, createdAt: true },
+    select: { id: true, title: true, body: true, outputHash: true, bodyPublic: true, createdAt: true },
   });
+}
+
+/** Kamu kartında tezgâh gövdesini açar veya kapatır. Yalnız sahibin tezgâh satırı. */
+export async function setTezgahPortfolioBodyPublic(
+  userId: string,
+  itemId: string,
+  bodyPublic: boolean,
+): Promise<boolean> {
+  const id = itemId.trim();
+  if (!/^[A-Za-z0-9_-]{8,40}$/.test(id)) {
+    return false;
+  }
+  const prisma = getPrisma();
+  const row = await prisma.careerPortfolioItem.findFirst({
+    where: { id, userId, sourceKey: { startsWith: "tezgah:" } },
+    select: { id: true },
+  });
+  if (!row) {
+    return false;
+  }
+  await prisma.careerPortfolioItem.update({
+    where: { id: row.id },
+    data: { bodyPublic },
+  });
+  return true;
+}
+
+/** Sınav CV özetine taşınacak tezgâh çıktısı. Sahip değilse boş döner. */
+export async function loadTezgahOutputExamPrefill(userId: string, outputId: string): Promise<string> {
+  const id = outputId.trim();
+  if (!/^[A-Za-z0-9_-]{8,40}$/.test(id)) {
+    return "";
+  }
+  const row = await getPrisma().tezgahOutput.findFirst({
+    where: { id, userId },
+    select: { title: true, outputContent: true },
+  });
+  if (!row) {
+    return "";
+  }
+  return `${row.title}\n\n${row.outputContent}`.replace(/[ \t]+\n/g, "\n").trim().slice(0, 6000);
 }

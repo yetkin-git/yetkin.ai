@@ -5,7 +5,9 @@ import { createPrismaPriceCatalogStore } from "@/lib/kernel/pricing/prisma-catal
 import { toPositiveAmountMinor } from "@/lib/kernel/money/amount-minor";
 import {
   KURUMSAL_SCREENING_MODULE,
+  KURUMSAL_SCREENING_PRODUCT_NAME,
   KURUMSAL_SCREENING_UNIT,
+  type KurumsalQuotaPanel,
 } from "@/lib/sales/kurumsal-screening";
 import {
   isKurumsalScreeningOrderPurpose,
@@ -177,7 +179,81 @@ export async function assertKurumsalScreeningEntitlement(
   };
 }
 
+export type KurumsalQuotaSnapshot =
+  | { ok: false; reason: "unread" }
+  | { ok: true; active: false }
+  | { ok: true; active: true; quota: number; used: number; remaining: number };
+
+/**
+ * Komuta kartı için canlı ilan kotası. Katalog kapısı sorulmaz: satış durmuş
+ * olsa da açılmış paket görünür. Okunamazsa `unread` — "paket yok" denmez.
+ */
+export async function readKurumsalScreeningQuota(
+  ownerUserId: string,
+  db: KurumsalEntitlementDb = getPrisma(),
+): Promise<KurumsalQuotaSnapshot> {
+  const id = ownerUserId.trim();
+  if (!id) {
+    return { ok: false, reason: "unread" };
+  }
+  try {
+    const orders = await db.paymentOrder.findMany({
+      where: {
+        userId: id,
+        status: "CLEARED",
+        purpose: { in: [KURUMSAL_SCREENING_ORDER_PURPOSE] },
+      },
+      select: { merchantOid: true, purpose: true },
+    });
+    const clearedPackCount = orders.filter((row) => isKurumsalScreeningOrderPurpose(row.purpose)).length;
+    if (clearedPackCount === 0) {
+      return { ok: true, active: false };
+    }
+    const jobCount = await db.kurumsalJobPosting.count({ where: { ownerUserId: id } });
+    const decision = decideKurumsalScreeningQuota({ clearedPackCount, jobCount });
+    return {
+      ok: true,
+      active: true,
+      quota: decision.jobQuota,
+      used: jobCount,
+      remaining: decision.ok ? decision.remainingJobs : 0,
+    };
+  } catch {
+    return { ok: false, reason: "unread" };
+  }
+}
+
 /** Katalog kapısını kendi okur — yalnız tx **dışında** çağrılmalıdır. */
+export function toKurumsalQuotaPanel(result: KurumsalScreeningEntitlement): KurumsalQuotaPanel {
+  if (result.ok) {
+    return {
+      state: "ready",
+      used: result.jobCount,
+      remaining: result.remainingJobs,
+      quota: result.jobQuota,
+    };
+  }
+  if (result.reason === "catalog-inactive") {
+    return { state: "unsold", used: 0, remaining: 0, quota: 0 };
+  }
+  if (result.reason === "quota-exhausted") {
+    return {
+      state: "exhausted",
+      used: result.jobCount ?? 0,
+      remaining: 0,
+      quota: result.jobQuota ?? 0,
+    };
+  }
+  return {
+    state: "missing",
+    used: result.jobCount ?? 0,
+    remaining: 0,
+    quota: result.jobQuota ?? 0,
+  };
+}
+
+export { KURUMSAL_SCREENING_PRODUCT_NAME };
+
 export async function assertKurumsalScreeningEntitlementStandalone(
   ownerUserId: string,
   db: KurumsalEntitlementDb = getPrisma(),

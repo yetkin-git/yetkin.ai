@@ -1,11 +1,10 @@
 "use client";
 
-import type { Route } from "next";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { LinkButton } from "@/components/ui/link-button";
 import {
-  DUKKAN_ECOMMERCE_HREF,
+  dukkanEcommerceHref,
   dukkanReklamHandoffHref,
 } from "@/lib/tezgah/dukkan/bridges";
 import {
@@ -51,6 +50,7 @@ export function DukkanPreview({
   sector,
   place,
   services,
+  signedIn = false,
 }: {
   html: string;
   seals: readonly DukkanSealResult[];
@@ -60,6 +60,7 @@ export function DukkanPreview({
   sector: DukkanSectorId;
   place: string;
   services: readonly string[];
+  signedIn?: boolean;
 }) {
   const reklamHref = dukkanReklamHandoffHref({ businessName, sector, place, services });
   const sealLine = seals
@@ -100,7 +101,7 @@ export function DukkanPreview({
           <LinkButton href={reklamHref} variant="success" size="sm" data-dukkan-reklam-handoff="">
             Bu Dükkan İçin Reklam Paketi Oluştur
           </LinkButton>
-          <LinkButton href={DUKKAN_ECOMMERCE_HREF as Route} variant="outline" size="sm" data-dukkan-ecommerce="">
+          <LinkButton href={dukkanEcommerceHref(signedIn)} variant="outline" size="sm" data-dukkan-ecommerce="">
             E-Ticaret Mağazası Aç
           </LinkButton>
         </div>

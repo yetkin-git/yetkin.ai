@@ -21,6 +21,11 @@ export async function readStoreHibePrefill(userId: string, storeId: string): Pro
           orderBy: { createdAt: "desc" },
           take: 80,
         },
+        fulfillmentOrders: {
+          select: { channel: true, status: true, totalMinor: true, shippingAddress: true },
+          orderBy: { createdAt: "desc" },
+          take: 200,
+        },
       },
     });
     if (!store) {
@@ -29,6 +34,12 @@ export async function readStoreHibePrefill(userId: string, storeId: string): Pro
     return prefillFromStore({
       storeName: store.name,
       categories: store.products.map((row) => row.category),
+      orders: store.fulfillmentOrders.map((row) => ({
+        channel: row.channel,
+        status: row.status,
+        totalMinor: row.totalMinor,
+        shippingAddress: row.shippingAddress,
+      })),
     });
   } catch {
     return null;

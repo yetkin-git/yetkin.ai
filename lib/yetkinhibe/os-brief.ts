@@ -60,7 +60,7 @@ function countIn(raw: string | undefined, max: number): number | null {
   return parsed;
 }
 
-export function parseHibeAnalysis(params: {
+export type HibeAnalysisParams = {
   isletme?: string;
   nace?: string;
   il?: string;
@@ -72,7 +72,98 @@ export function parseHibeAnalysis(params: {
   patent?: string;
   ad?: string;
   hesap?: string;
-}): HibeAnalysisInput | null {
+};
+
+const ANALYSIS_KEYS = [
+  "ad",
+  "isletme",
+  "nace",
+  "il",
+  "yatirim",
+  "calisan",
+  "yas",
+  "arge",
+  "ihracat",
+  "patent",
+] as const satisfies readonly (keyof HibeAnalysisParams)[];
+
+function filled(value: string | undefined): string {
+  return (value ?? "").trim();
+}
+
+/**
+ * URL, mağaza, köprü ve kayıtlı profil tek brifte birleşir.
+ * Dolu değer kazanır. Sıra: URL → mağaza sinyali → kayıtlı profil → köprü varsayılanı.
+ * Köprü en sonda kalır; genel NACE, mağazanın veya kaydın sektörünü ezmez.
+ */
+export function mergeHibeAnalysisParams(input: {
+  url: HibeAnalysisParams;
+  layers: readonly (Partial<HibeAnalysisParams> | null | undefined)[];
+}): HibeAnalysisParams {
+  const next: HibeAnalysisParams = { hesap: input.url.hesap };
+  for (const key of ANALYSIS_KEYS) {
+    const urlValue = filled(input.url[key]);
+    if (urlValue) {
+      next[key] = urlValue;
+      continue;
+    }
+    for (const layer of input.layers) {
+      const value = filled(layer?.[key]);
+      if (value) {
+        next[key] = value;
+        break;
+      }
+    }
+  }
+  return next;
+}
+
+export function hibeProfileToParams(profile: HibeAnalysisInput): HibeAnalysisParams {
+  return {
+    ad: profile.businessName,
+    isletme: profile.businessKind,
+    nace: profile.naceGroup,
+    il: profile.provinceCode,
+    yatirim: profile.investmentFocus,
+    calisan: String(profile.employeeCount),
+    yas: String(profile.companyAgeYears),
+    arge: profile.rdMaturityLevel,
+    ihracat: profile.exportActive ? "evet" : "hayir",
+    patent: profile.hasPatentOrUtilityModel ? "evet" : "hayir",
+  };
+}
+
+export type HibeAnalysisGap = { key: string; label: string };
+
+const GAP_FIELDS: readonly {
+  key: keyof HibeAnalysisParams;
+  label: string;
+  ok: (value: string) => boolean;
+}[] = [
+  { key: "isletme", label: "İşletme türü", ok: (value) => hibeBusinessAudience(value) !== null },
+  { key: "nace", label: "Faaliyet alanı", ok: (value) => isGrantNaceGroup(value) },
+  { key: "il", label: "İl", ok: (value) => isProvinceCode(value) },
+  { key: "yatirim", label: "Yatırım amacı", ok: (value) => isGrantInvestmentFocus(value) },
+  { key: "calisan", label: "Çalışan sayısı", ok: (value) => countIn(value, 100_000) !== null },
+  { key: "yas", label: "Şirket yaşı", ok: (value) => countIn(value, 150) !== null },
+  { key: "arge", label: "Ar-Ge", ok: (value) => isGrantRdLevel(value) },
+  { key: "ihracat", label: "İhracat", ok: (value) => value === "evet" || value === "hayir" },
+  { key: "patent", label: "Patent veya faydalı model", ok: (value) => value === "evet" || value === "hayir" },
+];
+
+export function hibeAnalysisGaps(params: HibeAnalysisParams): HibeAnalysisGap[] {
+  return GAP_FIELDS.filter((field) => !field.ok(filled(params[field.key]))).map((field) => ({
+    key: field.key,
+    label: field.label,
+  }));
+}
+
+/** En az bir brief alanı doluysa köprü veya form sinyali vardır. */
+export function hibeAnalysisHasSignal(params: HibeAnalysisParams): boolean {
+  return ANALYSIS_KEYS.some((key) => filled(params[key]).length > 0);
+}
+
+export function parseHibeAnalysis(params: HibeAnalysisParams): HibeAnalysisInput | null {
   if (params.hesap !== "1") {
     return null;
   }

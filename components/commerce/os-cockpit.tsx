@@ -31,8 +31,8 @@ import type {
 const TABS: Array<{ id: OsTab; label: string }> = [
   { id: "havuz", label: "Ürün & Stok Havuzu" },
   { id: "kanallar", label: "Kanallar & Eşitleme" },
-  { id: "siparis", label: "Sipariş & Gelen Kutusu" },
-  { id: "kargo", label: "Sipariş & Kargo" },
+  { id: "siparis", label: "Siparişler & Gelen Kutusu" },
+  { id: "kargo", label: "Kargo Masası" },
   { id: "buyume", label: "Kâr & Büyüme" },
 ];
 
@@ -52,7 +52,7 @@ function statusLabel(status: OsChannelView["status"]): string {
     return "Bağlı";
   }
   if (status === "ERROR") {
-    return "Takıldı";
+    return "Bağlantı hatası";
   }
   return "Bağlı değil";
 }
@@ -181,17 +181,79 @@ function LicenseStatusBand({ license }: { license: EcommerceLicenseBand }) {
   );
 }
 
-function CockpitMetrics({ view }: { view: OsCockpitView }) {
+const FLOW_STEPS: Array<{ tab: OsTab; title: string }> = [
+  { tab: "havuz", title: "Ürün Ekle (Fiyat & Stok)" },
+  { tab: "kanallar", title: "Kanal Bağla" },
+  { tab: "siparis", title: "Sipariş & Kargo" },
+  { tab: "buyume", title: "Kârını Gör" },
+];
+
+function flowDone(view: OsCockpitView): boolean[] {
+  const priced = view.products.some((product) => product.priceMinor > 0);
+  const connected = view.channels.some((channel) => channel.status === "CONNECTED");
+  const orders = view.inbox.some((item) => item.kind === "ORDER");
+  const costed = view.products.some((product) => product.variants.some((variant) => variant.hasEconomics));
+  return [priced, connected, orders, costed];
+}
+
+function MrpFlowBar({
+  view,
+  onSelect,
+}: {
+  view: OsCockpitView;
+  onSelect: (tab: OsTab) => void;
+}) {
+  const done = flowDone(view);
+  const current = done.findIndex((item) => !item);
+  return (
+    <ol className="mb-4 grid gap-2 sm:grid-cols-4" aria-label="E-ticaret akışı">
+      {FLOW_STEPS.map((step, index) => {
+        const state = done[index] ? "bitti" : current === index ? "sıradaki" : "bekliyor";
+        return (
+          <li key={step.tab}>
+            <button
+              type="button"
+              className={cn(
+                "flex h-full w-full items-center gap-2 rounded-2xl border px-3 py-2 text-left text-sm",
+                state === "bitti"
+                  ? "border-emerald-200 bg-emerald-50"
+                  : state === "sıradaki"
+                    ? "border-[var(--safir)] bg-[var(--safir-soft)]"
+                    : "border-[var(--border)] bg-[var(--surface)]",
+              )}
+              onClick={() => onSelect(step.tab === "siparis" ? "siparis" : step.tab)}
+            >
+              <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--foreground)] text-xs font-semibold text-[var(--surface)]">
+                {index + 1}
+              </span>
+              <span className="font-semibold">{step.title}</span>
+            </button>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function CockpitMetrics({ view, onSelect }: { view: OsCockpitView; onSelect: (tab: OsTab) => void }) {
   const drafts =
     view.products.filter((product) => product.pendingDraft).length +
     view.inbox.filter((item) => item.messageStatus === "DRAFT").length;
-  const cards = [
+  const cards: Array<{
+    label: string;
+    hint: string;
+    value: number;
+    icon: typeof IconStore;
+    wrap: string;
+    tab: OsTab;
+  }> = [
     {
       label: "Toplam Ürün",
       hint: "Havuzdaki kart",
       value: view.products.length,
       icon: IconStore,
       wrap: "bg-blue-50 text-blue-700",
+      tab: "havuz",
     },
     {
       label: "Bağlı Kanal",
@@ -199,6 +261,7 @@ function CockpitMetrics({ view }: { view: OsCockpitView }) {
       value: view.channels.filter((channel) => channel.status === "CONNECTED").length,
       icon: IconPlug,
       wrap: "bg-orange-50 text-orange-700",
+      tab: "kanallar",
     },
     {
       label: "Bekleyen Sipariş",
@@ -206,27 +269,35 @@ function CockpitMetrics({ view }: { view: OsCockpitView }) {
       value: view.inbox.filter((item) => item.kind === "ORDER" && item.orderStatus === "OPEN").length,
       icon: IconMessage,
       wrap: "bg-amber-50 text-amber-700",
+      tab: "siparis",
     },
     {
-      label: "AI Hazır Taslak",
-      hint: "Onay bekleyen taslak",
+      label: "Onay bekleyen işlem",
+      hint: "Stok veya yanıt onayı",
       value: drafts,
       icon: IconSpark,
       wrap: "bg-emerald-50 text-emerald-700",
+      tab: "havuz",
     },
   ];
   return (
-    <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Kokpit özeti">
+    <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Panel özeti">
       {cards.map((card) => (
-        <li key={card.label} className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">{card.label}</p>
-            <span className={cn("inline-flex h-9 w-9 items-center justify-center rounded-xl", card.wrap)}>
-              <card.icon className="h-4 w-4" />
-            </span>
-          </div>
-          <p className="mt-3 text-3xl font-semibold tabular-nums tracking-tight text-[var(--foreground)]">{card.value}</p>
-          <p className="mt-1 text-xs text-[var(--muted)]">{card.hint}</p>
+        <li key={card.label}>
+          <button
+            type="button"
+            className="h-full w-full rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 text-left shadow-sm hover:border-[var(--safir)]"
+            onClick={() => onSelect(card.tab)}
+          >
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">{card.label}</p>
+              <span className={cn("inline-flex h-9 w-9 items-center justify-center rounded-xl", card.wrap)}>
+                <card.icon className="h-4 w-4" />
+              </span>
+            </div>
+            <p className="mt-3 text-3xl font-semibold tabular-nums tracking-tight text-[var(--foreground)]">{card.value}</p>
+            <p className="mt-1 text-xs text-[var(--muted)]">{card.hint}</p>
+          </button>
         </li>
       ))}
     </ul>
@@ -282,6 +353,7 @@ export function EcommerceOsCockpit({
     view.products.find((product) => product.highStock)?.id ?? view.products[0]?.id ?? "",
   );
   const [licenseBlock, setLicenseBlock] = useState<string | null>(null);
+  const [expertHref, setExpertHref] = useState<string | null>(null);
 
   function selectTab(next: OsTab) {
     setTab(next);
@@ -297,7 +369,7 @@ export function EcommerceOsCockpit({
     setPending(true);
     setMessage("");
     setError("");
-    const result = await commerceMutate<{ message?: string }>(
+    const result = await commerceMutate<{ message?: string; href?: string }>(
       "/api/commerce/os",
       "POST",
       body,
@@ -307,6 +379,9 @@ export function EcommerceOsCockpit({
     if (!result.ok) {
       setError(result.error);
       return;
+    }
+    if (body.action === "expert" && typeof result.data.href === "string" && result.data.href.startsWith("/")) {
+      setExpertHref(result.data.href);
     }
     setMessage(typeof result.data.message === "string" ? result.data.message : "İşlem yazıldı.");
     router.refresh();
@@ -337,13 +412,15 @@ export function EcommerceOsCockpit({
       ...(sellerIds[kind] ? { supplierId: sellerIds[kind] } : {}),
       ...(secrets[kind] ? { apiSecret: secrets[kind] } : {}),
       ...(refreshTokens[kind] ? { refreshToken: refreshTokens[kind] } : {}),
+      ...(view.selectedStoreId ? { storeId: view.selectedStoreId } : {}),
     });
   }
 
   return (
     <div className="mt-4" data-os-cockpit="">
       <LicenseStatusBand license={license} />
-      <CockpitMetrics view={view} />
+      <MrpFlowBar view={view} onSelect={selectTab} />
+      <CockpitMetrics view={view} onSelect={selectTab} />
       <EcommerceContextualBridges cameFrom={bridgeCameFrom} />
       {view.stores.length > 0 ? (
         <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -369,7 +446,7 @@ export function EcommerceOsCockpit({
           </select>
         </div>
       ) : null}
-      <div className="mt-4 flex flex-wrap gap-2" role="tablist" aria-label="E-Ticaret kokpiti">
+      <div className="mt-4 flex flex-wrap gap-2" role="tablist" aria-label="E-Ticaret paneli">
         {TABS.map((item) => (
           <button
             key={item.id}
@@ -421,12 +498,12 @@ export function EcommerceOsCockpit({
       {tab === "kanallar" ? (
         <ChannelTab
           channels={view.channels}
+          storeId={view.selectedStoreId}
           keys={keys}
           sellerIds={sellerIds}
           secrets={secrets}
           refreshTokens={refreshTokens}
           pending={pending}
-          canSimulate={view.products.length > 0}
           licenseBlock={licenseBlock}
           activateHref={license.activateHref}
           onKey={(kind, value) => setKeys((current) => ({ ...current, [kind]: value }))}
@@ -435,25 +512,12 @@ export function EcommerceOsCockpit({
           onRefreshToken={(kind, value) => setRefreshTokens((current) => ({ ...current, [kind]: value }))}
           onConnect={connectChannel}
           onSync={() => void run({ action: "sync" })}
-          onSimulate={() =>
-            void run({
-              action: "simulate-sale",
-              ...(view.products[0] ? { productId: view.products[0].id } : {}),
-            })
-          }
         />
       ) : null}
       {tab === "siparis" ? (
         <InboxTab
           view={view}
           pending={pending}
-          canSimulate={view.products.length > 0}
-          onSimulate={() =>
-            void run({
-              action: "simulate-sale",
-              ...(view.products[0] ? { productId: view.products[0].id } : {}),
-            })
-          }
           question={question}
           questionProduct={questionProduct}
           questionChannel={questionChannel}
@@ -470,12 +534,6 @@ export function EcommerceOsCockpit({
           }
           onSuggest={(entryId) => void run({ action: "reply-draft", entryId })}
           onSend={(entryId) => void run({ action: "reply-send", entryId })}
-          onSimulateQuestion={() =>
-            void run({
-              action: "simulate-question",
-              ...(view.products[0] ? { productId: view.products[0].id } : {}),
-            })
-          }
         />
       ) : null}
       {tab === "kargo" ? <FulfillmentDesk storeId={view.selectedStoreId} /> : null}
@@ -485,6 +543,7 @@ export function EcommerceOsCockpit({
           expertProduct={expertProduct}
           pending={pending}
           onExpertProduct={setExpertProduct}
+          expertHref={expertHref}
           onExpert={(taskKind) => void run({ action: "expert", productId: expertProduct, taskKind })}
         />
       ) : null}
@@ -526,11 +585,19 @@ function PoolTab({
         return (
           <li key={product.id} className="grid gap-2 py-3 lg:grid-cols-[minmax(0,1.4fr)_auto_auto] lg:items-center">
             <div className="min-w-0">
-              <p className="truncate font-semibold">{product.title}</p>
+              <p className="truncate font-semibold">
+                {product.title}{" "}
+                <Link
+                  href={cockpitHref(`/magazam/${product.storeId}/urunler/${product.id}`)}
+                  className="text-xs font-semibold text-[var(--safir-deep)] hover:underline"
+                >
+                  Düzenle
+                </Link>
+              </p>
               <p className="mt-0.5 truncate text-xs text-[var(--muted)]">
-                {product.sku || "SKU yok"} · {price}
+                {product.sku || "Ürün kodu tanımsız"} · {price}
                 {product.variantCount > 1 ? ` · ${product.variantCount} varyant` : ""}
-                {product.criticalStockQty > 0 ? ` · eşik ${product.criticalStockQty}` : ""}
+                {product.criticalStockQty > 0 ? ` · kritik seviye ${product.criticalStockQty}` : ""}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -541,7 +608,9 @@ function PoolTab({
                 </span>
               ) : null}
               {product.pendingDraft ? (
-                <span className="text-xs text-[var(--muted)]">Taslak {product.pendingDraft.quantity}</span>
+                <span className="text-xs font-semibold text-amber-800">
+                  Onay bekleyen {product.pendingDraft.quantity} adet
+                </span>
               ) : null}
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -559,7 +628,7 @@ function PoolTab({
                 disabled={pending || !Number.isInteger(quantity) || quantity < 1}
                 onClick={() => onDraft(product.id, quantity)}
               >
-                + Stok Gir
+                Stok bildir (onay bekler)
               </Button>
               {product.pendingDraft ? (
                 <Button
@@ -568,7 +637,7 @@ function PoolTab({
                   disabled={pending}
                   onClick={() => onApprove(product.id, product.pendingDraft?.id ?? "")}
                 >
-                  Onayla ve Kanallara Yay
+                  Onayla
                 </Button>
               ) : null}
             </div>
@@ -578,28 +647,6 @@ function PoolTab({
     </ul>
       )}
     </div>
-  );
-}
-
-/** Üretimde her zaman 403 dönen örnek düğmeler gizlenir; yalnız geliştirme/testte görünür. */
-const SHOW_SIMULATION_CONTROLS = process.env.NODE_ENV !== "production";
-
-function SimulateSaleButton({
-  pending,
-  disabled,
-  onSimulate,
-}: {
-  pending: boolean;
-  disabled: boolean;
-  onSimulate: () => void;
-}) {
-  if (!SHOW_SIMULATION_CONTROLS) {
-    return null;
-  }
-  return (
-    <Button type="button" size="sm" variant="outline" disabled={pending || disabled} onClick={onSimulate}>
-      Örnek Kanal Siparişi Simüle Et (Trendyol -1 Adet)
-    </Button>
   );
 }
 
@@ -694,14 +741,25 @@ function ChannelCredentialFields({
   );
 }
 
+const CHANNEL_SETUP_HELP: Record<string, string> = {
+  TRENDYOL:
+    "Trendyol Satıcı Paneli → Entegrasyon → API bilgileri. Satıcı ID, API Key ve API Secret'i kopyala. Anahtar çoğu zaman bir kez gösterilir.",
+  HEPSIBURADA:
+    "Hepsiburada Satıcı Paneli → Hesabım → Entegrasyon bilgileri. Satıcı ID, API Key ve API Secret.",
+  AMAZON:
+    "Amazon Seller Central → Uygulamalar → Geliştirici kimlikleri. Satıcı ID, Client ID, Client Secret ve Refresh Token.",
+  N11: "n11 satıcı ofisi → Hesap bilgilerim → API. API Key ve API Secret.",
+  OWN_STORE: "Kendi web siten için API anahtarı gerekmez. Bağla dediğinde kanal seçili mağazaya yazılır.",
+};
+
 function ChannelTab({
   channels,
+  storeId,
   keys,
   sellerIds,
   secrets,
   refreshTokens,
   pending,
-  canSimulate,
   licenseBlock,
   activateHref,
   onKey,
@@ -710,15 +768,14 @@ function ChannelTab({
   onRefreshToken,
   onConnect,
   onSync,
-  onSimulate,
 }: {
   channels: OsChannelView[];
+  storeId: string | null;
   keys: Record<string, string>;
   sellerIds: Record<string, string>;
   secrets: Record<string, string>;
   refreshTokens: Record<string, string>;
   pending: boolean;
-  canSimulate: boolean;
   licenseBlock: string | null;
   activateHref: string;
   onKey: (kind: string, value: string) => void;
@@ -727,7 +784,6 @@ function ChannelTab({
   onRefreshToken: (kind: string, value: string) => void;
   onConnect: (kind: string, connect: boolean, apiKey?: string) => void;
   onSync: () => void;
-  onSimulate: () => void;
 }) {
   return (
     <div className="mt-3">
@@ -748,13 +804,12 @@ function ChannelTab({
       ) : null}
       <div className="flex flex-wrap gap-2">
         <Button type="button" size="sm" disabled={pending} onClick={onSync}>
-          Bağlı Kanallara Kuyruk Yaz
+          Kanalları şimdi güncelle
         </Button>
-        <SimulateSaleButton pending={pending} disabled={!canSimulate} onSimulate={onSimulate} />
       </div>
       <p className="mt-2 text-xs text-[var(--muted)]">
-        Trendyol, Hepsiburada, Amazon ve N11 kanallarını aynı kimlikle bağlayıp stok ve siparişlerini tek kuyruktan eşitleyebilirsin.
-        İlan fiyatı ve stoğu pazaryeri eşitleme kuyruğuna alındı. Mağaza masasının kanal sayfası durur; sipariş kimliği bu kayıttır.
+        Trendyol, Hepsiburada, Amazon ve N11 ile kendi web siteni seçili mağazaya bağlarsın. Kanalları şimdi
+        güncelle, fiyat ve stoğu pazaryeri eşitlemesine yazar. Ürün eşleştirme mağaza kanal sayfasında yapılır.
       </p>
       <ul className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         {channels.map((channel) => {
@@ -791,6 +846,20 @@ function ChannelTab({
             </p>
             <p className="mt-1 text-xs text-[var(--muted)]">{formatWhen(channel.lastSyncedAt)}</p>
             {channel.lastError ? <p className="mt-1 text-xs text-[var(--rose)]">{channel.lastError}</p> : null}
+            <details className="mt-2 text-xs text-[var(--muted)]">
+              <summary className="cursor-pointer font-semibold text-[var(--foreground)]">
+                API bilgilerini nereden alırım?
+              </summary>
+              <p className="mt-1 leading-5">{CHANNEL_SETUP_HELP[channel.kind]}</p>
+            </details>
+            {storeId ? (
+              <Link
+                href={cockpitHref(`/magazam/${storeId}/kanallar`)}
+                className="mt-2 inline-block text-xs font-semibold text-[var(--safir-deep)] hover:underline"
+              >
+                Ürünleri eşleştir
+              </Link>
+            ) : null}
             {channel.needsKey && !channel.comingSoon ? (
               channel.kind === "N11" ? (
                 <div className="mt-2 grid gap-2" data-channel-credential-fields="N11">
@@ -914,7 +983,6 @@ function ChannelTab({
 function InboxTab({
   view,
   pending,
-  canSimulate,
   question,
   questionProduct,
   questionChannel,
@@ -924,12 +992,9 @@ function InboxTab({
   onSave,
   onSuggest,
   onSend,
-  onSimulate,
-  onSimulateQuestion,
 }: {
   view: OsCockpitView;
   pending: boolean;
-  canSimulate: boolean;
   question: string;
   questionProduct: string;
   questionChannel: string;
@@ -939,17 +1004,9 @@ function InboxTab({
   onSave: () => void;
   onSuggest: (entryId: string) => void;
   onSend: (entryId: string) => void;
-  onSimulate: () => void;
-  onSimulateQuestion: () => void;
 }) {
   return (
     <div className="mt-3 grid gap-3">
-      <SimulateSaleButton pending={pending} disabled={!canSimulate} onSimulate={onSimulate} />
-      {SHOW_SIMULATION_CONTROLS ? (
-        <Button type="button" size="sm" disabled={pending || !canSimulate} onClick={onSimulateQuestion}>
-          Örnek Müşteri Sorusu Simüle Et (Trendyol)
-        </Button>
-      ) : null}
       <div className="grid gap-2 rounded-2xl border border-[var(--border)] p-3 sm:grid-cols-2">
         <div>
           <Label htmlFor="os-question-product">Ürün</Label>
@@ -1004,7 +1061,7 @@ function InboxTab({
       {view.inbox.length === 0 ? (
         <EmptyPoolCard
           title="Gelen kutu boş"
-          body="Sipariş veya müşteri sorusu geldiğinde burada listelenir. Ürün kartını Ürün ve Stok Havuzu sekmesinde üretebilirsin."
+          body="Sipariş veya müşteri sorusu geldiğinde burada listelenir. Aynı mağazanın kargo durumu Kargo Masası sekmesindedir. Ürün kartını Ürün & Stok Havuzu sekmesinde üretebilirsin."
         />
       ) : (
         <ul className="divide-y divide-[var(--border)]">
@@ -1070,12 +1127,14 @@ function messageStatusLabel(status: OsInboxView["messageStatus"]): string {
 function GrowthTab({
   view,
   expertProduct,
+  expertHref,
   pending,
   onExpertProduct,
   onExpert,
 }: {
   view: OsCockpitView;
   expertProduct: string;
+  expertHref: string | null;
   pending: boolean;
   onExpertProduct: (value: string) => void;
   onExpert: (taskKind: string) => void;
@@ -1115,7 +1174,7 @@ function GrowthTab({
                   )}
                   className="shrink-0 text-sm font-semibold text-[var(--safir-deep)] hover:underline"
                 >
-                  Otonom Reklam Paketi Oluştur
+                  Reklam Metni Paketi Oluştur
                 </Link>
               </li>
             ))}
@@ -1189,6 +1248,14 @@ function GrowthTab({
                 </Button>
               ))}
             </div>
+            {expertHref ? (
+              <Link
+                href={cockpitHref(expertHref)}
+                className="mt-3 inline-block text-sm font-semibold text-[var(--safir-deep)] hover:underline"
+              >
+                Çalışma odasında aç →
+              </Link>
+            ) : null}
           </>
         )}
       </section>

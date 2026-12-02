@@ -63,7 +63,7 @@ export async function GET() {
     "",
     `- **Tezgâh**: misafire günde ${TEZGAH_GUEST_DAILY_LIMIT} ücretsiz üretim (kayıt gerekmez); üyeye ayda ${TEZGAH_FREE_MONTHLY_CREDITS} kredi.`,
     "  Teklif, ürün kartı, hibe proje dosyası, site analizi, reklam paketi, pazaryeri kataloğu.",
-    `- **Tezgâh Pro**: ayda ${TEZGAH_PRO_MONTHLY_CREDITS} kredi, DOCX/ZIP teslim paketleri. Kullanılmayan kredinin %50'si sonraki aya devreder.`,
+    `- **Tezgâh Pro**: 30 günlük erişim paketi · ${TEZGAH_PRO_MONTHLY_CREDITS} kredi (otomatik yenileme yok). Ücretsiz ay içi kullanım bu paketten düşülmez.`,
     "- **E-Ticaret İşletme**: Trendyol, Hepsiburada, Amazon TR ve N11 tek panelde; stok, sipariş, müşteri sorusu.",
     "- **YetkinHibe**: firma uygunluk analizi ve kurum proje dosyası.",
     "- **YetkinCV**: uygulamalı vaka testi, puan, SWOT ve 30/60/90 planı ücretsizdir. Kamuya açık kariyer kartı ve uzman dizini görünürlüğü tek seferlik ücretlidir; puan satın alınmaz, test sonucundan doğar.",

@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { commerceMutate } from "@/components/commerce/api";
+import { liraInputToMinor } from "@/components/commerce/money";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { Input } from "@/components/ui/input";
@@ -36,6 +37,7 @@ export function ProductCardStudio({
   const [targetPrice, setTargetPrice] = useState(
     prefill?.targetPriceMinor != null ? minorToTryText(prefill.targetPriceMinor) : "",
   );
+  const [onHand, setOnHand] = useState("");
   const [markdown, setMarkdown] = useState("");
   const [pending, setPending] = useState<"generate" | "save" | null>(null);
   const [error, setError] = useState("");
@@ -107,6 +109,16 @@ export function ProductCardStudio({
       setError(draft.ok ? "" : draft.error);
       return;
     }
+    const amountMinor = liraInputToMinor(targetPrice);
+    if (amountMinor === "invalid" || amountMinor == null || amountMinor < 1) {
+      setError("Hedef satış fiyatını TL olarak yaz. Ürün fiyatsız kaydedilmez.");
+      return;
+    }
+    if (!/^\d+$/.test(onHand.trim())) {
+      setError("Başlangıç stoğunu 0 veya daha büyük bir tam sayı olarak yaz.");
+      return;
+    }
+    const onHandQty = Number(onHand.trim());
     busy.current = true;
     setPending("save");
     setError("");
@@ -120,6 +132,8 @@ export function ProductCardStudio({
           title: draft.body.title,
           category: draft.body.category,
           description: draft.body.description,
+          amountMinor,
+          onHandQty,
         },
         true,
       );
@@ -137,6 +151,7 @@ export function ProductCardStudio({
       setCategory("");
       setFeatures("");
       setTargetPrice("");
+      setOnHand("");
       router.refresh();
     } catch {
       setError("Havuza kayıt tamamlanamadı.");
@@ -218,6 +233,15 @@ export function ProductCardStudio({
             inputMode="decimal"
             placeholder="85,00"
             onChange={(event) => setTargetPrice(event.target.value)}
+          />
+        </label>
+        <label className="block text-sm font-medium">
+          Başlangıç stoğu
+          <Input
+            value={onHand}
+            inputMode="numeric"
+            placeholder="25"
+            onChange={(event) => setOnHand(event.target.value)}
           />
         </label>
         <label className="block text-sm font-medium">

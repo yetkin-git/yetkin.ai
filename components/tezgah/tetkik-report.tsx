@@ -484,7 +484,7 @@ export function TetkikReportView({
             </div>
           </div>
         </Card>
-        <Card eyebrow="Seçenek 4" title="Otonom Reklam Paketi Oluştur" className="print:hidden">
+        <Card eyebrow="Seçenek 4" title="Reklam Metni Paketi Oluştur" className="print:hidden">
           <div data-tetkik-ads="">
             <p className="text-sm leading-6 text-[var(--muted)]">
               Site özeti ve hedefiniz reklam masasına aktarılır. Üç kanca, Meta ve Google arama metni kod mührüyle
@@ -499,7 +499,7 @@ export function TetkikReportView({
                 data-tetkik-ads-handoff=""
                 onClick={onAdsPack}
               >
-                Otonom Reklam Paketi Oluştur
+                Reklam Metni Paketi Oluştur
               </Button>
             </div>
           </div>

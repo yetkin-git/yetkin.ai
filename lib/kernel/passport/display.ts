@@ -1,3 +1,4 @@
+import { FREELANCER_PUBLIC_SURFACE_LOCKED } from "@/lib/kernel/compliance/circuit-breakers";
 import { parseSha256Hex } from "@/lib/kernel/crypto/sha256";
 import {
   FREELANCER_CONTRACT_SURFACE_PATH,
@@ -13,6 +14,7 @@ const SOURCE_LABEL: Record<PassportStampSourceKind, string> = {
   ACADEMY_CERTIFICATE: "Akademi sertifikası",
   FREELANCER_RELEASE: "Freelancer teslim damgası",
   YETKINHIBE_PROJECT: "YetkinHibe proje kanıtı",
+  YETKINCV_SEAL: "YetkinCV rozeti",
 };
 
 const MODULE_LABEL: Record<string, string> = {
@@ -70,10 +72,16 @@ export function passportAcademyVerifyHref(
   return `/vize/${hash}`;
 }
 
-/** Freelancer teslim damgası → sözleşme detayı. Boş sourceId'de null — uydurma link yok. */
+/**
+ * Freelancer teslim damgası → sözleşme detayı. Boş sourceId'de null — uydurma link yok.
+ * Kamu yüzeyi kilitliyken link 410 verir; düğme basılmaz.
+ */
 export function passportFreelancerContractHref(
   stamp: Pick<SealedPassportStamp, "sourceKind" | "sourceId">,
 ): string | null {
+  if (FREELANCER_PUBLIC_SURFACE_LOCKED) {
+    return null;
+  }
   if (stamp.sourceKind !== "FREELANCER_RELEASE") {
     return null;
   }

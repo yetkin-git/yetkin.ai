@@ -1,12 +1,22 @@
 import type { Metadata } from "next";
 import { KurumsalOpsDeck } from "@/components/kurumsal/ops-deck";
 import { PageHeader } from "@/components/ui/page-header";
-import { parseBridgePozisyon, parseBridgeKaynak } from "@/lib/kernel/contextual-bridge-params";
+import {
+  parseBridgeKaynak,
+  parseBridgeKonu,
+  parseBridgePozisyon,
+  parseBridgeUzmanlik,
+} from "@/lib/kernel/contextual-bridge-params";
 import { buildCitizenLoginHref } from "@/lib/kernel/auth/redirects";
 import { requirePageSession } from "@/lib/kernel/auth/session";
 import { pageMetadata } from "@/lib/copy/seo";
+import { suggestKurumsalCriteria } from "@/lib/sales/kurumsal-criteria-suggest";
 import { loadKurumsalOfferPrices } from "@/lib/sales/kurumsal-offers";
-import type { OwnerJobView } from "@/lib/sales/kurumsal-screening";
+import {
+  assertKurumsalScreeningEntitlementStandalone,
+  toKurumsalQuotaPanel,
+} from "@/lib/sales/kurumsal-screening-entitlement";
+import type { KurumsalQuotaPanel, OwnerJobView } from "@/lib/sales/kurumsal-screening";
 import { kurumsalSkillCatalog, loadOwnerKurumsalBoard } from "@/lib/sales/kurumsal-screening-load";
 
 export const metadata: Metadata = pageMetadata({
@@ -22,7 +32,12 @@ export const dynamic = "force-dynamic";
 export default async function KurumsalJobsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ pozisyon?: string | string[]; kaynak?: string | string[] }>;
+  searchParams: Promise<{
+    pozisyon?: string | string[];
+    kaynak?: string | string[];
+    uzmanlik?: string | string[];
+    konu?: string | string[];
+  }>;
 }) {
   const session = await requirePageSession();
   const query = await searchParams;
@@ -33,14 +48,26 @@ export default async function KurumsalJobsPage({
    * gelinen merkez şeride geçer ve o hedef düşürülür.
    */
   const bridgeCameFrom = parseBridgeKaynak(query.kaynak);
+  const initialVertical = parseBridgeUzmanlik(query.uzmanlik);
+  const konu = parseBridgeKonu(query.konu);
   const skills = kurumsalSkillCatalog();
+  const suggested =
+    bridgeCameFrom === "tezgah" && initialVertical
+      ? suggestKurumsalCriteria(skills[initialVertical] ?? [], `${initialTitle} ${konu}`)
+      : null;
   const prices = await loadKurumsalOfferPrices();
   let jobs: OwnerJobView[] = [];
   let boardUnavailable = false;
+  let quota: KurumsalQuotaPanel = { state: "unknown", used: 0, remaining: 0, quota: 0 };
   try {
     jobs = await loadOwnerKurumsalBoard(session.id);
   } catch {
     boardUnavailable = true;
+  }
+  try {
+    quota = toKurumsalQuotaPanel(await assertKurumsalScreeningEntitlementStandalone(session.id));
+  } catch {
+    quota = { state: "unknown", used: 0, remaining: 0, quota: 0 };
   }
 
   return (
@@ -64,6 +91,10 @@ export default async function KurumsalJobsPage({
         offerHref="/kurumsal#kurumsal-teklif"
         initialTitle={initialTitle}
         bridgeCameFrom={bridgeCameFrom}
+        initialVertical={initialVertical}
+        initialCriteria={suggested}
+        criteriaSuggested={Boolean(suggested && suggested.keys.length >= 3)}
+        quota={quota}
       />
     </div>
   );

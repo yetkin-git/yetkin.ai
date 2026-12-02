@@ -35,6 +35,7 @@ import {
   TezgahOutputBridge,
   type TezgahHistoryItem,
 } from "@/components/tezgah/output-portfolio";
+import { EcommerceDraftTransfer } from "@/components/tezgah/ecommerce-draft-transfer";
 import { TezgahSurfaceSkeleton } from "@/components/tezgah/surface-skeleton";
 import { DUKKAN_FILENAME, DUKKAN_ZIP_FILENAME, type DukkanSectorId } from "@/lib/tezgah/dukkan/copy";
 import type { DukkanSealResult } from "@/lib/tezgah/dukkan/render";
@@ -46,6 +47,16 @@ import {
 } from "@/lib/tezgah/reklam/copy";
 import { buildCitizenRegisterHref } from "@/lib/kernel/auth/redirects";
 import { emitSemConversion } from "@/lib/kernel/sem/conversion";
+import { TEZGAH_DESK_GROUPS, TEZGAH_START_LINE, TEZGAH_START_TOOL } from "@/lib/tezgah/desk-groups";
+import { TEZGAH_EXAMPLES } from "@/lib/tezgah/examples";
+import { clipFormSnapshot } from "@/lib/tezgah/form-snapshot";
+import {
+  clearGuestOutputs,
+  readGuestOutputs,
+  readTezgahDraft,
+  rememberGuestOutput,
+  writeTezgahDraft,
+} from "@/lib/tezgah/guest-local";
 import {
   TEZGAH_CATALOG_CLOSED_MESSAGE,
   TEZGAH_DESK_DEFAULT,
@@ -56,7 +67,6 @@ import {
   TEZGAH_TETKIK_DOMAIN_CLAIMED_MESSAGE,
   TEZGAH_TETKIK_GUEST_QUOTA_MESSAGE,
   TEZGAH_TETKIK_MEMBER_QUOTA_MESSAGE,
-  TEZGAH_TOOLS,
   isProStudioTool,
   isTezgahDeskTool,
   isTezgahQuotaExemptPool,
@@ -78,7 +88,7 @@ import { TEZGAH_OUTPUT_CONTENT_MAX } from "@/lib/tezgah/pro/archive-guard";
 import { studioSceneFromMarket } from "@/lib/tezgah/pro/options";
 import { guessSaasWidgetFromFeature } from "@/lib/tezgah/pro/saas-builder";
 import type { StudioPhotoDelivery } from "@/components/tezgah/pro-studio-preview";
-import { proposalHibeAnalysisHref, PROPOSAL_YETKINCV_HREF } from "@/lib/tezgah/proposal/bridges";
+import { proposalHibeAnalysisHref, proposalKurumsalScreeningHref, PROPOSAL_YETKINCV_HREF } from "@/lib/tezgah/proposal/bridges";
 import { buildProposalDocx, buildProposalPdf } from "@/lib/tezgah/proposal/document";
 import { normalizeTetkikSiteAddress } from "@/lib/tezgah/tetkik/site-address";
 import type { TetkikReport } from "@/lib/tezgah/tetkik/types";
@@ -139,7 +149,7 @@ type TetkikHandoff = {
   offer?: string;
 };
 
-const REGISTER_HREF = buildCitizenRegisterHref("/tezgah") as Route;
+const SURFACE_LOADING = <TezgahSurfaceSkeleton label="Önizleme hazırlanıyor" />;
 
 /**
  * Ağır önizleme ve rapor yüzeyleri tembel yüklenir.
@@ -153,7 +163,6 @@ const REGISTER_HREF = buildCitizenRegisterHref("/tezgah") as Route;
  * `catalog`, `pro`, `report`) doğar; sunucuda hiçbir zaman basılmaz. Sunucu
  * ön-render'ı bu yüzden kaybedilmez, boşa chunk da inmez.
  */
-const SURFACE_LOADING = <TezgahSurfaceSkeleton label="Önizleme hazırlanıyor" />;
 
 const DukkanPreview = dynamic(
   () => import("@/components/tezgah/dukkan-preview").then((mod) => mod.DukkanPreview),
@@ -636,23 +645,125 @@ export function TezgahWorkbench({
   const [quotaAnchor, setQuotaAnchor] = useState<HTMLElement | null>(null);
   const deskTaskId = readDeskTaskId(searchParams.get("desk"));
 
+  const draftHydrated = useRef<string | null>(null);
+  /** Taslak okunup state'e yazılmadan boş formun depoyu silmesini engeller. */
+  const draftAbsorbing = useRef(false);
+
   useEffect(() => {
-    if (!signedIn) {
+    const draft = readTezgahDraft(toolId);
+    draftAbsorbing.current = Boolean(draft && Object.keys(draft).length > 0);
+    if (draft) {
+      setValues((current) => {
+        const next = { ...current };
+        let changed = false;
+        for (const [key, value] of Object.entries(draft)) {
+          if (!(next[key] ?? "").trim()) {
+            next[key] = value;
+            changed = true;
+          }
+        }
+        return changed ? next : current;
+      });
+    }
+    draftHydrated.current = toolId;
+  }, [toolId]);
+
+  useEffect(() => {
+    if (draftHydrated.current !== toolId) {
       return;
     }
+    if (draftAbsorbing.current) {
+      draftAbsorbing.current = false;
+      return;
+    }
+    const toolFields = tezgahToolById(toolId);
+    if (!toolFields) {
+      return;
+    }
+    const snapshot: Record<string, string> = {};
+    for (const field of toolFields.fields) {
+      const value = values[field.name];
+      if (value?.trim()) {
+        snapshot[field.name] = value;
+      }
+    }
+    writeTezgahDraft(toolId, snapshot);
+  }, [toolId, values]);
+
+  useEffect(() => {
     let cancelled = false;
-    void fetch("/api/tezgah/outputs", withRailApiVersion({ method: "GET" }))
-      .then(async (response) => {
+    async function loadHistory() {
+      if (!signedIn) {
+        const local = readGuestOutputs().map((row) => ({
+          id: row.id,
+          toolKey: row.toolKey,
+          title: row.title,
+          createdAt: row.createdAt,
+          inputSummary: row.inputSummary,
+        }));
+        if (!cancelled) {
+          setHistory(local);
+          setHistoryCursor(null);
+        }
+        return;
+      }
+      const pending = readGuestOutputs();
+      if (pending.length > 0) {
+        try {
+          const claimed = await fetch(
+            "/api/tezgah/claim-guest",
+            withRailApiVersion({
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({
+                outputs: pending.map((row) => ({
+                  toolKey: row.toolKey,
+                  title: row.title,
+                  inputSummary: row.inputSummary,
+                  outputContent: row.outputContent,
+                })),
+              }),
+            }),
+          );
+          if (claimed.ok) {
+            clearGuestOutputs();
+          }
+        } catch {
+          // Yerel liste durur; bir sonraki açılışta yeniden denenir.
+        }
+      }
+      try {
+        const response = await fetch("/api/tezgah/outputs", withRailApiVersion({ method: "GET" }));
         const body = (await response.json()) as {
           ok?: boolean;
           data?: { outputs?: TezgahHistoryItem[]; nextCursor?: string | null };
         };
         if (!cancelled && response.ok && body.ok !== false && Array.isArray(body.data?.outputs)) {
-          setHistory(body.data.outputs);
+          const localLeft = readGuestOutputs().map((row) => ({
+            id: row.id,
+            toolKey: row.toolKey,
+            title: row.title,
+            createdAt: row.createdAt,
+            inputSummary: row.inputSummary,
+          }));
+          setHistory([...localLeft, ...body.data.outputs]);
           setHistoryCursor(body.data.nextCursor ?? null);
         }
-      })
-      .catch(() => undefined);
+      } catch {
+        if (!cancelled) {
+          setHistory(
+            readGuestOutputs().map((row) => ({
+              id: row.id,
+              toolKey: row.toolKey,
+              title: row.title,
+              createdAt: row.createdAt,
+              inputSummary: row.inputSummary,
+            })),
+          );
+        }
+      }
+    }
+    void loadHistory();
     return () => {
       cancelled = true;
     };
@@ -854,6 +965,30 @@ export function TezgahWorkbench({
   const blocked = quota != null && !quota.unlimited && quota.remaining <= 0;
   const quotaBlocked = blocked && !quotaExempt;
 
+  function keepGuestOutput(title: string, outputContent: string) {
+    if (signedIn) {
+      return;
+    }
+    const saved = rememberGuestOutput({
+      toolKey: active.id,
+      title,
+      values,
+      outputContent,
+    });
+    if (!saved) {
+      return;
+    }
+    setHistory(
+      readGuestOutputs().map((row) => ({
+        id: row.id,
+        toolKey: row.toolKey,
+        title: row.title,
+        createdAt: row.createdAt,
+        inputSummary: row.inputSummary,
+      })),
+    );
+  }
+
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     if (pending || quotaBlocked) {
@@ -957,7 +1092,7 @@ export function TezgahWorkbench({
           const archiveBody = {
             toolKey: active.id,
             title: built.pack.summary.slice(0, 160) || built.pack.filename,
-            inputSummary: built.pack.filename,
+            inputSummary: clipFormSnapshot(values),
             // O8: sunucu zarfı şema + boyut + XSS açısından doğrular.
             outputContent: archiveContent.slice(0, TEZGAH_OUTPUT_CONTENT_MAX),
           };
@@ -974,6 +1109,12 @@ export function TezgahWorkbench({
           if (response.ok && saved.ok !== false) {
             rotateProductionKey();
           }
+        } else {
+          const archiveContent =
+            built.pack.tool === "technical-drawing" || built.pack.tool === "saas-builder"
+              ? built.pack.body
+              : built.pack.markdown || built.pack.body || built.pack.summary;
+          keepGuestOutput(built.pack.summary.slice(0, 160) || built.pack.filename, archiveContent);
         }
         return;
       }
@@ -1009,6 +1150,7 @@ export function TezgahWorkbench({
         setCatalog(null);
         setReklamFiles(null);
         setQuota({ remaining: data.remaining, limit: data.limit, guest: data.guest === true });
+        keepGuestOutput(data.url || "Web site analizi", data.narrative || data.url);
         rotateProductionKey();
         return;
       }
@@ -1063,6 +1205,7 @@ export function TezgahWorkbench({
         setCatalog(null);
         setReklamFiles(null);
         setQuota({ remaining: data.remaining, limit: data.limit, guest: data.guest === true });
+        keepGuestOutput(payload.businessName || "Dijital dükkan", data.html);
         rotateProductionKey();
         return;
       }
@@ -1102,6 +1245,7 @@ export function TezgahWorkbench({
         setCatalog(null);
         setReklamFiles({ googleCsv: data.googleCsv, metaCsv: data.metaCsv });
         setQuota({ remaining: data.remaining, limit: data.limit, guest: data.guest === true });
+        keepGuestOutput(payload.businessName || "Reklam metni", data.markdown);
         rotateProductionKey();
         return;
       }
@@ -1136,6 +1280,7 @@ export function TezgahWorkbench({
         setReport(null);
         setShop(null);
         setQuota({ remaining: data.remaining, limit: data.limit, guest: data.guest === true });
+        keepGuestOutput("Pazaryeri ürün listesi", data.csv);
         rotateProductionKey();
         return;
       }
@@ -1183,6 +1328,7 @@ export function TezgahWorkbench({
       setShop(null);
       setCatalog(null);
       setReklamFiles(null);
+      keepGuestOutput(values.productName || values.expertise || active.label, body.data.markdown);
       if (typeof body.data.remaining === "number" && typeof body.data.limit === "number") {
         setQuota({
           remaining: body.data.remaining,
@@ -1219,16 +1365,20 @@ export function TezgahWorkbench({
     }
   }
 
-  const quotaBadgeText = quota
-    ? (quota.line ??
-      tezgahToolQuotaLineForLane(
-        active.id,
-        quota.remaining,
-        quota.limit,
-        quota.lane,
-        quota.guest,
-      ))
-    : "Kredin yükleniyor";
+  const studioLocked = active.id === "studio-photo" && !signedIn;
+  const registerHref = buildCitizenRegisterHref(tezgahToolAnchorPath(active.id)) as Route;
+  const quotaBadgeText = studioLocked
+    ? "Bu araç için ücretsiz hesap gerekir"
+    : quota
+      ? (quota.line ??
+        tezgahToolQuotaLineForLane(
+          active.id,
+          quota.remaining,
+          quota.limit,
+          quota.lane,
+          quota.guest,
+        ))
+      : "Hakkın okunuyor";
 
   const quotaBadge = (
     <p className="text-sm font-medium text-[var(--safir-deep)] print:hidden" data-tezgah-quota="">
@@ -1261,44 +1411,69 @@ export function TezgahWorkbench({
         </p>
       ) : null}
       <div className="print:hidden" data-tezgah-chrome="">
-        <div
-          role="tablist"
-          aria-label="Üretim araçları"
-          className="flex flex-wrap gap-2"
-        >
-          {TEZGAH_TOOLS.filter((item) => isTezgahDeskTool(item.id)).map((item) => {
-            const selected = item.id === active.id;
-            const mark = toolMark(item.id);
-            const MarkIcon = mark.Icon;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                aria-selected={selected}
-                onClick={() => selectTool(item.id)}
-                className={
-                  selected
-                    ? "inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-3 py-1.5 text-xs font-semibold tracking-tight text-white shadow-md ring-2 ring-blue-400/60"
-                    : "inline-flex items-center gap-1.5 rounded-xl bg-[var(--surface-muted)] px-3 py-1.5 text-xs font-semibold tracking-tight text-[var(--foreground)] hover:bg-[var(--safir-soft)]"
-                }
-              >
-                <span
-                  className={cn(
-                    "inline-flex h-5 w-5 items-center justify-center rounded-md",
-                    selected ? "bg-white/15 text-white" : mark.chip,
-                  )}
-                >
-                  <MarkIcon className="h-3.5 w-3.5" />
-                </span>
-                {item.label}
-              </button>
-            );
-          })}
+        <p className="mb-2 text-sm leading-6 text-[var(--foreground)]" data-tezgah-start="">
+          {TEZGAH_START_LINE}
+        </p>
+        <div className="space-y-3" data-tezgah-groups="">
+          {TEZGAH_DESK_GROUPS.map((group) => (
+            <div key={group.id}>
+              <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">{group.label}</p>
+              <div role="tablist" aria-label={group.label} className="flex flex-wrap gap-2">
+                {group.tools.map((id) => {
+                  const item = tezgahToolById(id);
+                  if (!item) {
+                    return null;
+                  }
+                  const selected = item.id === active.id;
+                  const mark = toolMark(item.id);
+                  const MarkIcon = mark.Icon;
+                  const startHere = item.id === TEZGAH_START_TOOL;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      onClick={() => selectTool(item.id)}
+                      className={
+                        selected
+                          ? "inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-3 py-1.5 text-xs font-semibold tracking-tight text-white shadow-md ring-2 ring-blue-400/60"
+                          : "inline-flex items-center gap-1.5 rounded-xl bg-[var(--surface-muted)] px-3 py-1.5 text-xs font-semibold tracking-tight text-[var(--foreground)] hover:bg-[var(--safir-soft)]"
+                      }
+                    >
+                      <span
+                        className={cn(
+                          "inline-flex h-5 w-5 items-center justify-center rounded-md",
+                          selected ? "bg-white/15 text-white" : mark.chip,
+                        )}
+                      >
+                        <MarkIcon className="h-3.5 w-3.5" />
+                      </span>
+                      {item.label}
+                      {startHere ? (
+                        <span className={selected ? "text-[10px] font-semibold text-white" : "text-[10px] font-semibold text-[var(--safir-deep)]"}>
+                          Buradan başla
+                        </span>
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </div>
         {quotaAnchor ? null : <div className="mt-2 flex justify-end">{quotaBadge}</div>}
       </div>
-      {signedIn ? <TezgahHistoryDrawer items={history} nextCursor={historyCursor} /> : null}
+      <TezgahHistoryDrawer
+        items={history}
+        nextCursor={historyCursor}
+        signedIn={signedIn}
+        onOpenTool={(id) => selectTool(id)}
+        onReplay={(id, fields) => {
+          selectTool(id);
+          setValues((current) => ({ ...current, ...fields }));
+        }}
+      />
 
       {showGuestCard ? (
         <div className="print:hidden" data-tezgah-guest-convert="">
@@ -1309,7 +1484,7 @@ export function TezgahWorkbench({
             </p>
             <div className="mt-4 space-y-4">
               <GoogleContinueButton nextPath={tezgahToolAnchorPath(active.id)} />
-              <LinkButton href={REGISTER_HREF} variant="success">
+              <LinkButton href={registerHref} variant="success">
                 Ücretsiz kayıt ol
               </LinkButton>
             </div>
@@ -1326,7 +1501,7 @@ export function TezgahWorkbench({
         <div className="print:hidden" data-tezgah-member-convert="">
           <TezgahUpgradeCard />
           <p className="mt-3 text-sm leading-6 text-[var(--muted)]">
-            Kurs satın almak aylık kredi havuzunu yükseltmez.
+            Pro, 30 günlük erişim paketidir. Otomatik yenileme yoktur.
           </p>
           <div className="mt-3">
             <LinkButton href="/panel/hibe" variant="outline">
@@ -1340,6 +1515,23 @@ export function TezgahWorkbench({
         <div className="min-w-0 print:hidden">
           <Card title={active.label} eyebrow="Girdi" snug bodyClassName="leading-5">
             <p className="mb-2 text-sm leading-5 text-[var(--muted)]">{active.blurb}</p>
+            <div className="mb-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                data-tezgah-example=""
+                onClick={() => {
+                  const sample = TEZGAH_EXAMPLES[active.id as keyof typeof TEZGAH_EXAMPLES];
+                  if (!sample) {
+                    return;
+                  }
+                  setValues((current) => ({ ...current, ...sample }));
+                }}
+              >
+                Örnekle doldur
+              </Button>
+            </div>
             {dukkan && handoff?.kind === "dukkan" ? (
               <p className="mb-2 text-sm leading-5 text-[var(--foreground)]" data-tetkik-handoff="">
                 Web Site Analizi bulgularınız otomatik aktarıldı; şimdi hazır çözümünüzü üretebilirsiniz.
@@ -1404,36 +1596,51 @@ export function TezgahWorkbench({
                   </label>
                 </div>
               ))}
-              {error ? <p className="text-sm text-[var(--rose)]">{error}</p> : null}
-              <Button
-                type="submit"
-                disabled={pending || quotaBlocked || !fieldsReady}
-                className={
-                  tetkik
-                    ? "!bg-[var(--safir)] !text-white shadow-lg shadow-[color-mix(in_srgb,var(--safir)_28%,transparent)] hover:!bg-[var(--safir-deep)] disabled:opacity-70"
-                    : undefined
-                }
-              >
-                {pending
-                  ? tetkik
-                    ? "Analiz ediliyor"
-                    : "Üretiliyor"
-                  : tetkik
-                    ? "Analizi Başlat"
-                      : dukkan
-                        ? "Dükkanı Üret"
-                        : reklam
-                          ? "Reklamı Üret"
-                          : pazaryeri
-                            ? "Kataloğu Üret"
-                            : active.id === "studio-photo"
-                              ? "Stüdyoyu Üret"
-                              : active.id === "technical-drawing"
-                                ? "Şemayı Üret"
-                                : active.id === "saas-builder"
-                                  ? "Bileşeni Üret"
-                                  : "Çıktıyı Üret"}
-              </Button>
+              {error ? <p className="text-sm text-[var(--rose)]" role="alert">{error}</p> : null}
+              {studioLocked ? (
+                <div className="space-y-3" data-tezgah-studio-gate="">
+                  <p className="text-sm leading-6 text-[var(--foreground)]">Bu araç için ücretsiz hesap gerekir.</p>
+                  <GoogleContinueButton nextPath={tezgahToolAnchorPath(active.id)} />
+                  <LinkButton href={registerHref} variant="success">
+                    Ücretsiz kayıt ol
+                  </LinkButton>
+                </div>
+              ) : (
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    type="submit"
+                    disabled={pending || quotaBlocked || !fieldsReady}
+                    className={
+                      tetkik
+                        ? "!bg-[var(--safir)] !text-white shadow-lg shadow-[color-mix(in_srgb,var(--safir)_28%,transparent)] hover:!bg-[var(--safir-deep)] disabled:opacity-70"
+                        : undefined
+                    }
+                  >
+                    {pending
+                      ? tetkik
+                        ? "Analiz ediliyor"
+                        : "Üretiliyor"
+                      : tetkik
+                        ? "Analizi Başlat"
+                        : dukkan
+                          ? "Dükkanı Üret"
+                          : reklam
+                            ? "Reklamı Üret"
+                            : pazaryeri
+                              ? "Listeyi Üret"
+                              : active.id === "studio-photo"
+                                ? "Stüdyoyu Üret"
+                                : active.id === "technical-drawing"
+                                  ? "Şemayı Üret"
+                                  : active.id === "saas-builder"
+                                    ? "Aracı Üret"
+                                    : "Çıktıyı Üret"}
+                  </Button>
+                  <span className="text-xs text-[var(--muted)]" data-tezgah-cost="">
+                    {quotaExempt ? "Sınırsız" : "1 üretim hakkı harcar"}
+                  </span>
+                </div>
+              )}
             </form>
           </Card>
         </div>
@@ -1504,10 +1711,9 @@ export function TezgahWorkbench({
             </div>
           ) : (
             <div className="print:hidden">
-              <Card title="Yönetici karnesi" eyebrow="Web Site Analizi">
+              <Card title="Analiz burada açılır" eyebrow="Web Site Analizi">
                 <p className="text-sm leading-6 text-[var(--muted)]">
-                  Site adresini yazıp analizi başlatın. SEO, ikna ve dönüşüm karnesi kartlarla açılır; eksikler hazır
-                  çözümlerle gelir.
+                  Site adresini yaz veya «Örnekle doldur»a bas. Arama, ikna ve dönüşüm karnesi bu kartta görünür.
                 </p>
               </Card>
             </div>
@@ -1524,14 +1730,14 @@ export function TezgahWorkbench({
                 sector={shop.sector}
                 place={shop.place}
                 services={shop.services}
+                signedIn={signedIn}
               />
             </div>
           ) : (
             <div className="print:hidden">
-              <Card title="Vitrin" eyebrow="Dükkan">
+              <Card title="Dükkan önizlemesi burada" eyebrow="Dükkan">
                 <p className="text-sm leading-6 text-[var(--muted)]">
-                  Sektörü, hizmetleri ve tonu yaz. İsteğe bağlı paket ve SSS ekle. Sayfa şablondan basılır; önizleme
-                  iframe içinde durur, html ve zip olarak iner.
+                  Sektörü ve hizmetleri yaz veya «Örnekle doldur»a bas. Sayfa burada açılır; html ve zip iner.
                 </p>
               </Card>
             </div>
@@ -1549,14 +1755,15 @@ export function TezgahWorkbench({
                 offer={(values.offer ?? "").trim()}
                 onCopy={() => void copyOutput()}
                 copied={copied}
+                signedIn={signedIn}
+                deskTaskId={deskTaskId}
               />
             </div>
           ) : (
             <div className="print:hidden">
-              <Card title="Kampanya matrisi" eyebrow="Reklam">
+              <Card title="Reklam metni burada" eyebrow="Reklam">
                 <p className="text-sm leading-6 text-[var(--muted)]">
-                  İşletme, teklif ve isteğe bağlı bütçeyi yaz. Üç A/B varyantı, Google/Meta CSV, Word ve PDF kod
-                  mührüyle iner. Erişim, tıklama ve satış vaadi üretilmez.
+                  İşletme ve teklifi yaz veya «Örnekle doldur»a bas. Metin, CSV, Word ve PDF burada iner.
                 </p>
               </Card>
             </div>
@@ -1570,14 +1777,15 @@ export function TezgahWorkbench({
                 csv={catalog.csv}
                 signedIn={signedIn}
                 market={values.market ?? ""}
+                deskTaskId={deskTaskId}
               />
             </div>
           ) : (
             <div className="print:hidden">
-              <Card title="Katalog" eyebrow="Pazaryeri">
+              <Card title="Ürün listesi burada" eyebrow="Pazaryeri">
                 <p className="text-sm leading-6 text-[var(--muted)]">
-                  Ürünleri boş satırla ayır (en çok 25). İlk satır düz ad veya `Ad | Marka | Fiyat | Stok` olabilir.
-                  Kategori zorunlu. Fiyat/stok sen yazarsan CSV dosyasına geçer; LLM uydurmaz. CSV, Word ve PDF iner.
+                  Ürün satırlarını yaz veya «Örnekle doldur»a bas. Fiyat ve stok sen yazarsan dosyaya geçer. CSV, Word
+                  ve PDF iner.
                 </p>
               </Card>
             </div>
@@ -1589,10 +1797,11 @@ export function TezgahWorkbench({
             </div>
           ) : (
             <div className="print:hidden">
-              <Card title="Önizleme" eyebrow="Görsel stüdyo">
+              <Card title="Görsel burada açılır" eyebrow="Görsel stüdyo">
                 <p className="text-sm leading-6 text-[var(--muted)]">
-                  Hedef pazaryeri standardını seçip üret. Gerçek ürün görseli burada önizlenir; .png ve stüdyo paketi
-                  (.zip) iner. Oturum ve kota gerekir.
+                  {studioLocked
+                    ? "Bu araç için ücretsiz hesap gerekir. Kayıt olunca görsel bu kartta açılır."
+                    : "Ürünü yaz veya «Örnekle doldur»a bas. Görsel burada önizlenir; png ve zip iner."}
                 </p>
               </Card>
             </div>
@@ -1604,10 +1813,9 @@ export function TezgahWorkbench({
             </div>
           ) : (
             <div className="print:hidden">
-              <Card title="Önizleme" eyebrow="Uzman tezgâhı">
+              <Card title="Şema burada açılır" eyebrow="Önizleme">
                 <p className="text-sm leading-6 text-[var(--muted)]">
-                  Alanları doldurup üret. Çıktı burada önizlenir; kopyalanır, indirilir ve açık çalışma odası görevine
-                  teslim edilir.
+                  Ölçüleri yaz veya «Örnekle doldur»a bas. Şema burada görünür; kopyalanır ve indirilir.
                 </p>
               </Card>
             </div>
@@ -1618,6 +1826,14 @@ export function TezgahWorkbench({
               <>
                 <Deliverable markdown={markdown} />
                 <div className="mt-5 flex flex-wrap gap-2 print:hidden">
+                  {active.id === "ecommerce" ? (
+                    <EcommerceDraftTransfer
+                      signedIn={signedIn}
+                      markdown={markdown}
+                      title={values.productName ?? ""}
+                      category={values.category ?? ""}
+                    />
+                  ) : null}
                   <Button type="button" variant="secondary" onClick={() => void copyOutput()}>
                     {copied ? "Kopyalandı" : "Tek Tıkla Kopyala"}
                   </Button>
@@ -1684,6 +1900,18 @@ export function TezgahWorkbench({
                     >
                       Bu Proje Kapsamıyla Hibe Ara
                     </LinkButton>
+                    <LinkButton
+                      href={proposalKurumsalScreeningHref({
+                        expertise: values.expertise ?? "",
+                        jobPost: values.jobPost ?? "",
+                        signedIn,
+                      })}
+                      variant="outline"
+                      size="sm"
+                      data-proposal-kurumsal=""
+                    >
+                      Bu kapsam için eleme kriteri öner
+                    </LinkButton>
                   </div>
                 ) : null}
                 {active.cta ? (
@@ -1696,7 +1924,7 @@ export function TezgahWorkbench({
               </>
             ) : (
               <p className="text-sm leading-6 text-[var(--muted)]">
-                Formu doldurup çıktıyı üret. Hazırlanan çıktı burada kart olarak görünür; doğrudan kopyalayabilir veya indirebilirsin.
+                Formu doldur veya «Örnekle doldur»a bas. Hazırlanan çıktı burada kart olarak görünür.
               </p>
             )}
           </Card>

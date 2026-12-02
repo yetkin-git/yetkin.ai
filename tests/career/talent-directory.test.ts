@@ -5,6 +5,7 @@ import { isDirectorySlicePublished, publishedDirectoryCells, TALENT_DIRECTORY_K_
 import {
   emptyTalentDirectory,
   parseTalentCity,
+  pageListedTalentDirectory,
   projectTalentDirectory,
   TALENT_DIRECTORY_EXAM_CTA,
   type TalentDirectorySource,
@@ -71,13 +72,13 @@ describe("uzman dizini k-anonimlik", () => {
     expect(open.experts.some((expert) => expert.displayName === "Rozet sahibi")).toBe(true);
     expect(JSON.stringify(open)).not.toContain("user-secret");
     expect(JSON.stringify(open)).not.toContain("ada@ornek.com");
-    expect(open.stats).toEqual([{ verticalId: "eticaret", label: "E-Ticaret", count: 5 }]);
+    expect(open.stats).toEqual([{ verticalId: "ecommerce", label: "E-Ticaret", count: 5 }]);
     expect(publishedDirectoryCells([{ province: null, verticalId: "prompt", count: 1, suppressed: true }])).toEqual([]);
 
     const ankara = projectTalentDirectory(people, { vertical: null, city: { kind: "province", name: "Ankara" } });
     expect(ankara.status).toBe("empty");
     const istanbul = projectTalentDirectory(people, {
-      vertical: "eticaret",
+      vertical: "ecommerce",
       city: { kind: "province", name: "İstanbul" },
     });
     expect(istanbul.status).toBe("listed");
@@ -85,6 +86,22 @@ describe("uzman dizini k-anonimlik", () => {
       expect(istanbul.experts).toHaveLength(5);
       expect(istanbul.stats).toEqual([]);
     }
+  });
+
+  it("K-min filtrelenmiş kümede uygulanır; kısa sayfa dilimi listeyi boşaltmaz", () => {
+    const people = [1, 2, 3, 4, 5, 6, 7].map((index) => source(index));
+    const full = projectTalentDirectory(people, { vertical: null, city: { kind: "all" } });
+    expect(full.status).toBe("listed");
+    const page = pageListedTalentDirectory(full, { skip: 5, take: 2 });
+    expect(page.status).toBe("listed");
+    if (page.status === "listed") {
+      expect(page.experts).toHaveLength(2);
+    }
+    const below = projectTalentDirectory([1, 2, 3, 4].map((index) => source(index)), {
+      vertical: null,
+      city: { kind: "all" },
+    });
+    expect(pageListedTalentDirectory(below, { skip: 0, take: 2 }).status).toBe("empty");
   });
 
   it("mahalle filtresi liste basmaz", () => {

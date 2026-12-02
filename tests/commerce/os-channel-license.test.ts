@@ -202,7 +202,7 @@ describe("katalog eşitleme dürüstlüğü", () => {
       ok: true,
       data: {
         synced: 1,
-        message: "Güncelleme kuyruğa alındı; periyodik senkronizasyonda işlenecek.",
+        message: "Fiyat ve stok güncellemesi kayda alındı. Pazaryerine aktarım ayrıca işlenir.",
       },
     });
   });

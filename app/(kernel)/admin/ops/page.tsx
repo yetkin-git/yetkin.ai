@@ -11,6 +11,7 @@ import { ADMIN_SEN } from "@/lib/copy/sen-voice/admin";
 import { loadAdminCatalogBoard } from "@/lib/kernel/admin/load";
 import { loadAdminOpsReadout } from "@/lib/kernel/admin/ops-load";
 import { projectAdminOpsBoard, type AdminOpsView } from "@/lib/kernel/admin/ops-desk";
+import { listPendingEmployerVerifications } from "@/lib/sales/kurumsal-screening-load";
 import { ADMIN_SURFACE_PATH } from "@/lib/kernel/admin/types";
 import { resolveSuperAdminAccess } from "@/lib/kernel/auth/session";
 import type { LicenseGapSnapshot } from "@/lib/kernel/payments/license-gap";
@@ -31,6 +32,18 @@ export default async function AdminOpsPage() {
     : [null, null];
   let snapshot: LicenseGapSnapshot | null = null;
   let snapshotFailed = false;
+  let pendingVerifications: { id: string; label: string }[] | null = null;
+  if (adminUser) {
+    try {
+      const queue = await listPendingEmployerVerifications();
+      pendingVerifications = queue.map((row) => ({
+        id: row.id,
+        label: `${row.companyName} — ${row.title}`,
+      }));
+    } catch {
+      pendingVerifications = null;
+    }
+  }
   if (readout?.access === "ok") {
     try {
       snapshot = await loadLicenseGapSnapshot();
@@ -80,6 +93,7 @@ export default async function AdminOpsPage() {
                 catalog?.access === "ok" ? catalog.coursePublish.map((row) => row.slug) : []
               }
               gaps={view.gaps}
+              pendingVerifications={pendingVerifications}
             />
           </Card>
           <SealDesk view={view} />

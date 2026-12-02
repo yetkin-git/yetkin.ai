@@ -250,7 +250,10 @@ export type CargoNotice = {
   message: string;
 };
 
-/** Pazaryeri kargo bildirimi bu kayıtla tetiklenir. Dış çağrı uydurulmaz. */
+/**
+ * Takip kodu yerelde kayda alınır. Pazaryerine giden kargo çağrısı bu fonksiyonda yoktur;
+ * mesaj da gönderilmiş gibi yazılmaz.
+ */
 export function queueCargoNotice(channel: FulfillmentChannel, trackingCode: string): CargoNotice {
   const code = trackingCode.trim();
   if (channel === "OWN_STORE") {
@@ -258,15 +261,14 @@ export function queueCargoNotice(channel: FulfillmentChannel, trackingCode: stri
       queued: true,
       channel,
       trackingCode: code,
-      message: "Takip kodun kayda alındı. Kendi siten pazaryeri bildirimi beklemez.",
+      message: "Takip kodu kaydedildi. Kendi siten pazaryeri bildirimi beklemez.",
     };
   }
-  const label = fulfillmentChannelLabel(channel);
   return {
     queued: true,
     channel,
     trackingCode: code,
-    message: `Takip kodun kayda alındı. ${label} kargo bildirimi bu kodla tetiklendi.`,
+    message: "Takip kodu kaydedildi. Pazaryerine bildirim ayrıca gönderilir.",
   };
 }
 

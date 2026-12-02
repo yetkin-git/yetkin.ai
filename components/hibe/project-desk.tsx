@@ -19,7 +19,8 @@ import {
   type HibeAnalysisInput,
 } from "@/lib/yetkinhibe/os-brief";
 
-const EMPTY_BRIEF_MESSAGE = "İş fikrini yaz, sektörü ve ili seç.";
+const EMPTY_BRIEF_MESSAGE = "İş fikrini yaz, faaliyet alanını ve ili seç.";
+const FREE_QUOTA_MESSAGE = "Ücretsiz taslak hakkın doldu; tam dosyayı doğrudan oluşturabilirsin.";
 
 const SECTIONS = [
   "1. Proje Özeti ve Hedefler",
@@ -42,14 +43,18 @@ export function HibeProjectDesk({
   grantId,
   initialBusinessName = "",
   initialInvestmentFocus = "",
+  initialProject = "",
   planNote = null,
   paymentCommandKey = null,
+  catalogPrograms = [],
 }: {
   seed: HibeAnalysisInput | null;
   grantId: string;
   initialBusinessName?: string;
   initialInvestmentFocus?: string;
+  initialProject?: string;
   planNote?: GrantPrepPlanNote | null;
+  catalogPrograms?: readonly GrantWizardProgram[];
   /**
    * Ş3 / B-03 — `/cuzdan` dönüşünden taşınan ödeme anahtarı. Ödeme ile dosya üretimi
    * **aynı** `Idempotency-Key`e bağlanır; kullanıcı formu baştan doldurmaz, üretim
@@ -71,10 +76,11 @@ export function HibeProjectDesk({
   const [rdMaturityLevel, setRdMaturityLevel] = useState(seed?.rdMaturityLevel ?? "NONE");
   const [exportActive, setExportActive] = useState(seed?.exportActive ? "evet" : "hayir");
   const [patent, setPatent] = useState(seed?.hasPatentOrUtilityModel ? "evet" : "hayir");
-  const [project, setProject] = useState("");
+  const [project, setProject] = useState(initialProject);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [walletShort, setWalletShort] = useState(false);
+  const [freeQuotaFull, setFreeQuotaFull] = useState(false);
   const generateKey = useState(() => crypto.randomUUID())[0];
   const [report, setReport] = useState<GrantProjectReport | null>(null);
   const [docx, setDocx] = useState<{ base64: string; filename: string } | null>(null);
@@ -142,6 +148,11 @@ export function HibeProjectDesk({
       );
       const body = (await response.json()) as { ok?: boolean; error?: string; data?: unknown };
       if (!response.ok || body.ok === false || !isReport(body.data)) {
+        if (response.status === 429 && !details) {
+          setFreeQuotaFull(true);
+          setError(FREE_QUOTA_MESSAGE);
+          return;
+        }
         if (response.status === 402) {
           setWalletShort(true);
         }
@@ -178,11 +189,12 @@ export function HibeProjectDesk({
     URL.revokeObjectURL(url);
   }
 
-  const programs: GrantWizardProgram[] = (report?.eligible ?? []).map((row) => ({
+  const reportPrograms: GrantWizardProgram[] = (report?.eligible ?? []).map((row) => ({
     grantId: row.grantId,
     title: row.title,
     sourceLabel: row.sourceLabel,
   }));
+  const programs = reportPrograms.length > 0 ? reportPrograms : catalogPrograms;
 
   return (
     <div className="space-y-4" data-hibe-project="">
@@ -201,7 +213,7 @@ export function HibeProjectDesk({
       </p>
       {planNote ? (
         <section className="rounded-2xl border border-amber-200 bg-amber-50 p-4" data-hibe-plan-note="">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-amber-950">Master plan notu</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-amber-950">90 günlük hazırlık planı notu</p>
           <p className="mt-2 text-sm leading-6">{planNote.scoreLine}</p>
           <p className="mt-1 text-xs leading-5 text-amber-950">{planNote.disclaimer}</p>
           <p className="mt-3 text-sm font-semibold">{planNote.windowTitle}</p>
@@ -214,7 +226,7 @@ export function HibeProjectDesk({
             </ul>
           ) : null}
           {planNote.blockers.length > 0 ? (
-            <p className="mt-2 text-xs leading-5">Belge planıyla kapanmayan şart: {planNote.blockers.join(", ")}.</p>
+            <p className="mt-2 text-xs leading-5">Bu şartı belgeyle kapatamazsın: {planNote.blockers.join(", ")}.</p>
           ) : null}
           <button
             type="button"
@@ -226,7 +238,7 @@ export function HibeProjectDesk({
               );
             }}
           >
-            {planCopied ? "Kopyalandı" : "Master plan notunu kopyala"}
+            {planCopied ? "Kopyalandı" : "Hazırlık planı notunu kopyala"}
           </button>
         </section>
       ) : null}
@@ -243,7 +255,7 @@ export function HibeProjectDesk({
             <Input value={businessName} onChange={(event) => setBusinessName(event.target.value)} required minLength={2} className="mt-1" />
           </label>
           <label className="text-sm font-medium">
-            Hazırlayan
+            Dosyayı hazırlayan kişi
             <Input value={freelancerName} onChange={(event) => setFreelancerName(event.target.value)} required minLength={2} className="mt-1" />
           </label>
         </div>
@@ -348,7 +360,7 @@ export function HibeProjectDesk({
         >
           {pending ? "Üretiliyor…" : "Taslak dosyayı üret"}
         </Button>
-        {error ? <p className="text-sm text-[var(--rose)]">{error}</p> : null}
+        {error ? <p className="text-sm text-[var(--rose)]" data-hibe-project-error="">{error}</p> : null}
         {walletShort ? (
           <a href="/cuzdan" className="inline-flex text-sm font-semibold text-emerald-800">
             Cüzdana bakiye yükle
@@ -363,17 +375,18 @@ export function HibeProjectDesk({
               DOCX indir
             </Button>
           ) : null}
-          <GrantDetailWizard
-            programs={programs}
-            pending={pending}
-            blocked={false}
-            briefReady={briefReady}
-            error={error}
-            initialGrantId={grantId}
-            onSubmit={(details) => void produce(details)}
-          />
         </div>
       ) : null}
+      <GrantDetailWizard
+        programs={programs}
+        pending={pending}
+        blocked={false}
+        briefReady={briefReady}
+        error={freeQuotaFull ? "" : error}
+        initialGrantId={grantId}
+        startOpen={freeQuotaFull}
+        onSubmit={(details) => void produce(details)}
+      />
     </div>
   );
 }

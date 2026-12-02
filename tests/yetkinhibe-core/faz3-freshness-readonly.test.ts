@@ -234,7 +234,7 @@ describe("Ş2 — ücretli hat tazeliği atlamıyor", () => {
     // Panel aynı sonucu verir: tek doğruluk.
     const panel = rankGrantProgramFits(BRIEF, [stale], now);
     expect(panel[0]?.eligible).toBe(false);
-    expect(panel[0]?.reasons.join(" ")).toContain("doğrulanmadı");
+    expect(panel[0]?.reasons.join(" ")).toContain("son katalog kontrolü");
 
     // Taze satır aynı brifte uygundur: test yalnız tazelikten dolayı kırmızı değil.
     const fresh = { ...stale, sourceVerifiedAt: new Date(now.getTime() - 2 * DAY_MS).toISOString() };

@@ -98,13 +98,13 @@ function ownedId(value: string, label: string): string {
   return id;
 }
 
-function cleanHttps(value: string | null | undefined): string | null {
+function cleanFileLink(value: string | null | undefined): string | null {
   if (value == null || value.trim().length === 0) {
     return null;
   }
   const url = value.trim();
-  if (url.length > 500 || !url.startsWith("https://")) {
-    throw new HibeWriteError(400, "Dosya adresi https olmalı.");
+  if (url.length > 500 || (!url.startsWith("https://") && !url.startsWith("http://"))) {
+    throw new HibeWriteError(400, "Bağlantı boş bırakılabilir. Yazacaksan http veya https ile başlasın.");
   }
   return url;
 }
@@ -222,11 +222,18 @@ export async function createHibeApplication(
   }
   const call = await prisma.yetkinhibeGrantCall.findFirst({
     where: { id: grantCallId, isPublished: true },
-    select: { id: true },
+    select: { id: true, applicationDeadline: true, requiredDocuments: true },
   });
   if (!call) {
     throw new HibeWriteError(422, "Bu çağrı katalogda yok.");
   }
+  if (!nextDeadlineAt) {
+    nextDeadlineAt = call.applicationDeadline;
+  }
+  const checklist = call.requiredDocuments
+    .map((title) => title.trim().slice(0, 200))
+    .filter((title) => title.length >= 2)
+    .slice(0, 40);
   if (clientId) {
     const client = await prisma.hibeClient.findFirst({ where: { id: clientId, userId }, select: { id: true } });
     if (!client) {
@@ -249,6 +256,18 @@ export async function createHibeApplication(
       dossierId,
       nextDeadlineAt,
       notes,
+      ...(checklist.length > 0
+        ? {
+            documents: {
+              create: checklist.map((title) => ({
+                userId,
+                title,
+                category: "DIGER" as const,
+                status: "missing" as const,
+              })),
+            },
+          }
+        : {}),
     },
     select: { id: true },
   });
@@ -302,7 +321,7 @@ export async function addHibeDocument(
   if (title.length < 2 || title.length > 200) {
     throw new HibeWriteError(400, "Evrak başlığı geçersiz.");
   }
-  const fileUrl = cleanHttps(input.fileUrl);
+  const fileUrl = cleanFileLink(input.fileUrl);
   const referenceCode = cleanReference(input.referenceCode);
   const reviewerNote = cleanNote(input.reviewerNote, 1000, "İnceleme notu");
   const status = input.status ?? (fileUrl || referenceCode ? "pending" : "missing");
@@ -337,7 +356,7 @@ export async function updateHibeDocument(
 ): Promise<{ id: string; status: HibeDocumentStatus }> {
   const application = await ownedApplication(userId, applicationId);
   const documentId = ownedId(input.documentId, "Evrak");
-  const fileUrl = input.fileUrl === undefined ? undefined : cleanHttps(input.fileUrl);
+  const fileUrl = input.fileUrl === undefined ? undefined : cleanFileLink(input.fileUrl);
   const referenceCode = input.referenceCode === undefined ? undefined : cleanReference(input.referenceCode);
   const reviewerNote = input.reviewerNote === undefined ? undefined : cleanNote(input.reviewerNote, 1000, "İnceleme notu");
   const prisma = getPrisma();

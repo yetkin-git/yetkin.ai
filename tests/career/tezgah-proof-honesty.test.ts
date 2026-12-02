@@ -43,7 +43,7 @@ describe("Tezgâh kanıt dürüstlüğü (Y2, O7)", () => {
     expect(store).toContain('startsWith: "tezgah:"');
     const page = src("app/career/page.tsx");
     expect(page).toContain("listTezgahPortfolioForUser");
-    expect(page).toContain("Portföy Çıktıları (Tezgâh Kayıtlı)");
+    expect(page).toContain("Tezgâh'ta ürettiklerin");
   });
 
   it("mühür kanıtları ile tezgâh kanıtları ayrışır; PII sızmaz", () => {

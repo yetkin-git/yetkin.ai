@@ -76,10 +76,10 @@ export const SITE_CONTENT_REVISED_AT = new Date("2026-10-27T00:00:00.000Z");
  */
 export const PAGE_SEO = {
   guide: {
-    // Makale değil: dört aktif modülün uçtan uca kurulum akışı (Görsel İş Akış Merkezi).
+    // Makale değil: beş aktif modülün uçtan uca kurulum akışı (Görsel İş Akış Merkezi).
     title: "İş Akışı ve Kurulum Merkezi — adım adım süreç şeması",
     description:
-      "E-ticaret, hibe, Tezgâh ve YetkinCV kurulumunu adım adım gör: süre, somut girdi → çıktı, kritik ipucu ve doğrudan ilgili ekrana giden buton.",
+      "E-ticaret, hibe, Tezgâh, YetkinCV ve Kurumsal ilan kurulumunu adım adım gör: süre, somut girdi → çıktı, kritik ipucu ve doğrudan ilgili ekrana giden buton.",
     path: "/rehber",
     image: DEFAULT_OG_IMAGE,
     keywords: [

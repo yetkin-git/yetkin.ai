@@ -11,8 +11,12 @@ import { parseBridgeKaynak } from "@/lib/kernel/contextual-bridge-params";
 import { getSession } from "@/lib/kernel/auth/session";
 import { PAGE_SEO, pageMetadata } from "@/lib/copy/seo";
 import { loadKurumsalOfferPrices } from "@/lib/sales/kurumsal-offers";
+import {
+  assertKurumsalScreeningEntitlementStandalone,
+  toKurumsalQuotaPanel,
+} from "@/lib/sales/kurumsal-screening-entitlement";
 import { kurumsalSkillCatalog, loadOwnerKurumsalBoard } from "@/lib/sales/kurumsal-screening-load";
-import type { OwnerJobView } from "@/lib/sales/kurumsal-screening";
+import type { KurumsalQuotaPanel, OwnerJobView } from "@/lib/sales/kurumsal-screening";
 
 export const metadata: Metadata = pageMetadata(PAGE_SEO.kurumsal);
 export const dynamic = "force-dynamic";
@@ -65,11 +69,17 @@ export default async function KurumsalSalesPage({
   const [prices, session] = await Promise.all([loadKurumsalOfferPrices(), getSession()]);
   let jobs: OwnerJobView[] = [];
   let boardUnavailable = false;
+  let quota: KurumsalQuotaPanel | null = null;
   if (session) {
     try {
       jobs = await loadOwnerKurumsalBoard(session.id);
     } catch {
       boardUnavailable = true;
+    }
+    try {
+      quota = toKurumsalQuotaPanel(await assertKurumsalScreeningEntitlementStandalone(session.id));
+    } catch {
+      quota = { state: "unknown", used: 0, remaining: 0, quota: 0 };
     }
   }
   const teamPrice = prices.teamSeat;
@@ -98,6 +108,20 @@ export default async function KurumsalSalesPage({
             </li>
           ))}
         </ul>
+        <ol className="mt-5 grid gap-2 sm:grid-cols-3" aria-label="Kurumsal yol">
+          {[
+            "1. İlanı ve kriterleri kur",
+            "2. Adayları değerlendir",
+            "3. 70+ puanlı adaylarla görüş",
+          ].map((step) => (
+            <li
+              key={step}
+              className="rounded-xl bg-white px-3 py-2 text-sm font-semibold text-slate-800 shadow-sm ring-1 ring-slate-200"
+            >
+              {step}
+            </li>
+          ))}
+        </ol>
         <a href="/kurumsal/ilanlar" className="mt-4 inline-flex text-sm font-semibold text-[var(--safir)]">
           İlan & Eleme Kokpitini Aç
         </a>
@@ -112,6 +136,7 @@ export default async function KurumsalSalesPage({
           screeningPrice={prices.jobScreening}
           offerHref="#kurumsal-teklif"
           bridgeCameFrom={bridgeCameFrom}
+          quota={quota}
         />
       </div>
       <div className="grid items-stretch gap-4 pt-4 lg:grid-cols-2">
@@ -170,10 +195,10 @@ export default async function KurumsalSalesPage({
         id="kurumsal-teklif"
         className="mt-4 grid scroll-mt-6 items-start gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(16rem,0.7fr)]"
       >
-        <Card title="Kurumsal talep" eyebrow="Self-servis">
+        <Card title="Kurumsal talep" eyebrow="Kendin başlat">
           <KurumsalOfferForm />
         </Card>
-        <TipPanel title="Self-serviste ne olur">
+        <TipPanel title="Kendin başlatınca ne olur">
           <p className="text-sm leading-6">
             Talebi bırak; panelin dakikalar içinde açılsın. Bu formda kart çekilmez.
           </p>

@@ -57,10 +57,10 @@ const COMPARE_COLUMNS = [
 const COMPARE_ROWS: readonly CompareRow[] = [
   {
     id: "quota",
-    label: "Aylık Tezgâh Kredisi",
+    label: "Üretim hakkı",
     values: [
-      `Ayda ${TEZGAH_FREE_MONTHLY_CREDITS} kredi (misafir günde ${TEZGAH_GUEST_DAILY_LIMIT})`,
-      `Ayda ${TEZGAH_PRO_MONTHLY_CREDITS} kredi`,
+      `Ayda ${TEZGAH_FREE_MONTHLY_CREDITS} üretim hakkı (misafir günde ${TEZGAH_GUEST_DAILY_LIMIT})`,
+      `30 günlük erişim paketi · ${TEZGAH_PRO_MONTHLY_CREDITS} kredi (otomatik yenileme yok)`,
       "—",
       "—",
       "—",

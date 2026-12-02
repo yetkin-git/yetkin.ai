@@ -251,6 +251,10 @@ const nextConfig: NextConfig = {
       key,
       value,
     }));
+    const paytrReturnSecurityHeaders = edgeSecurityHeaderEntriesForPath("/kasa/donus").map(([key, value]) => ({
+      key,
+      value,
+    }));
     if (process.env.NODE_ENV === "production") {
       const hsts = {
         key: "Strict-Transport-Security",
@@ -258,6 +262,7 @@ const nextConfig: NextConfig = {
       };
       securityHeaders.push(hsts);
       juniorSecurityHeaders.push(hsts);
+      paytrReturnSecurityHeaders.push(hsts);
     }
     return [
       {
@@ -300,7 +305,12 @@ const nextConfig: NextConfig = {
         source: "/:all*(ico|png|jpg|jpeg|gif|webp|avif|svg|woff|woff2|ttf|otf|mp3|mp4)",
         headers: [IMMUTABLE_STATIC_CACHE],
       },
-      { source: "/:path((?!junior$|junior/).*)", headers: securityHeaders },
+      {
+        source: "/:path((?!junior$|junior/|cuzdan$|cuzdan/|kasa/donus$|kasa/donus/).*)",
+        headers: securityHeaders,
+      },
+      { source: "/cuzdan", headers: paytrReturnSecurityHeaders },
+      { source: "/kasa/donus", headers: paytrReturnSecurityHeaders },
       { source: "/junior", headers: juniorSecurityHeaders },
       { source: "/junior/:path*", headers: juniorSecurityHeaders },
     ];

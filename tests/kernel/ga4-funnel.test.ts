@@ -191,9 +191,12 @@ describe("GA4 purchase — /cuzdan dönüşü davranış testi", () => {
     expect(signal).toContain("valueMinor");
     expect(signal).toContain("transactionId");
     // Masa bağlamı korunur: satın alınan masaya geçiş butonu.
-    for (const desk of ["tezgah", "e-ticaret", "hibe", "junior", "cuzdan"] as const) {
+    for (const desk of ["tezgah", "e-ticaret", "hibe", "junior", "kurumsal", "career", "cuzdan"] as const) {
       expect(signal, desk).toContain(desk);
     }
+    expect(signal).toContain('career: "/career"');
+    expect(signal).toContain("YetkinCV Kartıma Dön");
+    expect(readSrc("app/(kernel)/cuzdan/page.tsx")).not.toContain('sonuc === "ok"');
   });
 
   it("masa ve niyet eşlemesi: ödeme emri niyeti → GA4 masa kimliği", () => {
@@ -207,6 +210,9 @@ describe("GA4 purchase — /cuzdan dönüşü davranış testi", () => {
     expect(deskForPurpose("HIBE_AGENCY")).toBe("hibe");
     expect(deskForPurpose("hibe-agency")).toBe("hibe");
     expect(deskForPurpose("wallet-top-up")).toBe("cuzdan");
+    expect(deskForPurpose("kurumsal-license:job-screening-pack")).toBe("kurumsal");
+    expect(deskForPurpose("career-license:yetkincv-publication")).toBe("career");
+    expect(deskForPurpose("CAREER_PUBLICATION")).toBe("career");
     expect(deskForPurpose(null)).toBe("cuzdan");
   });
 

@@ -176,9 +176,9 @@ export async function loadPublicPricingVitrine(): Promise<PublicPricingVitrine> 
       id: "free-start",
       code: "BASLANGIC",
       title: "Ücretsiz Başlangıç",
-      summary: `Tezgâh ayda ${TEZGAH_FREE_MONTHLY_CREDITS} kredi. Uygulama rehberleri ücretsizdir.`,
+      summary: `Tezgâh ayda ${TEZGAH_FREE_MONTHLY_CREDITS} üretim hakkı. Uygulama rehberleri ücretsizdir.`,
       lines: [
-        `Tezgâh (ayda ${TEZGAH_FREE_MONTHLY_CREDITS} kredi)`,
+        `Tezgâh (ayda ${TEZGAH_FREE_MONTHLY_CREDITS} üretim hakkı)`,
         "Tüm Uygulama Rehberleri",
         // CRO: katalogda karşılığı olmayan seviye testi vaadi yerine gerçek ürün.
         "YetkinCV & Yetkinlik Pasaportu",
@@ -193,13 +193,11 @@ export async function loadPublicPricingVitrine(): Promise<PublicPricingVitrine> 
       id: "tezgah:pro",
       code: "TEZGAH-PRO",
       title: "Tezgâh Pro",
-      summary: "30 günlük erişim paketi: 500 kredi havuzu ve DOCX/ZIP müşteri teslim paketleri. Otomatik yenileme yoktur.",
+      summary: "30 günlük erişim paketi · 500 kredi (otomatik yenileme yok).",
       lines: [
-        // B-02 / S-01: kredi metni sabitten okunur; elle yazılan rakam yok.
-        `Ayda ${TEZGAH_PRO_MONTHLY_CREDITS} kredi (ücretsiz ${TEZGAH_FREE_MONTHLY_CREDITS})`,
-        "Kullanılmayan kredinin %50'si sonraki aya devreder",
-        "DOCX/ZIP müşteri teslim paketleri",
-        // B5: yasal metinle birebir (`LEGAL_TEZGAH_PRO_ACCESS_BODY`).
+        `30 günlük pencerede ${TEZGAH_PRO_MONTHLY_CREDITS} üretim hakkı`,
+        "Ücretsiz ay içi kullanım bu paketten düşülmez",
+        "Word, PDF ve zip indirmeleri Tezgâh'ta hesap açmadan da açıktır",
         "Tek seferlik ödeme · 30 gün · aylık otomatik yenileme yok",
       ],
       href: TEZGAH_PATH,

@@ -6,6 +6,7 @@ import {
   emptyTalentDirectory,
   parseTalentCity,
   parseTalentVertical,
+  pageListedTalentDirectory,
   projectTalentDirectory,
   type TalentDirectorySource,
   type TalentDirectoryView,
@@ -70,15 +71,16 @@ export async function loadTalentDirectory(query: {
   if (!process.env.DATABASE_URL?.trim()) {
     return emptyTalentDirectory("unavailable");
   }
-  const { take, skip } = resolveTalentDirectoryPagination(query);
+  const pagination = resolveTalentDirectoryPagination(query);
   try {
     const prisma = getPrisma();
     // K4: yalnız ücretli yayın mührü dizine girer. Ücretsiz mühür sızmaz.
+    // K-min sayfa diliminden önce uygulanır: önce üst sınırlı küme, filtre,
+    // eşik, sonra sayfa. `skip` sorguya girmez.
     const seals = await prisma.yetkinCvSeal.findMany({
       where: { sealedPublication: true, score: { gte: YETKINCV_PASS_SCORE } },
       orderBy: { issuedAt: "desc" },
-      skip,
-      take,
+      take: TALENT_DIRECTORY_TAKE_MAX,
       select: {
         userId: true,
         roleKey: true,
@@ -129,7 +131,10 @@ export async function loadTalentDirectory(query: {
         sourceKind: "YETKINCV_SEAL",
       });
     }
-    return projectTalentDirectory(sources, filter);
+    return pageListedTalentDirectory(projectTalentDirectory(sources, filter), {
+      skip: pagination.skip,
+      take: pagination.take,
+    });
   } catch {
     return emptyTalentDirectory("unavailable");
   }

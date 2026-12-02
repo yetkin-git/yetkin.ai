@@ -458,7 +458,8 @@ describe("K5 — gerçekleşen net ve iade etkisi", () => {
 describe("K6 — ekran kuyruğu yayınlanmış saymaz", () => {
   it("kokpit ve fiyat aksiyonu kuyruk cümlesini kullanır", () => {
     const cockpit = read("components/commerce/os-cockpit.tsx");
-    expect(cockpit).toContain("pazaryeri eşitleme kuyruğuna alındı");
+    expect(cockpit).toContain("pazaryeri eşitlemesine yazar");
+    expect(cockpit).not.toContain("pazaryeri eşitleme kuyruğuna alındı");
     expect(cockpit).not.toContain("ilan fiyatını yayınlar");
     const brief = read("lib/commerce/daily-brief.ts");
     expect(brief).toContain("pazaryeri eşitleme kuyruğuna alındı");

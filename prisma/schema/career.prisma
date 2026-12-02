@@ -6,6 +6,8 @@ enum CareerVisaSourceKind {
   ACADEMY_CERTIFICATE
   FREELANCER_RELEASE
   YETKINHIBE_PROJECT
+  /// YetkinCV puanı 70 ve üzeri. Kaynak `yetkin_cv_seals.id`.
+  YETKINCV_SEAL
 }
 
 model CareerVisaStamp {
@@ -40,6 +42,8 @@ model CareerPortfolioItem {
   sourceKey   String?  @unique @map("source_key") @db.VarChar(80)
   /// Tezgâh çıktısının SHA-256 özeti. Vize damgası değildir.
   outputHash  String?  @map("output_hash") @db.VarChar(64)
+  /// Kamu kartında gövde yalnız bu onay açıksa basılır. Varsayılan yalnız başlık.
+  bodyPublic  Boolean  @default(false) @map("body_public")
   createdAt   DateTime @default(now()) @map("created_at")
 
   user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)

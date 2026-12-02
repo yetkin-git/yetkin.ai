@@ -32,7 +32,7 @@ describe("vatandaş zarfı v1", () => {
       jsonResponse({ ok: true, lock: { id: "lock_2" }, requestId: REQUEST_ID }),
     );
     expect(envelope.ok).toBe(false);
-    expect(envelope.error).toBe("v1 zarfı okunamadı.");
+    expect(envelope.error).toBe("İşlem tamamlanamadı, yeniden dene.");
   });
 
   it("v1 hata zarfı error metnini taşır", async () => {

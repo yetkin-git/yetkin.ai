@@ -53,6 +53,8 @@ export type GrantBriefCall = {
   maxSupportMinor: number;
   supportRatioBps: number;
   sourceVerifiedAt: string | null;
+  /** Katalog son başvuru anı. Eski çağıranlar göndermeyebilir. */
+  applicationDeadline?: string | null;
   eligibility: GrantEligibilityCriteria;
   source?: GrantProgramSource | null;
   dataVersion?: number | null;

@@ -659,6 +659,14 @@ const NAMED_ROUTES: readonly WebBffRouteRecord[] = [
     "Tarayıcı-içi tezgâh çıktısının arşivi. Oturum zorunlu. Cüzdan yazılmaz. v1 hop satırı yoktur.",
   ),
   ...verbs(
+    "product-tezgah-claim-guest",
+    ["POST"],
+    "/api/tezgah/claim-guest",
+    "product-write",
+    true,
+    "Misafir tezgâh çıktısını oturum arşivine taşır. Kota düşmez. Cüzdan yazılmaz. v1 hop satırı yoktur.",
+  ),
+  ...verbs(
     "product-commerce-store",
     ["POST"],
     "/api/commerce/stores",
@@ -1298,6 +1306,22 @@ const NAMED_ROUTES: readonly WebBffRouteRecord[] = [
     "web-read",
     false,
     "Kısa liste CSV. Ham cvSummary sızmaz. Sahiplik filtresi. v1 hop satırı yoktur.",
+  ),
+  ...verbs(
+    "product-kurumsal-ilan-davet",
+    ["POST"],
+    "/api/kurumsal/ilanlar/[id]/davet",
+    "product-write",
+    true,
+    "İlan sahibinin adayı görüşmeye çağırması. Aday paneline düşer. Cüzdan yazılmaz. v1 hop satırı yoktur.",
+  ),
+  ...verbs(
+    "product-kurumsal-ilan-dogrulama",
+    ["POST"],
+    "/api/kurumsal/ilanlar/[id]/dogrulama",
+    "product-write",
+    true,
+    "Doğrulanmış işveren talebi. Rozet burada basılmaz. Cüzdan yazılmaz. v1 hop satırı yoktur.",
   ),
   ...verbs(
     "product-ilan-basvuru",

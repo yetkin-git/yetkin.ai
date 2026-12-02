@@ -1,11 +1,13 @@
 import "server-only";
 
 import { randomBytes } from "node:crypto";
+import { verifyCareerSealHmac } from "@/lib/career/seal-hmac";
 import {
   sealYetkinCvSitting,
   startYetkinCvSitting,
   type YetkinCvStartResult,
 } from "@/lib/career/yetkincv-store";
+import { sendAuthHtmlMail } from "@/lib/kernel/auth/confirmation-mail";
 import {
   readYetkinCvChoiceOrder,
   yetkinCvPublicQuestions,
@@ -32,6 +34,7 @@ import {
   KURUMSAL_TAX_LOCK_NAMESPACE,
 } from "@/lib/sales/kurumsal-screening-purpose";
 import {
+  bandFromPersistedStatus,
   formatCriteriaWeightLine,
   formatIstanbulDate,
   formatSkillScoreLine,
@@ -44,6 +47,7 @@ import {
   isKurumsalJobSlug,
   KURUMSAL_CRITERIA_MIN,
   KURUMSAL_JOB_VERTICALS,
+  KURUMSAL_SCREENING_PRODUCT_NAME,
   parseKurumsalApplyDraft,
   parseKurumsalJobDraft,
   rankJobApplications,
@@ -216,10 +220,10 @@ export async function createKurumsalJobPosting(input: {
     if (!entitlement.ok) {
       const message =
         entitlement.reason === "catalog-inactive"
-          ? "Kurumsal ilan paketi katalogda aktif değil. Satın alma / tanımlama için kurumsal sayfaya git."
+          ? `${KURUMSAL_SCREENING_PRODUCT_NAME} şu an satışta değil. Ön talep bırak.`
           : entitlement.reason === "quota-exhausted"
-            ? `İlan kotası doldu (${entitlement.jobCount}/${entitlement.jobQuota}). Yeni paket satın al.`
-            : "Aktif kurumsal ilan lisansı yok. Önce job-screening-pack paketini tanımla veya satın al.";
+            ? `İlan kotası doldu (${entitlement.jobCount}/${entitlement.jobQuota}). ${KURUMSAL_SCREENING_PRODUCT_NAME} ile yeni hak aç.`
+            : `${KURUMSAL_SCREENING_PRODUCT_NAME} henüz hesabında yok.`;
       throw new PaymentRequiredError(
         message,
         entitlement.purchasePath || KURUMSAL_SCREENING_PURCHASE_PATH,
@@ -288,6 +292,12 @@ function toApplicant(
   criteria: readonly ScreeningCriterion[],
   band: KurumsalApplicationBand,
   rank: number | null,
+  extras: {
+    slug: string;
+    freeYetkinScore: number | null;
+    invitable: boolean;
+    invited: boolean;
+  },
 ): OwnerApplicantView {
   const scores = readSkillScoreMap(row.skillScores);
   return {
@@ -297,11 +307,14 @@ function toApplicant(
     cvSummary: row.cvSummary,
     testScore: row.testScore,
     weightedScore: row.weightedScore,
+    freeYetkinScore: extras.freeYetkinScore,
     skillLine: formatSkillScoreLine(criteria, scores),
     certificateCode: row.certificateCode,
-    verifyPath: kurumsalVerifyPath(row.certificateCode),
+    verifyPath: `/ilan/${extras.slug}/aday/${row.id}`,
     band,
     rank,
+    invitable: extras.invitable,
+    invited: extras.invited,
   };
 }
 
@@ -356,11 +369,14 @@ export async function loadOwnerKurumsalBoard(ownerUserId: string): Promise<Owner
       deadlineAt: true,
       createdAt: true,
       verifiedEmployerAt: true,
+      verificationRequestedAt: true,
+      _count: { select: { applications: true } },
       applications: {
-        orderBy: { createdAt: "asc" },
+        orderBy: [{ weightedScore: { sort: "desc", nulls: "last" } }, { createdAt: "asc" }],
         take: KURUMSAL_COCKPIT_APPLICANT_TAKE,
         select: {
           id: true,
+          candidateUserId: true,
           candidateName: true,
           candidateEmail: true,
           // Liste hafif: tam gövde yerine önizleme (O-01).
@@ -369,27 +385,82 @@ export async function loadOwnerKurumsalBoard(ownerUserId: string): Promise<Owner
           skillScores: true,
           weightedScore: true,
           certificateCode: true,
+          status: true,
           createdAt: true,
         },
       },
     },
   });
+  const talentIds = [
+    ...new Set(
+      jobs.flatMap((job) =>
+        job.applications
+          .map((row) => row.candidateUserId)
+          .filter((id): id is string => typeof id === "string" && id.length > 0),
+      ),
+    ),
+  ];
+  const owner = await prisma.user.findUnique({
+    where: { id: ownerUserId },
+    select: { email: true },
+  });
+  const ownerEmail = owner?.email?.trim().toLowerCase() ?? "";
+  const [invites, freeSeals] = await Promise.all([
+    ownerEmail && talentIds.length > 0
+      ? prisma.careerContactRequest.findMany({
+          where: { requesterEmail: ownerEmail, talentUserId: { in: talentIds } },
+          select: { talentUserId: true, message: true },
+        })
+      : Promise.resolve([]),
+    talentIds.length > 0
+      ? prisma.yetkinCvSeal.findMany({
+          where: { userId: { in: talentIds }, roleKey: { not: SCREENING_ROLE } },
+          orderBy: { issuedAt: "desc" },
+          select: { userId: true, score: true },
+          take: 200,
+        })
+      : Promise.resolve([]),
+  ]);
+  const freeScore = new Map<string, number>();
+  for (const seal of freeSeals) {
+    if (!freeScore.has(seal.userId)) {
+      freeScore.set(seal.userId, seal.score);
+    }
+  }
   return jobs.map((job) => {
     const criteria = criteriaForVertical(job.vertical, job.criteriaWeights);
-    const ranked = rankJobApplications(job.applications, job.minScore, job.shortlistLimit);
+    const marker = `/ilan/${job.slug}`;
+    let rankCursor = 0;
+    const applicants = job.applications.map((row) => {
+      const band = bandFromPersistedStatus(row.status, row.weightedScore, job.minScore);
+      const rank = row.weightedScore == null ? null : (rankCursor += 1);
+      const invited = Boolean(
+        row.candidateUserId &&
+          invites.some((invite) => invite.talentUserId === row.candidateUserId && invite.message.includes(marker)),
+      );
+      return toApplicant(
+        { ...row, cvSummary: previewCvSummary(row.cvSummary) },
+        criteria,
+        band,
+        rank,
+        {
+          slug: job.slug,
+          freeYetkinScore: row.candidateUserId ? (freeScore.get(row.candidateUserId) ?? null) : null,
+          invitable: Boolean(row.candidateUserId),
+          invited,
+        },
+      );
+    });
+    const applicantTotal = job._count.applications;
     return {
       ...publicJobFields(job),
       id: job.id,
       isActive: job.isActive,
       applyPath: `/ilan/${job.slug}`,
-      applicants: ranked.map((row) =>
-        toApplicant(
-          { ...row, cvSummary: previewCvSummary(row.cvSummary) },
-          criteria,
-          row.band,
-          row.rank,
-        ),
-      ),
+      applicants,
+      applicantTotal,
+      applicantsTruncated: applicantTotal > job.applications.length,
+      verificationRequested: job.verificationRequestedAt != null,
     };
   });
 }
@@ -597,6 +668,11 @@ export async function startKurumsalJobExam(input: {
           ...profile,
         },
       });
+      try {
+        await notifyEmployerNewApplication({ ownerUserId: job.ownerUserId, title: job.title });
+      } catch {
+        // Başvuru kaydı durmaz. Bildirim ayrıca denenir.
+      }
     } catch (error) {
       if (!isUniqueConflict(error)) {
         throw error;
@@ -862,7 +938,7 @@ export type KurumsalShortlistDb = {
 };
 
 export async function loadKurumsalShortlistCsvRows(
-  input: { ownerUserId: string; jobId: string },
+  input: { ownerUserId: string; jobId: string; scope?: "shortlist" | "all" },
   db: KurumsalShortlistDb = getPrisma(),
 ): Promise<{ title: string; rows: KurumsalShortlistCsvRow[] }> {
   const job = await db.kurumsalJobPosting.findFirst({
@@ -873,9 +949,11 @@ export async function loadKurumsalShortlistCsvRows(
     throw new NotFoundError("İlan bulunamadı.");
   }
   const ranked = rankJobApplications(job.applications, job.minScore, job.shortlistLimit);
+  const scope = input.scope === "all" ? "all" : "shortlist";
+  const visible = scope === "all" ? ranked : ranked.filter((row) => row.band === "SHORTLISTED");
   return {
     title: job.title,
-    rows: ranked.map((row) => ({
+    rows: visible.map((row) => ({
       candidateName: row.candidateName,
       candidateEmail: row.candidateEmail,
       weightedScore: row.weightedScore,
@@ -883,5 +961,247 @@ export async function loadKurumsalShortlistCsvRows(
       certificateCode: row.certificateCode,
       appliedAt: row.createdAt,
     })),
+  };
+}
+
+function escapeMail(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+/** Yeni başvuru işverene gider. Aday e-postası mektuba yazılmaz. */
+export async function notifyEmployerNewApplication(input: {
+  ownerUserId: string;
+  title: string;
+}): Promise<void> {
+  const owner = await getPrisma().user.findUnique({
+    where: { id: input.ownerUserId },
+    select: { email: true },
+  });
+  const to = owner?.email?.trim().toLowerCase() ?? "";
+  if (!to) {
+    return;
+  }
+  const title = input.title.trim().slice(0, 160);
+  await sendAuthHtmlMail({
+    to,
+    subject: `Yeni başvuru: ${title}`,
+    text: `${title} ilanına yeni bir başvuru geldi. Adayları /kurumsal/ilanlar ekranında gör.`,
+    html: `<p>${escapeMail(title)} ilanına yeni bir başvuru geldi.</p><p>Adayları kurumsal ilan ekranında değerlendir.</p>`,
+  });
+}
+
+export async function requestKurumsalEmployerVerification(input: {
+  ownerUserId: string;
+  jobId: string;
+}): Promise<{ requestedAt: string; already: boolean }> {
+  const prisma = getPrisma();
+  const job = await prisma.kurumsalJobPosting.findFirst({
+    where: { id: input.jobId, ownerUserId: input.ownerUserId },
+    select: { id: true, verifiedEmployerAt: true, verificationRequestedAt: true, taxNumber: true },
+  });
+  if (!job) {
+    throw new NotFoundError("İlan bulunamadı.");
+  }
+  if (job.verifiedEmployerAt) {
+    throw new ConflictError("İşveren zaten doğrulanmış.");
+  }
+  if (!job.taxNumber.trim()) {
+    throw new BadRequestError("10 haneli geçerli VKN giriniz.");
+  }
+  if (job.verificationRequestedAt) {
+    return { requestedAt: job.verificationRequestedAt.toISOString(), already: true };
+  }
+  const at = new Date();
+  await prisma.kurumsalJobPosting.update({
+    where: { id: job.id },
+    data: { verificationRequestedAt: at },
+  });
+  return { requestedAt: at.toISOString(), already: false };
+}
+
+export type PendingEmployerVerification = {
+  id: string;
+  companyName: string;
+  title: string;
+  taxNumber: string;
+  requestedAt: string;
+};
+
+export async function listPendingEmployerVerifications(): Promise<PendingEmployerVerification[]> {
+  const rows = await getPrisma().kurumsalJobPosting.findMany({
+    where: { verificationRequestedAt: { not: null }, verifiedEmployerAt: null },
+    orderBy: { verificationRequestedAt: "asc" },
+    take: 40,
+    select: {
+      id: true,
+      companyName: true,
+      title: true,
+      taxNumber: true,
+      verificationRequestedAt: true,
+    },
+  });
+  return rows.flatMap((row) => {
+    if (!row.verificationRequestedAt) {
+      return [];
+    }
+    return [
+      {
+        id: row.id,
+        companyName: row.companyName,
+        title: row.title,
+        taxNumber: row.taxNumber,
+        requestedAt: row.verificationRequestedAt.toISOString(),
+      },
+    ];
+  });
+}
+
+const INVITE_ID_RE = /^[A-Za-z0-9_-]{8,40}$/u;
+
+export async function inviteKurumsalApplicant(input: {
+  ownerUserId: string;
+  ownerEmail: string;
+  jobId: string;
+  applicationId: string;
+  message?: string;
+}): Promise<{ invited: boolean }> {
+  if (!INVITE_ID_RE.test(input.applicationId) || !INVITE_ID_RE.test(input.jobId)) {
+    throw new BadRequestError("Başvuru bulunamadı.");
+  }
+  const email = input.ownerEmail.trim().toLowerCase();
+  if (!email || !email.includes("@")) {
+    throw new BadRequestError("Görüşme daveti için hesabında e-posta olmalı.");
+  }
+  const prisma = getPrisma();
+  const job = await prisma.kurumsalJobPosting.findFirst({
+    where: { id: input.jobId, ownerUserId: input.ownerUserId },
+    select: { id: true, title: true, slug: true, companyName: true },
+  });
+  if (!job) {
+    throw new NotFoundError("İlan bulunamadı.");
+  }
+  const application = await prisma.kurumsalJobApplication.findFirst({
+    where: { id: input.applicationId, jobId: job.id },
+    select: { id: true, candidateUserId: true },
+  });
+  if (!application?.candidateUserId) {
+    throw new NotFoundError("Bu başvuruya bağlı aday yok.");
+  }
+  const marker = `/ilan/${job.slug}`;
+  const custom = input.message?.replace(/\s+/g, " ").trim().slice(0, 500) ?? "";
+  const message =
+    custom.length >= 20
+      ? `${custom} ${marker}`
+      : `${job.companyName} seni «${job.title}» ilanı için görüşmeye çağırıyor. ${marker}`;
+  const existing = await prisma.careerContactRequest.findFirst({
+    where: {
+      talentUserId: application.candidateUserId,
+      requesterEmail: email,
+      message: { contains: marker },
+    },
+    select: { id: true },
+  });
+  if (existing) {
+    return { invited: true };
+  }
+  await prisma.careerContactRequest.create({
+    data: {
+      talentUserId: application.candidateUserId,
+      requesterName: job.companyName.slice(0, 120),
+      requesterEmail: email,
+      message: message.slice(0, 2000),
+      sealHash: null,
+    },
+  });
+  return { invited: true };
+}
+
+export type KurumsalApplicationProof = {
+  candidateName: string;
+  jobTitle: string;
+  companyName: string;
+  criteriaLine: string | null;
+  weightedScore: number | null;
+  freeYetkinScore: number | null;
+  hmacLabel: string;
+  sentence: string;
+};
+
+export async function loadOwnerApplicationProof(input: {
+  ownerUserId: string;
+  slug: string;
+  applicationId: string;
+}): Promise<KurumsalApplicationProof | null> {
+  if (!isKurumsalJobSlug(input.slug) || !INVITE_ID_RE.test(input.applicationId)) {
+    return null;
+  }
+  const prisma = getPrisma();
+  const job = await prisma.kurumsalJobPosting.findFirst({
+    where: { slug: input.slug, ownerUserId: input.ownerUserId },
+    select: {
+      title: true,
+      companyName: true,
+      vertical: true,
+      criteriaWeights: true,
+      applications: {
+        where: { id: input.applicationId },
+        select: {
+          candidateName: true,
+          candidateUserId: true,
+          weightedScore: true,
+          certificateCode: true,
+          sittingId: true,
+        },
+      },
+    },
+  });
+  const application = job?.applications[0];
+  if (!job || !application) {
+    return null;
+  }
+  const criteria = criteriaForVertical(job.vertical, job.criteriaWeights);
+  let hmacLabel = "İmza yok";
+  if (application.certificateCode && application.sittingId) {
+    const seal = await prisma.yetkinCvSeal.findUnique({
+      where: { certificateHash: application.certificateCode },
+    });
+    if (seal && seal.sittingId === application.sittingId) {
+      const hmac = verifyCareerSealHmac(
+        {
+          certificateHash: seal.certificateHash,
+          userId: seal.userId,
+          sittingId: seal.sittingId,
+          roleKey: seal.roleKey,
+          verticalKey: seal.verticalKey,
+          score: seal.score,
+          issuedAt: seal.issuedAt,
+        },
+        seal.hmacSignature,
+      );
+      hmacLabel = hmac.valid ? "İmza geçerli" : hmac.present ? "İmza uyuşmuyor" : "Eski kayıt, imza yok";
+    }
+  }
+  let freeYetkinScore: number | null = null;
+  if (application.candidateUserId) {
+    const free = await prisma.yetkinCvSeal.findFirst({
+      where: { userId: application.candidateUserId, roleKey: { not: SCREENING_ROLE } },
+      orderBy: { issuedAt: "desc" },
+      select: { score: true },
+    });
+    freeYetkinScore = free?.score ?? null;
+  }
+  return {
+    candidateName: application.candidateName,
+    jobTitle: job.title,
+    companyName: job.companyName,
+    criteriaLine: formatCriteriaWeightLine(criteria),
+    weightedScore: application.weightedScore,
+    freeYetkinScore,
+    hmacLabel,
+    sentence:
+      "Bu puan bu ilanın sınavına aittir. Serbest YetkinCV puanı genel vaka testinden gelir; ilan puanı seçilen yetkinlik ağırlıklarıyla hesaplanır.",
   };
 }

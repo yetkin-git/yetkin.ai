@@ -24,11 +24,11 @@ export const CAREER_DESK_HREF = "/career#calisma-odasi" as const;
 export const CAREER_DESK_BENCHES: Record<CareerDeskKind, readonly { tool: TezgahToolId; label: string }[]> = {
   PHOTO_STUDIO: [
     { tool: "studio-photo", label: "Görsel & Ürün Stüdyosu" },
-    { tool: "technical-drawing", label: "Teknik Çizim & Ölçü Şeması" },
+    { tool: "technical-drawing", label: "Ölçülü Ürün Şeması" },
   ],
-  MARKETPLACE_SEO: [{ tool: "pazaryeri", label: "Pazaryeri Katalog Fabrikası" }],
-  ADS_MANAGEMENT: [{ tool: "reklam", label: "Otonom Reklam Paketi" }],
-  SITE_EDIT: [{ tool: "saas-builder", label: "Mini SaaS & Kod Üretici" }],
+  MARKETPLACE_SEO: [{ tool: "pazaryeri", label: "Pazaryeri Ürün Listesi" }],
+  ADS_MANAGEMENT: [{ tool: "reklam", label: "Reklam Metni Paketi" }],
+  SITE_EDIT: [{ tool: "saas-builder", label: "Siteye Eklenecek Küçük Araç" }],
 };
 
 export function careerDeskStatusLabel(status: CareerDeskStatus): string {
@@ -95,7 +95,7 @@ export function buildCareerDeskPackage(input: {
 }
 
 export type CareerDeskDelivery = {
-  tool: "studio-photo" | "technical-drawing" | "saas-builder";
+  tool: "studio-photo" | "technical-drawing" | "saas-builder" | "pazaryeri" | "reklam";
   filename: string;
   summary: string;
   body: string;
@@ -216,7 +216,13 @@ export function readCareerDeskDelivery(value: unknown): CareerDeskDelivery | nul
   }
   const row = value as Record<string, unknown>;
   const tool = row.tool;
-  if (tool !== "studio-photo" && tool !== "technical-drawing" && tool !== "saas-builder") {
+  if (
+    tool !== "studio-photo" &&
+    tool !== "technical-drawing" &&
+    tool !== "saas-builder" &&
+    tool !== "pazaryeri" &&
+    tool !== "reklam"
+  ) {
     return null;
   }
   if (typeof row.filename !== "string" || !/^[a-z0-9][a-z0-9.-]{2,79}$/.test(row.filename)) {

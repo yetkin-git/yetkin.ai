@@ -8,6 +8,7 @@ import { readTezgahCommandKey } from "@/lib/tezgah/command-key";
 import { generateTetkikReport } from "@/lib/tezgah/tetkik/engine";
 import { encodeTetkikArchive } from "@/lib/tezgah/tetkik/archive";
 import { recordSignedTezgahOutput } from "@/lib/tezgah/record-output";
+import { clipFormSnapshot } from "@/lib/tezgah/form-snapshot";
 import { tetkikGenerateRequestSchema } from "@/lib/tezgah/tetkik/schema";
 
 /**
@@ -48,7 +49,7 @@ export async function POST(request: Request) {
       guest: actor.guest,
       toolKey: "tetkik",
       title: result.pageTitle || result.url,
-      inputSummary: result.url,
+      inputSummary: clipFormSnapshot({ url: result.url }),
       // Y3: arşive özet değil raporun tamamı yazılır (`tetkik-v1` zarfı).
       // Aksi hâlde çekmeceden açılan kayıt rapor değil üç satır olurdu.
       outputContent: encodeTetkikArchive(result),

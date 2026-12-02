@@ -458,6 +458,7 @@ export function toYetkinCvCardView(input: {
   skills: readonly YetkinCvSkillScore[];
   certificateHash: string;
   issuedAt: Date;
+  published?: boolean;
 }): YetkinCvCardView | null {
   const role = yetkinCvRole(input.roleId);
   const vertical = yetkinCvVertical(input.verticalId);
@@ -477,6 +478,7 @@ export function toYetkinCvCardView(input: {
     certificateHash: parseSha256Hex(input.certificateHash) ?? input.certificateHash,
     verifyPath,
     issuedAt: input.issuedAt.toISOString(),
+    published: input.published === true,
   };
 }
 

@@ -21,6 +21,7 @@ import {
   tezgahPreviousMonthKey,
   tezgahQuotaDateKey,
   tezgahQuotaPeriodKey,
+  tezgahProWindowPeriodKey,
   tezgahRolloverCredits,
 } from "@/lib/tezgah/quota";
 import { resetTezgahEntitlementReadersForTests, setTezgahEntitlementReadersForTests } from "@/lib/tezgah/paid-lane";
@@ -205,10 +206,10 @@ describe("tezgâh tetkik ömür boyu kota", () => {
   it("rozet metinleri kredi dilini basar", () => {
     expect(tezgahPoolQuotaLine("tetkik", 1, 1)).toBe("Kalan ücretsiz analiz hakkın: 1 / 1");
     expect(tezgahPoolQuotaLine("tetkik", 0, 1)).toBe("0 / 1 — Pro veya Kredi gerekli");
-    expect(tezgahPoolQuotaLine("lite", 27, 30)).toBe("Kalan kredi: 27 / 30");
+    expect(tezgahPoolQuotaLine("lite", 27, 30)).toBe("Kalan üretim hakkı: 27 / 30");
     expect(tezgahPoolQuotaLine("lite", 2, 3, true)).toBe("Bugünkü ücretsiz hakkın: 2 / 3");
-    expect(tezgahToolQuotaLine("dukkan", 1, 1)).toBe("Ücretsiz kullanım (Kota düşmez)");
-    expect(tezgahToolQuotaLine("studio-photo", 27, 30)).toBe("Kalan kredi: 27 / 30");
+    expect(tezgahToolQuotaLine("dukkan", 1, 1)).toBe("Sınırsız — hak düşmez");
+    expect(tezgahToolQuotaLine("studio-photo", 27, 30)).toBe("Kalan üretim hakkı: 27 / 30");
   });
 
   /**
@@ -216,15 +217,15 @@ describe("tezgâh tetkik ömür boyu kota", () => {
    */
   it("Pro hattı aylık kredi dilini kullanır; ücretsiz cümlesi basılmaz", () => {
     expect(tezgahPoolQuotaLineForLane("lite", 487, TEZGAH_PRO_MONTHLY_CREDITS, "pro")).toBe(
-      `Pro — aylık ${TEZGAH_PRO_MONTHLY_CREDITS} kredi · kalan 487`,
+      `30 günlük paket · kalan üretim hakkı 487 / ${TEZGAH_PRO_MONTHLY_CREDITS}`,
     );
     expect(
       tezgahToolQuotaLineForLane("proposal", 500, TEZGAH_PRO_MONTHLY_CREDITS, "pro"),
     ).not.toContain("ücretsiz");
     expect(tezgahPoolQuotaLineForLane("tetkik", 0, 1, "pro")).toContain("ömür boyu");
-    expect(tezgahPoolQuotaLineForLane("lite", 27, 30)).toBe("Kalan kredi: 27 / 30");
+    expect(tezgahPoolQuotaLineForLane("lite", 27, 30)).toBe("Kalan üretim hakkı: 27 / 30");
     expect(tezgahPoolQuotaLineForLane("free_template", 1, 1, "pro")).toBe(
-      "Ücretsiz kullanım (Kota düşmez)",
+      "Sınırsız — hak düşmez",
     );
   });
 
@@ -269,6 +270,41 @@ describe("tezgâh tetkik ömür boyu kota", () => {
       expect(blocked.error).toBe(TEZGAH_PRO_QUOTA_MESSAGE);
       expect(blocked.error).not.toContain("ücretsiz");
       expect(blocked.lane).toBe("pro");
+    } finally {
+      resetTezgahEntitlementReadersForTests();
+    }
+  });
+
+  it("Pro penceresi takvim ayından ayrıdır; ücretsiz kullanım 500 haktan düşmez", async () => {
+    const actor = "user_tezgah_window";
+    const bought = new Date("2026-12-20T15:00:00+03:00");
+    const january = new Date("2027-01-02T12:00:00+03:00");
+    expect(tezgahProWindowPeriodKey(bought)).toBe("pro:2026-12-20");
+    expect(tezgahProWindowPeriodKey(null)).toBe("pro:open");
+    setTezgahEntitlementReadersForTests({ proActive: async () => false });
+    try {
+      await consumeTezgahQuota(actor, false, bought, null, "lite");
+      await consumeTezgahQuota(actor, false, bought, null, "lite");
+      const freePeek = await peekTezgahQuota(actor, false, bought, "lite");
+      expect(freePeek.periodKey).toBe("2026-12");
+      expect(freePeek.used).toBe(2);
+    } finally {
+      resetTezgahEntitlementReadersForTests();
+    }
+    setTezgahEntitlementReadersForTests({
+      proActive: async () => true,
+      proWindowStart: async () => bought,
+    });
+    try {
+      const proPeek = await peekTezgahQuota(actor, false, bought, "lite");
+      expect(proPeek.lane).toBe("pro");
+      expect(proPeek.periodKey).toBe("pro:2026-12-20");
+      expect(proPeek.limit).toBe(TEZGAH_PRO_MONTHLY_CREDITS);
+      expect(proPeek.used).toBe(0);
+      expect(proPeek.remaining).toBe(TEZGAH_PRO_MONTHLY_CREDITS);
+      const nextMonth = await peekTezgahQuota(actor, false, january, "lite");
+      expect(nextMonth.periodKey).toBe("pro:2026-12-20");
+      expect(nextMonth.remaining).toBe(TEZGAH_PRO_MONTHLY_CREDITS);
     } finally {
       resetTezgahEntitlementReadersForTests();
     }

@@ -1,58 +1,86 @@
 "use client";
 
 import { useRef, useState } from "react";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
+import type { Route } from "next";
 import { commerceMutate } from "@/components/commerce/api";
-import { cockpitHref } from "@/components/commerce/href";
+import { liraInputToMinor } from "@/components/commerce/money";
 import { Button } from "@/components/ui/button";
-import { ecommerceCardToDraftProduct } from "@/lib/commerce/ecommerce-bridge";
+import { Input } from "@/components/ui/input";
+import { LinkButton } from "@/components/ui/link-button";
+import { buildCitizenRegisterHref } from "@/lib/kernel/auth/redirects";
+import { tezgahToolAnchorPath } from "@/lib/tezgah/catalog";
+
+const POOL_HREF = "/panel/e-ticaret?sekme=havuz" as Route;
+const GUEST_HREF = buildCitizenRegisterHref(tezgahToolAnchorPath("ecommerce")) as Route;
+const LABEL = "E-Ticaret Havuzuma Aktar →";
+
+function readOnHand(raw: string): number | null {
+  const text = raw.trim();
+  if (!/^\d+$/.test(text)) {
+    return null;
+  }
+  const qty = Number(text);
+  if (!Number.isInteger(qty) || qty < 0 || qty > 1_000_000) {
+    return null;
+  }
+  return qty;
+}
 
 export function EcommerceDraftTransfer({
+  signedIn,
+  markdown,
   title,
   category,
-  description,
 }: {
+  signedIn: boolean;
+  markdown: string;
   title: string;
   category: string;
-  description: string;
 }) {
-  const draft = ecommerceCardToDraftProduct({ title, category, description });
+  const router = useRouter();
   const busy = useRef(false);
   const [pending, setPending] = useState(false);
-  const [message, setMessage] = useState("");
-  const [editPath, setEditPath] = useState("");
   const [error, setError] = useState("");
+  const [price, setPrice] = useState("");
+  const [stock, setStock] = useState("");
 
   async function transfer() {
-    if (!draft.ok) {
-      setError(draft.error);
+    if (busy.current) {
       return;
     }
-    if (busy.current) {
+    const amountMinor = liraInputToMinor(price);
+    const onHandQty = readOnHand(stock);
+    if (amountMinor === "invalid" || amountMinor == null || amountMinor < 1) {
+      setError("Hedef satış fiyatını TL olarak yaz. Ürün fiyatsız aktarılmaz.");
+      return;
+    }
+    if (onHandQty == null) {
+      setError("Başlangıç stoğunu 0 veya daha büyük bir tam sayı olarak yaz.");
       return;
     }
     busy.current = true;
     setPending(true);
     setError("");
-    setMessage("");
-    setEditPath("");
     try {
-      const result = await commerceMutate<{ message?: string }>("/api/commerce/os", "POST", {
-        action: "pool",
-        title: draft.body.title,
-        category: draft.body.category,
-        description: draft.body.description,
-      }, true);
+      const result = await commerceMutate<Record<string, unknown>>(
+        "/api/commerce/os",
+        "POST",
+        {
+          action: "pool",
+          markdown,
+          title,
+          category,
+          amountMinor,
+          onHandQty,
+        },
+        true,
+      );
       if (!result.ok) {
         setError(result.error);
         return;
       }
-      setEditPath("/panel/e-ticaret?sekme=havuz");
-      setMessage(
-        typeof result.data.message === "string"
-          ? result.data.message
-          : "Ürün kartı E-Ticaret havuzuna yazıldı.",
-      );
+      router.push(POOL_HREF);
     } catch {
       setError("Aktarma tamamlanamadı.");
     } finally {
@@ -61,27 +89,40 @@ export function EcommerceDraftTransfer({
     }
   }
 
+  if (!signedIn) {
+    return (
+      <LinkButton href={GUEST_HREF} variant="primary" data-ecommerce-draft-transfer="">
+        {LABEL}
+      </LinkButton>
+    );
+  }
+
   return (
-    <div className="mt-4 border-t border-[var(--border)] pt-4 print:hidden" data-ecommerce-draft-transfer="">
-      <Button
-        type="button"
-        variant="primary"
-        onClick={() => void transfer()}
-        disabled={pending || !draft.ok}
-      >
-        {pending ? "Aktarılıyor" : "E-Ticaret Havuzuna Aktar"}
+    <div className="flex w-full flex-wrap items-end gap-2" data-ecommerce-draft-transfer="">
+      <label className="text-sm font-medium text-[var(--foreground)]">
+        Hedef satış fiyatı (TL)
+        <Input
+          value={price}
+          inputMode="decimal"
+          placeholder="1499,00"
+          onChange={(event) => setPrice(event.target.value)}
+          data-ecommerce-price=""
+        />
+      </label>
+      <label className="text-sm font-medium text-[var(--foreground)]">
+        Başlangıç stoğu
+        <Input
+          value={stock}
+          inputMode="numeric"
+          placeholder="25"
+          onChange={(event) => setStock(event.target.value)}
+          data-ecommerce-stock=""
+        />
+      </label>
+      <Button type="button" variant="primary" onClick={() => void transfer()} disabled={pending}>
+        {pending ? "Aktarılıyor" : LABEL}
       </Button>
-      {message ? <p className="mt-3 text-sm text-[var(--foreground)]">{message}</p> : null}
-      {editPath ? (
-        <Link
-          href={cockpitHref(editPath)}
-          className="mt-2 inline-block text-sm font-semibold text-[var(--safir-deep)] hover:underline"
-        >
-          Havuzu aç
-        </Link>
-      ) : null}
-      {!draft.ok ? <p className="mt-3 text-sm text-[var(--rose)]">{draft.error}</p> : null}
-      {error ? <p className="mt-3 text-sm text-[var(--rose)]">{error}</p> : null}
+      {error ? <p className="basis-full text-sm text-[var(--rose)]">{error}</p> : null}
     </div>
   );
 }

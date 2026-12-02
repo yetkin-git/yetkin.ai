@@ -31,7 +31,7 @@ const DIRECTORY_FAQ = [
   {
     question: "Nasıl listelenirim?",
     answer:
-      "Kariyer sayfasında 60 soruluk YetkinCV sınavını çöz. Sınavı geçtiğinde doğrulanmış profil kartın burada yayınlanır.",
+      "Kariyer sayfasında 8 soruluk uygulamalı testi çöz. 70 ve üzeri puan rozet üretir. Vitrinde görünmek için yayın ücreti ve aynı grupta en az 5 yayınlanmış profil gerekir.",
   },
 ] as const;
 
@@ -104,7 +104,7 @@ export default async function CareerVitrinPage({
         <label className="flex min-w-40 flex-col gap-1.5 text-sm">
           <span className="inline-flex items-center gap-1.5 font-medium">
             <IconSearch className="h-3.5 w-3.5 text-blue-600" />
-            Dikey
+            Uzmanlık
           </span>
           <select name="dikey" defaultValue={vertical ?? ""} className={INPUT_SURFACE_CLASS}>
             <option value="">Tümü</option>

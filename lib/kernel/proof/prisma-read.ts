@@ -162,6 +162,89 @@ function sealedFromHibe(row: YetkinHibeProjectProofRow): SealedProofRecord {
   };
 }
 
+/**
+ * Açılış fazı (`APPLICATION_APPROVAL`) kendiliğinden rozet olmaz.
+ * İleri fazlar gönderilmiş izleme kaydıdır. Açılış fazı yalnız
+ * kullanıcının "Kariyer kanıtıma ekle" damgası varsa listelenir.
+ */
+const HIBE_AUTO_PROOF_PHASES = ["INTERIM_REPORT", "INVOICE_SGK", "AUDITOR_VISIT", "PAYOUT"] as const;
+
+/** YetkinCV rozet eşiği. `YETKINCV_PASS_SCORE` ile aynı sayı; kernel kariyer modülünü import etmez. */
+const YETKINCV_BADGE_SCORE = 70;
+
+export type YetkinCvSealProofRow = {
+  sourceId: string;
+  userId: string;
+  title: string;
+  issuedAt: Date;
+  certificateHash: string | null;
+  verticalKey: string;
+};
+
+function sealedFromYetkin(row: YetkinCvSealProofRow): SealedProofRecord {
+  return {
+    sourceKind: "YETKINCV_SEAL",
+    sourceId: row.sourceId,
+    userId: row.userId,
+    actorUserIds: [row.userId],
+    title: row.title,
+    issuedAt: row.issuedAt,
+    certificateHash: row.certificateHash,
+    courseSlug: row.verticalKey,
+  };
+}
+
+/** 70 ve üzeri YetkinCV mührü. Kaynak mühür satırının kimliğidir. */
+export async function getYetkinCvSealProofRow(sourceId: string): Promise<YetkinCvSealProofRow | null> {
+  const prisma = getPrisma();
+  const row = await prisma.yetkinCvSeal.findUnique({
+    where: { id: sourceId },
+    select: {
+      id: true,
+      userId: true,
+      score: true,
+      verticalKey: true,
+      certificateHash: true,
+      issuedAt: true,
+    },
+  });
+  if (!row || row.score < YETKINCV_BADGE_SCORE) {
+    return null;
+  }
+  return {
+    sourceId: row.id,
+    userId: row.userId,
+    title: `YetkinCV ${row.score}/100`,
+    issuedAt: row.issuedAt,
+    certificateHash: row.certificateHash,
+    verticalKey: row.verticalKey,
+  };
+}
+
+export async function listYetkinCvSealProofRows(userId: string): Promise<YetkinCvSealProofRow[]> {
+  const prisma = getPrisma();
+  const rows = await prisma.yetkinCvSeal.findMany({
+    where: { userId, score: { gte: YETKINCV_BADGE_SCORE } },
+    orderBy: { issuedAt: "asc" },
+    select: {
+      id: true,
+      userId: true,
+      score: true,
+      verticalKey: true,
+      certificateHash: true,
+      issuedAt: true,
+    },
+  });
+  return rows.map((row) => ({
+    sourceId: row.id,
+    userId: row.userId,
+    title: `YetkinCV ${row.score}/100`,
+    issuedAt: row.issuedAt,
+    certificateHash: row.certificateHash,
+    verticalKey: row.verticalKey,
+  }));
+}
+
 /** YetkinHibe başvurusu — sahiplik user_id; iptal yok (satır silinirse damga düşer). */
 export async function getYetkinHibeProjectProofRow(
   sourceId: string,
@@ -188,8 +271,19 @@ export async function listYetkinHibeProjectProofRows(
   userId: string,
 ): Promise<YetkinHibeProjectProofRow[]> {
   const prisma = getPrisma();
+  const stamped = await prisma.careerVisaStamp.findMany({
+    where: { userId, sourceKind: "YETKINHIBE_PROJECT" },
+    select: { sourceId: true },
+  });
+  const stampedIds = stamped.map((row) => row.sourceId);
   const rows = await prisma.hibeApplication.findMany({
-    where: { userId },
+    where: {
+      userId,
+      OR: [
+        { phase: { in: [...HIBE_AUTO_PROOF_PHASES] } },
+        ...(stampedIds.length > 0 ? [{ id: { in: stampedIds } }] : []),
+      ],
+    },
     orderBy: { createdAt: "asc" },
     select: { id: true, userId: true, title: true, createdAt: true, updatedAt: true },
   });
@@ -219,6 +313,13 @@ export function createPrismaProofReadPort(): ProofReadPort {
         }
         return sealedFromHibe(row);
       }
+      if (sourceKind === "YETKINCV_SEAL") {
+        const row = await getYetkinCvSealProofRow(sourceId);
+        if (!row) {
+          return null;
+        }
+        return sealedFromYetkin(row);
+      }
       const contract = await getReleasedWorkProofRow(sourceId);
       if (!contract) {
         return null;
@@ -226,15 +327,17 @@ export function createPrismaProofReadPort(): ProofReadPort {
       return sealedFromRelease(contract);
     },
     async listSealedProofs(userId) {
-      const [certificates, contracts, hibeProjects] = await Promise.all([
+      const [certificates, contracts, hibeProjects, yetkinSeals] = await Promise.all([
         listAcademyCertificateProofRows(userId),
         listReleasedWorkProofRows(userId),
         listYetkinHibeProjectProofRows(userId),
+        listYetkinCvSealProofRows(userId),
       ]);
       return [
         ...certificates.map(sealedFromAcademy),
         ...contracts.map(sealedFromRelease),
         ...hibeProjects.map(sealedFromHibe),
+        ...yetkinSeals.map(sealedFromYetkin),
       ];
     },
   };

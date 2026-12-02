@@ -14,8 +14,8 @@ import {
   SAAS_ZIP_FILENAME,
 } from "@/lib/tezgah/pro/saas-builder";
 import {
-  SAAS_BUILDER_ECOMMERCE_HREF,
   saasBuilderDukkanHandoffHref,
+  saasBuilderEcommerceHref,
 } from "@/lib/tezgah/pro/saas-builder-bridges";
 import { readStoreZip } from "@/lib/tezgah/pro/zip";
 
@@ -208,7 +208,8 @@ describe("Masa 8 — saas-builder istasyonu (68 → 89+)", () => {
     expect(params.get("businessName") ?? "").toContain("Desi");
     expect(params.get("services") ?? "").toContain("Kargo desi");
     expect(params.get("sector")).toBe("eticaret");
-    expect(SAAS_BUILDER_ECOMMERCE_HREF).toBe("/panel/e-ticaret");
+    expect(saasBuilderEcommerceHref(true)).toBe("/panel/e-ticaret");
+    expect(saasBuilderEcommerceHref(false)).toContain("/register?next=");
 
     const preview = readSrc("components/tezgah/pro-studio-preview.tsx");
     expect(preview).toContain("data-saas-bridges");

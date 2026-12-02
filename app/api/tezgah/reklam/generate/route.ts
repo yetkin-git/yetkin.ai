@@ -7,6 +7,7 @@ import { guardTezgahGenerateRate } from "@/lib/tezgah/generate-guard";
 import { readTezgahCommandKey } from "@/lib/tezgah/command-key";
 import { generateReklamPackage } from "@/lib/tezgah/reklam/engine";
 import { recordSignedTezgahOutput } from "@/lib/tezgah/record-output";
+import { clipFormSnapshot } from "@/lib/tezgah/form-snapshot";
 import { reklamGenerateRequestSchema } from "@/lib/tezgah/reklam/schema";
 
 /**
@@ -48,7 +49,7 @@ export async function POST(request: Request) {
       guest: actor.guest,
       toolKey: "reklam",
       title: parsed.data.businessName,
-      inputSummary: `${parsed.data.place} · ${parsed.data.aim}`,
+      inputSummary: clipFormSnapshot(parsed.data),
       outputContent: result.markdown,
     });
     return jsonOk(

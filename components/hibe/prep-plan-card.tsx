@@ -50,7 +50,7 @@ export function HibePrepPlanCard({
       data-hibe-prep=""
     >
       <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-amber-950">
-        Uyum Yükseltme & Danışmanlık
+        Eksikleri kapatma planı
       </p>
       {plan.closable.length === 0 ? (
         <p className="mt-2 text-sm leading-6">
@@ -79,7 +79,7 @@ export function HibePrepPlanCard({
       ) : null}
       {plan.blockers.length > 0 ? (
         <p className="mt-2 text-xs leading-5 text-[var(--muted)]">
-          Belge planıyla kapanmayan şart: {plan.blockers.map((row) => row.label).join(", ")}.
+          Bu şartı belgeyle kapatamazsın: {plan.blockers.map((row) => row.label).join(", ")}.
         </p>
       ) : null}
       <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
@@ -88,7 +88,7 @@ export function HibePrepPlanCard({
           className={buttonClassName("success", "md")}
           onClick={() => setOpen((value) => !value)}
         >
-          {open ? "Master planı kapat" : "90 Günlük Master Plan Hazırla"}
+          {open ? "Planı kapat" : "90 Günlük Hazırlık Planı"}
         </button>
         <Link href={projectHref} className={buttonClassName("outline", "md")}>
           Tam Proje Dosyasını Üret →

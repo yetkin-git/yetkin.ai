@@ -1,10 +1,30 @@
+import { parseBridgePozisyon } from "@/lib/kernel/contextual-bridge-params";
+
 /** Rail SEN aksı — odalar arası bağlamsal geçiş köprüleri. */
+
+/**
+ * Kurumsal → Tezgâh. Aktif ilanın adı varsa `pozisyon` taşınır.
+ * Ad sanitize edilmezse (kısa, PII) parametre düşer; kaynak kalır.
+ */
+export function kurumsalTezgahHref(position?: string | null): string {
+  const params = new URLSearchParams({ kaynak: "kurumsal" });
+  const pozisyon = parseBridgePozisyon(position ?? null);
+  if (pozisyon) {
+    params.set("pozisyon", pozisyon);
+  }
+  return `/tezgah?${params.toString()}`;
+}
 
 export const BRIDGES_SEN = {
   eyebrow: "Sonraki adım",
   ecommerce: {
     title: "Mağaza operasyonundan sonraki adım",
-    body: "İhracat / dijitalleşme desteğini tara veya e-ticaret ekibin için ilan aç.",
+    body: "Ürün metnini Tezgâh'ta üret, ihracat desteğini tara veya e-ticaret ekibin için ilan aç.",
+    tezgah: {
+      label: "Tezgâh",
+      cta: "Ürün metnini Tezgâh'ta üret",
+      href: "/tezgah?tool=ecommerce&kaynak=e-ticaret",
+    },
     hibe: {
       label: "YetkinHibe",
       cta: "Mağazan için ihracat ve dijitalleşme hibelerini tara",
@@ -13,12 +33,12 @@ export const BRIDGES_SEN = {
     kurumsal: {
       label: "Kurumsal",
       cta: "E-ticaret operasyon ekibi için ilan aç",
-      href: "/kurumsal/ilanlar?pozisyon=E-Ticaret+Operasyon+Sorumlusu",
+      href: "/kurumsal/ilanlar?pozisyon=E-Ticaret+Operasyon+Sorumlusu&kaynak=e-ticaret&uzmanlik=ECOMMERCE",
     },
   },
   hibe: {
     title: "Hibe dosyasından sonraki adım",
-    body: "Proje metnini Tezgâh'ta taslakla veya rozetli uzmanları Yetenek Vitrini'nde incele.",
+    body: "Proje metnini Tezgâh'ta taslakla, rozetli uzmanı incele veya teşvik uzmanı ilanı aç.",
     tezgah: {
       label: "Tezgâh",
       cta: "Proje özeti ve bütçe gerekçesi taslağını 30 saniyede üret",
@@ -27,12 +47,17 @@ export const BRIDGES_SEN = {
     vitrin: {
       label: "Yetenek Vitrini",
       cta: "Proje ekibin için rozetli uzmanları incele",
-      href: "/career/vitrin",
+      href: "/career/vitrin?dikey=grant",
+    },
+    kurumsal: {
+      label: "Kurumsal",
+      cta: "Teşvik ve proje uzmanı ilanı aç",
+      href: "/kurumsal/ilanlar?pozisyon=Teşvik+ve+Proje+Uzmanı&kaynak=hibe&uzmanlik=GRANT",
     },
   },
   kurumsal: {
     title: "İlan ve elemeden sonraki adım",
-    body: "Mülakat sorularını Tezgâh'ta üret veya yeni istihdam / Ar-Ge desteklerini tara.",
+    body: "Mülakat sorularını Tezgâh'ta üret, rozetli uzmanlara bak veya yeni istihdam desteklerini tara.",
     tezgah: {
       label: "Tezgâh",
       cta: "Bu pozisyon için yapılandırılmış mülakat soruları üret",
@@ -42,6 +67,11 @@ export const BRIDGES_SEN = {
       label: "YetkinHibe",
       cta: "Yeni istihdam ve Ar-Ge personel desteklerini gör",
       href: "/panel/hibe?kaynak=kurumsal",
+    },
+    vitrin: {
+      label: "Yetenek Vitrini",
+      cta: "Rozetli uzmanlara bak →",
+      href: "/career/vitrin",
     },
   },
   career: {
@@ -85,11 +115,11 @@ export const BRIDGES_SEN = {
   hibeContext: {
     ecommerce: {
       eyebrow: "E-Ticaret köprüsü",
-      body: "Perakende (NACE 47) ve ihracat odağı önceden seçildi. Çalışan sayısı ve şirket yaşını yazınca eşleşen çağrılar çıkar.",
+      body: "Sektörün perakende olarak seçildi. İhracatını kendin beyan et. Çalışan sayısı ve şirket yaşı mağazadan gelmez; sen yaz.",
     },
     kurumsal: {
       eyebrow: "Kurumsal köprüsü",
-      body: "Ar-Ge yatırım odağı önceden seçildi. Sektör, il ve ölçek alanlarını doldurunca istihdam ve Ar-Ge destekleri eşleşir.",
+      body: "Ar-Ge yatırım odağı önceden seçildi. Faaliyet alanı, il ve işletme türünü doldurunca istihdam ve Ar-Ge destekleri eşleşir.",
     },
   },
 } as const;

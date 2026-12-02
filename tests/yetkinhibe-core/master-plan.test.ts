@@ -188,7 +188,7 @@ describe("hibe hazırlık master planı", () => {
     const bytes = grantPrepMasterPlanDocx(row);
     expect(bytes[0]).toBe(0x50);
     expect(bytes[1]).toBe(0x4b);
-    expect(new TextDecoder().decode(bytes)).toContain("Hibe Hazırlık Master Planı");
+    expect(new TextDecoder().decode(bytes)).toContain("90 Günlük Hazırlık Planı");
     expect(grantPrepDocxFilename("KOSGEB 1507")).toBe("hibe-hazirlik-plani-kosgeb-1507.docx");
     expect(grantPrepDocxFilename("!!!")).toBe("hibe-hazirlik-plani.docx");
   });
@@ -202,13 +202,13 @@ describe("hibe hazırlık yüzeyi", () => {
     const cockpit = readFileSync(join(root, "components/hibe/os-cockpit.tsx"), "utf8");
     const desk = readFileSync(join(root, "components/hibe/project-desk.tsx"), "utf8");
     const kurumsal = readFileSync(join(root, "components/kurumsal/roadmap-cards.tsx"), "utf8");
-    expect(card).toContain("90 Günlük Master Plan Hazırla");
+    expect(card).toContain("90 Günlük Hazırlık Planı");
     expect(card).toContain("Tam Proje Dosyasını Üret →");
     expect(card).toContain("DOCX indir");
     expect(card).toContain("{plan.disclaimer}");
     expect(cockpit).toContain("HibePrepPlanCard");
     expect(cockpit).toContain('hesap: "1"');
-    expect(desk).toContain("Master plan notu");
+    expect(desk).toContain("90 günlük hazırlık planı notu");
     expect(kurumsal).toContain("Şirketine Özel Hibe & Destek Fırsatı");
     expect(kurumsal).toContain('href="/panel/hibe?sekme=analiz"');
     expect(kurumsal).toContain("kriter karşılama puanıdır");

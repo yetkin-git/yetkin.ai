@@ -6,7 +6,11 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { YetkinCvPublicQuestion } from "@/lib/career/yetkincv-options";
+import { AUTH_SEN } from "@/lib/copy/sen-voice/auth";
+import { AUTH_RESEND_CONFIRMATION_API_PATH } from "@/lib/kernel/auth/redirects";
 import { parseRailClientJson } from "@/lib/ui/parse-rail-json";
+
+const EMAIL_CONFIRM_REQUIRED = "Başvurmadan önce e-posta adresini doğrula.";
 import { withRailApiVersion } from "@/lib/ui/rail-client-fetch";
 
 type SittingData = {
@@ -61,7 +65,38 @@ export function KurumsalJobApplyGate({
   const [choices, setChoices] = useState<Record<string, number>>({});
   const [score, setScore] = useState<ScoreData | null>(null);
   const [pending, setPending] = useState(false);
+  const [resendPending, setResendPending] = useState(false);
+  const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+
+  async function onResend() {
+    if (!candidateEmail) {
+      return;
+    }
+    setResendPending(true);
+    setNotice("");
+    try {
+      const response = await fetch(AUTH_RESEND_CONFIRMATION_API_PATH, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email: candidateEmail }),
+      });
+      const body: unknown = await response.json().catch(() => null);
+      const mail =
+        body && typeof body === "object" && "data" in body
+          ? (body as { data?: { mail?: unknown } }).data?.mail
+          : null;
+      if (mail === "sent") {
+        setNotice(AUTH_SEN.register.resendSent);
+        return;
+      }
+      setError(mail === "unconfigured" ? AUTH_SEN.register.mailUnconfigured : AUTH_SEN.register.mailFailed);
+    } catch {
+      setError(AUTH_SEN.register.mailFailed);
+    } finally {
+      setResendPending(false);
+    }
+  }
 
   async function post(path: string, body: Record<string, unknown>) {
     const response = await fetch(
@@ -249,6 +284,12 @@ export function KurumsalJobApplyGate({
           Metin ilanı açan şirkete gider. Herkese açık dizine basılmaz. Puan sunucudaki vaka testinden yazılır.
         </p>
         {error ? <p className="text-sm text-rose-700">{error}</p> : null}
+        {notice ? <p className="text-sm text-emerald-800">{notice}</p> : null}
+        {error === EMAIL_CONFIRM_REQUIRED ? (
+          <Button type="button" variant="outline" disabled={resendPending || !candidateEmail} onClick={() => void onResend()}>
+            {resendPending ? AUTH_SEN.register.resendPending : "Doğrulama e-postasını tekrar gönder"}
+          </Button>
+        ) : null}
         <Button type="submit" disabled={pending}>
           {pending ? "Sınav açılıyor" : "Testi başlat"}
         </Button>

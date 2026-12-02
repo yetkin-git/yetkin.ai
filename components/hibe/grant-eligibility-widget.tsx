@@ -250,7 +250,7 @@ export function GrantEligibilityWidget() {
             </ul>
           ) : null}
           {typeof result.matchScorePct === "number" && result.matchScorePct < 100 ? (
-            <p className="mt-2 text-xs text-[var(--muted)]">Kısıtlı kriter uyumu %{result.matchScorePct}.</p>
+            <p className="mt-2 text-xs text-[var(--muted)]">Ön uyum %{result.matchScorePct}. Resmî onay oranı değildir.</p>
           ) : null}
           <p className="mt-1 text-sm text-[var(--foreground)]">Ön uygunluk. Resmî onay değildir.</p>
           <p className="mt-3 text-sm text-[var(--foreground)]">Açık çağrı: {result.openCallCount}</p>

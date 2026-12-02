@@ -5,10 +5,10 @@ import { getPrisma } from "@/lib/kernel/db";
 import { logEvent } from "@/lib/kernel/observability/log";
 
 /**
- * Ödeme dönüşü doğrulaması — `/cuzdan?sonuc=ok&merchant_oid=…`.
+ * Ödeme dönüşü doğrulaması — `/cuzdan?merchant_oid=…` (ve `masa`).
  *
- * CRO/GA4 (P0): `sonuc=ok` bir **tarayıcı işaretidir**, kullanıcı elle de yazabilir.
- * GA4 `purchase` dönüşümü yalnız sunucuda **gerçekten kapanmış** bir ödeme emri
+ * CRO/GA4 (P0): tarayıcı `sonuc` parametresi başarı değildir; web dönüş URL'i onu
+ * eklemez. GA4 `purchase` yalnız sunucuda **gerçekten kapanmış** bir ödeme emri
  * (`PaymentOrder.status` ∈ {PAID, CLEARED}) ve o emrin bu oturuma ait olması
  * hâlinde basılır. Aksi hâlde dönüşüm şişirilir ve reklam ROI'si yalan söyler.
  *
@@ -101,6 +101,16 @@ export function deskForPurpose(purpose: string | null | undefined): string {
   }
   if (folded.startsWith("junior")) {
     return "junior";
+  }
+  if (
+    folded.startsWith("career") ||
+    value === "CAREER_PUBLICATION" ||
+    folded.startsWith("career-license:")
+  ) {
+    return "career";
+  }
+  if (folded.startsWith("kurumsal-license:") || folded.startsWith("kurumsal")) {
+    return "kurumsal";
   }
   // Hibe: kanonik enum da legacy dizgi de hibe masasına düşer.
   if (

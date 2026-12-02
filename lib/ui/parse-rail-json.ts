@@ -24,20 +24,28 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
+/** Kullanıcıya basılan zarf hatası. Teknik neden konsola yazılır, ekrana çıkmaz. */
+export const RAIL_CLIENT_ENVELOPE_ERROR = "İşlem tamamlanamadı, yeniden dene." as const;
+
+function unreadableEnvelope(envelope: "v1" | "unknown"): RailClientJsonFail {
+  console.error("rail_envelope_unreadable");
+  return { ok: false, error: RAIL_CLIENT_ENVELOPE_ERROR, envelope };
+}
+
 export function parseRailClientJson<T>(raw: unknown): RailClientJson<T> {
   if (!isRecord(raw)) {
-    return { ok: false, error: "v1 zarfı okunamadı.", envelope: "unknown" };
+    return unreadableEnvelope("unknown");
   }
   if (raw.apiVersion !== RAIL_WEB_API_VERSION_LABEL) {
-    return { ok: false, error: "v1 zarfı okunamadı.", envelope: "unknown" };
+    return unreadableEnvelope("unknown");
   }
   if (raw.ok === true) {
     if (raw.error !== null) {
-      return { ok: false, error: "v1 zarfı okunamadı.", envelope: "v1" };
+      return unreadableEnvelope("v1");
     }
     const data = raw.data;
     if (!isRecord(data)) {
-      return { ok: false, error: "v1 zarfı okunamadı.", envelope: "v1" };
+      return unreadableEnvelope("v1");
     }
     return { ok: true, data: data as T, envelope: "v1" };
   }
@@ -45,5 +53,5 @@ export function parseRailClientJson<T>(raw: unknown): RailClientJson<T> {
     const error = typeof raw.error === "string" && raw.error.trim() ? raw.error : "İşlem tamamlanamadı.";
     return { ok: false, error, envelope: "v1" };
   }
-  return { ok: false, error: "v1 zarfı okunamadı.", envelope: "unknown" };
+  return unreadableEnvelope("unknown");
 }
