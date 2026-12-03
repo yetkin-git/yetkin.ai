@@ -9,7 +9,7 @@ import { PAGE_SEO } from "@/lib/copy/seo";
  * Platformun uçtan uca çalışma mantığı — modüller arası akış şeması.
  *
  * Beş modül birbirinin yerine geçmez; bir zincirdir:
- * Tezgâh (üret) → E-Ticaret (sat) → YetkinHibe (finanse et) → YetkinCV / Vize (kanıtla) → Kurumsal (ekibini kur).
+ * Tezgâh (üret) → E-Ticaret (sat) → YetkinHibe (finanse et) → YetkinCV & Kariyer (kanıtla) → Kurumsal (ekibini kur).
  *
  * Teknik gerçek: saf HTML + semantik `<ol>` ve SVG ok başları. JavaScript gerekmez,
  * istemci bileşeni değildir. Mobilde ok aşağı, masaüstünde sağa bakar. Oklar
@@ -57,7 +57,7 @@ const CHAIN_NODES: readonly ChainNode[] = [
   {
     id: "career",
     step: "4 · Kanıtla",
-    title: "YetkinCV & Vize",
+    title: "YetkinCV & Kariyer",
     body: "Uygulamalı testle puanı al, doğrulanabilir kamu kanıt bağını paylaş.",
     href: "/career",
     icon: IconPassport,

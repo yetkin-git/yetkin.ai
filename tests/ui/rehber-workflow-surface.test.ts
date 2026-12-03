@@ -236,9 +236,10 @@ describe("/rehber — Görsel İş Akış ve Kurulum Merkezi", () => {
     }
   });
 
-  it("sayfa makale gövdesi değil, modüller arası akış + sunucuda çözülen sekme + şema basar", () => {
+  it("sayfa makale gövdesi değil, modüller arası akış + sunucuda çözülen şema basar", () => {
     const page = readSrc("app/(public)/rehber/page.tsx");
-    expect(page).toContain("WorkflowModuleTabs");
+    // Modül seçimi yalnız WorkflowFlowMap zincir kartlarından yürür; ikinci sekme şeridi yok.
+    expect(page).not.toContain("WorkflowModuleTabs");
     expect(page).toContain("WorkflowStepper");
     expect(page).toContain("WorkflowFlowMap");
     expect(page).toContain("readWorkflowProgress");
@@ -268,10 +269,11 @@ describe("/rehber — Görsel İş Akış ve Kurulum Merkezi", () => {
     expect(map).toContain("<svg");
     expect(map).toContain("data-workflow-flow-arrow");
     expect(map).toContain("strokeLinejoin");
-    // Zincirin beş halkası ada ile bağlı.
-    for (const title of ["Tezgâh", "E-Ticaret", "YetkinHibe", "YetkinCV & Vize", "Kurumsal"]) {
+    // Zincirin beş halkası ada ile bağlı; kariyer yüzeyi diğer yüzeylerle uyumlu.
+    for (const title of ["Tezgâh", "E-Ticaret", "YetkinHibe", "YetkinCV & Kariyer", "Kurumsal"]) {
       expect(map, title).toContain(title);
     }
+    expect(map).not.toContain("YetkinCV & Vize");
     // Modül seçimi rehber sekmesine gider; /register duvarı yok.
     expect(map).toContain("?modul=");
     expect(map).not.toContain("workflowStepHref");
@@ -309,9 +311,10 @@ describe("/rehber — Görsel İş Akış ve Kurulum Merkezi", () => {
     // Modül toplam süre özeti.
     expect(stepper).toContain("data-workflow-total-duration");
     expect(stepper).toContain("moduleTotalLabel");
-    // Sekme gezinmesi JS gerektirmez.
-    expect(stepper).toContain("?modul=");
-    expect(stepper).toContain("aria-current");
+    // İkinci yatay modül sekme şeridi kaldırıldı; seçim FlowMap'te.
+    expect(stepper).not.toContain("WorkflowModuleTabs");
+    expect(stepper).not.toContain("data-workflow-tab");
+    expect(stepper).not.toContain("aria-current");
     expect(stepper).not.toContain("use client");
   });
 

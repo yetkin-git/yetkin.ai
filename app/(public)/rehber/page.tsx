@@ -3,7 +3,7 @@ import Link from "next/link";
 import { JsonLd } from "@/components/seo/json-ld";
 import { LandingFaq } from "@/components/seo/landing-faq";
 import { WorkflowFlowMap } from "@/components/rehber/workflow-flow-map";
-import { WorkflowModuleTabs, WorkflowStepper } from "@/components/rehber/workflow-stepper";
+import { WorkflowStepper } from "@/components/rehber/workflow-stepper";
 import { IconArrow, IconBolt, IconCheck } from "@/components/ui/icons";
 import { LinkButton } from "@/components/ui/link-button";
 import { PublicHero } from "@/components/ui/public-hero";
@@ -22,7 +22,7 @@ import {
  * /rehber — Görsel İş Akış ve Kurulum Merkezi.
  *
  * Makale dizini değil: beş aktif ticari modülün uçtan uca kurulum akışı.
- * Modül sekmesi sunucuda çözülür (`?modul=`); JS çalışmadan da akış okunur.
+ * Modül seçimi üstteki akış haritasından yürür; `?modul=` sunucuda çözülür.
  * Oturum açmış kullanıcıda tamamlanan adımlar rozetlenir; okuma fırlatmaz,
  * hata olursa ziyaretçi görünümüne düşer (`lib/rehber/progress.ts`).
  *
@@ -83,12 +83,6 @@ export default async function GuidePage({
       </PublicHero>
 
       <WorkflowFlowMap activeId={active.id} />
-
-      <WorkflowModuleTabs
-        modules={WORKFLOW_MODULES}
-        activeId={active.id}
-        basePath={PAGE_SEO.guide.path}
-      />
 
       <WorkflowStepper
         module={active}
