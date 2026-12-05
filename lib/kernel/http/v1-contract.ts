@@ -90,7 +90,7 @@ export const RAIL_V1_ACCEPT_FIELDS_INVALID = "Teklif kimliği gerekli.";
 export const RAIL_V1_OWNER_BIDS_FORBIDDEN = "Yalnız ilan sahibi teklifleri görebilir.";
 export const RAIL_V1_OWNER_BIDS_NOT_FOUND = "İlan bulunamadı.";
 export const RAIL_V1_LISTING_VISA_DENIED =
-  "Nitelikli ilana teklif için geçerli Kariyer Vizesi (akademi sertifikası) gerekir.";
+  "Nitelikli ilana teklif için geçerli akademi sertifikası gerekir.";
 export const RAIL_V1_SESSION_REQUIRED = EDGE_API_SESSION_ERROR;
 export const RAIL_V1_ACADEMY_CERTIFICATE_HASH_INVALID = "Hash biçimi SHA256 (64 hex) değil.";
 export const RAIL_V1_ACADEMY_CERTIFICATE_MISSING =

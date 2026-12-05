@@ -107,7 +107,8 @@ describe("/rehber — Görsel İş Akış ve Kurulum Merkezi", () => {
     }
     // VKN/TCKN zorunluluğu ve tek deneme kuralı metinde görünür.
     expect(first.tip).toContain("VKN veya TCKN");
-    expect(first.tip).toContain("iade taahhüdü değildir");
+    expect(first.tip).toContain("kart doğrulama bedelidir");
+    expect(first.tip).not.toContain("iade taahhüdü değildir");
     expect(first.tip).toMatch(/tek tıkla iptal|İptal dönem sonunda/iu);
     // Mekanik / hukuki dil yok.
     expect(first.output).not.toContain("kart saklanır");
@@ -128,7 +129,7 @@ describe("/rehber — Görsel İş Akış ve Kurulum Merkezi", () => {
     expect(hibe!.steps.map((step) => step.order)).toEqual([1, 2, 3, 4]);
     expect(hibe!.steps[0]!.input).toContain("2 haneli grup");
     expect(hibe!.steps[0]!.input).not.toContain("ölçeğiniz");
-    expect(hibe!.steps[0]!.tip).toContain("listeden seçin");
+    expect(hibe!.steps[0]!.tip).toContain("listeden seç");
     expect(hibe!.steps[1]!.output).toContain("KOSGEB");
     expect(hibe!.steps[1]!.output).toContain("son başvuru tarihi");
     expect(hibe!.steps[1]!.href).toBe("/panel/hibe?sekme=programlar");
@@ -156,6 +157,10 @@ describe("/rehber — Görsel İş Akış ve Kurulum Merkezi", () => {
     expect(told).not.toContain("Yeniden yaz / kısalt");
     expect(tezgah!.steps[0]!.samplePreview).toContain("Örnekle doldur");
     expect(tezgah!.steps[0]!.samplePreview).toContain("Bugünkü ücretsiz hakkın");
+    // Üretim adımı: sayı/vaat uyarısı saygılı ve sade; emir kipiyle suçlamaz.
+    expect(tezgah!.steps[2]!.tip).toContain("kendi verinle kontrol et");
+    expect(tezgah!.steps[2]!.tip).toContain("yayına almadan düzenle");
+    expect(tezgah!.steps[2]!.tip).not.toContain("Uydurma sayı ve vaat yazdırmayın");
   });
 
   it("YetkinCV akışı testten rozete, rozetten kamu kanıt linkine gider", () => {
@@ -251,6 +256,11 @@ describe("/rehber — Görsel İş Akış ve Kurulum Merkezi", () => {
     expect(page).toContain("/legal/mesafeli-satis");
     expect(page).toContain("data-guide-faq-note");
     expect(page).not.toContain("iade taahhüdü değildir");
+    // Hero işlevi anlatır; savunmacı "makale değil" tonu yok.
+    expect(page).toContain("Her adımda süre, girdi, çıktı ve pratik ipucu");
+    expect(page).toContain("Önce akışı gör, sonra hesabını aç");
+    expect(page).not.toContain("Makale değil, süreç şeması");
+    expect(page).not.toContain("önce anla, sonra hesabını aç");
     // Hero'da erken kayıt duvarı yok.
     expect(page).not.toContain("workflowStepHref");
     // Eski makale dizini gövdesi sayfadan çıktı.
@@ -274,6 +284,20 @@ describe("/rehber — Görsel İş Akış ve Kurulum Merkezi", () => {
       expect(map, title).toContain(title);
     }
     expect(map).not.toContain("YetkinCV & Vize");
+    // Kartın tamamı tıklanabilir: data-node <a> üzerinde; yalnız alt satır değil.
+    expect(map).toMatch(/<a[\s\S]*?data-workflow-flow-node=/u);
+    expect(map).toContain("cursor-pointer");
+    expect(map).toContain("hover:border-[var(--safir)]");
+    expect(map).toContain("hover:shadow-sm");
+    expect(map).toContain("Adımları gör ↓");
+    expect(map).toContain("Adımlar aşağıda");
+    expect(map).not.toContain("Bu modülü aç");
+    expect(map).not.toContain("Bu modülün adımları aşağıda");
+    // Zincir yönlendirmesi sade; iddialaşmacı "birbirinin yerine geçmez" tonu yok.
+    expect(map).toContain("Her halka ayrı bir aşamayı yönetir");
+    expect(map).toContain("seçtiğin modülün adımları aşağıda açılır");
+    expect(map).not.toContain("birbirinin yerine geçmez");
+    expect(map).not.toContain("bir zincirdir");
     // Modül seçimi rehber sekmesine gider; /register duvarı yok.
     expect(map).toContain("?modul=");
     expect(map).not.toContain("workflowStepHref");

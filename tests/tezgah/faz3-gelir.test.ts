@@ -308,7 +308,7 @@ describe("PAKET 2 — YetkinCV ücretli yayın mührü (§4.3)", () => {
 
   it("vitrin kartı sınavın ücretsiz olduğunu söyler, tutarı katalogdan okur", () => {
     const source = readSrc("lib/pricing/public-vitrine.ts");
-    expect(source).toContain("Puan satın almadan değil test sonucundan oluşur");
+    expect(source).toContain("Puanı uygulamalı test belirler.");
     expect(source).toContain("Sınav, puan, SWOT ve 30/60/90 planı ücretsizdir");
     expect(source).toContain('catalog.findActiveEntry("career", "yetkincv-exam")');
     // Katalog yoksa fiyat basılmaz (A1); kart canlı kalır ama uydurma tutar yazmaz.

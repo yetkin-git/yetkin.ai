@@ -6,11 +6,11 @@ export const PASAPORT_SEN = {
     "Doğrulanmış rozetlerin burada listelenir. Yeni rozet buradan eklenmez; Teklif Kapısı Kariyer’de açılır.",
   auth: "Uzmanlık Portföyü oturum ister.",
   /** Sicil okunamadığında vatandaşa gürültüsüz mesaj — geliştirici rozeti yok. */
-  loadSoft: "Sicil şu an okunamadı. Biraz sonra yenile.",
+  loadSoft: "Kayıt şu an okunamadı. Biraz sonra yenile.",
   stats: {
     totalLabel: "YetkinCV Onaylı Yetenek Rozeti",
     totalHintLive: "Toplam rozet",
-    totalHintPending: "Bağlanınca sicil dolar",
+    totalHintPending: "Bağlanınca kayıt dolar",
     guest: "Oturum yok",
     latestLabel: "Son rozet",
     latestHintLive: "Son YetkinCV Onaylı Yetenek Rozeti",

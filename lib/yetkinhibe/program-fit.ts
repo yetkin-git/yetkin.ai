@@ -84,10 +84,10 @@ export function formatApplicationDeadlineLabel(iso: string | null, remainingDays
 
 export function formatCatalogCheckLabel(iso: string | null): string {
   if (!iso) {
-    return "Son katalog kontrolü yok";
+    return "Son program listesi kontrolü yok";
   }
   const when = trDate(iso);
-  return when ? `Son katalog kontrolü: ${when}` : "Son katalog kontrolü yok";
+  return when ? `Son program listesi kontrolü: ${when}` : "Son program listesi kontrolü yok";
 }
 
 export function grantFitGapLine(row: {

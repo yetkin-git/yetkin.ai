@@ -21,7 +21,7 @@ import {
 } from "@/lib/tezgah/paid-lane";
 
 export const TEZGAH_GRANT_DOSSIER_CLOSED =
-  "Tam hibe dosyasının katalog fiyatı açık değil. Ücretsiz özet günlük hakla sürer.";
+  "Tam hibe dosyasının liste fiyatı şu an yüklenemedi. Ücretsiz özet günlük hakla sürer.";
 
 export type PaidGrantDossierResult =
   | {

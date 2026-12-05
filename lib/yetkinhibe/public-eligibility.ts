@@ -49,7 +49,7 @@ export type PublicGrantEligibility = {
   constraintLabels: readonly string[];
 };
 
-const NO_MATCH = "Bu profil için katalogda açık çağrı eşleşmedi.";
+const NO_MATCH = "Bu profil için program listesinde açık çağrı eşleşmedi.";
 
 /** Varsayılan ölçek. Ziyaretçi yazmazsa **açıkça** yazılır; sessizce uydurulmaz. */
 export const PUBLIC_GRANT_DEFAULT_EMPLOYEES = 15;

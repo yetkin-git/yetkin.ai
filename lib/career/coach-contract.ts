@@ -82,7 +82,7 @@ const TEZGAH_TOOLS: readonly TezgahTool[] = [
     id: "pazaryeri",
     label: "Pazaryeri Ürün Listesi",
     href: "/tezgah?tool=pazaryeri",
-    hints: ["katalog", "trendyol", "hepsiburada"],
+    hints: ["liste", "trendyol", "hepsiburada"],
   },
   {
     id: "reklam",
@@ -221,7 +221,7 @@ export function scrubCareerCoachText(text: string, badges: readonly string[]): s
         return line;
       }
       if (/kazand|ald[ıi]m|sahip|rozetim|sertifikam|:\s*\S/.test(lower)) {
-        return "Doğrulanmış rozet olarak yalnız sicildeki adlar yazılır.";
+        return "Doğrulanmış rozet olarak yalnız kayıttaki adlar görünür.";
       }
       return line;
     })
@@ -258,11 +258,11 @@ export function matchTezgahOffers(input: CareerCoachProfileInput): CareerCoachOf
 function badgeBlock(badges: readonly string[]): string {
   const listed = listedVerifiedBadges(badges);
   if (listed.total === 0) {
-    return "Doğrulanmış rozet yok. Deneyim satırları belge değildir.";
+    return "Doğrulanmış rozet yok. Deneyim satırları deneyim olarak kalır.";
   }
   const names = listed.titles.join(", ");
   if (listed.titles.length < listed.total) {
-    return `Doğrulanmış rozet sayısı ${listed.total}. Bu taslakta adları yazılanlar: ${names}. Listelenmeyen ad uydurulmaz.`;
+    return `Doğrulanmış rozet sayısı ${listed.total}. Bu taslakta adları yazılanlar: ${names}.`;
   }
   return `Doğrulanmış rozetler: ${names}.`;
 }
@@ -293,7 +293,7 @@ export function buildFallbackDossier(input: CareerCoachProfileInput): CareerCoac
             `Doğrulanmış rozet: ${input.verifiedBadges[0]?.trim()}`,
             "Hedef rolün kendi cümlenle yazıldı.",
           ]
-        : ["Hedef rolün net yazıldı.", "Deneyim özeti kendi cümlenle duruyor; belge değildir."],
+        : ["Hedef rolün net yazıldı.", "Deneyim özeti kendi cümlenle duruyor."],
     weaknesses:
       input.verifiedBadges.length > 0
         ? [
@@ -324,7 +324,7 @@ export function buildFallbackDossier(input: CareerCoachProfileInput): CareerCoac
         ? "Doğrulanmış rozetinin dersini bir teslim örneğiyle pekiştir."
         : "Akademi'de seçtiğin alanda 8 dersi bitir, testi 70 ve üzeri ile geç.",
       `${firstOffer} aracında bir örnek teslim üret.`,
-      "CV'ye yalnız sicildeki doğrulanmış rozet adlarını yaz.",
+      "CV'ye yalnız kayıttaki doğrulanmış rozet adlarını yaz.",
       "İlk görüşmede kapsam, süre ve teslimi konuş. İşe yerleşme garanti edilmez.",
     ],
     disclaimer: CAREER_COACH_DISCLAIMER,
@@ -473,7 +473,7 @@ export function fallbackCareerDialogue(
   let body: string;
   if (folded.includes("ilan")) {
     const role = dossier?.cv.split("\n")[0]?.trim() || "hedef rolün";
-    body = `${role} için ilandaki görev cümlelerini deneyim özetime eşle. ${badgeLine} İlanda geçen ama sicilde olmayan sertifikayı doğrulanmış yazma.`;
+    body = `${role} için ilandaki görev cümlelerini deneyim özetime eşle. ${badgeLine} İlanda geçen ama kayıtta olmayan sertifikayı doğrulanmış yazma.`;
   } else if (folded.includes("zayif") || folded.includes("zayıf") || folded.includes("gelisim") || folded.includes("gelişim")) {
     const gaps = dossier?.swot.weaknesses.join(" ") || "Belgesiz iddiayı kapat.";
     body = `Gelişim alanların: ${gaps} Kapatmak için Akademi dersini bitir ve Tezgâh'ta bir örnek teslim üret. ${badgeLine}`;

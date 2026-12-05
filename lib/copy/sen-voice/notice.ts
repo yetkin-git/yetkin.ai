@@ -19,7 +19,7 @@ export const NOTICE_SEN = {
   },
   escrowReleased: {
     subject: "Teslim onaylandı",
-    body: "Teslim onaylandı. Platform cüzdanına usta payı yazılmaz.",
+    body: "Teslim onaylandı. Ödeme modülü kapalı; bu iş için para hareketi oluşmaz.",
   },
   escrowTtlApproaching: {
     subject: "Süre yaklaşıyor",

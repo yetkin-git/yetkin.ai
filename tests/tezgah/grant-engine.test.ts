@@ -237,12 +237,12 @@ describe("hibe proje dosyası motoru", () => {
       return;
     }
     expect(verified.eligible).toHaveLength(1);
-    expect(verified.eligible[0]?.ratioLabel).toBe("Katalog destek oranı %50");
+    expect(verified.eligible[0]?.ratioLabel).toBe("Liste destek oranı %50");
     expect(verified.eligible[0]?.poolLabel).toContain("₺");
     const dumped = JSON.stringify(verified);
     expect(dumped).not.toContain("300000");
     expect(dumped).not.toContain("supportRatioBps");
-    expect(renderGrantProjectText(verified)).toContain("Katalog destek oranı %50");
+    expect(renderGrantProjectText(verified)).toContain("Liste destek oranı %50");
   });
 
   it("ilan edilmemiş havuzu sıfır lira diye basmaz", async () => {

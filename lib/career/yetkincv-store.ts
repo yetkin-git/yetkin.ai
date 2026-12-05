@@ -243,7 +243,7 @@ export async function sealYetkinCvSitting(input: {
   if (sitting.seal) {
     const card = cardFromRow(sitting.seal);
     if (!card) {
-      throw new BadRequestError("Mühür kaydı okunamadı.");
+      throw new BadRequestError("Onay kaydı okunamadı.");
     }
     return card;
   }
@@ -329,7 +329,7 @@ export async function sealYetkinCvSitting(input: {
     });
     const card = cardFromRow(seal);
     if (!card) {
-      throw new BadRequestError("Mühür kaydı okunamadı.");
+      throw new BadRequestError("Onay kaydı okunamadı.");
     }
     return card;
   } catch (error) {
@@ -341,7 +341,7 @@ export async function sealYetkinCvSitting(input: {
       where: { sittingId: sitting.id },
     });
     if (!existing) {
-      throw new BadRequestError("Mühür kaydı çakıştı. Yeniden dene.");
+      throw new BadRequestError("Onay kaydı çakıştı. Yeniden dene.");
     }
     await issueYetkinCvBadge({
       userId: existing.userId,
@@ -350,7 +350,7 @@ export async function sealYetkinCvSitting(input: {
     });
     const card = cardFromRow(existing);
     if (!card) {
-      throw new BadRequestError("Mühür kaydı okunamadı.");
+      throw new BadRequestError("Onay kaydı okunamadı.");
     }
     return card;
   }

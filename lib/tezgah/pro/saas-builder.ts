@@ -145,7 +145,7 @@ function installSteps(platform: SaasPlatformId): readonly [string, string, strin
   return [
     "Zip dosyasını indir ve içindeki `index.html` ile `widget.js` dosyalarını aç.",
     "Statik sitede: `index.html` içeriğini sayfana uyarla veya gövde kısmını mevcut şablonuna yapıştır. `widget.js` betiğini sayfa sonunda `<script>` içinde çalıştır. Hazır e-ticaret panellerinde «Özel HTML / kod alanı» varsa aynı iki parçayı sırayla ekle.",
-    "Dosyayı sunucuya yükle veya panelde kaydedip önizlemede formun ve sayacın çalıştığını kontrol et.",
+    "Dosyayı sitenin barındırma alanına yükle veya panelde kaydedip önizlemede formun ve sayacın çalıştığını kontrol et.",
   ];
 }
 
@@ -171,7 +171,7 @@ export function buildSaasInstallGuide(input: {
     "## Adım 3",
     step3,
     "",
-    "Paketteki `index.html`, `widget.js` ve `App.jsx` aynı bileşenin farklı taşıma biçimleridir. Önce bu rehbere göre hedef altyapınızı seçin.",
+    "Paketteki `index.html`, `widget.js` ve `App.jsx` aynı bileşenin farklı taşıma biçimleridir. Önce bu rehbere göre hedef altyapını seç.",
     "",
   ].join("\n");
 }
@@ -388,7 +388,7 @@ function marginSources(title: string, detail: string, feature: string): WidgetSo
       `<h1>${escapeHtml(title)}</h1>`,
       featureBlock(feature),
       `<p>${escapeHtml(detail)}</p>`,
-      "<p>KDV ve komisyon oranları yüzde olarak girilir. Fiyat uydurulmaz; senin girdiğin rakamlar hesaplanır.</p>",
+      "<p>KDV ve komisyon oranlarını yüzde olarak gir. Hesaplama senin girdiğin rakamlarla yapılır.</p>",
       '<form id="marj">',
       '<label>Ürün maliyeti<input id="maliyet" inputmode="decimal"></label>',
       '<label>Satış fiyatı (KDV dahil)<input id="satis" inputmode="decimal"></label>',
@@ -810,7 +810,7 @@ function apiSources(title: string, url: string, feature: string): WidgetSources 
       `<h1>${escapeHtml(title)}</h1>`,
       featureBlock(feature),
       `<p>Adres: ${escapeHtml(url)}</p>`,
-      "<p>Anahtar bu sayfaya yazılmaz. Sır sunucuda kalır.</p>",
+      "<p>API anahtarın sitede görünmez; güvenli tarafta saklanır.</p>",
       '<button id="oku" type="button">JSON / duyuru oku</button>',
       '<p id="sonuc"></p>',
     ].join(""),
@@ -910,7 +910,7 @@ export function buildSaasWidget(input: SaasBuilderInput): SaasBuilderPack | null
     { name: "KURULUM_REHBERI.md", text: `# ${SAAS_INSTALL_GUIDE_HEADING}\n\n${installGuide}` },
     {
       name: "README.txt",
-      text: "Bu paket index.html dosyasıyla tarayıcıda açılır. App.jsx aynı bileşenin React karşılığıdır. Kurulum için KURULUM_REHBERI.md dosyasını okuyun. Fiyat yazılmaz.\n",
+      text: "Bu paket index.html dosyasıyla tarayıcıda açılır. App.jsx aynı bileşenin React karşılığıdır. Kurulum adımları paketin içindeki rehberde.\n",
     },
   ];
   return {
@@ -985,7 +985,7 @@ export function archiveToSaasZip(archive: SaasBuilderArchive): Uint8Array {
     },
     {
       name: "README.txt",
-      text: "Bu paket index.html dosyasıyla tarayıcıda açılır. App.jsx aynı bileşenin React karşılığıdır. Kurulum için KURULUM_REHBERI.md dosyasını okuyun. Fiyat yazılmaz.\n",
+      text: "Bu paket index.html dosyasıyla tarayıcıda açılır. App.jsx aynı bileşenin React karşılığıdır. Kurulum adımları paketin içindeki rehberde.\n",
     },
   ]);
 }

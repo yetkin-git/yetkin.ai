@@ -195,7 +195,7 @@ describe("Tezgâh kamu yüzeyi", () => {
     expect(report).toContain("data-tetkik-analysis-card");
     expect(report).toContain("window.print()");
     expect(report).toContain("print:hidden");
-    expect(report).toContain("Raporu Eyleme Dönüştürün (Kendi Başınıza Hemen Uygulayın)");
+    expect(report).toContain("Raporu eyleme dönüştür (kendi başına hemen uygula)");
     expect(report).toContain("Hazır Düzeltme & SEO Uygulama Paketi");
     expect(report).toContain("Hazır Düzeltme Paketini Üret");
     expect(report).toContain("Sıfırdan Satış Odaklı Yeni Vitrin Kur");
@@ -203,11 +203,11 @@ describe("Tezgâh kamu yüzeyi", () => {
     expect(report).toContain("data-tetkik-revision");
     expect(report).toContain("data-tetkik-rebuild");
     expect(report).toContain("data-tetkik-codepack");
-    expect(report).toContain("Sitenize Özel Hesaplayıcı veya Form Ekle");
+    expect(report).toContain("Sitene özel hesaplayıcı veya form ekle");
     expect(report).toContain("Özel Aracı Oluştur");
     expect(workbench).toContain("data-tetkik-handoff");
     expect(workbench).toContain("data-tetkik-codepack-handoff");
-    expect(workbench).toContain("Web Site Analizi bulgularınız otomatik aktarıldı; şimdi hazır çözümünüzü üretebilirsiniz.");
+    expect(workbench).toContain("Web Site Analizi bulguların otomatik aktarıldı; şimdi hazır çözümünü üretebilirsin.");
     expect(workbench).not.toContain("Analizden taşındı");
     expect(workbench).toContain('selectTool("dukkan"');
     expect(workbench).toContain('selectTool("saas-builder"');

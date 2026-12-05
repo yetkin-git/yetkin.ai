@@ -89,7 +89,7 @@ export const TEZGAH_MEMBER_PAID_MESSAGE =
   "Aylık ücretsiz üretim hakkın doldu. 30 günlük erişim paketi · 500 kredi (otomatik yenileme yok) veya tekil üretim kredisiyle devam et.";
 
 export const TEZGAH_CATALOG_CLOSED_MESSAGE =
-  "Ücretli üretim şu an satışta değil. Ücretsiz üretim hakkın ayın 1'inde (İstanbul saatiyle) yenilenir.";
+  "Ücretli üretim şu an satışa kapalı. Ücretsiz üretim hakkın ayın 1'inde (İstanbul saatiyle) yenilenir.";
 
 /**
  * Pro hattı tükendiğinde ücretsiz hat mesajı basılmaz.
@@ -110,7 +110,7 @@ export const TEZGAH_TETKIK_DOMAIN_CLAIMED_MESSAGE =
 export const TEZGAH_CREDIT_PACK_SIZE = 10;
 
 export const TEZGAH_FAIL_MESSAGE =
-  "Üretim tamamlanamadı. Hakkınız duruyor; biraz sonra yeniden deneyin.";
+  "Üretim tamamlanamadı. Hakkın duruyor; biraz sonra yeniden dene.";
 
 export const TEZGAH_UNLIMITED_QUOTA_LINE = "Sınırsız — hak düşmez" as const;
 
@@ -463,7 +463,7 @@ export const TEZGAH_TOOLS: readonly TezgahTool[] = [
   {
     id: "reklam",
     label: "Reklam Metni Paketi",
-    blurb: "Üç metin seçeneği, Google/Meta CSV ve bütçe dağılımı. Metin karakter sınırına sığar; metrik vaadi vermez.",
+    blurb: "Üç metin seçeneği, Google/Meta CSV ve bütçe dağılımı. Metin karakter sınırına sığar.",
     fileStem: REKLAM_FILE_STEM,
     fields: [
       {
@@ -630,8 +630,8 @@ export const TEZGAH_TOOLS: readonly TezgahTool[] = [
     fields: [
       {
         name: "platform",
-        label: "Siteniz hangi sistemde?",
-        placeholder: "Sitenizin sistemini seç",
+        label: "Siten hangi sistemde?",
+        placeholder: "Sitenin sistemini seç",
         kind: "select",
         options: SAAS_PLATFORMS,
       },

@@ -186,7 +186,7 @@ async function composeCampaignCopy(
       role: "LITE_STREAM",
       model: await resolveProductModel("textEasy"),
       system:
-        "E-ticaret kampanya metni yaz. Yalnız verilen sayıları kullan. Yeni fiyat, kâr veya indirim uydurma. En çok 2 cümle. İlk satır başlık (en çok 80 karakter), ikinci satır gövde.",
+        "E-ticaret kampanya metni yaz. Yalnız verilen sayıları kullan. En çok 2 cümle. İlk satır başlık (en çok 80 karakter), ikinci satır gövde.",
       user: [
         `İndirim: %${Math.trunc(facts.discountBps / 100)}`,
         `Satış fiyatı: ${formatTryFromMinor(facts.soldPriceMinor)} TL`,

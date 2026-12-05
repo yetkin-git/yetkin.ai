@@ -53,8 +53,8 @@ describe("UI/UX sürtünme giderme yüzeyi", () => {
     expect(SEN_VOICE.ux.bridge.examCareerHref).toBe("/career");
     expect(SEN_VOICE.ux.topUp.trigger).toBe("Eksik tutarı yükle");
     expect(SEN_VOICE.ux.topUp.iframeFailTitle).toBe("Ödeme ekranı açılamadı");
-    expect(SEN_VOICE.ux.topUp.mockNoCredit).toContain("bakiye yazılmaz");
-    expect(SEN_VOICE.ux.delivery.releaseFrozen("₺100,00")).toContain("henüz yazılmaz");
+    expect(SEN_VOICE.ux.topUp.mockNoCredit).toContain("banka onayından sonra görünür");
+    expect(SEN_VOICE.ux.delivery.releaseFrozen("₺100,00")).toContain("para hareketi oluşmaz");
     for (const file of SURFACES) {
       const source = readSrc(file);
       for (const leak of SIZ_LEAKS) {

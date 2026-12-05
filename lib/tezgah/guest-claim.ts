@@ -39,7 +39,7 @@ export const CLAIM_TOKEN_ALREADY_USED =
   "Bu bağlantı kullanıldı. Giriş yapıp Tezgâh'a geç." as const;
 export const CLAIM_TOKEN_EXPIRED =
   "Bu bağlantının süresi doldu. Aynı e-postayla giriş yapıp satın alımını açabilirsin." as const;
-export const CLAIM_TOKEN_UNKNOWN = "Bu bağlantı geçerli değil." as const;
+export const CLAIM_TOKEN_UNKNOWN = "Bu bağlantı eksik veya bozuk." as const;
 export const CLAIM_ORDER_NOT_CLEARED =
   "Ödeme henüz onaylanmadı. Birkaç dakika sonra bağlantıyı yeniden aç." as const;
 

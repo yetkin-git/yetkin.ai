@@ -96,13 +96,13 @@ export const TETKIK_LABELS: Record<TetkikCheckId, string> = {
 };
 
 export const TETKIK_OPPORTUNITY: Record<TetkikCheckId, string> = {
-  title: "Başlık yok ya da vitrin boyunda değil; arama sonucu esnafın adını taşımaz.",
-  metaDescription: "Arama açıklaması yok veya boyu uygun değil; sonuç listesinde dükkan tek cümleyle durmuyor.",
+  title: "Başlık yok ya da vitrin boyunun dışında. Arama sonucu esnafın adını taşımıyor.",
+  metaDescription: "Arama açıklaması yok veya boyu uygun aralığın dışında. Sonuç listesinde dükkan tek cümleyle durmuyor.",
   h1: "Sayfada tek bir ana başlık yok; gelen kişi ne sattığını ilk bakışta okuyamaz.",
   headingOrder: "Başlık sırası bozulmuş; sayfa okunurken konu atlanıyor.",
   viewport: "Mobil çerçeve yok; telefon ekranında vitrin taşıyor.",
-  langTr: "Sayfa dili Türkçe işaretli değil; arama dükkanı yanlış dilde görür.",
-  https: "Adres güvenli https değil; tarayıcı ziyaretçiyi uyarır.",
+  langTr: "Sayfa dili Türkçe işaretli durmuyor. Arama dükkanı yanlış dilde görür.",
+  https: "Adres https ile açılmıyor. Tarayıcı ziyaretçiyi uyarır.",
   whatsappOrPhone: "WhatsApp yok; ilanı gören kişi siteden aramadan çıkıyor.",
   emailOrForm: "E-posta veya form yok; yazmak isteyen kişi kapıda kalır.",
   cta: "Belirgin bir çağrı yok; ziyaretçi sonraki adımı göremez.",

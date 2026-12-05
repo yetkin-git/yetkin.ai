@@ -110,7 +110,7 @@ export function HibeLifecycleDesk({
       >
         <h2 className="text-base font-semibold">Yeni başvuru satırı</h2>
         <p className="text-sm text-[var(--muted)]">
-          Faz başvuru onayından başlar. Son tarih uyarısı 7, 3 ve 1 gün kala gelir. Bu kayıt kurum kararı değildir.
+          Faz başvuru onayından başlar. Son tarih uyarısı 7, 3 ve 1 gün kala gelir.
         </p>
         <label className="text-sm font-medium">
           Çağrı
@@ -171,7 +171,7 @@ export function HibeLifecycleDesk({
             className="mt-1 w-full rounded-xl border border-[var(--border)] px-3 py-2 text-sm"
           />
           <span className="mt-1 block text-xs text-[var(--muted)]">
-            Çağrı seçilince katalog tarihi gelir. Değiştirebilirsin.
+            Çağrı seçilince liste tarihi gelir. Değiştirebilirsin.
           </span>
         </label>
         <label className="text-sm font-medium">

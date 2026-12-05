@@ -6,7 +6,7 @@
 
 export const SECURE_PAYMENT_SSL_LABEL = "SSL / Güvenli Ödeme" as const;
 export const SECURE_PAYMENT_SSL_HINT =
-  "Bağlantı şifrelenir. Kart numarası platform sunucularında tutulmaz." as const;
+  "Bağlantı şifrelenir. Kart numarası platformda tutulmaz." as const;
 
 export const SECURE_PAYMENT_3D_LABEL = "3D Secure" as const;
 export const SECURE_PAYMENT_3D_HINT =

@@ -68,7 +68,7 @@ export default async function GuidePage({
       <PublicHero
         eyebrow="Rehber · İş akışı"
         title="Hangi modülü kuruyorsun? Adım adım gör."
-        description="Beş aktif modülün uçtan uca kurulum akışı: Üret → Sat → Finanse et → Kanıtla → Ekibini Kur. Her adımda süre, somut girdi → çıktı, kritik ipucu ve örnek ekran. Makale değil, süreç şeması — önce anla, sonra hesabını aç."
+        description="Beş aktif modülün uçtan uca kurulum akışı: Üret → Sat → Finanse et → Kanıtla → Ekibini Kur. Her adımda süre, girdi, çıktı ve pratik ipucu. Önce akışı gör, sonra hesabını aç."
       >
         <div className="flex flex-wrap gap-3">
           <LinkButton href="/tezgah" size="lg" variant="success">
@@ -124,7 +124,7 @@ export default async function GuidePage({
           Bu sayfa kurulum sırasını ve gerçek ekranları gösterir; tutar veya sonuç vaat etmez.
         </p>
         <p className="mt-2 text-sm leading-6 text-[var(--muted)]" data-guide-faq-note="">
-          <strong className="font-semibold text-[var(--foreground)]">Rehber kurs satar mı?</strong> Hayır.
+          <strong className="font-semibold text-[var(--foreground)]">Rehber ne işe yarar?</strong>{" "}
           Rehberler uygulama adımlarını anlatır; aynı işi saniyeler içinde üretmek için Tezgâh’ı ücretsiz
           denersin. Deneme koşulları ve iade hukuku{" "}
           <Link href="/legal/mesafeli-satis" className="font-medium text-[var(--safir-deep)] underline underline-offset-4">

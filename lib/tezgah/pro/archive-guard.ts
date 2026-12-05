@@ -81,13 +81,13 @@ function checkTechnicalDrawing(content: string): TezgahArchiveVerdict {
     return { ok: false, error: "Teknik çizim SVG'si betik taşıyor." };
   }
   if (!archive.svg.trimEnd().endsWith("</svg>")) {
-    return { ok: false, error: "Teknik çizim SVG'si kapalı değil." };
+    return { ok: false, error: "Teknik çizim SVG'si kapanmamış." };
   }
   if (!archive.dxf.trim().endsWith("EOF")) {
     return { ok: false, error: "Teknik çizim DXF'si tamamlanmamış." };
   }
   if (archive.steps.length > 6) {
-    return { ok: false, error: "Teknik çizim montaj adımı tavanı aşıldı." };
+    return { ok: false, error: "Teknik çizim montaj adımı üst limiti aşıldı." };
   }
   for (const value of [archive.widthMm, archive.heightMm, archive.depthMm]) {
     if (!Number.isInteger(value) || value < 1 || value > 10_000) {
@@ -117,10 +117,10 @@ function checkSaasBuilder(content: string): TezgahArchiveVerdict {
     return { ok: false, error: "Mini SaaS HTML'i yabancı nesne taşıyor." };
   }
   if (archive.html.length > 20_000) {
-    return { ok: false, error: "Mini SaaS bileşeni boyut tavanını aşıyor." };
+    return { ok: false, error: "Mini SaaS bileşeni boyut üst limitini aşıyor." };
   }
   if (archive.feature.length > 300) {
-    return { ok: false, error: "Mini SaaS özellik metni tavanı aşıldı." };
+    return { ok: false, error: "Mini SaaS özellik metni üst limiti aşıldı." };
   }
   return { ok: true };
 }
@@ -147,7 +147,7 @@ function checkStudioPhoto(content: string): TezgahArchiveVerdict {
 }
 
 /**
- * Zarfı araca göre doğrular. `false` dönerse arşive **yazılmaz**.
+ * Zarfı araca göre doğrular. `false` dönerse arşive alınmaz.
  * Bilinmeyen araç reddedilir; bu rota yalnız tarayıcı-içi üç masayı kabul eder.
  */
 export function inspectTezgahArchive(

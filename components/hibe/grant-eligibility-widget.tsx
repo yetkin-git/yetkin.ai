@@ -100,7 +100,7 @@ export function GrantEligibilityWidget() {
         Hibe uygunluğunu ücretsiz gör
       </h2>
       <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">
-        İş fikrini, sektörünü, ilini ve ölçeğini yaz. Skor katalogdaki açık çağrılardan hesaplanır. Resmî onay değildir.
+        İş fikrini, sektörünü, ilini ve ölçeğini yaz; açık çağrılara göre ön uyumunu gör.
       </p>
       <form
         className="mt-4 grid gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4"
@@ -211,7 +211,7 @@ export function GrantEligibilityWidget() {
           </label>
         </div>
         <p id="hibe-employee-hint" className="text-xs text-[var(--muted)]">
-          Boş bırakırsan ölçek varsayılanı kullanılır; varsayılan senin yerine gerçek yazılmaz.
+          Boş bırakırsan ölçek varsayılanı kullanılır.
         </p>
         <Button
           type="submit"
@@ -250,9 +250,9 @@ export function GrantEligibilityWidget() {
             </ul>
           ) : null}
           {typeof result.matchScorePct === "number" && result.matchScorePct < 100 ? (
-            <p className="mt-2 text-xs text-[var(--muted)]">Ön uyum %{result.matchScorePct}. Resmî onay oranı değildir.</p>
+            <p className="mt-2 text-xs text-[var(--muted)]">Ön uyum %{result.matchScorePct}.</p>
           ) : null}
-          <p className="mt-1 text-sm text-[var(--foreground)]">Ön uygunluk. Resmî onay değildir.</p>
+          <p className="mt-1 text-sm text-[var(--foreground)]">Ön uygunluk</p>
           <p className="mt-3 text-sm text-[var(--foreground)]">Açık çağrı: {result.openCallCount}</p>
           <p className="mt-1 text-sm text-[var(--foreground)]">{result.supportBand}</p>
           {result.programLabel ? (

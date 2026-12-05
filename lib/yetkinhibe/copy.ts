@@ -16,7 +16,7 @@ export const YETKINHIBE_COPY = {
     nextStepReady: "Uyumun yüksek — proje hazırlama asistanına geçebilirsin.",
     nextStepGapAnalysis:
       "Orta düzey uyum — eksik analizini çalıştırarak hazırlığını netleştir.",
-    nextStepNotReady: "Bu çağrı için henüz hazır değilsin — eksik analizini incele.",
+    nextStepNotReady: "Bu çağrı için hazırlığın eksik — eksik analizini incele.",
   },
   gap: {
     criterionSatisfiedDetail: (label: string) => `${label} şartını karşılıyorsun.`,
@@ -47,10 +47,10 @@ export const YETKINHIBE_COPY = {
     applicationNotFound: "Bu hibe dosyası bulunamadı.",
     invalidMatchProfile: "Eşleştirme bilgisi eksik ya da geçersiz. Alanları kontrol et.",
     matchProfileTooLarge: "Eşleştirme bilgisi çok büyük.",
-    catalogUnavailable: "Hibe kataloğu şu an okunamıyor.",
+    catalogUnavailable: "Hibe program listesi şu an okunamıyor.",
   },
   failClosed: {
     companyMembershipRequired:
-      "Bu şirketin çalışanı değilsin — kurumsal işlem sunucu tarafında kapatıldı.",
+      "Bu şirkette çalışan kaydın yok. Kurumsal işlem kapalı.",
   },
 } as const;

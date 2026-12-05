@@ -59,7 +59,7 @@ export function hepsiburadaOrderWindow(now: Date): { beginDate: string; endDate:
 export function hepsiburadaPushQuantity(onHandQty: number, safetyBuffer: number): number {
   const sellable = Math.max(0, onHandQty - safetyBuffer);
   if (!Number.isSafeInteger(sellable)) {
-    throw new HepsiburadaRemoteError("Hepsiburada stok tavanı aşıldı.");
+    throw new HepsiburadaRemoteError("Hepsiburada stok üst limiti aşıldı.");
   }
   return sellable;
 }

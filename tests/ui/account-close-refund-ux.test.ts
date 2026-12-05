@@ -17,24 +17,20 @@ describe("hesap kapatma iade bilgilendirme", () => {
     const amount = formatMinor(2_500, SETTLEMENT_CURRENCY);
     expect(amount).toBe("₺25,00");
     expect(CUZDAN_SEN.refundDone(amount)).toBe(
-      "İade işleminiz PayTR/Bankanıza iletilmiştir. Tutar (₺25,00) 1-3 iş günü içerisinde kartınıza yansıyacaktır. Cüzdan bakiyeniz sıfırlanmıştır.",
+      "İade talebin ödeme sağlayıcısına iletildi. Tutar ₺25,00 1–3 iş günü içinde kartına yansır.",
     );
     expect(CUZDAN_SEN.refundRequested).toBe(
-      "İade talebiniz incelemeye alındı. İşlem tamamlandığında tarafınıza bilgi verilecektir.",
+      "İade talebin incelemeye alındı. İşlem bitince haber verilir.",
     );
     expect(CUZDAN_SEN.refundFinanceHold(formatMinor(191_000, SETTLEMENT_CURRENCY))).toBe(
-      "₺1.910,00 tutarındaki iade talebiniz finans ekibimize iletilmiştir. İnceleme tamamlanıp bakiye sıfırlandığında 'Hesabımı Kapat' adımı aktifleşecektir.",
+      "₺1.910,00 tutarındaki iade talebin finans ekibine iletildi. İnceleme bitip bakiye sıfırlanınca 'Hesabımı Kapat' adımı açılır.",
     );
-    expect(CUZDAN_SEN.refundTiming).toBe(
-      "İadeler PayTR altyapısıyla kartınıza 1-3 iş gününde aktarılır",
-    );
+    expect(CUZDAN_SEN.refundTiming).toBe("İade 1–3 iş günü içinde kartına yansır.");
     expect(PROFIL_SEN.close.zeroReady(formatMinor(0, SETTLEMENT_CURRENCY))).toBe(
-      "Cüzdan bakiyeniz ₺0,00'dır. Hesabınızı güvenle kapatabilirsiniz.",
+      "Cüzdan bakiyen ₺0,00. Hesabını güvenle kapatabilirsin.",
     );
     expect(PROFIL_SEN.close.modalBody).toContain("'KAPAT'");
-    expect(PROFIL_SEN.close.closedNotice).toBe(
-      "Hesabınız başarıyla kapatılmıştır. Yönlendiriliyorsunuz...",
-    );
+    expect(PROFIL_SEN.close.closedNotice).toBe("Hesabın kapatıldı. Yönlendiriliyorsun.");
   });
 
   it("panel iadeyi yerinde yapar, sıfır bakiyede kırmızı kapatma ve onay modalı açar", () => {

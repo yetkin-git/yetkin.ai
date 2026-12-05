@@ -11,13 +11,13 @@ import {
 export const LISTING_ACCESS_VISA_KIND = "ACADEMY_CERTIFICATE" as const;
 
 export const LISTING_ACCESS_VISA_DENIED =
-  "Nitelikli ilana teklif için geçerli Kariyer Vizesi (akademi sertifikası) gerekir.";
+  "Nitelikli ilana teklif için geçerli akademi sertifikası gerekir.";
 
 export const LISTING_ACCESS_VISA_ONBOARDING =
-  "Platform onboarding belgesi iş ilanı kapısı değildir. Teklif, ilgili dikey halkanın iş kanıtı belgesine bağlıdır.";
+  "Platform onboarding belgesi teklif kapısını açmaz. Teklif, ilgili alanın iş kanıtı belgesine bağlıdır.";
 
 export const LISTING_ACCESS_VISA_SCOPE_DENIED =
-  "Bu ilanın dikeyi, taşıdığın akademi vizesinin kapsamı dışında. İlgili dikeyin iş kanıtı belgesi gerekir.";
+  "Bu ilanın alanı, taşıdığın akademi onayının kapsamı dışında. İlgili alanın iş kanıtı belgesi gerekir.";
 
 export type ListingVisaGateCode = "ok" | "denied" | "onboarding" | "scope";
 

@@ -60,11 +60,11 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
     faqs: [
       {
         question: "Tezgâh Trendyol sırasını yükseltir mi?",
-        answer: "Hayır. Metin üretir. Sıra, komisyon ve vitrin Trendyol'un kuralıdır.",
+        answer: "Metni Tezgâh üretir; yayın Trendyol'un kuralıdır.",
       },
       {
         question: "Rakip açıklamayı kopyalayabilir miyim?",
-        answer: "Hayır. Kendi ürününün ölçüsünü yaz. Kopya metin telif ve hesap riski taşır.",
+        answer: "Kendi ürününün ölçüsüyle yazarsın. Kopya metin telif ve hesap riski taşır.",
       },
     ],
     toolHref: "/tezgah?tool=pazaryeri",
@@ -78,34 +78,34 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
     description:
       "KOSGEB iş planında problem, müşteri ve adam-ay. Taslağı Tezgâh üretir; kabul ve tutar kurumun kararıdır.",
     h1: "KOSGEB iş planını abartısız kur",
-    lead: "Kurum, fikrin heyecanını değil problemin kimde durduğunu ve işin nasıl ölçüleceğini okur.",
+    lead: "Kurum, problemin kimde durduğuna ve işin nasıl ölçüleceğine bakar.",
     sections: [
       {
         heading: "Üç blok",
         paragraphs: [
           "Problem, müşteri ve senin yapacağın iş. Her blok iki cümleyi geçmesin.",
-          "Personel kalemini adam-ay ile yaz. Destek tutarını katalogdan okumadan kendi cümlene koyma.",
+          "Personel kalemini adam-ay ile yazarsın. Destek tutarını listeden okuyup kendi cümlene alırsın.",
         ],
       },
     ],
     steps: [
       "İş fikrini on iki satırda yaz: kim, hangi sorun, sen ne üreteceksin.",
-      "Hibe aracında katalog eşleşmesini gör.",
+      "Hibe aracında liste eşleşmesini gör.",
       "Taslağı kendi evrakınla karşılaştır. Uymayan cümleyi sil.",
       "Taslağı Tezgâh hibe aracında yeniden üret.",
     ],
     faqs: [
       {
         question: "Uygunluk yüzdesi kabul anlamına gelir mi?",
-        answer: "Hayır. Eşleşme katalog şartına bakar. Karar KOSGEB'indir.",
+        answer: "Eşleşme liste şartına bakar. Karar KOSGEB'indir.",
       },
       {
         question: "Tutar yazmalı mıyım?",
-        answer: "Yalnız çağrıda gördüğün tavanı an. Uydurma bütçe yazma.",
+        answer: "Çağrıda gördüğün üst sınırı anlarsın. Bütçe o sınırın içinde kalır.",
       },
       {
         question: "Rehberi bitirmek başvuruyu yapar mı?",
-        answer: "Hayır. Başvuru kurumun kendi sistemindedir.",
+        answer: "Başvuru kurumun kendi sistemindedir.",
       },
     ],
     toolHref: buildCitizenRegisterHref("/panel/hibe"),
@@ -119,12 +119,12 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
     description:
       "WhatsApp karşılama, randevu ve yanlış anlama. Akışı önce yaz, sonra kodsuz araca taşı. Tezgâh metni üretir.",
     h1: "KOBİ WhatsApp botunu altı cümleyle kur",
-    lead: "Bot, menü ezberi değildir. Müşteri ne soracak, bot ne zaman insana devredecek: bu iki karar kurulumu belirler.",
+    lead: "Botun iki kararı kurulumu belirler: ne sorulacak, ne zaman insana devredilecek.",
     sections: [
       {
         heading: "Devretme çizgisi",
         paragraphs: [
-          "Fiyat, şikâyet ve özel ölçü insana düşsün. Bot bunları uydurmasın.",
+          "Fiyat, şikâyet ve özel ölçü insana düşer. Bot bu üç konuda insanı çağırır.",
           "Karşılama cümlesi işletmenin adını ve bir sonraki adımı söylesin.",
         ],
       },
@@ -138,7 +138,7 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
     faqs: [
       {
         question: "Tezgâh WhatsApp hesabımı bağlar mı?",
-        answer: "Hayır. Metin ve akış üretir. Bağlantı senin WhatsApp işletme hesabındadır.",
+        answer: "Metin ve akış üretir. Bağlantı senin WhatsApp işletme hesabındadır.",
       },
       {
         question: "Bot fiyat söyleyebilir mi?",
@@ -169,21 +169,21 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
     steps: [
       "Müşterinin cümlesini olduğu gibi alta yaz.",
       "Teklif aracında kapsam, süre ve teslimi üret.",
-      "Fiyatı sen koy. Araç tutar uydurmasın.",
+      "Fiyatı sen koyarsın. Araç tutarı senden alır.",
       "Metni Tezgâh'ta yeniden üretip müşteriye gönder.",
     ],
     faqs: [
       {
         question: "Teklif platformda mı tutulur?",
-        answer: "Hayır. Metni sen müşteriye gönderirsin. Freelancer iş odası kapalıdır.",
+        answer: "Metni sen müşteriye gönderirsin. Freelancer iş odası kapalıdır.",
       },
       {
         question: "Bu rehber iş garantisi verir mi?",
-        answer: "Hayır. Teklif metni üretir. İş bulmayı vaat etmez.",
+        answer: "Teklif metni üretir. İş bulmayı vaat etmez.",
       },
       {
         question: "Fiyatı araç mı yazar?",
-        answer: "Hayır. Kapsamı yazar. Tutarı sen belirlersin.",
+        answer: "Kapsamı yazar. Tutarı sen belirlersin.",
       },
     ],
     toolHref: "/tezgah?tool=proposal",
@@ -208,18 +208,18 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
       },
     ],
     steps: [
-      "Özellikleri üretici etiketinden yaz, hafızadan değil.",
+      "Özellikleri üretici etiketinden al.",
       "Pazaryeri aracında Hepsiburada metnini üret.",
       "Yayından önce ölçü ve renk varyantını ayır.",
     ],
     faqs: [
       {
         question: "Tek metin iki pazaryerine yeter mi?",
-        answer: "Taslak yeter. Her panelin karakter sınırı ayrıdır; yayından önce kırp.",
+        answer: "Taslak yeter. Her panelin karakter sınırı ayrı; yayından önce kısaltman gerekir.",
       },
       {
         question: "Stok cümlesi yazılır mı?",
-        answer: "Yazma. Stok değişir. Kart özellik taşır.",
+        answer: "Stok sık değişir; kart ürünün özelliklerini taşır.",
       },
     ],
     toolHref: "/tezgah?tool=pazaryeri",
@@ -239,7 +239,7 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
         heading: "Kanca ve çağrı",
         paragraphs: [
           "İlk satır soru ya da ölçü olsun. İkinci satır tek düğme: yaz, ara veya siteye git.",
-          "“Herkes aldı” gibi sosyal kanıt uydurma.",
+          "Sosyal kanıtta elindeki gerçek sayıyı kullanırsın.",
         ],
       },
     ],
@@ -251,11 +251,11 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
     faqs: [
       {
         question: "Tezgâh reklamı yayınlar mı?",
-        answer: "Hayır. Metin üretir. Yayın ve bütçe senin reklam hesabındadır.",
+        answer: "Metin üretir. Yayın ve bütçe senin reklam hesabındadır.",
       },
       {
         question: "Beğeni sayısı yazılır mı?",
-        answer: "Yazılmaz. Beğeni sayısı uydurulmaz.",
+        answer: "Beğeni sayısı metnin dışında kalır.",
       },
     ],
     toolHref: "/tezgah?tool=reklam",
@@ -267,7 +267,7 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
     slug: "google-reklam-metni",
     title: "Google reklam metni rehberi",
     description:
-      "Arama reklamında başlık, açıklama ve tek çağrı. Karakter sınırı kodda değil, senin sayımındadır. Tezgâh taslak verir.",
+      "Arama reklamında başlık, açıklama ve tek çağrı. Karakter sınırını sen sayarsın. Tezgâh taslak verir.",
     h1: "Google arama reklamında başlığı ölç",
     lead: "Arama niyeti ürün adıdır. Başlık, aranan kelimeyi ve bir ölçüyü taşır; ünlem taşımaz.",
     sections: [
@@ -287,7 +287,7 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
     faqs: [
       {
         question: "Tıklama fiyatını araç bilir mi?",
-        answer: "Hayır. Bütçe ve tıklama fiyatı reklam hesabındadır.",
+        answer: "Bütçe ve tıklama fiyatı reklam hesabındadır.",
       },
       {
         question: "Birden fazla vaat olur mu?",
@@ -323,11 +323,11 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
     faqs: [
       {
         question: "100 puan ilk sıra mıdır?",
-        answer: "Hayır. Skor sayfanın iskeletidir. Arama sırası ayrıca vaat edilmez.",
+        answer: "Skor sayfanın iskeletidir. Arama sırası ayrıca vaat edilmez.",
       },
       {
         question: "JavaScript ile çizilen fiyat ölçülür mü?",
-        answer: "Hayır. Analiz ilk HTML'i okur. Sonradan çizilen vitrin skora girmez.",
+        answer: "Analiz ilk HTML'i okur. Sonradan çizilen vitrin skora girmez.",
       },
     ],
     toolHref: "/tetkik",
@@ -360,11 +360,11 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
     faqs: [
       {
         question: "Kayıt gerekir mi?",
-        answer: "Hayır. Adres yeter. Rapor bir hash ile saklanır.",
+        answer: "Adres yeter. Rapor bir hash ile saklanır.",
       },
       {
         question: "Puan uydurulur mu?",
-        answer: "Hayır. Site okunamazsa skor yazılmaz.",
+        answer: "Skor, sitenin okunduğu anda oluşur.",
       },
       {
         question: "Uzman bu puanı yükseltir mi?",
@@ -382,13 +382,13 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
     description:
       "Role, bağlam, biçim ve kaynak sınırı. Tezgâh aynı iskeleti günlük işe taşır.",
     h1: "Yapay zekâya dört parçalı talimat ver",
-    lead: "“Güzel yaz” talimat değildir. Rol, bağlam, biçim ve kaynak sınırı yoksa cevap rastgele uzar.",
+    lead: "İyi bir talimat dört parça taşır: rol, bağlam, biçim ve kaynak sınırı.",
     sections: [
       {
         heading: "Dört parça",
         paragraphs: [
-          "Kim konuşuyor, hangi belgeye bakıyor, çıktı hangi biçimde, uydurması yasak olan ne.",
-          "Müşteri adı ve telefonu talimata yapışmaz. Önce maskele.",
+          "Kim konuşuyor, hangi belgeye bakıyor, çıktı hangi biçimde, kaynağın sınırı ne.",
+          "Müşteri adı ve telefonu talimata eklemeden önce maskele.",
         ],
       },
     ],
@@ -401,11 +401,11 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
     faqs: [
       {
         question: "Uzun talimat daha mı iyi?",
-        answer: "Hayır. Eksik parça zarar verir. Fazla süs de zarar verir.",
+        answer: "Eksik parça zarar verir. Fazla süs de zarar verir.",
       },
       {
         question: "Müşteri listesini yapıştırır mıyım?",
-        answer: "Hayır. Ad ve telefonu maskele.",
+        answer: "Ad ve telefonu maskeleyerek yapıştır.",
       },
     ],
     toolHref: "/tezgah",
@@ -438,11 +438,11 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
     faqs: [
       {
         question: "Kayıt gerekir mi?",
-        answer: "Hayır. Tezgâh misafir kotasıyla denenebilir.",
+        answer: "Tezgâh misafir kotasıyla denenebilir.",
       },
       {
         question: "Özet resmi belge midir?",
-        answer: "Hayır. İşinde kullanacağın taslaktır. Resmi belge senin evrakındır.",
+        answer: "İşinde kullanacağın taslaktır. Resmi belge senin evrakındır.",
       },
       {
         question: "Tablo müşteri verisi taşıyorsa?",
@@ -458,14 +458,14 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
     slug: "hibe-proje-dosyasi",
     title: "Hibe proje dosyası rehberi",
     description:
-      "Problem, iş paketi ve adam-ay ile proje dosyası taslağı. Katalog eşleşir. Kabul yazılmaz.",
+      "Problem, iş paketi ve adam-ay ile proje dosyası taslağı. Liste eşleşir. Kabul kurumun kararıdır.",
     h1: "Hibe dosyasını iş paketine böl",
-    lead: "Tek paragraf fikir, dosya değildir. İş paketleri, kim yapacak ve nasıl ölçülecek ayrı durur.",
+    lead: "Tek paragraf fikir bir başlangıçtır; iş paketleri, kim yapacak ve nasıl ölçülecek ayrı durur.",
     sections: [
       {
         heading: "Dürüst sınır",
         paragraphs: [
-          "Araç, katalogdaki açık çağrıyı eşler. Kapanmış çağrıyı açık gibi yazmaz.",
+          "Araç, listedeki açık çağrıyı eşler. Kapanmış çağrı taslakta kapalı kalır.",
           "Destek tutarını senin cümlen büyütmez.",
         ],
       },
@@ -478,15 +478,15 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
     faqs: [
       {
         question: "Dosya başvurunun yerine geçer mi?",
-        answer: "Hayır. Taslaktır. Başvuru kurumun sistemindedir.",
+        answer: "Taslaktır. Başvuru kurumun sistemindedir.",
       },
       {
         question: "LLM maliyeti var mı?",
-        answer: "Eşleşme katalogdadır. Anlatım üretimi ayrı tezgâh aracıdır ve deftere yazılır.",
+        answer: "Eşleşme listededir. Anlatım üretimi ayrı tezgâh aracıdır ve deftere yazılır.",
       },
       {
         question: "Uzman tutmak zorunda mıyım?",
-        answer: "Hayır. Dosyayı kendin üretebilir veya dizindeki rozetli kişiye kendi sözleşmenle bakabilirsin.",
+        answer: "Dosyayı kendin üretebilir veya dizindeki rozetli kişiye kendi sözleşmenle bakabilirsin.",
       },
     ],
     toolHref: buildCitizenRegisterHref("/panel/hibe"),
@@ -506,7 +506,7 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
         heading: "Kapı",
         paragraphs: [
           "WhatsApp ya da telefon yoksa sayfa vitrin olur, kapı olmaz.",
-          "Fiyatı şablona uydurma. Tutar senin etiketindir.",
+          "Fiyat, senin etiketindeki tutardır.",
         ],
       },
     ],
@@ -519,7 +519,7 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
     faqs: [
       {
         question: "Sayfa ödeme alır mı?",
-        answer: "Hayır. İletişim kapısıdır. Tahsilat senin kendi yönteminledir.",
+        answer: "İletişim kapısıdır. Tahsilat senin kendi yönteminledir.",
       },
       {
         question: "Hazır sektör metni benim midir?",
@@ -574,7 +574,7 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
     description:
       "Haftalık üç içerik: kanca, tek stil, yayından önce kontrol. Takvim Tezgâh taslağıdır; yayın senin hesabındadır.",
     h1: "Haftalık içerik planını üçe indir",
-    lead: "Yedi fikirden üçü yayınlanır. Gerisi ertelenir. Plan, her gün yeni stil denemek değildir.",
+    lead: "Yedi fikirden üçü yayınlanır. Gerisi ertelenir. Plan üç yayın ve dört ertelemeden oluşur.",
     sections: [
       {
         heading: "Tek stil",
@@ -593,11 +593,11 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
     faqs: [
       {
         question: "Plan hesabıma kendiliğinden gider mi?",
-        answer: "Hayır. Metin sende kalır. Yayın senin panelindedir.",
+        answer: "Metin sende kalır. Yayın senin panelindedir.",
       },
       {
         question: "Her gün paylaşmak şart mı?",
-        answer: "Hayır. Üç sağlam içerik, yedi zayıf içerikten iyidir.",
+        answer: "Üç sağlam içerik, yedi zayıf içerikten iyidir.",
       },
     ],
     toolHref: "/tezgah?tool=reklam",

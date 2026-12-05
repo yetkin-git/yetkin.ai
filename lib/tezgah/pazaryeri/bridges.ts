@@ -28,7 +28,7 @@ export function pazaryeriReklamHandoffHref(input: {
   category: string;
   productTitles: readonly string[];
 }): Route {
-  const businessName = input.brandOrMarket.trim().slice(0, 80) || "Katalog";
+  const businessName = input.brandOrMarket.trim().slice(0, 80) || "Liste";
   const category = input.category.trim().slice(0, 80);
   const titles = input.productTitles
     .map((title) => title.trim())
@@ -36,7 +36,7 @@ export function pazaryeriReklamHandoffHref(input: {
     .slice(0, 5);
   const offerParts = [
     category ? `Kategori: ${category}.` : "",
-    titles.length > 0 ? `Öne çıkan ürünler: ${titles.join(", ")}.` : `${businessName} pazaryeri kataloğu.`,
+    titles.length > 0 ? `Öne çıkan ürünler: ${titles.join(", ")}.` : `${businessName} pazaryeri listesi.`,
   ].filter((part) => part.length > 0);
   const params = new URLSearchParams({
     tool: "reklam",

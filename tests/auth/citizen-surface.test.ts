@@ -52,7 +52,8 @@ describe("kimlik yüzeyi SEN aksı", () => {
     expect(SEN_VOICE.auth.login.description).toContain("Kimliğin hesabına");
     expect(SEN_VOICE.auth.register.description).toContain("e-posta, şifre, yaş beyanı");
     expect(SEN_VOICE.auth.register.description).not.toContain("cüzdanınız");
-    expect(SEN_VOICE.auth.forgot.sent).toContain("hesap varlığını burada doğrulamayız");
+    expect(SEN_VOICE.auth.forgot.description).toContain("Hesap yoksa ileti gelmez");
+    expect(SEN_VOICE.auth.forgot.sent).toContain("Sıfırlama bağlantısı yola çıktı");
     expect(SEN_VOICE.auth.forgot.supportLead).toBe("Bağlantı gelmezse");
     expect(SEN_VOICE.auth.reset.success).toBe("Şifre güncellendi. Şimdi giriş yap.");
     expect(readSrc("components/auth/forgot-password-form.tsx")).toContain("LEGAL_SUPPORT_EMAIL");

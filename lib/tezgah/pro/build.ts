@@ -62,7 +62,7 @@ export function buildProStudio(tool: string, values: Record<string, string>): Pr
   if (tool === "studio-photo") {
     return {
       ok: false,
-      error: "Görsel stüdyo sunucuda üretilir. Oturum açıp Stüdyoyu Üret’e bas.",
+      error: "Görsel stüdyo oturum açınca üretilir. Stüdyoyu Üret’e bas.",
     };
   }
   if (tool === "technical-drawing") {

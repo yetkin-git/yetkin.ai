@@ -118,7 +118,7 @@ export async function placeTezgahCheckout(input: {
   const now = input.now ?? new Date();
   const amountMinor = await amountFor(input.kind);
   if (amountMinor == null) {
-    return { ok: false, status: 422, error: "Katalogda aktif fiyat yok." };
+    return { ok: false, status: 422, error: "Listede aktif fiyat yok." };
   }
   const purpose = purposeFor(input.kind);
   const merchantOid = tezgahMerchantOid(input.kind, input.userId, input.idempotencyKey);

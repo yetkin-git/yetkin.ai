@@ -246,7 +246,7 @@ async function composeBundleSalesCopy(
       role: "LITE_STREAM",
       model: await resolveProductModel("textEasy"),
       system:
-        "Paket satış açıklaması yaz. 3 kısa madde. Yeni fiyat veya kâr rakamı uydurma. Yalnız verilen sayıları kullan.",
+        "Paket satış açıklaması yaz. 3 kısa madde. Yalnız verilen sayıları kullan.",
       user: [
         `Üyeler: ${input.titles.join(" | ")}`,
         `Önerilen fiyat kuruş: ${input.suggestedPriceMinor}`,

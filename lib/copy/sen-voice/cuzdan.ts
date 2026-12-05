@@ -33,19 +33,19 @@ export const CUZDAN_SEN = {
   refundConfirmEyebrow: "Cüzdan",
   refundConfirmTitle: "Cüzdan Bakiyesi İadesi",
   refundConfirmBody: (amount: string) =>
-    `Cüzdanınızdaki ${amount} tutarındaki kullanılmamış bakiye kartınıza iade edilecektir. İadeler PayTR altyapısıyla 1-3 iş günü içerisinde hesabına yansır. İşlemi onaylıyor musunuz?`,
+    `Cüzdanındaki ${amount} karta iade edilecek. 1–3 iş günü içinde yansır. Onaylıyor musun?`,
   refundConfirmCancel: "Vazgeç",
   refundConfirmAccept: "Evet, İade Et",
   refundConfirmClose: "Pencereyi kapat",
   refundPending: "İade iletiliyor…",
-  refundTiming: "İadeler PayTR altyapısıyla kartınıza 1-3 iş gününde aktarılır",
+  refundTiming: "İade 1–3 iş günü içinde kartına yansır.",
   refundDone: (amount: string) =>
-    `İade işleminiz PayTR/Bankanıza iletilmiştir. Tutar (${amount}) 1-3 iş günü içerisinde kartınıza yansıyacaktır. Cüzdan bakiyeniz sıfırlanmıştır.`,
+    `İade talebin ödeme sağlayıcısına iletildi. Tutar ${amount} 1–3 iş günü içinde kartına yansır.`,
   refundPartial: (amount: string) =>
-    `İade işleminiz PayTR/Bankanıza iletilmiştir. Tutar (${amount}) 1-3 iş günü içerisinde kartınıza yansıyacaktır. Kalan tutar incelemeye alındı. İşlem tamamlandığında tarafınıza bilgi verilecektir.`,
-  refundRequested: "İade talebiniz incelemeye alındı. İşlem tamamlandığında tarafınıza bilgi verilecektir.",
+    `İade talebin ödeme sağlayıcısına iletildi. Tutar ${amount} 1–3 iş günü içinde kartına yansır. Kalan tutar incelemede.`,
+  refundRequested: "İade talebin incelemeye alındı. İşlem bitince haber verilir.",
   refundFinanceHold: (amount: string) =>
-    `${amount} tutarındaki iade talebiniz finans ekibimize iletilmiştir. İnceleme tamamlanıp bakiye sıfırlandığında 'Hesabımı Kapat' adımı aktifleşecektir.`,
+    `${amount} tutarındaki iade talebin finans ekibine iletildi. İnceleme bitip bakiye sıfırlanınca 'Hesabımı Kapat' adımı açılır.`,
   refundFail: "Kart iadesi tamamlanamadı.",
   closedLoopTitle: "Cüzdan bakiyesi",
   closedLoopBody:
@@ -64,7 +64,7 @@ export const CUZDAN_SEN = {
   kasaInvalidCta: "Panele dön",
   kasaReturnMetaDescription: "Ödeme sonucu. Bakiye ve paket, banka onayından sonra hesabına yansır.",
   // P0-01: "onaylandı" yalnız sunucuda doğrulanmış ödeme emrinde gösterilir.
-  kasaReturnVerified: "Ödemen onaylandı. Çalışma masanıza yönlendiriliyorsun.",
+  kasaReturnVerified: "Ödemen onaylandı. Çalışma masana yönlendiriliyorsun.",
   // P0-01: banka onayı beklenirken başarı iddia edilmez.
   kasaReturnPending: "Ödemen işleniyor",
   kasaReturnPendingBody:

@@ -320,7 +320,7 @@ describe("B3 sinyal üreticileri", () => {
     );
     const suggestions = suggestionsFromSignals(bundle.map((row, index) => ({ ...row, id: `sig-${index}` })));
     const rationale = suggestions.map((row) => row.rationale).join(" ");
-    expect(rationale).toContain("Katalog Boşluğu");
+    expect(rationale).toContain("Liste boşluğu");
     expect(rationale).toContain("Pazaryeri Trendi");
     expect(rationale).toContain("Web Tetkik Talebi");
     expect(rationale).toContain("Hibe Çağrı Uyumu");
@@ -571,6 +571,6 @@ describe("B3 rota ve kokpit sözleşmesi", () => {
     expect(RADAR_SOURCE_BADGE.MARKETPLACE_TREND).toBe("Pazaryeri Trendi");
     expect(RADAR_SOURCE_BADGE.TETKIK).toBe("Tetkik Talebi");
     expect(RADAR_SOURCE_BADGE.GRANT_CALL).toBe("Hibe Uyumu");
-    expect(RADAR_SOURCE_BADGE.OWN_CATALOG).toBe("Katalog Boşluğu");
+    expect(RADAR_SOURCE_BADGE.OWN_CATALOG).toBe("Liste boşluğu");
   });
 });

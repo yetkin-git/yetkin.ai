@@ -176,7 +176,7 @@ export async function drawSetMembers(
   },
 ): Promise<SetMemberDraw> {
   if (!isSetProduct(input.attributes)) {
-    return { ok: false, status: 422, error: "Set üyesi bağlı değil." };
+    return { ok: false, status: 422, error: "Set üyesi bağlı durmuyor." };
   }
   try {
     return await repo.transaction(async (tx) => {

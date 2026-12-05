@@ -46,7 +46,7 @@ export const OFFICE_AI_SEAL_PROOF =
 
 /** SERP ve katalog kartı tavanı — aynı iddia, kısa. Mühürlü `course-registry` bu dizgeyi taşır. */
 export const OFFICE_AI_SEAL_PROOF_SHORT =
-  "Sertifika: 8 ders + 10 soru / 70. Sunucuda dosya kontrolü yok." as const;
+  "Sertifika: 8 ders + 10 soru / 70." as const;
 
 export type SemLandingKeyword = (typeof SEM_LANDING_KEYWORDS)[number];
 
@@ -130,15 +130,20 @@ const YETKINCV_FAQ = {
     answer:
       "30/60/90 planı pratik vakayı Tezgâh, e-ticaret paneli ve YetkinHibe üzerine yazar.",
   },
-} as const satisfies Record<string, LandingFaqItem>;
+} as const satisfies Record<
+  string,
+  LandingFaqItem
+>;
 
-export const CAREER_LANDING_FAQ: readonly LandingFaqItem[] = [
+export const CAREER_LANDING_FAQ: readonly LandingFaqItem[]
+= [
   YETKINCV_FAQ.score,
   YETKINCV_FAQ.verify,
   YETKINCV_FAQ.practice,
 ];
 
-export const VIZE_LANDING_FAQ: readonly LandingFaqItem[] = [FAQ.visa, YETKINCV_FAQ.verify];
+export const VIZE_LANDING_FAQ: readonly LandingFaqItem[]
+= [FAQ.visa, YETKINCV_FAQ.verify];
 
 /**
  * SEO Tedavi (P0) — 01_office_ai kursa özel SSS.
@@ -160,20 +165,20 @@ export const OFFICE_AI_COURSE_FAQ: readonly LandingFaqItem[] = [
   {
     question: "ChatGPT ofis kullanımı için ön koşul var mı?",
     answer:
-      `Hayır, ön koşul yok. Temel Excel ve e-posta kullanımı yeter; kodlama gerekmez. Ofiste chatgpt kullanımı tek bir markaya kilitli değildir: ${ACADEMY_CHAT_MODEL_LIST} büyük dil modelleridir (sohbet yapay zekâları). Excel Copilot ve Ataş Yöntemi, A1 Düzeni ve Temiz Veri, Word yapay zeka, Word ataş ile belge analizi, Gmail'de yerleşik Gemini, KVKK maskeleme ve slayt hazırlama sıfırdan adım adım anlatılır. Copilot lisansın yoksa dosya ataş yöntemiyle aynı sonuca ulaşırsın; lisans zorunlu değildir.`,
+      `Ön koşul yok. Temel Excel ve e-posta kullanımı yeter; kodlama gerekmez. Ofiste chatgpt kullanımı bu modellerle yürür: ${ACADEMY_CHAT_MODEL_LIST} büyük dil modelleridir (sohbet yapay zekâları). Excel Copilot, Ataş Yöntemi, A1 Düzeni ve Temiz Veri sıfırdan anlatılır. Word yapay zeka, Word ataş, Gmail'de yerleşik Gemini, KVKK maskeleme ve slayt hazırlama da adım adım gelir. Copilot lisansın yoksa dosya ataş yöntemiyle aynı sonuca ulaşırsın.`,
   },
   {
     question: "KVKK'ya uygun mu? Verilerim güvende mi?",
     answer:
-      `Eğitimde anlatılan KVKK kuralları, veri yüklerken uyulan adımlardır; hukuki danışmanlık yerine geçmez. Müşteri listesi, IBAN, T.C. Kimlik No, maaş tablosu ve şirket sırrı ham haliyle açık yapay zekâ ekranına yüklenmez; 2. derste maskeleme kilitlenir (Müşteri A, MASKELİ_IBAN). Aboneliğin ücretli (Plus/Pro/Team) olsa bile açık sohbete ham kişisel veri ve şirket sırrı atılamaz. Ücretli üyelik modeli eğitmese de veri sunucuya gider. Yüklemeden önce her zaman maskeliyoruz. ${ACADEMY_KVKK_DELETE_BUTTON_SUMMARY} Maskeleme kimliği takma değerle değiştirir. Uydurma üç satır yalnız tablo şeklini gösterir; bin satırın toplamını vermez. Ödeme PayTR iFrame + 3D Secure ile yürür; kart numarası platformda tutulmaz.`,
+      `Eğitimde anlatılan KVKK kuralları, veri yüklerken uyulan adımlardır. Hukuki danışmanlık ayrı bir iştir. Müşteri listesi, IBAN, T.C. Kimlik No, maaş tablosu ve şirket sırrı ham haliyle açık yapay zekâ ekranına yüklenmez; 2. derste maskeleme kilitlenir (Müşteri A, MASKELİ_IBAN). Aboneliğin ücretli (Plus/Pro/Team) olsa bile açık sohbete ham kişisel veri ve şirket sırrı atılamaz. Ücretli üyelik modeli eğitmese de veri hizmet sağlayıcıya gider. Yüklemeden önce her zaman maskelersin. ${ACADEMY_KVKK_DELETE_BUTTON_SUMMARY} Maskeleme kimliği takma değerle değiştirir. Örnek üç satır yalnız tablo şeklini gösterir; bin satırın toplamını vermez. Ödeme PayTR iFrame + 3D Secure ile yürür; kart numarası platformda tutulmaz.`,
   },
   {
     question: "Sınav barajı ve süresi nedir?",
     answer:
-      "Baraj 70 puandır; 8 dersin tamamı bitmeden sınav açılmaz. Sınav 30 dakika ve 10 sorudur; süre dolduğunda son gönderim alınır. Satın alma tek başına belge basmaz; 70+ altı sonuçta sertifika mühürlenmez, yeniden deneyebilirsin. Bu baraj, yüklediğin Excel veya Word dosyasını sunucuda kontrol etmez; saha uygulaması senin ortamında kalır. Kapanış dersi haftalık Cuma rutini ile otuz dakikayı takvime bağlar.",
+      "Baraj 70 puandır; 8 dersin tamamı bitmeden sınav açılmaz. Sınav 30 dakika ve 10 sorudur; süre dolduğunda son gönderim alınır. Satın alma tek başına belge getirmez. 70 puanın altındaki sonuçta sertifika kartına işlenmez; yeniden deneyebilirsin. Bu baraj Excel veya Word dosyanı burada kontrol etmez; saha uygulaması senin ortamında kalır. Kapanış dersi haftalık Cuma rutini ile otuz dakikayı takvime bağlar.",
   },
   {
-    question: "Excel veya Word'e harici yapay zekâ eklentisi (Add-in) kurmayı öğretiyor musunuz?",
+    question: "Excel veya Word'e harici yapay zekâ eklentisi (Add-in) kurmayı öğretiyor musun?",
     answer:
       "Harici eklentiler şirket güvenlik (BT) duvarına takılır ve lisans ister. Bu eğitim Excel veya Word'e eklenti kurmayı öğretmez. Copilot lisansın varsa Excel şeridinden okutmayı, yoksa dosyayı ataş ile yüklemeyi; Gmail'de yerleşik Gemini panelini; ikisi de durmuyorsa maskeli kısa özeti öğretir.",
   },

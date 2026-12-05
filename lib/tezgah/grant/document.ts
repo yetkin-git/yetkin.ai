@@ -155,13 +155,13 @@ export function grantReportBlocks(report: GrantProjectReport): DocumentBlock[] {
     });
   }
   if (report.closed.length > 0) {
-    blocks.push({ kind: "h2", text: "Kapalı katalog" });
+    blocks.push({ kind: "h2", text: "Kapalı liste" });
     for (const row of report.closed) {
       blocks.push({ kind: "p", text: `${row.sourceLabel} — ${row.title}. ${row.note}` });
     }
   }
   if (report.unverified.length > 0) {
-    blocks.push({ kind: "h2", text: "Doğrulanmamış katalog" });
+    blocks.push({ kind: "h2", text: "Doğrulanmamış liste" });
     for (const row of report.unverified) {
       blocks.push({ kind: "p", text: `${row.sourceLabel} — ${row.title}. ${row.note}` });
     }

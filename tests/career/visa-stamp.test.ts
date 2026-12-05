@@ -148,7 +148,7 @@ describe("kariyer vize mühürü", () => {
         sourceId: contract.id,
         actorUserId: CLIENT,
       }),
-    ).rejects.toThrow(/Mühürlü kanıt/);
+    ).rejects.toThrow(/Onaylı kanıt bulunamadı/);
 
     await releaseFreelancerContract(money, {
       contractId: contract.id,
@@ -184,7 +184,7 @@ describe("kariyer vize mühürü", () => {
         sourceId: contract.id,
         actorUserId: STRANGER,
       }),
-    ).rejects.toThrow(/yetkiniz yok/);
+    ).rejects.toThrow(/yetkin yok/);
   });
 
   it("sync kullanıcının mühürlü kanıtlarını tek seferde vizeye basar", async () => {

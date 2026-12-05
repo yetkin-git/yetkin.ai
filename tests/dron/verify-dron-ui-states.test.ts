@@ -268,7 +268,7 @@ describe("UI tanığı — Native Dron mutlu yol zarf durumları", () => {
     const form = emptyBidForm({ amountMajor: "90", coverNote: "teslim notu" });
     const cases: Array<[number, string]> = [
       [400, "Teklif alanları geçersiz."],
-      [403, "Nitelikli ilana teklif için geçerli Kariyer Vizesi (akademi sertifikası) gerekir."],
+      [403, "Nitelikli ilana teklif için geçerli akademi sertifikası gerekir."],
       [409, "Idempotency-Key aynı anahtarla farklı gövde kullanılamaz."],
       [500, "Sunucu hatası."],
     ];
@@ -291,11 +291,11 @@ describe("UI tanığı — Native Dron mutlu yol zarf durumları", () => {
     state = dronAppReducer(state, { type: "SELECT_JOB", job: JOB });
     state = dronAppReducer(state, {
       type: "BID_FAIL",
-      error: httpError(403, "Nitelikli ilana teklif için geçerli Kariyer Vizesi (akademi sertifikası) gerekir."),
+      error: httpError(403, "Nitelikli ilana teklif için geçerli akademi sertifikası gerekir."),
     });
     expect(visibleScreen(state)).toBe("job");
     expect(state.bidView.success).toBeNull();
-    expect(state.bidView.error).toContain("Kariyer Vizesi");
+    expect(state.bidView.error).toContain("akademi sertifikası");
   });
 
   it("cüzdan live:false sıfır bakiye değildir; live:true + 0 canlı sıfırdır", () => {

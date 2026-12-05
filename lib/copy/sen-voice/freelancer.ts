@@ -4,7 +4,7 @@ export const FREELANCER_SEN = {
     eyebrow: "Freelancer İlan Panosu",
     title: "Freelancer İlan Panosu",
     description:
-      "Freelancer arka plan odasıdır. Tohum ilanlar platform örneğidir. İlan ve teklif modülü pasiftir; sahte kazanç yazılmaz.",
+      "Freelancer arka plan odasıdır. Örnek ilan. Teklif ve ödeme modülü kapalıdır.",
     createCta: "İlan oluştur",
     passportCta: "Uzmanlık Portföyü",
     careerCta: "Kariyer",
@@ -34,8 +34,8 @@ export const FREELANCER_SEN = {
     boardTitle: "Açık ilanlar",
     exampleBoardTitle: "Platform örnekleri",
     exampleBoardLead:
-      "Platform örneği. Tohum ilan gerçek işveren işi değildir. İlan ve teklif modülü pasiftir.",
-    filteredEmpty: "Aramanıza uygun ilan bulunamadı.",
+      "Örnek ilan. Teklif ve ödeme modülü kapalıdır.",
+    filteredEmpty: "Aramana uygun ilan bulunamadı.",
     filteredEmptyHint:
       "Arama terimini veya bütçe/Teklif Kapısı filtrelerini gevşeterek tekrar deneyebilirsin.",
     clearFiltersCta: "Filtreleri Sıfırla",
@@ -80,7 +80,7 @@ export const FREELANCER_SEN = {
     visaScopeLead: (pathway: string) =>
       `Bu Teklif Kapısını «${pathway}» Doğrulanmış Freelancer Rozeti açar. Erişim Hakkı kazanmak için aşağıdaki Büyüme Beşlisi eğitimini tamamla.`,
     exampleBanner:
-      "Platform örneği. Bu ilan gerçek işveren işi değildir. İlan ve teklif modülü pasiftir.",
+      "Örnek ilan. Teklif ve ödeme modülü kapalıdır.",
   },
   create: {
     eyebrow: "Freelancer İlan Panosu",
@@ -112,9 +112,9 @@ export const FREELANCER_SEN = {
     title: "Ödeme modülü — Şimdilik Devre Dışı",
     eyebrow: "Şimdilik Devre Dışı",
     disabledStamp: "Şimdilik Devre Dışı",
-    lead: "İlan ve teklif kodu durur. Ödeme modülü pasiftir. Bugün kabul nakit doğurmaz; sahte kazanç yazılmaz.",
+    lead: "İlan ve teklif kodu durur. Ödeme modülü kapalı; bu iş için para hareketi oluşmaz.",
     holdNotice: (amount: string, holdPercent: number) =>
-      `Ödeme modülü pasiftir. ${amount} (pay %${holdPercent}) kilitlenmez. Kabul nakit doğurmaz; sahte kazanç yazılmaz.`,
+      `Ödeme modülü kapalı. ${amount} (pay %${holdPercent}) bu odada kilitlenmez. Bu iş için para hareketi oluşmaz.`,
     pendingLive: "İşlem deneniyor…",
     steps: (holdPercent: number) =>
       [
@@ -122,7 +122,7 @@ export const FREELANCER_SEN = {
           key: "hold" as const,
           label: "Bütçe kilidi — Şimdilik Devre Dışı",
           detail:
-            "Ödeme modülü pasiftir. Kabul nakit doğurmaz; sahte kazanç yazılmaz.",
+            "Ödeme modülü kapalı; bu iş için para hareketi oluşmaz.",
         },
         {
           key: "release" as const,
@@ -154,7 +154,7 @@ export const FREELANCER_SEN = {
     fail: "Teklif kabul edilemedi.",
     paymentsClosed: "Ödeme modülü pasiftir",
     paymentsClosedBody:
-      "İlan ve teklif modülü pasiftir. Kabul nakit doğurmaz; sahte kazanç yazılmaz. Destek: destek@yetkin.ai",
+      "Teklif ve ödeme modülü kapalıdır. Destek: destek@yetkin.ai",
     paymentsClosedCta: "Anlaşıldı",
   },
   bid: {
@@ -224,14 +224,14 @@ export const FREELANCER_SEN = {
     refund: "İade et",
     refunding: "İade…",
     fundedHint: "Ödeme modülü pasiftir. Teslim onayı nakit doğurmaz.",
-    freezeBanner: "Onay kaydı yazılır. Platform cüzdanına usta payı yazılmaz.",
+    freezeBanner: "Ödeme modülü kapalı; bu iş için para hareketi oluşmaz.",
     fail: "İşlem başarısız.",
   },
   dispute: {
     title: "AI Bilirkişi · Dostane çözüm",
     eyebrow: "İki tur · eşit söz hakkı · bağlayıcı olmayan tavsiye",
     lead:
-      "Her turda önce şikayetçi iddiasını, sonra karşı taraf cevabını yazar; ardından AI asistanı inceler. 1. tur raporu itiraz edilirse 2. turda ek delil ve nihai analiz işler. Sonuç Analiz Raporu tavsiye niteliğindedir; mahkeme hükmü değildir. Her iki taraf onaylarsa ödeme dağılır. Çözülemeyen uyuşmazlıklarda karar mercii platform yönetimi değildir; resmi yasal başvuru yolları açıktır.",
+      "Her turda önce şikayetçi iddiası, sonra karşı taraf cevabı yazılır. Ardından AI asistanı inceler. 1. tur raporu itiraz alırsa 2. turda ek delil ve nihai analiz işler. Sonuç bir tavsiye raporudur. Resmî yasal başvuru yolları açıktır. Her iki taraf onaylarsa ödeme dağılır.",
     claimPlaceholder: "1. tur — iddia: gerekçe ve kanıt özeti",
     openCta: "Dostane çözümü başlat",
     opening: "Açılıyor…",
@@ -242,7 +242,7 @@ export const FREELANCER_SEN = {
     rebutting: "Gönderiliyor…",
     reportPending: "1. tur AI analizi üretiliyor. Süreç durur.",
     reportTitle: "1. Tur AI Analizi",
-    reportHint: "Bu rapor tavsiye niteliğindedir; mahkeme hükmü değildir. İtiraz ederseniz 2. tur açılır.",
+    reportHint: "Sonuç bir tavsiye raporudur. Resmî yasal başvuru yolları açıktır. İtiraz edersen 2. tur açılır.",
     finalReportTitle: "Sonuç Analiz Raporu",
     employerRefund: "İşveren iade oranı / haklılık",
     approve: "Raporu onayla",
@@ -268,7 +268,7 @@ export const FREELANCER_SEN = {
       settled: "Kapandı",
     },
     legalNote:
-      "Bu süreç resmi mahkeme öncesi dostane tavsiye niteliğindedir. Karar mercii platform yönetimi değildir; sonuç AI Analiz Raporu ve yasal mercilere aittir. Uzlaşı sağlanamazsa resmi yasal başvuru yolları açıktır.",
+      "Sonuç bir tavsiye raporudur. Resmî yasal başvuru yolları açıktır.",
   },
   /** @deprecated Prefer `chat` — ADIM 17 ContractChatConsole. */
   thread: {
@@ -355,7 +355,7 @@ export const FREELANCER_SEN = {
     dueDaysLabel: "Teslim süresi (gün)",
     pathwayLabel: "Teklif Kapısı",
     pathwayHint: "Ustanın bu Teklif Kapısına uygun Doğrulanmış Rozeti yoksa teklif gönderilemez.",
-    visaOk: "Eğitim uyumu: seçilen Teklif Kapısı usta belgesiyle eşleşmeli (sunucu denetler).",
+    visaOk: "Eğitim uyumu: seçilen Teklif Kapısı usta belgesiyle eşleşmeli.",
     visaBadgesLabel: "Doğrulanmış Rozetler",
     submit: "Teklifi gönder",
     pending: "Gönderiliyor…",

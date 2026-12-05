@@ -24,8 +24,7 @@ export function YetkinCvSummaryCard({ card }: { card: YetkinCvCardView }) {
         Doğrulanabilir puan özeti
       </h2>
       <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
-        {card.roleLabel} · {card.verticalLabel}. Puan sunucudaki vaka testi sonucundan doğar; satın alma
-        bu puanı basmaz.
+        {card.roleLabel} · {card.verticalLabel}. Puan, çözdüğün uygulamalı testten gelir.
       </p>
       <p
         className="mt-4 text-4xl font-semibold tabular-nums text-[var(--foreground)]"

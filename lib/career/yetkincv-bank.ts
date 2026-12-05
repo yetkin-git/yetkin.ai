@@ -70,7 +70,7 @@ export const YETKINCV_QUESTION_BANK: Record<
       prompt: "Ürün açıklamasında ölçmediğin bir teslim süresi yazmak ne üretir?",
       choices: [
         "Doğrulanmış operasyon kaydı",
-        "SHA-256 mühür",
+        "Kayıt özeti",
         "Kanal stoğunun kendiliğinden düzelmesi",
         "Kartta duran ama ölçülmemiş bir vaat",
       ],
@@ -172,7 +172,7 @@ export const YETKINCV_QUESTION_BANK: Record<
       skillId: "price",
       skillLabel: "Fiyat",
       prompt:
-        "Komisyon ve kargo düşülünce ürün zarara giriyor. Katalog fiyatını ne yaparsın?",
+        "Komisyon ve kargo düşülünce ürün zarara giriyor. Liste fiyatını ne yaparsın?",
       choices: [
         "Zararı gizleyip aynı fiyatı bırakmak",
         "Zararı «reklam yatırımı» diye raporlamak",
@@ -247,7 +247,7 @@ export const YETKINCV_QUESTION_BANK: Record<
       kind: "choice",
       skillId: "claim",
       skillLabel: "İddia",
-      prompt: "Henüz başvurmadığın bir program için CV'ye ne yazılmaz?",
+      prompt: "Henüz başvurmadığın bir program için CV'de hangi cümle durur?",
       choices: [
         "Başvuru taslağı hazırladığım",
         "Çağrı metnini okuduğum",
@@ -390,7 +390,7 @@ export const YETKINCV_QUESTION_BANK: Record<
         "Ölçülmemiş vaattir; metinden çıkarılır",
         "Kampanya hedefini kanıtlar",
         "Dönüşüm oranı yerine geçer",
-        "SHA-256 kodu üretir",
+        "Kayıt özeti üretir",
       ],
       correctIndex: 0,
     },
@@ -400,7 +400,7 @@ export const YETKINCV_QUESTION_BANK: Record<
       skillId: "audience",
       skillLabel: "Kitle",
       prompt:
-        "Kampanya, satın almış müşteriye değil siteyi bir kez açmış herkese gidiyor. İlk düzeltme hangisidir?",
+        "Kampanya, siteyi bir kez açmış herkese gidiyor. Satın almış müşteri bu kitlenin dışında. İlk düzeltme hangisidir?",
       choices: [
         "Bütçeyi ikiye katlamak",
         "Kitleyi ölçülen segmente daraltmak ve dışarıdakini ayrı tutmak",
@@ -459,7 +459,7 @@ export const YETKINCV_QUESTION_BANK: Record<
       skillId: "measure",
       skillLabel: "Ölçüm",
       prompt:
-        "İki reklam aynı UTM ile yayınlanmış. Satışın hangi kaynaktan geldiği belli değil. Ne yapılır?",
+        "İki reklam aynı UTM ile yayınlanmış. Satışın hangi kaynaktan geldiği ayrılmıyor. Ne yapılır?",
       choices: [
         "Tüm satışı ilk reklama yazmak",
         "Kaynakları ayıran ayrı UTM kullanmak; belirsiz satışı «ayrılmadı» diye işaretlemek",
@@ -506,7 +506,7 @@ export const YETKINCV_QUESTION_BANK: Record<
       prompt:
         "Günlük bütçe bitti, panel hâlâ «öğreniyor» diyor. Rapora ne yazılır?",
       choices: [
-        "Bütçe tükendi; öğrenme sürüyor, sonuç kesin değil",
+        "Bütçe tükendi; öğrenme sürüyor, sonuç henüz kesinleşmedi",
         "Kampanya başarılı, bütçe artırılmalı",
         "Dönüşüm garantili",
         "Harcanmayan bütçe satış sayılır",
@@ -523,7 +523,7 @@ export const YETKINCV_QUESTION_BANK: Record<
       choices: [
         "%50'yi bırakıp «fırsat» eklemek",
         "Gerçek liste fiyatı ve uygulanabilir indirimi yazmak; sahte referansı kaldırmak",
-        "Referans fiyatı uydurmak",
+        "Referans fiyatı kendin yazmak",
         "İndirimi «kadar» diye belirsiz bırakmak",
       ],
       correctIndex: 1,
@@ -715,7 +715,7 @@ export const YETKINCV_QUESTION_BANK: Record<
       skillId: "file",
       skillLabel: "Dosya",
       prompt:
-        "Toplantıda bütçe konuşuldu ama oy birliği yok. Nota ne yazılmaz?",
+        "Toplantıda bütçe konuşuldu ama oy birliği yok. Notta hangi cümle fazla kaçar?",
       choices: [
         "Görüşler özetlendi",
         "Karar ertelendi",

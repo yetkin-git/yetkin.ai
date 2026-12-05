@@ -68,7 +68,7 @@ describe("anayasa yüzey sözleşmeleri", () => {
     // Kariyer → YetkinCV çatı hiyerarşisi: oda adı "Kariyer", ürün adı altında.
     expect(VERTICAL_ROOMS.find((room) => room.id === "career")?.label).toBe("Kariyer");
     expect(VERTICAL_ROOMS.find((room) => room.id === "career")?.blurb).toBe(
-      "YetkinCV, vize ve açık ilanlar",
+      "YetkinCV, rozet ve açık ilanlar",
     );
     expect(VERTICAL_ROOMS.find((room) => room.id === "freelancer")?.blurb).toBe(
       "Arka plan · modül pasif",

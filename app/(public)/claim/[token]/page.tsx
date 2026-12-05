@@ -45,7 +45,7 @@ export default async function ClaimOrderPage({
   if (!isClaimTokenShaped(token)) {
     return (
       <Shell>
-        <h1 className="text-3xl font-semibold tracking-tight">Bu bağlantı geçerli değil</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">Bu bağlantı eksik veya bozuk</h1>
         <Card>
           <p className="text-sm leading-6 text-[var(--muted)]">
             Bağlantı eksik veya bozuk. E-postandaki bağlantının tamamını açtığından emin ol.

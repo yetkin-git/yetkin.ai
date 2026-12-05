@@ -1,12 +1,12 @@
 /** 30 günlük plan dipnotu. İş veya gelir vaadi taşımaz. */
 export const CAREER_ACTION_PLAN_DISCLAIMER =
-  "Bu plan bir aksiyon listesidir. Sertifika haritası veya mülakat provası değildir. İşe yerleşmeyi veya gelir elde etmeyi garanti etmez." as const;
+  "Bu plan dört adımlık bir aksiyon listesidir. İşe yerleşme veya gelir garantisi vermez." as const;
 
 /** Rail SEN aksı — kariyer odası. Doğrulanmış Rozetten türetilen salt okuma damga projeksiyonu. */
 export const CAREER_SEN = {
   eyebrow: "Kariyer",
   title: "Kariyer",
-  description: "YetkinCV, vize ve açık ilanlar",
+  description: "YetkinCV, rozet ve açık ilanlar",
   faqHeading: "Sık sorulanlar",
   auth: "Kariyer sayfasını görmek için giriş yap.",
   /** Sicil okunamadığında vatandaşa dürüst, gürültüsüz mesaj — geliştirici rozeti yok. */
@@ -62,7 +62,7 @@ export const CAREER_SEN = {
       "Kamuya açık yetkinlik kartın doğrulama bağını ve proje kanıtını tek adreste toplar.",
     benefitProof: "Proje Kanıt Dosyası",
     benefitProofBody:
-      "Damgaya bağlı portföy satırı işverene teslim kanıtını gösterir. Serbest içerik eklenmez.",
+      "Doğrulanmış Rozete bağlı portföy satırı işverene teslim kanıtını gösterir. Serbest içerik eklenmez.",
     benefitLocked: "Kapalı",
     benefitReady: "Hazır",
     publicCardCta: "Yetkinlik kartını aç",
@@ -76,11 +76,11 @@ export const CAREER_SEN = {
   publicRoom: {
     eyebrow: "Kariyer",
     title: "Kariyer",
-    lead: "YetkinCV, vize ve açık ilanlar. Uygulamalı vaka testini çöz, doğrulanabilir puanını CV'ne ekle. Bu sayfa herkese açıktır; giriş yapınca kendi puanın açılır.",
+    lead: "YetkinCV, rozet ve açık ilanlar. Uygulamalı vaka testini çöz, doğrulanabilir puanını CV'ne ekle. Bu sayfa herkese açıktır; giriş yapınca kendi puanın açılır.",
     sampleEyebrow: "Örnek kart",
     sampleTitle: "Örnek YetkinCV kartı",
     sampleNote:
-      "Bu kart örnektir. Canlı kayıt değildir. Doğrulama sayfası bu örneği geçerli saymaz.",
+      "Örnek kart. Doğrulama sayfası bu kartı geçerli saymaz.",
     sampleCourse: "E-Ticaret vakası",
     sampleHolderLabel: "Ad",
     sampleHolder: "Örnek ad",
@@ -152,7 +152,7 @@ export const CAREER_SEN = {
     invalidFormat: "Kart anahtarı geçersiz.",
     privacy: "Vatandaş kimliği, e-posta ve sözleşme numarası bu kartta yoktur.",
     sealsTitle: "Doğrulanmış Yetkinlik Rozetleri",
-    proofsTitle: "Mühüre bağlı proje kanıtları",
+    proofsTitle: "Doğrulanmış Rozete bağlı proje kanıtları",
     tezgahProofsTitle: "Portföy Çıktıları (Tezgâh Kayıtlı)",
     proofEmpty: "Bu karta bağlı proje kanıt satırı yok.",
     tezgahProofEmpty: "Tezgâh kayıtlı portföy çıktısı yok.",
@@ -175,7 +175,7 @@ export const CAREER_SEN = {
     shareLinkedIn: "LinkedIn'e Ekle",
     shareWhatsApp: "WhatsApp ile Paylaş",
     shareText: "Yetkinliğimi yetkin.ai üzerinde doğrulanabilir kartla kanıtladım.",
-    shareTextNamed: (title: string) => `“${title}” mühürümü yetkin.ai üzerinde doğrulanabilir kartla kanıtladım.`,
+    shareTextNamed: (title: string) => `“${title}” rozetimi yetkin.ai üzerinde doğrulanabilir kartla kanıtladım.`,
   },
   badge: {
     cvCta: "CV'ne Doğrulama Bağı Ekle",

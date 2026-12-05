@@ -99,7 +99,7 @@ function welcome(name: string): string {
 function ctaBlock(name: string): string {
   const lead = escapeCopiedHtml(plainName(name));
   return [
-    "WhatsApp ile yazın veya randevu bırakın. 90XXXXXXXXXX yerine kendi hattınızı yazın.",
+    "WhatsApp ile yaz veya randevu bırak. 90XXXXXXXXXX yerine kendi hattını yaz.",
     "",
     '<a href="https://wa.me/90XXXXXXXXXX">WhatsApp ile yazın</a>',
     '<a href="tel:+90XXXXXXXXXX">Hemen ara</a>',
@@ -144,7 +144,7 @@ function metaTitleField(report: TetkikReport, name: string): TetkikRevisionField
     id: "metaTitle",
     label: "SEO Meta Başlık",
     note: gap
-      ? "Sayfa başlığı yok ya da boyu uygun değil. Bunu title olarak yapıştırın."
+      ? "Sayfa başlığı yok ya da boyu uygun aralığın dışında. Bunu title olarak yapıştır."
       : "Başlık boyu uygun. Yenilemek için bunu title olarak kullanın.",
     text: fitTitle(name),
     gap,
@@ -157,7 +157,7 @@ function metaDescriptionField(report: TetkikReport, name: string): TetkikRevisio
     id: "metaDescription",
     label: "SEO Meta Açıklama",
     note: gap
-      ? "Arama açıklaması yok ya da boyu uygun değil. Bunu meta açıklama olarak yapıştırın."
+      ? "Arama açıklaması yok ya da boyu uygun aralığın dışında. Bunu meta açıklama olarak yapıştır."
       : "Açıklama boyu uygun. Yenilemek için bunu meta açıklama olarak kullanın.",
     text: fitDescription(name),
     gap,

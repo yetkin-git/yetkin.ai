@@ -142,7 +142,7 @@ export function YetkinCvStation({
     <section id="yetkincv" data-yetkincv-station="true" className="scroll-mt-24 space-y-4">
       <Card eyebrow="YetkinCV" title="YetkinCV — yetkinlik testi">
         <p className="text-sm leading-6 text-[var(--foreground)]">
-          CV özetini yapıştır, vakayı çöz, puanını al. Puanı test belirler; satın alma puan basmaz.
+          CV özetini yapıştır, vakayı çöz, puanını al. Puanı uygulamalı test belirler.
         </p>
         <ol className="mt-4 grid gap-2 text-sm sm:grid-cols-3">
           {["CV girişi", "Vaka testi", "Doğrulanmış kart"].map((label, index) => (
@@ -200,7 +200,7 @@ export function YetkinCvStation({
                 value={cvText}
                 maxLength={6000}
                 placeholder="Metnini buraya yaz…"
-                softHint="Biraz daha detay ekleyin (yaptığınız iş, araçlar, ölçülebilir sonuç)…"
+                softHint="Biraz daha detay ekle (yaptığın iş, araçlar, ölçülebilir sonuç)…"
                 onChange={(event) => setCvText(event.target.value)}
               />
             </div>

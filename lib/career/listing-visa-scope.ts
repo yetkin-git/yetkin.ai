@@ -46,7 +46,7 @@ export type ListingVisaPathwayResolution = {
 
 export const YZ_LISTING_VISA_SUBJECT: ListingVisaSubject = {
   title: "Chatbot kurulumu",
-  brief: "WhatsApp ve web chatbot; Voiceflow ve Botpress. Teklif Kariyer Vizesi ister.",
+  brief: "WhatsApp ve web chatbot; Voiceflow ve Botpress. Teklif akademi sertifikası ister.",
 };
 
 /** Freelancer örnek ilanı — sosyal içerik & görsel üretim. */

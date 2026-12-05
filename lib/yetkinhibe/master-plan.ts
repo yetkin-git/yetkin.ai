@@ -207,11 +207,11 @@ function buildWindow(input: GrantPrepMasterPlanInput): GrantPrepWindow {
   const open = status === "ACTIVE" || status === "CLOSING_SOON";
 
   if (open && label) {
-    const compress = days !== null && days < 90 ? ` 1., 2. ve 3. ay başlıkları hazırlık dilimidir. Katalogda kalan gün ${days}.` : "";
+    const compress = days !== null && days < 90 ? ` 1., 2. ve 3. ay başlıkları hazırlık dilimidir. Program listesinde kalan gün ${days}.` : "";
     return {
       kind: "catalog",
-      title: "Katalog başvuru penceresi",
-      detail: `Katalog son tarihi ${label}.${daySentence(days)} Üç aşama bu katalog kaydına bölünmüş hazırlıktır. Kurum takvimi değildir.${compress}`,
+      title: "Program listesi başvuru penceresi",
+      detail: `Program listesi son tarihi ${label}.${daySentence(days)} Üç aşama bu program kaydına bölünmüş hazırlıktır. Kurum takvimi ayrıca ilan edilir.${compress}`,
     };
   }
 
@@ -219,7 +219,7 @@ function buildWindow(input: GrantPrepMasterPlanInput): GrantPrepWindow {
     return {
       kind: "prep",
       title: GRANT_PREP_WINDOW_TITLE,
-      detail: `Pencere henüz açılmadı. Katalog son tarihi ${label}.${daySentence(days)} Üç aşama ${GRANT_PREP_WINDOW_TITLE} olarak durur. Kurum takvimi değildir.`,
+      detail: `Pencere henüz açılmadı. Program listesi son tarihi ${label}.${daySentence(days)} Üç aşama ${GRANT_PREP_WINDOW_TITLE} olarak durur. Kurum takvimi ayrıca ilan edilir.`,
     };
   }
 
@@ -227,7 +227,7 @@ function buildWindow(input: GrantPrepMasterPlanInput): GrantPrepWindow {
     return {
       kind: "prep",
       title: GRANT_PREP_WINDOW_TITLE,
-      detail: `Katalog penceresi kapalı. Katalog son tarihi ${label}. Bu planda yeni bir son tarih yok. Üç aşama ${GRANT_PREP_WINDOW_TITLE} olarak durur.`,
+      detail: `Program listesi penceresi kapalı. Program listesi son tarihi ${label}. Bu planda yeni bir son tarih yok. Üç aşama ${GRANT_PREP_WINDOW_TITLE} olarak durur.`,
     };
   }
 
@@ -235,14 +235,14 @@ function buildWindow(input: GrantPrepMasterPlanInput): GrantPrepWindow {
     return {
       kind: "prep",
       title: GRANT_PREP_WINDOW_TITLE,
-      detail: `Katalog son tarihi ${label}. Pencerenin açık olup olmadığı bu kayıtta yok. Üç aşama ${GRANT_PREP_WINDOW_TITLE} olarak durur.`,
+      detail: `Program listesi son tarihi ${label}. Pencerenin açık olup olmadığı bu kayıtta yok. Üç aşama ${GRANT_PREP_WINDOW_TITLE} olarak durur.`,
     };
   }
 
   return {
     kind: "prep",
     title: GRANT_PREP_WINDOW_TITLE,
-    detail: "Katalogda okunmuş bir başvuru süresi yok. Üç aşama Başvuru Öncesi Hazırlık Penceresi olarak durur.",
+    detail: "Program listesinde okunmuş bir başvuru süresi yok. Üç aşama Başvuru Öncesi Hazırlık Penceresi olarak durur.",
   };
 }
 
@@ -292,7 +292,7 @@ function buildStages(input: {
     input.documents.length > 0
       ? input.documents.map((doc) => ({
           actor: "firma",
-          text: `«${doc}» belgesini katalogdaki adıyla hazırla.`,
+          text: `«${doc}» belgesini program listesindeki adıyla hazırla.`,
         }))
       : [
           {
@@ -321,12 +321,12 @@ function buildStages(input: {
       : input.investment === "met"
         ? {
             actor: "firma",
-            text: `Yatırım odağı kriteri geçiyor (${input.focusLabel}). Bütçe kalemlerini kendi tahmininle yaz. Katalog tavanı bu kalem değildir.`,
+            text: `Yatırım odağı kriteri geçiyor (${input.focusLabel}). Bütçe kalemlerini kendi tahmininle yaz. Program üst limiti bu kaleme uygulanmaz.`,
           }
         : input.investment === "open"
           ? {
               actor: "firma",
-              text: `Bu çağrı yatırım odağı şartı yazmıyor. Seçilen odak: ${input.focusLabel}. Bütçe kalemlerini kendi tahmininle yaz. Katalog tavanı bu kalem değildir.`,
+              text: `Bu çağrı yatırım odağı şartı yazmıyor. Seçilen odak: ${input.focusLabel}. Bütçe kalemlerini kendi tahmininle yaz. Program üst limiti bu kaleme uygulanmaz.`,
             }
           : { actor: "firma", text: "Yatırım kriter dökümü bu satırda yok." };
 
@@ -340,8 +340,8 @@ function buildStages(input: {
           actor: "yetkinhibe",
           text:
             input.documents.length > 0
-              ? `Eksik belge kontrol listesine katalogdaki ${input.documents.length} adı yazar. Listeye yeni belge eklemez.`
-              : "Belge kontrol listesine katalogda olmayan ad yazmaz.",
+              ? `Eksik belge kontrol listesine program listesindeki ${input.documents.length} adı yazar. Listeye yeni belge eklemez.`
+              : "Belge kontrol listesi yalnız program listesindeki adları kullanır.",
         },
       ],
     },
@@ -353,7 +353,7 @@ function buildStages(input: {
         budgetFirm,
         {
           actor: "yetkinhibe",
-          text: "Proje dosyasında personel, makine-teçhizat ve hizmet kalemlerinin taslak kırılımını üretir. Tutarlar senin tahminindir. Katalog tavanı bu satıra yazılmaz.",
+          text: "Proje dosyasında personel, makine-teçhizat ve hizmet kalemlerinin taslak kırılımını üretir. Tutarlar senin tahminindir. Program üst limiti bu satıra uygulanmaz.",
         },
       ],
     },
@@ -371,7 +371,7 @@ function buildStages(input: {
         },
         {
           actor: "yetkinhibe",
-          text: "Tam proje dosyası taslağını Proje Dosyası sekmesinde üretir. Dosya resmî başvuru değildir.",
+          text: "Tam proje dosyası taslağını Proje Dosyası sekmesinde üretir. Dosya taslaktır. Resmî başvuru kurum kanalından gider.",
         },
       ],
     },
@@ -489,7 +489,7 @@ export function buildGrantPrepMasterPlan(input: GrantPrepMasterPlanInput): Grant
   const plan: GrantPrepMasterPlan = {
     grantId: input.grantId.trim().slice(0, 80),
     title: input.title.trim().slice(0, 180) || "Destek programı",
-    sourceLabel: input.sourceLabel.trim().slice(0, 80) || "Katalog",
+    sourceLabel: input.sourceLabel.trim().slice(0, 80) || "Program listesi",
     businessName: businessNameOf(input.businessName),
     currentScore,
     targetScore,

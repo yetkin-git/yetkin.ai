@@ -44,14 +44,16 @@ describe("E-Ticaret kamu vitrini (/e-ticaret) ve kokpit ayrımı", () => {
     expect(PUBLIC_SEN.eTicaret.heroDescription).toContain("Trendyol, Hepsiburada, Amazon TR ve N11");
     expect(PUBLIC_SEN.eTicaret.scope).toContain("Amazon TR");
     expect(PUBLIC_SEN.eTicaret.scope).toContain("N11");
-    expect(PUBLIC_SEN.eTicaret.compareTitle).toBe("Neden Klasik Entegratörler Yerine yetkin.ai?");
+    expect(PUBLIC_SEN.eTicaret.compareTitle).toBe(
+      "Trendyol, Hepsiburada, Amazon TR ve N11 tek panelde",
+    );
     expect(PUBLIC_SEN.eTicaret.contrasts.map((item) => item.title)).toEqual([
-      "Yalnız stok eşitleme, satışa hazır içerik üret",
+      "Stok ve sipariş",
       "Abonelik maliyetini devlet hibesiyle karşıla",
       "Dört büyük pazaryeri ve kendi siten, tek kuyrukta",
     ]);
     expect(copy).toContain("Klasik entegratörler");
-    expect(copy).toContain("AI Tezgâh");
+    expect(copy).toContain("Stok ve sipariş tek panelde; ürün metni ve hibe taraması aynı yerde.");
     expect(copy).toContain("YetkinHibe");
     expect(copy).toContain("KOSGEB");
     expect(copy).not.toMatch(/\b(Entegra|Stockmount|Dopigo|Sentos|ikas)\b/iu);

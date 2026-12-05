@@ -19,7 +19,7 @@ export const ACADEMY_RECEIPT_SEN = {
   fieldReference: "İşlem Numarası",
   licenseLead: "Lisansın 365 gün geçerli. Eğitime buradan başla:",
   invoiceNote:
-    "Fatura kayıtlı e-postana iletilir; bu e-posta bilgilendirme makbuzudur. Otomatik e-Arşiv paneli değildir.",
+    "Fatura kayıtlı e-postana iletilir. Bu e-posta bilgilendirme makbuzudur.",
   queryHint: "Bu numarayla destekten sorgulayabilirsin.",
 } as const;
 

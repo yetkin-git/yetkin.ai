@@ -169,10 +169,10 @@ describe("vatandaş kimlik UX yüzeyi", () => {
     expect(route).toContain("resetPasswordForEmail");
     expect(route).toContain("resolvePasswordResetAuthError");
     expect(engine).toContain("buildPasswordResetRedirectTo");
-    expect(copy).toContain("hesap varlığını burada doğrulamayız");
+    expect(copy).toContain("Hesap yoksa ileti gelmez");
     expect(copy).toContain("spam");
     expect(copy).toContain("Şifremi Unuttum");
-    expect(copy).toContain("E-posta servisi şu an aktif değil, lütfen destek ile iletişime geçin");
+    expect(copy).toContain("E-posta servisi şu an kapalı. Destek ekibine yaz.");
     expect(recovery).toContain("ResetPasswordForm");
     expect(copy).toContain("Şifre Yenile");
   });

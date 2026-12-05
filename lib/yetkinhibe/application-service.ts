@@ -225,7 +225,7 @@ export async function createHibeApplication(
     select: { id: true, applicationDeadline: true, requiredDocuments: true },
   });
   if (!call) {
-    throw new HibeWriteError(422, "Bu çağrı katalogda yok.");
+    throw new HibeWriteError(422, "Bu çağrı program listesinde yok.");
   }
   if (!nextDeadlineAt) {
     nextDeadlineAt = call.applicationDeadline;
@@ -416,7 +416,7 @@ export async function createHibeClient(
   // "genel" = beyan yok. Kapalı liste dışındaki değer sessizce kabul edilmez.
   const investmentFocus = focus.length === 0 ? AGENCY_FOCUS_UNSET : focus;
   if (!isAgencyFocusValue(investmentFocus)) {
-    throw new HibeWriteError(400, "Yatırım odağı kapalı listede değil.");
+    throw new HibeWriteError(400, "Yatırım odağını kapalı listeden seç.");
   }
   const created = await prisma.hibeClient.create({
     data: {

@@ -8,7 +8,7 @@ import type { SwotItem, SwotQuadrant } from "@/lib/career/swot";
 import { tezgahToolById } from "@/lib/tezgah/catalog";
 
 const STRENGTH_EMPTY =
-  "Henüz mühürlü rozet eklenmedi — ilk rozetini aldığında burada parlayacak";
+  "Henüz onaylı rozet eklenmedi — ilk rozetini aldığında burada parlayacak";
 
 const QUADRANTS = [
   {
@@ -54,7 +54,7 @@ const WINDOW_FACE: Record<
   d30: {
     step: "30",
     title: "İlk 30 Gün",
-    theme: "Temel & İlk Mühür",
+    theme: "Temel ve ilk onay",
     badge: "bg-blue-600 text-white",
     card: "border-blue-200 bg-gradient-to-b from-blue-50/90 to-white",
   },

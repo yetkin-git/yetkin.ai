@@ -39,12 +39,12 @@ test.describe("O8 akademi nakit & sınav yolculuğu", () => {
     await expect(page.getByText(/Baraj 70/)).toBeVisible();
     await expect(page.getByText(/Kariyer'de vizeye/).first()).toBeVisible();
     await expect(page.getByRole("link", { name: /Rehbere Başla \(Ücretsiz\)/ }).first()).toBeVisible();
-    await expect(page.getByText("Resmî Sınav Hakkı & SHA-256 Rozet Mührü").first()).toBeVisible();
+    await expect(page.getByText("Resmî Sınav Hakkı ve Doğrulanmış Rozet").first()).toBeVisible();
     await expect(page.locator('[data-academy-hero-cta="play"]')).toBeVisible();
 
     const verify = await page.goto("/academy/dogrula/not-a-hash");
     expect(verify?.status()).toBeLessThan(400);
-    await expect(page.getByText(/Hash biçimi SHA256/).first()).toBeVisible();
+    await expect(page.getByText(/Doğrulama kodu 64 karakter olmalı/).first()).toBeVisible();
 
     const landing = await page.goto("/academy/dogrula");
     expect(landing?.status()).toBeLessThan(400);

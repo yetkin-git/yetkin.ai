@@ -142,7 +142,7 @@ export function PortfolioAddButton({
         idempotency.rotate();
         return;
       }
-      setNote("Kamu portföyüne eklendi. Mühür kartında görünür.");
+      setNote("Kamu portföyüne eklendi. Onay kartında görünür.");
     } catch {
       setNote("Portföye eklenemedi.");
       idempotency.rotate();

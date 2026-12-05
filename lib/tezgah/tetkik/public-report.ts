@@ -12,8 +12,8 @@ import { normalizeTetkikSiteAddress } from "@/lib/tezgah/tetkik/site-address";
 import { probeTechSeoFiles } from "@/lib/tezgah/tetkik/tech-seo";
 
 export const TETKIK_PUBLIC_PATH = "/tetkik" as const;
-export const TETKIK_PUBLIC_READ_FAIL = "Site okunamadı. Skor uydurulmadı.";
-export const TETKIK_PUBLIC_STORE_FAIL = "Rapor saklanamadı. Skor uydurulmadı.";
+export const TETKIK_PUBLIC_READ_FAIL = "Site okunamadı. Adresi kontrol et.";
+export const TETKIK_PUBLIC_STORE_FAIL = "Rapor saklanamadı. Birkaç saniye sonra yeniden dene.";
 /** Anonim kamu raporlarının saklama süresi. */
 export const TETKIK_REPORT_TTL_DAYS = 90;
 

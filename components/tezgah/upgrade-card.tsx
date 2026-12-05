@@ -150,7 +150,7 @@ export function TezgahUpgradeCard() {
           </div>
         ) : (
           <p className="mt-3 text-sm leading-6 text-[var(--muted)]">
-            Aylık kredi • Her ayın 1&apos;inde yenilenir. Katalogda fiyat satırı olmadığı için satın alma kapalıdır.
+            Aylık kredi • Her ayın 1&apos;inde yenilenir. Fiyat satırı listede yok. Satın alma kapalı.
           </p>
         )}
       </div>

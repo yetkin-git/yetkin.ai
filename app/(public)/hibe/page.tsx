@@ -19,7 +19,7 @@ const FAQ = [
   {
     question: "YetkinHibe resmî başvuru penceresi midir?",
     answer:
-      "Hayır. Başvuruyu kurumun kendi sistemi alır; biz yalnız uygunluk skorunu ve proje dosyasını hazırlarız. Resmî onay değildir.",
+      "Başvuruyu kurumun kendi sistemi alır. Biz uygunluk skorunu ve proje dosyasını hazırlarız.",
   },
   {
     question: "Tam proje dosyasının fiyatı nereden gelir?",
@@ -68,7 +68,7 @@ export default async function HibeVitrinePage() {
       <PageHeader
         eyebrow="YetkinHibe"
         title="Hibe uygunluğunu gör, proje dosyasını hazırla"
-        description="KOSGEB, TÜBİTAK, TKDK, kalkınma ajansları ve bakanlık çağrıları firma profiline göre eşleşir. Skor, açık çağrılardan hesaplanır. Resmî onay değildir."
+        description="KOSGEB, TÜBİTAK, TKDK, kalkınma ajansları ve bakanlık çağrıları firma profiline göre eşleşir. Skor, açık çağrılardan hesaplanır. Uygunluk skorunu ve proje dosyasını hazırlarız."
       />
       <GrantEligibilityWidget />
       <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">

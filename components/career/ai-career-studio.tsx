@@ -305,7 +305,7 @@ export function AiCareerStudio({ verifiedBadges }: { verifiedBadges: readonly st
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
                 <IconBadge className="h-4 w-4" />
               </span>
-              <span>Doğrulanmış rozetler sicilden bağlanır. Kazanılmamış belge doğrulanmış yazılmaz.</span>
+              <span>Doğrulanmış rozetler kayıttan bağlanır. Kazanılmış belge doğrulanmış görünür.</span>
             </li>
             <li className="flex gap-2.5">
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-purple-50 text-purple-600">

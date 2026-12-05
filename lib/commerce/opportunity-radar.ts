@@ -292,7 +292,7 @@ export async function scanOpportunityRadar(
         message:
           activeWithCost.length < RADAR_MIN_ACTIVE_PRODUCTS
             ? "Analiz için en az 3 aktif ürün ve maliyet verisi gerekir."
-            : "Katalogda boş fiyat bandı bulunamadı. Daha fazla kategori veya fiyat çeşitliliği ekle.",
+            : "Listede boş fiyat bandı bulunamadı. Daha fazla kategori veya fiyat çeşitliliği ekle.",
       },
     };
   }
@@ -399,7 +399,7 @@ export async function ingestRadarFeed(
     if (parsed.value.source !== "MARKETPLACE_TREND" && !anchor && !priced) {
       return commerceFail(422, "Bu kategori için kayıtlı fiyat bandı yok.");
     }
-    return commerceFail(422, "Kayıtlı kanıt sinyal üretmedi. Talep endeksi uydurulmaz.");
+    return commerceFail(422, "Kayıtlı kanıt sinyal üretmedi. Talep endeksi kayıtlı kanıttan hesaplanır.");
   }
   const gap = gaps[0]!;
   const feed = await prisma.commerceDemandFeed.create({

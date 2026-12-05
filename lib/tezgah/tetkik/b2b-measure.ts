@@ -48,6 +48,6 @@ export async function measurePublicTetkik(
     if (error instanceof TetkikAccessError && error.kind === "rejected") {
       return { ok: false, error: TETKIK_REJECTED_MESSAGE };
     }
-    return { ok: false, error: "Site okunamadı. Skor uydurulmadı." };
+    return { ok: false, error: "Site okunamadı. Adresi kontrol edip yeniden dene." };
   }
 }

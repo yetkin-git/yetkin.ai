@@ -136,7 +136,7 @@ describe("Kapalı pilot halkası — gerçek Postgres", () => {
         sourceId: exam.certificate!.id,
         actorUserId: learnerId,
       }),
-    ).rejects.toThrow("Mühürlü kanıt bulunamadı");
+    ).rejects.toThrow("Onaylı kanıt bulunamadı.");
     const stampAfter = await labPrisma().careerVisaStamp.findUniqueOrThrow({
       where: { id: visa.stamp.id },
     });

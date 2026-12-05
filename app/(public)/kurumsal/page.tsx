@@ -94,7 +94,7 @@ export default async function KurumsalSalesPage({
         />
         <PageHeader
           eyebrow="Kurumsal İK & Yetenek Seçme"
-          title="Doğru Adayı Günler Değil, Dakikalar İçinde Seç"
+          title="Doğru adayı dakikalar içinde seç"
           description="İlanı aç, kriterleri ağırlıklandır, testi sistem uygulasın. Kısa liste dakikalar içinde hazır."
         />
         <ul className="mt-5 flex flex-wrap gap-2">
@@ -156,7 +156,7 @@ export default async function KurumsalSalesPage({
               "Ağırlıklı YetkinCV vaka testi ile kısa liste.",
               "Her paket 3 ilan hakkı; kota dolunca yeni paket.",
               "Doğrulanmış işveren rozeti ve kamu dizininde görünürlük.",
-              "CSV dışa aktarma; ham CV metni dışarı yazılmaz.",
+              "CSV dışa aktarma, özet puanla sınırlıdır.",
             ]}
           />
           <p

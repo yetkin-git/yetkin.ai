@@ -162,7 +162,7 @@ describe("ürün kartından yanıt", () => {
     expect(prompt.user).toContain("Elde yıkanır");
     expect(prompt.user).toContain("Onaylı stok 12 adet");
     expect(prompt.user).not.toContain("199");
-    expect(prompt.system).toContain("uydurma");
+    expect(prompt.system).toContain("Yalnızca verilen kart satırlarını kullan");
     const text = await composeCardReply(CARD, "Kaç para?", async () => "Bu ürün 199 TL, yarın kargoda.");
     expect(text).toContain("30 cm");
     expect(text).toContain("Elde yıkanır");

@@ -58,7 +58,7 @@ describe("görsel stüdyo", () => {
     });
     expect(rejected.ok).toBe(false);
     if (!rejected.ok) {
-      expect(rejected.error).toContain("sunucuda");
+      expect(rejected.error).toContain("oturum açınca üretilir");
     }
   });
 });

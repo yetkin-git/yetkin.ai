@@ -273,7 +273,7 @@ export async function bulkPrepareLabels(
       }
       prepared.push(orderJson({ ...row, labelPrintedAt: row.labelPrintedAt ?? now }));
     } else {
-      return commerceFail(422, "İptal veya teslim siparişe etiket basılmaz.");
+      return commerceFail(422, "İptal veya teslim siparişte etiket kapalı.");
     }
   }
   return {

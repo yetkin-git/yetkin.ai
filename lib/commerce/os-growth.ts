@@ -112,12 +112,12 @@ export function summarizeExportSupport(input: {
   const pricedStockLabel = pricedCount > 0 ? money(pricedMinor) : null;
   const portfolio = `Ürün kartı ${input.products.length}. Onaylı stok ${approvedUnits} adet.`;
   const priced = pricedStockLabel
-    ? ` Kart fiyatı yazılı stok tutarı ${pricedStockLabel}. Bu tutar satış cirosu değildir.`
+    ? ` Kart fiyatı yazılı stok tutarı ${pricedStockLabel}. Bu tutar stok değeridir.`
     : "";
   const call =
     lines.length > 0
-      ? " KOSGEB ve Ticaret Bakanlığı satırları katalogdandır. Uygunluk kararı kurumundur."
-      : " Katalogda açık e-ihracat çağrısı yok. Dosya hazırlayıcı portföyü taşır; uygunluk kararı kurumundur.";
+      ? " KOSGEB ve Ticaret Bakanlığı satırları listedendir. Uygunluk kararı kurumundur."
+      : " Listede açık e-ihracat çağrısı yok. Dosya hazırlayıcı portföyü taşır; uygunluk kararı kurumundur.";
   const down = input.catalogNote ? ` ${input.catalogNote}` : "";
   return {
     productCount: input.products.length,

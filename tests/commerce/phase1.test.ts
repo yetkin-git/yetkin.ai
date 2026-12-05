@@ -480,7 +480,7 @@ describe("Yetkin Commerce Aşama 1", () => {
     expect(stockWrite.ok).toBe(false);
     if (!stockWrite.ok) {
       expect(stockWrite.status).toBe(422);
-      expect(stockWrite.error).toBe("Stok bu yoldan yazılmaz.");
+      expect(stockWrite.error).toBe("Stok güncellemesi bu yolda kapalı.");
     }
 
     const demote = await patchCommerceVariant(repo, OWNER, storeId, variantId, { status: "PASSIVE" });

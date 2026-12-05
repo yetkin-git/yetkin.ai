@@ -64,17 +64,17 @@ export function PazaryeriPreview({
     features: [firstCategory, firstBrand].filter(Boolean).join(" · "),
   });
   const reklamHref = pazaryeriReklamHandoffHref({
-    brandOrMarket: firstBrand || market || "Katalog",
+    brandOrMarket: firstBrand || market || "Liste",
     category: firstCategory,
     productTitles,
   });
 
   return (
     <div data-pazaryeri-preview="">
-      <Card title="Katalog" eyebrow="Pazaryeri" variant="featured">
+      <Card title="Liste" eyebrow="Pazaryeri" variant="featured">
         <p className="text-sm leading-6 text-[var(--muted)]">
-          Başlık tavanı kodda kesilir. Barkod boş kalır. Fiyat ve stok yalnız senin girdiğin değerlerdir; LLM
-          uydurmaz. Eşleşen pazaryeri kategori yolu taksonomi sözlüğünden gelir.
+          Başlık üst limiti kodda kesilir. Barkod boş kalır. Fiyat ve stok senin girdiğin rakamlardır. Eşleşen
+          pazaryeri kategori yolu taksonomi sözlüğünden gelir.
         </p>
         <div className="mt-4 overflow-x-auto">
           <table className="w-full border-collapse text-left text-sm">
@@ -153,7 +153,7 @@ export function PazaryeriPreview({
             Bu Ürünler İçin Görsel Hazırla (studio-photo)
           </LinkButton>
           <LinkButton href={reklamHref} variant="outline" size="sm" data-pazaryeri-reklam-handoff="">
-            Bu Katalog İçin Reklam Paketi Oluştur
+            Bu liste için reklam paketi oluştur
           </LinkButton>
         </div>
         {signedIn ? (

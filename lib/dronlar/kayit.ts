@@ -67,7 +67,7 @@ export const DRON_KAYIT = [
     id: "career",
     path: "/career",
     label: "Kariyer",
-    blurb: "YetkinCV, vize ve açık ilanlar",
+    blurb: "YetkinCV, rozet ve açık ilanlar",
     hops: ["career-pulse", "career-visas", "career-portfolio"],
     sahipEkip: "gövde",
     kapali: false,

@@ -328,7 +328,7 @@ export async function pullHepsiburadaOrders(
       }
       page += 1;
       if (page >= HEPSIBURADA_ORDER_MAX_PAGES) {
-        throw new HepsiburadaRemoteError("Hepsiburada sipariş penceresi sayfa tavanında.");
+        throw new HepsiburadaRemoteError("Hepsiburada sipariş penceresi sayfa üst limitinde.");
       }
     }
   }

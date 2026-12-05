@@ -69,7 +69,7 @@ export function catalogTableToDraftImport(input: {
   const index = new Map(input.columns.map((column, columnIndex) => [column, columnIndex]));
   for (const column of PAZARYERI_LEAD) {
     if (!index.has(column)) {
-      return { ok: false, error: "Katalog sütunları eksik." };
+      return { ok: false, error: "Liste sütunları eksik." };
     }
   }
   const marketIndex = index.get("Pazaryeri");
@@ -81,7 +81,7 @@ export function catalogTableToDraftImport(input: {
   const priceIndex = index.get("Fiyat");
   const stockIndex = index.get("Stok");
   if (marketIndex == null || titleIndex == null || descriptionIndex == null || categoryIndex == null) {
-    return { ok: false, error: "Katalog sütunları eksik." };
+    return { ok: false, error: "Liste sütunları eksik." };
   }
   const attributeColumns = input.columns.filter((column) => !RESERVED.has(column));
   const rows = [];

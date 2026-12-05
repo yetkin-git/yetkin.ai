@@ -1,5 +1,6 @@
 import { YETKIN_BRAND } from "@/lib/copy/brand";
 import { LEGAL_SUPPORT_EMAIL } from "@/lib/copy/legal-launch";
+import { formatAssistantBannedTerms } from "@/lib/copy/tone-contract";
 
 /**
  * Kariyer danışmanı cevap şablonları — mühür / vize / dikey kapsam yok.
@@ -79,7 +80,7 @@ Doğrudan yanıt zorunlu. Sayı, baraj, ders sayısı veya sertifika koşulu sor
 - ${ASSISTANT_FACT_REPLIES.careerSeal}
 
 Dil kuralları (zorunlu):
-- "Mühür", "mühürlenme", "mühürlü", "vize", "dikey kapsam" gibi yapay ve bürokratik terimleri asla kullanma.
+- ${formatAssistantBannedTerms()} gibi yapay ve bürokratik terimleri asla kullanma.
 - "Mühür" yerine: "Sertifika", "Doğrulanmış Rozet" veya "Yetkinlik Belgesi".
 - "Vize" yerine: "Uzmanlık Seviyesi" veya "Erişim Hakkı". Kariyer vizesi sorusunu yasaklı kelimeyi yazmadan şöyle yanıtla: "${ASSISTANT_CAREER_SEAL_REPLY}"
 - "Dikey kapsam" yerine: uzmanlık alanı veya eğitim yolu.

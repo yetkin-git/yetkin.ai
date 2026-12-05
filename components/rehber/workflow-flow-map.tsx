@@ -1,5 +1,5 @@
 import type { Route } from "next";
-import { IconArrow, IconBuilding, IconCheck, IconPassport, IconSpark, IconStore, IconTrophy } from "@/components/ui/icons";
+import { IconBuilding, IconCheck, IconPassport, IconSpark, IconStore, IconTrophy } from "@/components/ui/icons";
 import { cn } from "@/components/ui/cn";
 import type { WorkflowModuleId } from "@/lib/rehber/workflows";
 import { moduleTotalLabel, workflowModule } from "@/lib/rehber/workflows";
@@ -8,12 +8,13 @@ import { PAGE_SEO } from "@/lib/copy/seo";
 /**
  * Platformun uçtan uca çalışma mantığı — modüller arası akış şeması.
  *
- * Beş modül birbirinin yerine geçmez; bir zincirdir:
+ * Beş halka, beş aşama:
  * Tezgâh (üret) → E-Ticaret (sat) → YetkinHibe (finanse et) → YetkinCV & Kariyer (kanıtla) → Kurumsal (ekibini kur).
  *
  * Teknik gerçek: saf HTML + semantik `<ol>` ve SVG ok başları. JavaScript gerekmez,
- * istemci bileşeni değildir. Mobilde ok aşağı, masaüstünde sağa bakar. Oklar
- * `aria-hidden` olduğu için ekran okuyucu zinciri sıralı liste olarak okur.
+ * istemci bileşeni değildir. Her zincir kartı tamamı tıklanabilir bir `<a>`dır
+ * (`?modul=` ile rehber sekmesini açar). Mobilde ok aşağı, masaüstünde sağa bakar.
+ * Oklar `aria-hidden` olduğu için ekran okuyucu zinciri sıralı liste olarak okur.
  */
 
 type ChainNode = {
@@ -123,8 +124,7 @@ export function WorkflowFlowMap({ activeId }: { activeId: WorkflowModuleId }) {
           </h2>
         </div>
         <p className="max-w-md text-xs leading-5 text-[var(--muted)]">
-          Modüller birbirinin yerine geçmez; bir zincirdir. Aşağıdaki adımlar bu zincirin tek bir
-          halkasını açar.
+          Her halka ayrı bir aşamayı yönetir; seçtiğin modülün adımları aşağıda açılır.
         </p>
       </div>
 
@@ -137,11 +137,13 @@ export function WorkflowFlowMap({ activeId }: { activeId: WorkflowModuleId }) {
           const last = index === CHAIN_NODES.length - 1;
           return (
             <li key={node.id} className="relative">
-              <div
+              <a
+                href={`${PAGE_SEO.guide.path}?modul=${node.id}`}
                 data-workflow-flow-node={node.id}
                 data-workflow-flow-node-active={active ? "true" : "false"}
+                aria-current={active ? "true" : undefined}
                 className={cn(
-                  "h-full rounded-2xl border p-4 transition",
+                  "block h-full cursor-pointer rounded-2xl border p-4 transition hover:border-[var(--safir)] hover:shadow-sm",
                   active
                     ? "border-[var(--safir)] bg-[var(--safir-soft)]/60 shadow-sm"
                     : "border-[var(--border)] bg-[var(--surface)]",
@@ -175,14 +177,10 @@ export function WorkflowFlowMap({ activeId }: { activeId: WorkflowModuleId }) {
                     {chainModule.steps.length} adım · {moduleTotalLabel(chainModule)}
                   </p>
                 ) : null}
-                <a
-                  href={`${PAGE_SEO.guide.path}?modul=${node.id}`}
-                  className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[var(--safir-deep)] hover:underline"
-                >
-                  {active ? "Bu modülün adımları aşağıda" : "Bu modülü aç"}
-                  <IconArrow className="h-3 w-3" />
-                </a>
-              </div>
+                <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[var(--safir-deep)]">
+                  {active ? "Adımlar aşağıda" : "Adımları gör ↓"}
+                </span>
+              </a>
               {last ? null : (
                 <>
                   <ChainArrow label={`${node.title} sonrası`} />

@@ -80,16 +80,16 @@ function catalogPoolLabel(poolAmountMinor: number | null): string {
   if (poolAmountMinor === null) {
     return "Havuz ilan edilmedi";
   }
-  return `Katalog havuzu ${formatAmountMinorAsWholeTry(poolAmountMinor)}`;
+  return `Liste havuzu ${formatAmountMinorAsWholeTry(poolAmountMinor)}`;
 }
 
 function catalogRatioLabel(bps: number): string {
   const whole = Math.trunc(bps / 100);
   const frac = bps % 100;
   if (frac === 0) {
-    return `Katalog destek oranı %${whole}`;
+    return `Liste destek oranı %${whole}`;
   }
-  return `Katalog destek oranı %${whole},${Math.trunc(frac / 10)}`;
+  return `Liste destek oranı %${whole},${Math.trunc(frac / 10)}`;
 }
 
 function toEligibleProgram(program: GrantEligibleProgramMatch): GrantEligibleProgram {
@@ -122,7 +122,7 @@ function toEligibleProgram(program: GrantEligibleProgramMatch): GrantEligiblePro
       unconstrained: row.unconstrained,
     })),
     poolLabel: catalogPoolLabel(program.poolAmountMinor),
-    ceilingLabel: `Katalog tavanı ${formatAmountMinorAsWholeTry(program.maxSupportMinor)}`,
+    ceilingLabel: `Liste üst limiti ${formatAmountMinorAsWholeTry(program.maxSupportMinor)}`,
     ratioLabel: catalogRatioLabel(program.supportRatioBps),
     sourceVerifiedAt: program.sourceVerifiedAt,
     dataVersion: program.dataVersion,

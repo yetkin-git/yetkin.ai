@@ -94,13 +94,13 @@ export const PUBLIC_SEN = {
       {
         id: "pazaryeri",
         title: "Pazaryeri Ürün Listesi",
-        body: "Ürün bloklarından tablo ve csv katalog çıkarırsın.",
+        body: "Ürün bloklarından tablo ve csv liste çıkarırsın.",
         href: "/tezgah?tool=pazaryeri",
       },
       {
         id: "reklam",
         title: "Reklam Metni Paketi",
-        body: "Üç kanca, arama metni ve görsel brifini tek pakette alırsın.",
+        body: "Üç kanca, arama metni ve görsel özetini tek pakette alırsın.",
         href: "/tezgah?tool=reklam",
       },
       {
@@ -220,13 +220,13 @@ export const PUBLIC_SEN = {
     channelBadge: "Trendyol, Hepsiburada, Amazon TR, N11",
     scope: "Pazaryeri kapsamı: Trendyol, Hepsiburada, Amazon TR ve N11.",
     compareKicker: "AI + Hibe + Tek Panel",
-    compareTitle: `Neden Klasik Entegratörler Yerine ${YETKIN_BRAND}?`,
+    compareTitle: "Trendyol, Hepsiburada, Amazon TR ve N11 tek panelde",
     compareLead:
       "Klasik entegratörler stok ve sipariş aktarır. Satış metni, hibe taraması ve dört pazaryeri aynı panelde durur.",
     contrasts: [
       {
-        title: "Yalnız stok eşitleme, satışa hazır içerik üret",
-        body: "Klasik entegratörler yalnız ürün sayısını aktarır. AI Tezgâh, pazaryeri vitrinine uyumlu ürün başlığı ve açıklamasını saniyeler içinde yazar.",
+        title: "Stok ve sipariş",
+        body: "Stok ve sipariş tek panelde; ürün metni ve hibe taraması aynı yerde.",
       },
       {
         title: "Abonelik maliyetini devlet hibesiyle karşıla",
@@ -255,7 +255,7 @@ export const PUBLIC_SEN = {
     supportHref: "/iletisim",
     codeLabel: "Kod:",
     rooms: {
-      academy: "Akademi odası yüklenemedi. Tekrar dene veya kataloga dön.",
+      academy: "Akademi odası yüklenemedi. Tekrar dene veya listeye dön.",
       career: "Kariyer sayfası yüklenemedi. Tekrar dene veya Kariyer'e dön.",
       freelancer: "Freelancer odası yüklenemedi. Tekrar dene veya Freelancer İlan Panosu'na dön.",
       dashboard: "Anasayfa yüklenemedi. Tekrar dene veya anasayfaya dön.",

@@ -29,13 +29,13 @@ export const REKLAM_AIMS = [
 export type ReklamAim = (typeof REKLAM_AIMS)[number]["id"];
 
 export const REKLAM_AIM_CTA: Record<ReklamAim, string> = {
-  whatsapp: "WhatsApp’tan yazın",
-  call: "Hemen arayın",
-  visit: "Mağazaya uğrayın",
+  whatsapp: "WhatsApp’tan yaz",
+  call: "Hemen ara",
+  visit: "Mağazaya uğra",
 };
 
 export const REKLAM_DISCLAIMER =
-  "Bu paket yayınlanmış kampanya değildir; erişim, tıklama ve satış sayısı vaadi yoktur.";
+  "Bu paket taslak kampanya metnidir. Erişim, tıklama ve satış sayısı sonradan ölçülür.";
 
 export const REKLAM_VARIANTS = [
   {

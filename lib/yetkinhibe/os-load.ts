@@ -146,16 +146,16 @@ function whoLabel(entry: YetkinhibeGrantCatalogEntry): string {
 function windowLabel(entry: YetkinhibeGrantCatalogEntry): string {
   const deadline = new Date(entry.applicationDeadline);
   if (Number.isNaN(deadline.getTime())) {
-    return "Son başvuru kataloğunda okunamadı.";
+    return "Son başvuru program listesinde okunamadı.";
   }
   const when = deadline.toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul" });
   if (entry.status === "CLOSED") {
-    return `Pencere kapalı. Katalog son tarihi ${when}.`;
+    return `Pencere kapalı. Program listesi son tarihi ${when}.`;
   }
   if (entry.status === "UPCOMING") {
-    return `Pencere henüz açılmadı. Katalog son tarihi ${when}.`;
+    return `Pencere henüz açılmadı. Program listesi son tarihi ${when}.`;
   }
-  return `Katalog son tarihi ${when}. Kalan gün: ${entry.remainingDays}.`;
+  return `Program listesi son tarihi ${when}. Kalan gün: ${entry.remainingDays}.`;
 }
 
 function programOpen(status: GrantCallStatus): boolean {
@@ -399,8 +399,8 @@ export async function loadHibeCockpit(
   } catch (error) {
     programsNote =
       error instanceof GrantCatalogUnavailableError
-        ? "Hibe kataloğu şu an okunamadı. Biraz sonra yeniden dene. Tutar ve tarih uydurulmaz."
-        : "Hibe kataloğu şu an okunamadı. Biraz sonra yeniden dene. Tutar ve tarih uydurulmaz.";
+        ? "Hibe program listesi şu an okunamadı. Biraz sonra yeniden dene. Tutar ve tarihi bu okumadan alamadık; elle girebilirsin."
+        : "Hibe program listesi şu an okunamadı. Biraz sonra yeniden dene. Tutar ve tarihi bu okumadan alamadık; elle girebilirsin.";
   }
 
   const parsed = parseHibeAnalysis(params) ?? (params.hesap === "1" ? null : archive.savedProfile);

@@ -15,14 +15,14 @@ export default function TetkikPage() {
         <div className="space-y-4">
           <PublicHero
             eyebrow="Web Site Analizi"
-            title="Siteniz kaç puan?"
-            description="Sitenizin SEO uyumunu, ikna gücünü ve satışa dönüşüm performansını derinlemesine analiz eder; eksiklerinizi hazır çözümlerle sunar."
+            title="Siten kaç puan alıyor?"
+            description="Sitenin SEO uyumunu, ikna gücünü ve satışa dönüşüm performansını analiz eder; eksikleri hazır çözümlerle sunar."
           />
           <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
             <PublicTetkikForm />
           </section>
         </div>
-        <TipPanel title="Karnede ne görürsünüz">
+        <TipPanel title="Karnede ne görürsün">
           <ul className="grid gap-3">
             <li className="rounded-xl bg-blue-50 px-3 py-2 text-blue-800">
               Genel sağlık puanı ve SEO / ikna / dönüşüm / güven alt skorları

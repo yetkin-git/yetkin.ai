@@ -331,7 +331,7 @@ export async function pullTrendyolOrders(
       }
       page += 1;
       if (page >= TRENDYOL_ORDER_MAX_PAGES) {
-        throw new TrendyolRemoteError("Trendyol sipariş penceresi sayfa tavanında.");
+        throw new TrendyolRemoteError("Trendyol sipariş penceresi sayfa üst limitinde.");
       }
     }
   }

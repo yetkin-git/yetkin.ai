@@ -270,7 +270,7 @@ export function LicenseCheckout({
           </p>
         ) : license.trialBlockedReason === "consumed" ? (
           <p className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-2 text-sm leading-6" data-license-trial-blocked="consumed">
-            Bu vergi kimliğiyle ücretsiz deneme daha önce kullanıldı. Lisans katalogdaki aylık tutarla açılır.
+            Bu vergi kimliğiyle ücretsiz deneme daha önce kullanıldı. Lisans listedeki aylık tutarla açılır.
           </p>
         ) : license.trialBlockedReason === "held" ? (
           <p className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-2 text-sm leading-6" data-license-trial-blocked="held">

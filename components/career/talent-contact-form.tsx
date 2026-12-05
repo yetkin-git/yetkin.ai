@@ -100,7 +100,7 @@ export function TalentContactForm({ sealHash }: { sealHash: string }) {
     <Card title="İletişim Talebi Gönder">
       <form className="space-y-3" onSubmit={(event) => void onSubmit(event)}>
         <p className="text-sm text-[var(--muted)]">
-          Mesajın sunucuya kaydedilir. Adayın e-posta adresi bu forma basılmaz.
+          Mesajın kayda geçer. Adayın e-posta adresi bu formda görünmez.
         </p>
         <Input
           value={requesterName}

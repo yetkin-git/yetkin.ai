@@ -197,8 +197,8 @@ export function KurumsalJobApplyGate({
     return (
       <Card title="Canlı teste girmek için giriş gerekir">
         <p className="text-sm leading-6">
-          Puan tarayıcıda hesaplanmaz. Oturum açınca ad, e-posta ve CV özetini yazıp vaka testini çözersin.
-          CV metnin kamu dizinine basılmaz.
+          Oturum açınca ad, e-posta ve CV özetini yazıp vaka testini çözersin. CV metnin kamu dizininde
+          görünmez.
         </p>
         <a href={loginHref} className={buttonClassName("primary", "md", "mt-4")}>
           Giriş yap
@@ -281,7 +281,7 @@ export function KurumsalJobApplyGate({
           />
         </label>
         <p className="text-xs leading-5 text-[var(--muted)]">
-          Metin ilanı açan şirkete gider. Herkese açık dizine basılmaz. Puan sunucudaki vaka testinden yazılır.
+          Metin ilanı açan şirkete gider. Puan, çözdüğün uygulamalı testten gelir.
         </p>
         {error ? <p className="text-sm text-rose-700">{error}</p> : null}
         {notice ? <p className="text-sm text-emerald-800">{notice}</p> : null}

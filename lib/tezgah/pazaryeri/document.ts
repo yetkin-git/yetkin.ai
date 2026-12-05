@@ -67,14 +67,14 @@ export function pazaryeriTableToBlocks(input: {
   title?: string;
 }): DocumentBlock[] {
   const blocks: DocumentBlock[] = [
-    { kind: "h1", text: input.title?.trim() || "Pazaryeri Kataloğu" },
+    { kind: "h1", text: input.title?.trim() || "Pazaryeri listesi" },
     {
       kind: "p",
-      text: "Başlık tavanı kodda kesilir. Barkod boş kalır. Fiyat ve stok yalnız senin girdiğin değerlerdir.",
+      text: "Başlık üst limiti kodda kesilir. Barkod boş kalır. Fiyat ve stok senin girdiğin rakamlardır.",
     },
   ];
   if (input.columns.length === 0 || input.rows.length === 0) {
-    blocks.push({ kind: "p", text: "Katalog satırı yok." });
+    blocks.push({ kind: "p", text: "Liste satırı yok." });
     return blocks;
   }
   blocks.push({

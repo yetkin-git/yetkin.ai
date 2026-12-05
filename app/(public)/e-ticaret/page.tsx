@@ -211,7 +211,7 @@ export default async function ETicaretVitrinePage({
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(16rem,0.7fr)]">
         <Card variant="featured" eyebrow="Kart doğrulamalı deneme" title={TRIAL_COPY.title}>
           <p className="text-base leading-7 text-[var(--foreground)]">
-            İlk 30 gün ücretsiz. Yenileme tutarı ödeme ekranında canlı listeden gelir; sabit tutar yazılmaz.
+            İlk 30 gün ücretsiz. Yenileme tutarı ödeme ekranında görünür.
           </p>
           <ul className="mt-4 grid gap-2">
             <li className="flex items-start gap-2">

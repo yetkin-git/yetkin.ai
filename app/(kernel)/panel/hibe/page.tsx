@@ -93,7 +93,7 @@ export default async function HibeOsPage({
         compact
         eyebrow="YetkinHibe"
         title="Hibe Masası"
-        description="Firma uygunluğu, hazırlık planı, açık destek programları ve proje dosyası. Fiyat katalogdan gelir, sabit değildir."
+        description="Firma uygunluğu, hazırlık planı, açık destek programları ve proje dosyası."
       />
       <HibeOsCockpit
         tab={parseHibeTab(one("sekme"))}

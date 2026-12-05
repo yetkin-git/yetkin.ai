@@ -119,10 +119,10 @@ export function prefillFromStore(input: {
   const orders = readOrders(input.orders);
   const scaleLabel =
     filledCategories.length === 0
-      ? "Bu mağazada ürün kartı yok. Ölçek ve sektör uydurulmadı."
+      ? "Bu mağazada ürün kartı yok. Ölçek ve sektörü mağaza verisinden alamadık; elle girebilirsin."
       : wide
-        ? "Geniş ürün kataloğu."
-        : "Küçük ürün kataloğu.";
+        ? "Geniş ürün listesi."
+        : "Küçük ürün listesi.";
   const revenueLabel =
     orders.orderCount === 0
       ? null
@@ -131,9 +131,9 @@ export function prefillFromStore(input: {
         : null;
   const revenueOrigin =
     orders.orderCount === 0
-      ? "Sipariş kaydı yok — ciro uydurulmadı"
+      ? "Sipariş kaydı yok — ciroyu mağaza verisinden alamadık; elle girebilirsin."
       : orders.revenueMinor > 0
-        ? `İptal hariç ${orders.orderCount} sipariş, tutar ${revenueLabel}. Bu satış cirosudur; hibe tutarı değildir.`
+        ? `İptal hariç ${orders.orderCount} sipariş, tutar ${revenueLabel}. Bu satış cirosudur. Hibe tutarını ayrıca girersin.`
         : `İptal hariç ${orders.orderCount} sipariş var; tutar 0 olduğu için ciro yazılmadı.`;
   const exportOrigin = orders.exportActive
     ? "Sipariş adresinde yurt dışı izi var"

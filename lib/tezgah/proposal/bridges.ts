@@ -54,12 +54,12 @@ export function hibeTezgahProposalHref(input: {
   ceilingLabel: string | null;
 }): Route {
   const ceiling = input.ceilingLabel
-    ? `Program üst limiti ${input.ceilingLabel}. Bu tutar alınacak hibe değildir.`
-    : "Program üst limiti katalogda yok.";
+    ? `Program üst limiti: ${input.ceilingLabel}. Alacağın tutar proje bütçesine göre hesaplanır.`
+    : "Program üst limiti listede yok.";
   const jobPost = [
     `Seçili çağrı: ${input.sourceLabel} — ${input.title}.`,
     ceiling,
-    "Bütçe özeti: kalemleri bu tavanın altında gerekçelendir. Kapsam, hedefler ve gerekçe maddelerini net yaz.",
+    "Bütçe özeti: kalemleri bu üst limitin altında gerekçelendir. Kapsam, hedefler ve gerekçe maddelerini net yaz.",
   ]
     .join(" ")
     .slice(0, 700);

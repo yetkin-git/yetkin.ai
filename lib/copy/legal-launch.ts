@@ -63,7 +63,7 @@ export const LEGAL_HONESTY_PUBLICATION_BODY =
  */
 export const LEGAL_HONESTY_PRINCIPLES = {
   title: "Şeffaflık ve Dürüstlük İlkelerimiz",
-  lead: "Ürünün her ekranında savunma cümlesi yazmak yerine üç ilkeyi tek yerde taşıyoruz.",
+  lead: "Üç ilke: gerçek veri, ölçülmüş sayaç, KDV dahil tek tutar.",
   items: [
     "Sahte veri üretilmez: doğrulanmamış profil, uydurma ilan ve gerçek dışı fiyat yayımlanmaz.",
     "Canlı metrik politikası: sayaçlar yalnız gerçek kullanımdan okunur, eşiğin altındaki sayı hiç yayımlanmaz.",

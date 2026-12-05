@@ -122,7 +122,7 @@ async function probeRootFile(
     const declared = Number(response.headers.get("content-length"));
     if (Number.isFinite(declared) && declared > TECH_SEO_MAX_BYTES) {
       await response.body?.cancel().catch(() => undefined);
-      return found(`${path} erişilebilir (gövde tavan üstü; varlık doğrulandı).`);
+      return found(`${path} erişilebilir (gövde üst limitin üstünde; varlık doğrulandı).`);
     }
 
     const buffer = new Uint8Array(await response.arrayBuffer());

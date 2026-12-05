@@ -7,7 +7,7 @@ import { GRANT_NACE_GROUPS, GRANT_PROVINCES, sectorCodeForNace } from "@/lib/yet
 import { matchGrantProgramsForBrief, type GrantBriefCall, type GrantProgramBrief } from "@/lib/yetkinhibe/match-grant-programs-for-brief";
 
 export const B2B_GRANT_ASSUMPTION =
-  "Eşleştirme yalnız sektör ve ili kullanır. Çalışan sayısı, şirket yaşı ve Ar-Ge kaydı doğrulanmadı. KOBİ ve Ar-Ge başlangıç odağı soru olarak soruldu. Uygunluk kararı değildir.";
+  "Eşleştirme yalnız sektör ve ili kullanır. Çalışan sayısı, şirket yaşı ve Ar-Ge kaydı doğrulanmadı. KOBİ ve Ar-Ge başlangıç odağı soru olarak soruldu. Uygunluk kararını kurum verir.";
 
 export const TUBITAK_1507_CLOSE_LABEL = "25 Kasım 2026";
 

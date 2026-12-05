@@ -213,7 +213,7 @@ async function placeVariant(
     idempotencyKey: inventoryIdempotencyKey(input.httpKey, input.index),
   });
   if (moved.outcome === "rejected") {
-    rollback(409, "Stok tavanı aşıldı.");
+    rollback(409, "Stok üst limiti aşıldı.");
   }
   if (moved.outcome === "missing") {
     rollback(404, MISSING);
@@ -576,7 +576,7 @@ export async function patchCommerceVariant(
     return commerceFail(422, "Varyant gövdesi geçersiz.");
   }
   if ("onHandQty" in body) {
-    return commerceFail(422, "Stok bu yoldan yazılmaz.");
+    return commerceFail(422, "Stok güncellemesi bu yolda kapalı.");
   }
   return settle(repo, async (tx) => {
     const store = await requireStore(tx, userId, storeId);

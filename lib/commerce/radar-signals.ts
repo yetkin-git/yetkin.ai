@@ -17,7 +17,7 @@ export const RADAR_SOURCES = ["OWN_CATALOG", "MARKETPLACE_TREND", "TETKIK", "GRA
 export type RadarSource = (typeof RADAR_SOURCES)[number];
 
 export const RADAR_SOURCE_BADGE: Record<RadarSource, string> = {
-  OWN_CATALOG: "Katalog Boşluğu",
+  OWN_CATALOG: "Liste boşluğu",
   MARKETPLACE_TREND: "Pazaryeri Trendi",
   TETKIK: "Tetkik Talebi",
   GRANT_CALL: "Hibe Uyumu",
@@ -529,7 +529,7 @@ export function parseRadarFeed(body: unknown): { ok: true; value: RadarFeedInput
   if (raw.source === "GRANT_CALL") {
     const supportRatioBps = readInt(raw.supportRatioBps, 1, 10_000);
     if (supportRatioBps == null) {
-      return { ok: false, error: "Destek oranı kayıtlı değil." };
+      return { ok: false, error: "Destek oranı kayıtta yok." };
     }
     const title = readText(raw.title, 180) || category;
     const summary = readText(raw.summary, 500);
@@ -773,7 +773,7 @@ function sourceLine(signal: GapSignal): string {
         : signal.category;
     return `Hibe Çağrı Uyumu: ${title}. Destek oranı %${signal.demandIndex}.`;
   }
-  return `Katalog Boşluğu: ${signal.category} kategorisinde ${band} bandı boş (arz açığı ${signal.supplyGap}).`;
+  return `Liste boşluğu: ${signal.category} kategorisinde ${band} bandı boş (arz açığı ${signal.supplyGap}).`;
 }
 
 function suggestionFromSignal(signal: GapSignal & { id: string }): RadarSuggestion {

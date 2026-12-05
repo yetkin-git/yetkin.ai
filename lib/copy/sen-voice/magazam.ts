@@ -73,7 +73,7 @@ export const MAGAZAM_SEN = {
   storefrontOpen: "Vitrini aç",
   storefrontCopy: "Adresi kopyala",
   storefrontCopied: "Adres kopyalandı.",
-  storefrontDraft: "Mağaza taslak. Vitrin bu adreste açılmaz.",
+  storefrontDraft: "Mağaza taslak. Vitrin, mağazayı açınca bu adreste yayına girer.",
   productsTitle: "Ürünler",
   productsDescription: "Tezgâh kartı taslak gelir. Barkod, fiyat ve stoktan sonra açılır.",
   productsEmpty: "Bu mağazada kart yok.",
@@ -159,7 +159,7 @@ export const MAGAZAM_SEN = {
   licensePlanPopular: "En çok seçilen",
   licensePlanRequired: "Ödemeyi başlatmak için önce bir paket seç.",
   licenseChoosePlanCta: "Önce paket seç",
-  catalogClosed: "Bu paket şu an satışta değil.",
+  catalogClosed: "Bu paket kapalı.",
   billingMissing: "Fatura künyesi gerekli.",
   billingMissingTrial:
     "Ücretsiz deneme için fatura künyesinde VKN (kurumsal) veya TCKN (bireysel) dolu olmalı. Boşsa deneme açılmaz ve tam tutar çekilir.",
@@ -185,7 +185,7 @@ export const MAGAZAM_SEN = {
   trialRenewalLabel: "30 gün sonra aylık yenileme",
   trialCancelLine: "Dönem sonu iptali tek tıkla mağaza panelinden yapılır; erken iptal cezası yoktur.",
   trialHonestyLine:
-    "1,00 TL doğrulama bedeli bakiyeye yazılmaz; iade taahhüdü değildir. Deneme vergi kimliği başına bir kez açılır.",
+    "1,00 TL kart doğrulama bedelidir. Deneme, vergi kimliği başına bir kez açılır.",
   trialCta: "30 Gün Ücretsiz Başlat (1 TL Doğrulama)",
   trialCtaPending: "Ödeme penceresi açılıyor…",
   /** TRIALING durumu — "Lisans açık" yerine kalan gün. */

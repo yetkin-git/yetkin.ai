@@ -157,7 +157,7 @@ export function KurumsalScreeningCockpit({
   const taxDigits = taxNumber.replace(/\D/g, "");
   const taxTouched = taxDigits.length > 0;
   const taxValid = isKurumsalTaxNumber(taxDigits);
-  const taxError = taxTouched && taxDigits.length >= 10 && !taxValid ? "10 haneli geçerli VKN giriniz." : "";
+  const taxError = taxTouched && taxDigits.length >= 10 && !taxValid ? "VKN 10 haneli olmalı." : "";
   const formLocked =
     signedIn && quota != null && (quota.state === "missing" || quota.state === "exhausted" || quota.state === "unsold");
 
@@ -242,7 +242,7 @@ export function KurumsalScreeningCockpit({
       return;
     }
     if (!taxValid) {
-      setError("10 haneli geçerli VKN giriniz.");
+      setError("VKN 10 haneli olmalı.");
       return;
     }
     setPending(true);
@@ -435,14 +435,14 @@ export function KurumsalScreeningCockpit({
           ) : null}
           {signedIn && !purchaseLive ? (
             <p className="mt-3 text-sm text-[var(--muted)]">
-              Paket şu an satışta değil. Ön talep formundan yazabilirsin.
+              Paket şu an satışa kapalı. Ön talep formundan yazabilirsin.
             </p>
           ) : null}
           {signedIn && formLocked ? (
             <div className="mt-4 grid gap-3">
               <p className="text-sm leading-6">
                 {quota?.state === "unsold"
-                  ? `${KURUMSAL_SCREENING_PRODUCT_NAME} şu an satışta değil. Ön talep bırak.`
+                  ? `${KURUMSAL_SCREENING_PRODUCT_NAME} şu an satışa kapalı. Ön talep bırak.`
                   : quota?.state === "exhausted"
                     ? "İlan hakkın bitti. Yeni paket açmadan form kapanır."
                     : `${KURUMSAL_SCREENING_PRODUCT_NAME} henüz hesabında yok.`}
@@ -475,7 +475,7 @@ export function KurumsalScreeningCockpit({
               <p className="text-xs text-[var(--muted)]">VKN 10 hane · TCKN 11 hane</p>
               {taxError ? <p className="text-sm text-rose-700">{taxError}</p> : null}
               <p className="text-xs text-[var(--muted)]">
-                Numaranı kaydediyoruz. Doğrulama ekibimiz sicilden kontrol eder (1 iş günü). Doğrulanmamış ilan arama
+                Numaranı kaydediyoruz. Doğrulama ekibimiz kayıttan kontrol eder (1 iş günü). Doğrulanmamış ilan arama
                 motorunda indekslenmez.
               </p>
               <label className="grid gap-1.5 text-sm font-medium">
@@ -675,7 +675,7 @@ export function KurumsalScreeningCockpit({
         <Card eyebrow="Adım 2 · Adaylar" title="Ağırlıklı mülakat kısa listesi">
           {!selected ? (
             <p className="text-sm leading-6 text-[var(--foreground)]">
-              İlan açılınca testi bitiren adaylar ağırlıklı puana göre dizilir. Örnek aday yazılmaz.
+              İlan açılınca, testi bitiren adaylar ağırlıklı puana göre sıralanır.
             </p>
           ) : (
             <>

@@ -129,7 +129,7 @@ describe("kariyer koçu", () => {
     expect(skipped.mode).toBe("profile");
     if (skipped.mode === "profile") {
       expect(skipped.source).toBe("fallback");
-      expect(skipped.note).toContain("anahtarı tanımlı değil");
+      expect(skipped.note).toContain("Yapay zekâ anahtarı yok");
       expect(skipped.verifiedBadgeCount).toBe(0);
     }
 

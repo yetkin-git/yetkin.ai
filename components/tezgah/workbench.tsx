@@ -365,7 +365,7 @@ function FieldControl({
               ? "Daha doğru sonuç için ne yapacağını birkaç kelimeyle daha aç."
               : "Biraz daha detay ekleyin…"
           }
-          readyHint={ideaField ? "✓ İş fikriniz analiz için hazır." : "✓ Temel detaylar yeterli"}
+          readyHint={ideaField ? "✓ İş fikrin analiz için hazır." : "✓ Temel detaylar yeterli"}
           onChange={(event) => onChange(event.target.value)}
         />
       </div>
@@ -1534,7 +1534,7 @@ export function TezgahWorkbench({
             </div>
             {dukkan && handoff?.kind === "dukkan" ? (
               <p className="mb-2 text-sm leading-5 text-[var(--foreground)]" data-tetkik-handoff="">
-                Web Site Analizi bulgularınız otomatik aktarıldı; şimdi hazır çözümünüzü üretebilirsiniz.
+                Web Site Analizi bulguların otomatik aktarıldı; şimdi hazır çözümünü üretebilirsin.
                 {handoff.pageTitle ? ` Ölçülen sayfa başlığı: ${handoff.pageTitle}.` : ""}
                 {handoff.url ? (
                   <>
@@ -1546,7 +1546,7 @@ export function TezgahWorkbench({
             ) : null}
             {active.id === "saas-builder" && handoff?.kind === "saas" ? (
               <p className="mb-2 text-sm leading-5 text-[var(--foreground)]" data-tetkik-codepack-handoff="">
-                Web Site Analizi bulgularınız otomatik aktarıldı; şimdi hazır çözümünüzü üretebilirsiniz.
+                Web Site Analizi bulguların otomatik aktarıldı; şimdi hazır çözümünü üretebilirsin.
                 {handoff.url ? (
                   <>
                     {" "}
@@ -1557,7 +1557,7 @@ export function TezgahWorkbench({
             ) : null}
             {reklam && handoff?.kind === "reklam" ? (
               <p className="mb-2 text-sm leading-5 text-[var(--foreground)]" data-tetkik-ads-handoff-banner="">
-                Web Site Analizi özeti reklam masasına aktarıldı; kampanya amacını seçip paketi üretebilirsiniz.
+                Web Site Analizi özeti reklam masasına aktarıldı; kampanya amacını seçip paketi üretebilirsin.
                 {handoff.url ? (
                   <>
                     {" "}

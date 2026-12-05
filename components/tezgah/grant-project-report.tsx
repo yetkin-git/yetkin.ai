@@ -107,7 +107,7 @@ export function GrantProjectReportView({ report }: { report: GrantProjectReport 
 
       {closed.length > 0 ? (
         <section className="mt-6">
-          <h3 className="text-base font-semibold">Kapalı katalog</h3>
+          <h3 className="text-base font-semibold">Kapalı liste</h3>
           <ul className="mt-2 space-y-2">
             {closed.map((row) => (
               <li key={row.grantId} className="text-sm leading-6 text-[var(--foreground)]">
@@ -120,7 +120,7 @@ export function GrantProjectReportView({ report }: { report: GrantProjectReport 
 
       {unverified.length > 0 ? (
         <section className="mt-6">
-          <h3 className="text-base font-semibold">Doğrulanmamış katalog</h3>
+          <h3 className="text-base font-semibold">Doğrulanmamış liste</h3>
           <ul className="mt-2 space-y-2">
             {unverified.map((row) => (
               <li key={row.grantId} className="text-sm leading-6 text-[var(--foreground)]">

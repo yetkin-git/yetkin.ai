@@ -25,7 +25,7 @@ describe("şifre sıfırlama e-posta hatası", () => {
       reason: "smtp",
     });
     expect(AUTH_SEN.forgot.smtpDown).toBe(
-      "E-posta servisi şu an aktif değil, lütfen destek ile iletişime geçin",
+      "E-posta servisi şu an kapalı. Destek ekibine yaz.",
     );
   });
 

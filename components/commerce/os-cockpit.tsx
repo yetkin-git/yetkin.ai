@@ -54,7 +54,7 @@ function statusLabel(status: OsChannelView["status"]): string {
   if (status === "ERROR") {
     return "Bağlantı hatası";
   }
-  return "Bağlı değil";
+  return "Bağlantı yok";
 }
 
 function channelChrome(kind: OsChannelView["kind"]): { bar: string; badge: string } {
@@ -150,8 +150,7 @@ function LicenseStatusBand({ license }: { license: EcommerceLicenseBand }) {
               </>
             ) : (
               <>
-                Çok Kanallı E-Ticaret Lisansı (Trendyol ve Hepsiburada dahil). Paket tutarları katalogda
-                açık değil.
+                Çok Kanallı E-Ticaret Lisansı (Trendyol ve Hepsiburada dahil). Paket tutarı şu an yüklenemedi.
               </>
             )}
           </p>
@@ -1154,7 +1153,7 @@ function GrowthTab({
           Onaylı stoğu kritik eşiğin en az üç katı olan kartlar.
         </p>
         {ads.length === 0 ? (
-          <p className="mt-2 text-sm text-[var(--muted)]">Eşiğin üç katında kart yok.</p>
+          <p className="mt-2 text-sm text-[var(--muted)]">Bu aralıkta kart yok.</p>
         ) : (
           <ul className="mt-2 grid gap-2">
             {ads.map((product) => (

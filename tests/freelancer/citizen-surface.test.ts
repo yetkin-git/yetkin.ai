@@ -79,15 +79,15 @@ describe("freelancer vatandaş yüzeyi, güvenli ödeme ve SEN aksı", () => {
     expect(SEN_VOICE.freelancer.catalog.createCta).toBe("İlan oluştur");
     expect(SEN_VOICE.freelancer.catalog.title).toBe("Freelancer İlan Panosu");
     expect(SEN_VOICE.freelancer.catalog.description).toBe(
-      "Freelancer arka plan odasıdır. Tohum ilanlar platform örneğidir. İlan ve teklif modülü pasiftir; sahte kazanç yazılmaz.",
+      "Freelancer arka plan odasıdır. Örnek ilan. Teklif ve ödeme modülü kapalıdır.",
     );
     expect(SEN_VOICE.freelancer.catalog.description).not.toContain("settlement");
     expect(SEN_VOICE.freelancer.create.description).toContain("ödeme modülü pasiftir");
     expect(SEN_VOICE.freelancer.create.description).not.toContain("güvenli ödemeye alınır");
     expect(SEN_VOICE.freelancer.create.description).not.toContain("cüzdanda kilitlenir");
     expect(SEN_VOICE.freelancer.accept.cta).not.toContain("bakiyeyi kilitle");
-    expect(SEN_VOICE.freelancer.accept.paymentsClosedBody).toContain("İlan ve teklif modülü pasiftir");
-    expect(SEN_VOICE.freelancer.accept.paymentsClosedBody).toContain("sahte kazanç yazılmaz");
+    expect(SEN_VOICE.freelancer.accept.paymentsClosedBody).toContain("Teklif ve ödeme modülü kapalıdır");
+    expect(SEN_VOICE.freelancer.accept.paymentsClosedBody).not.toContain("sahte kazanç yazılmaz");
     expect(SEN_VOICE.freelancer.stats.escrowHint).not.toMatch(/bakiye kilitlidir/i);
     expect(SEN_VOICE.freelancer.bid.received).toBe("Teklif alındı.");
     expect(HOLD_BPS_DEFAULT).toBe(1000);
@@ -246,14 +246,14 @@ describe("freelancer vatandaş yüzeyi, güvenli ödeme ve SEN aksı", () => {
     expect(SEN_VOICE.freelancer.list.emptyBody).toContain("İlk örnek ilanı inceleyerek");
     expect(SEN_VOICE.freelancer.list.emptyCta).toBe("İlan Oluştur");
     expect(readSrc("components/freelancer/job-list.tsx")).toContain("IconBriefcase");
-    expect(SEN_VOICE.freelancer.list.filteredEmpty).toBe("Aramanıza uygun ilan bulunamadı.");
+    expect(SEN_VOICE.freelancer.list.filteredEmpty).toBe("Aramana uygun ilan bulunamadı.");
     expect(SEN_VOICE.freelancer.list.filteredEmptyHint).toContain("filtrelerini gevşeterek");
     expect(SEN_VOICE.freelancer.list.emptyHint).not.toContain("temsili");
     expect(SEN_VOICE.freelancer.list.emptyHint).not.toContain("vitrin");
     expect(readSrc("components/freelancer/dispute-console.tsx")).toContain("legalNote");
     expect(SEN_VOICE.freelancer.satellite.squadTitle).toBe("Takım / Squad");
     expect(SEN_VOICE.freelancer.satellite.directOfferTitle).toBe("Doğrudan iş teklifi");
-    expect(SEN_VOICE.freelancer.dispute.legalNote).toContain("dostane tavsiye");
+    expect(SEN_VOICE.freelancer.dispute.legalNote).toContain("tavsiye raporu");
     expect(SEN_VOICE.freelancer.dispute.title).toContain("AI Bilirkişi");
     expect(readSrc("lib/freelancer/engine.ts")).not.toContain("verdiniz");
   });
@@ -290,11 +290,11 @@ describe("freelancer vatandaş yüzeyi, güvenli ödeme ve SEN aksı", () => {
     expect(escrowHoldActiveStep({ contractStatus: "DISPUTED", holdStatus: "PENDING" })).toBe("dispute");
 
     const steps = SEN_VOICE.freelancer.escrow.steps(HOLD_BPS_DEFAULT / 100);
-    expect(SEN_VOICE.freelancer.escrow.lead).toContain("Ödeme modülü pasiftir");
-    expect(SEN_VOICE.freelancer.escrow.lead).toContain("sahte kazanç yazılmaz");
+    expect(SEN_VOICE.freelancer.escrow.lead).toContain("Ödeme modülü kapalı");
+    expect(SEN_VOICE.freelancer.escrow.lead).toContain("para hareketi oluşmaz");
     expect(SEN_VOICE.freelancer.escrow.title).toBe("Ödeme modülü — Şimdilik Devre Dışı");
     expect(SEN_VOICE.freelancer.escrow.disabledStamp).toBe("Şimdilik Devre Dışı");
-    expect(steps[0]?.detail).toContain("Kabul nakit doğurmaz");
+    expect(steps[0]?.detail).toContain("para hareketi oluşmaz");
     expect(steps[1]?.detail).toContain("nakit doğurmaz");
     expect(steps[1]?.label).toBe("Teslim onayı — Şimdilik Devre Dışı");
     expect(steps[2]?.label).toBe("Anlaşmazlıkta süreç durur");
@@ -302,13 +302,13 @@ describe("freelancer vatandaş yüzeyi, güvenli ödeme ve SEN aksı", () => {
       "İtiraz durumunda süreç durur. AI asistanı 2 turlu itiraz ve cevap sürecini inceleyerek Sonuç Analiz Raporu yayınlar. Çözülemeyen uyuşmazlıklarda resmi yasal başvuru yolları açıktır.",
     );
     expect(steps[2]?.detail).not.toMatch(/insan incelemesi|admin|platform yönet/i);
-    expect(SEN_VOICE.freelancer.dispute.lead).toContain("Sonuç Analiz Raporu");
+    expect(SEN_VOICE.freelancer.dispute.lead).toContain("tavsiye raporu");
     expect(SEN_VOICE.freelancer.dispute.lead).toContain("yasal başvuru");
     expect(SEN_VOICE.freelancer.dispute.lead).not.toMatch(/insan incelemesi/i);
     expect(SEN_VOICE.freelancer.dispute.humanReview).toContain("Sonuç Analiz Raporu");
     expect(SEN_VOICE.freelancer.dispute.humanReview).not.toMatch(/insan incelemesi/i);
     expect(SEN_VOICE.freelancer.dispute.roundLabels.human).toBe("Yasal başvuru");
-    expect(SEN_VOICE.freelancer.dispute.legalNote).toContain("yasal mercilere");
+    expect(SEN_VOICE.freelancer.dispute.legalNote).toContain("yasal başvuru");
     expect(SEN_VOICE.freelancer.delivery.upload).toBe("Dosya Yükle");
     expect(SEN_VOICE.freelancer.delivery.submit).toBe("Onaya Gönder");
     expect(readSrc("components/freelancer/delivery-process-panel.tsx")).toContain("copy.upload");

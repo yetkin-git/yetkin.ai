@@ -277,7 +277,7 @@ export function mapGrantCallRow(row: GrantCatalogRowInput, now: Date): Yetkinhib
     throw new GrantCatalogRowError(`${id}: başlık, özet veya kaynak adı boş`);
   }
   if (!/^https:\/\//.test(row.officialInfoUrl)) {
-    throw new GrantCatalogRowError(`${id}: resmî bağlantı https değil`);
+    throw new GrantCatalogRowError(`${id}: resmî bağlantı https olmalı`);
   }
   const publicationUrl = parsePublicationUrl(row.publicationUrl, id);
   const specificationText = parseSpecificationText(row.specificationText, id);
@@ -321,7 +321,7 @@ function parseSpecificationText(value: string | null | undefined, id: string): s
     return null;
   }
   if (typeof value !== "string") {
-    throw new GrantCatalogRowError(`${id}: specificationText metin değil`);
+    throw new GrantCatalogRowError(`${id}: specificationText metin olmalı`);
   }
   const clean = value.replace(/\u0000/g, "").trim();
   if (clean.length === 0) {
@@ -371,7 +371,7 @@ function parsePublicationUrl(value: string | null | undefined, id: string): stri
     return null;
   }
   if (!/^https:\/\//.test(value)) {
-    throw new GrantCatalogRowError(`${id}: yayın bağlantısı https değil`);
+    throw new GrantCatalogRowError(`${id}: yayın bağlantısı https olmalı`);
   }
   return value;
 }
@@ -433,7 +433,7 @@ function parseBoolean(value: unknown, field: string, id: string): boolean {
   if (typeof value === "boolean") {
     return value;
   }
-  throw new GrantCatalogRowError(`${id}: eligibility.${field} mantıksal değil`);
+  throw new GrantCatalogRowError(`${id}: eligibility.${field} doğru ya da yanlış olmalı`);
 }
 
 function parseSectorCodes(value: unknown, id: string): readonly string[] | null {
@@ -476,7 +476,7 @@ function parseProvinceList(value: unknown, id: string): readonly string[] | null
 
 function parseEligibility(value: unknown, id: string): GrantEligibilityCriteria {
   if (!isRecord(value)) {
-    throw new GrantCatalogRowError(`${id}: eligibility_json nesne değil`);
+    throw new GrantCatalogRowError(`${id}: eligibility_json nesne olmalı`);
   }
   return {
     eligibleSectorCodes: parseSectorCodes(value.eligibleSectorCodes, id),

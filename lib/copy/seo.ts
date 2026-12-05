@@ -98,9 +98,9 @@ export const PAGE_SEO = {
     image: DEFAULT_OG_IMAGE,
   },
   career: {
-    title: "Kariyer — YetkinCV, vize ve açık ilanlar",
+    title: "Kariyer — YetkinCV, doğrulanmış rozet ve açık ilanlar",
     description:
-      "YetkinCV vaka testi, doğrulanabilir puan, vize damgası ve açık ilanlar. Doğrulama bağı herkese açıktır.",
+      "YetkinCV vaka testi, doğrulanabilir puan, doğrulanmış rozet ve açık ilanlar. Doğrulama bağı herkese açıktır.",
     path: "/career",
     image: DEFAULT_OG_IMAGE,
   },
@@ -148,7 +148,7 @@ export const PAGE_SEO = {
   hibe: {
     title: "YetkinHibe — KOBİ hibe uygunluğu ve proje dosyası",
     description:
-      "KOSGEB, TÜBİTAK, TKDK ve bakanlık çağrılarını firma profiline göre eşleştir. Ücretsiz uygunluk skoru ve tam proje dosyası. Resmî onay değildir.",
+      "KOSGEB, TÜBİTAK, TKDK ve bakanlık çağrılarını firma profiline göre eşleştir. Ücretsiz uygunluk skoru ve tam proje dosyası.",
     path: "/hibe",
     image: DEFAULT_OG_IMAGE,
     keywords: [
@@ -246,17 +246,17 @@ export const GUIDE_FAQ = [
   {
     question: "Rehberi okumak için kayıt gerekir mi?",
     answer:
-      "Hayır. Rehber herkese açıktır. Tezgâh'ta denemek için de kayıt zorunlu değildir; misafir kotası yeter.",
+      "Rehber herkese açıktır. Tezgâh'ta denemek için misafir kotası yeter.",
   },
   {
     question: "Rehberi bitirmek belge veya kurs satar mı?",
     answer:
-      "Hayır. Rehber uygulama adımlarını anlatır. Aynı işi saniyeler içinde üretmek için Tezgâh'ı ücretsiz dene.",
+      "Rehber uygulama adımlarını anlatır. Aynı işi saniyeler içinde üretmek için Tezgâh'ı ücretsiz dene.",
   },
   {
     question: "Bu sayfa ödeme veya yönetici ekranı mıdır?",
     answer:
-      "Hayır. Rehber herkese açıktır. Ödeme kasada, operasyon paneli oturum ve yetki kilidinin arkasındadır.",
+      "Rehber herkese açıktır. Ödeme kasada, operasyon paneli oturum ve yetki kilidinin arkasındadır.",
   },
 ] as const;
 

@@ -77,7 +77,7 @@ describe("Masa 3 — dukkan istasyonu (72 → 88+)", () => {
     expect(engineSrc).toContain("seals");
 
     const preview = readSrc("components/tezgah/dukkan-preview.tsx");
-    expect(preview).toContain("Yapısal kontrol mühürleri");
+    expect(preview).toContain("Yapısal kontrol onayları");
     expect(preview).not.toContain("Öz-skor");
     expect(preview).not.toContain("100 / 100");
   });

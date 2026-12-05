@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = pageMetadata({
   title: "Açık iş ilanları — YetkinCV ile eleme",
   description:
-    "Aktif kurumsal ilanları gör, pozisyon ve uzmanlığa göre filtrele. Başvuruda YetkinCV vaka testini sunucuda çözersin; puan satın alınmaz.",
+    "Aktif kurumsal ilanları gör, pozisyon ve uzmanlığa göre filtrele. Puanı uygulamalı test belirler.",
   path: "/ilan",
 });
 
@@ -37,7 +37,7 @@ export default async function PublicKurumsalJobDirectoryPage({
       <PageHeader
         eyebrow="Açık ilanlar"
         title="İş ilanı dizini"
-        description="Aktif ve son başvuru tarihi geçmemiş ilanlar burada. Başvuruda seçilen yetkinliklerin YetkinCV testini sunucuda çözersin. Puan satın alınmaz."
+        description="Aktif ve son başvuru tarihi geçmemiş ilanlar burada. Puan, çözdüğün uygulamalı testten gelir."
       />
       <form className="mt-6 grid gap-3 sm:grid-cols-[minmax(0,1fr)_12rem_auto]" method="get" action="/ilan">
         <label className="grid gap-1.5 text-sm font-medium">
@@ -71,7 +71,7 @@ export default async function PublicKurumsalJobDirectoryPage({
         </div>
       </form>
       {unavailable ? (
-        <p className="mt-6 text-sm text-[var(--foreground)]">İlan listesi şu an okunamadı. Sahte ilan basılmaz.</p>
+        <p className="mt-6 text-sm text-[var(--foreground)]">İlan listesi şu an yüklenemedi. Sayfayı yenile.</p>
       ) : jobs.length === 0 ? (
         <p className="mt-6 text-sm text-[var(--muted)]">
           Bu filtreyle açık ilan yok. Yeni ilanlar işveren doğrulamasından sonra burada görünür.

@@ -28,7 +28,7 @@ export function CareerCvEditor({
       return;
     }
     setCv((prev) => ({ ...prev, summary: importText.slice(0, 4000) }));
-    setNotice("AI Koç taslağı özet alanına aktarıldı. Kaydetmeyi unutma.");
+    setNotice("AI Koç taslağı özete aktarıldı. Kaydettiğinde kalıcı olur.");
   }, [importText]);
 
   async function onSave(event: FormEvent) {

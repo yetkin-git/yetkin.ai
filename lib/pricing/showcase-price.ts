@@ -14,7 +14,7 @@ import { formatMinorCompact } from "@/lib/kernel/money/format";
 export type PriceHonesty = "live" | "planned";
 
 export const PUBLIC_PRICE_PREPARING_LABEL = "Hazırlanıyor" as const;
-export const PUBLIC_COMMERCE_PLANNED_LABEL = "Yakında / Katalogda Açılıyor" as const;
+export const PUBLIC_COMMERCE_PLANNED_LABEL = "Yakında / Listede açılıyor" as const;
 /** Katalog tutarı henüz açık olmayan satır. Tutar basılmaz; self-servis talep formu açıktır. */
 export const PUBLIC_PREORDER_LABEL = "Özel Teklif Al" as const;
 /** Canlı YetkinCV kartı. Satın alma değildir. */

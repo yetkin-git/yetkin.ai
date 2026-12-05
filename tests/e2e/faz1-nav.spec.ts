@@ -68,11 +68,11 @@ test.describe("Faz 1 kamu navigasyonu", () => {
     expect(followed?.status()).toBeLessThan(400);
     await expect(page).toHaveURL(/\/career\/?$/);
     await expect(page.getByRole("heading", { name: "Kariyer" }).first()).toBeVisible();
-    await expect(page.getByText("YetkinCV, vize ve açık ilanlar").first()).toBeVisible();
-    await expect(page.getByText("Örnek mühürlü sertifika")).toBeVisible();
+    await expect(page.getByText("YetkinCV, rozet ve açık ilanlar").first()).toBeVisible();
+    await expect(page.getByText("Örnek YetkinCV kartı")).toBeVisible();
     await expect(page.getByRole("heading", { name: "30 günlük aksiyon planı" })).toBeVisible();
     await expect(page.locator("[data-action-plan]")).toContainText(
-      "İşe yerleşmeyi veya gelir elde etmeyi garanti etmez",
+      "İşe yerleşme veya gelir garantisi vermez",
     );
     await expect(page.getByText("Gün 1–7")).toBeVisible();
     await expect(page.getByText("Gün 23–30")).toBeVisible();

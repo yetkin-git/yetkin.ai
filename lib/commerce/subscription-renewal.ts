@@ -75,7 +75,7 @@ export async function runCommerceSubscriptionRenewalScan(now = new Date()): Prom
         reason: "blocked_config",
         detail:
           outbound.reason === "missing"
-            ? "OUTBOUND_PUBLIC_IP tanımlı değil; yenileme çekimi yapılmadı."
+            ? "OUTBOUND_PUBLIC_IP eksik; yenileme çekimi yapılmadı."
             : "OUTBOUND_PUBLIC_IP yerel adres; yenileme çekimi yapılmadı.",
         action: "operator_attention",
       }),

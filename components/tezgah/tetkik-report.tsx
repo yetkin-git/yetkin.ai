@@ -397,7 +397,7 @@ export function TetkikReportView({
 
       <section className="space-y-4 print:hidden" data-tetkik-next="">
         <h2 className="text-lg font-semibold tracking-tight text-[var(--foreground)]">
-          Raporu Eyleme Dönüştürün (Kendi Başınıza Hemen Uygulayın)
+          Raporu eyleme dönüştür (kendi başına hemen uygula)
         </h2>
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,0.8fr)]">
           <Card
@@ -409,8 +409,8 @@ export function TetkikReportView({
           >
             <div data-tetkik-revision="">
               <p className="text-sm leading-6 text-[var(--muted)]">
-                Bu rapordaki tüm eksikleri gideren hazır yeni başlıkları, SEO meta etiketlerini ve sitenize/yazılımcınıza
-                doğrudan uygulatabileceğiniz adım adım düzeltme reçetesini tek tıkla üretin.
+                Bu rapordaki eksikleri gideren hazır başlıkları, SEO meta etiketlerini ve sitene uygulayacağın
+                adım adım düzeltme reçetesini tek tıkla üret.
               </p>
               {revision.leftovers.length > 0 ? (
                 <p className="mt-3 text-sm leading-6 text-[var(--muted)]">
@@ -449,8 +449,7 @@ export function TetkikReportView({
           <Card eyebrow="Seçenek 2" title="Sıfırdan Satış Odaklı Yeni Vitrin Kur" className="h-fit print:hidden">
             <div data-tetkik-rebuild="">
               <p className="text-sm leading-6 text-[var(--muted)]">
-                Mevcut sitenizi düzeltmekle uğraşmak istemiyorsanız, tüm eksikleri giderilmiş ve müşteriyi doğrudan satışa
-                yönlendiren yeni tek sayfalık vitrininizi 1 dakikada otomatik oluşturun.
+                Siteyi düzeltmek istemiyorsan, eksikleri giderilmiş yeni tek sayfalık vitrini 1 dakikada kur.
               </p>
               <div className="mt-4">
                 <Button
@@ -465,11 +464,11 @@ export function TetkikReportView({
             </div>
           </Card>
         </div>
-        <Card eyebrow="Seçenek 3" title="Sitenize Özel Hesaplayıcı veya Form Ekle" className="print:hidden">
+        <Card eyebrow="Seçenek 3" title="Sitene özel hesaplayıcı veya form ekle" className="print:hidden">
           <div data-tetkik-codepack="">
             <p className="text-sm leading-6 text-[var(--muted)]">
-              Ziyaretçilerinizi müşteriye dönüştürmek için sitenize gömebileceğiniz akıllı teklif veya hesaplama aracını
-              hazırlayın.
+              Ziyaretçini müşteriye dönüştürmek için sitene gömebileceğin akıllı teklif veya hesaplama aracını
+              hazırla.
             </p>
             <div className="mt-4">
               <Button
@@ -487,8 +486,7 @@ export function TetkikReportView({
         <Card eyebrow="Seçenek 4" title="Reklam Metni Paketi Oluştur" className="print:hidden">
           <div data-tetkik-ads="">
             <p className="text-sm leading-6 text-[var(--muted)]">
-              Site özeti ve hedefiniz reklam masasına aktarılır. Üç kanca, Meta ve Google arama metni kod mührüyle
-              üretilir; erişim veya satış vaadi yoktur.
+              Site özeti ve hedefin reklam masasına aktarılır. Üç kanca, Meta ve Google arama metni üretilir.
             </p>
             <div className="mt-4">
               <Button

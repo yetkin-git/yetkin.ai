@@ -71,7 +71,7 @@ export function buildCareerSwot(input: CareerEvidence): SwotQuadrant {
     }
     if (!yetkin.passed) {
       threats.push(
-        item("yetkincv-bar", "Baraj 70 altı. Paylaşım puan kaydıdır, geçiş değildir."),
+        item("yetkincv-bar", "Baraj 70 altı. Paylaşım, puan kaydıdır."),
       );
     }
   }
@@ -111,11 +111,11 @@ export function buildCareerSwot(input: CareerEvidence): SwotQuadrant {
     item("next-tool", `Sıradaki tezgâh adımı: ${toolLabel(nextTool)} — ${tezgahToolHref(nextTool as TezgahToolId)}`),
   );
   if (quiet.includes("grant")) {
-    opportunities.push(item("grant", "Hibe özeti tezgâhta ücretsiz haktan yazılır. Tam dosya katalog fiyatı ister."));
+    opportunities.push(item("grant", "Hibe özeti tezgâhta ücretsiz haktan yazılır. Tam dosya liste fiyatı ister."));
   }
 
   if (stamps.length === 0) {
-    threats.push(item("no-proof", "Kanıt yokken uzman dizini satırı açılmaz. İş bulma vaadi yazılmaz."));
+    threats.push(item("no-proof", "Kanıt yokken uzman dizini satırı açılmaz. İş bulma vaadi bu satırda yer almaz."));
   } else {
     threats.push(item("stale", "Rozet durur; tezgâh arşivi tazelenmezse vitrin aynı kanıtta kalır."));
   }

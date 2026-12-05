@@ -96,7 +96,7 @@ describe("Faz 2 kurum şablonu ve mevzuat izi", () => {
         dataVersion: null,
       },
     ]);
-    expect(note).toContain("Kaynaksız sayı basılmadı");
+    expect(note).toContain("Kaynaksız sayı boş kaldı");
     expect(note).not.toContain("%");
     expect(UNSOURCED_FIGURE_LINE).not.toMatch(/₺|%/u);
     const traced = formatLegislationNote([
@@ -113,7 +113,7 @@ describe("Faz 2 kurum şablonu ve mevzuat izi", () => {
     expect(traced).toContain("dogrulamaTarihi: 2026-11-15T09:00:00.000Z");
     expect(traced).toContain("dataVersion: 3");
     expect(traced).toContain("madde: 3.1");
-    expect(traced).toContain("Bu oran katalog satırı 2026-11-15 tarihli doğrulamadır.");
+    expect(traced).toContain("Bu oran program listesi satırı 2026-11-15 tarihli doğrulamadır.");
   });
 
   it("kısıtlı yüzde ile kısıtsız sayıyı ayırır", () => {

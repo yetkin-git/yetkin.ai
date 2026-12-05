@@ -94,7 +94,7 @@ export async function runHibeLifecycleReminders(now = new Date()): Promise<HibeL
           "",
           `Başvuru masası: ${link}`,
           "",
-          "Bu ileti bilgilendirmedir. Hibe sonucu veya ödeme garantisi değildir.",
+          "Bu ileti bilgilendirmedir. Hibe sonucunu ve ödeme garantisini kurum verir.",
         ].join("\n"),
       });
       notified += 1;

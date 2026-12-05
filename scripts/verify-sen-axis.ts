@@ -16,7 +16,16 @@ import { join, relative } from "node:path";
 
 const ROOT = process.cwd();
 const FILE_RE = /\.(ts|tsx)$/;
-const SCAN_DIRS = ["app", "components", "lib/copy", "lib/tezgah", "lib/yetkinhibe"] as const;
+const SCAN_DIRS = [
+  "app",
+  "components",
+  "lib/copy",
+  "lib/tezgah",
+  "lib/yetkinhibe",
+  "lib/rehber",
+  "lib/career",
+  "lib/commerce",
+] as const;
 
 /** 410 envanteri — canlı `lib/copy/sen-voice` tavanında yoktur. Kaynak `archived/`. */
 const FROZEN_SEN_VOICE = new Set([
@@ -48,7 +57,11 @@ const FROZEN_SEN_VOICE = new Set([
  * gerçekten değişecekse sıra: yeni sürüm + yeni özet + native istemci sürümü +
  * veli yeniden onayı. Marka kopyası değişikliği bu sırayı atlayamaz.
  */
-const FROZEN_LEGAL_SEN_EXCEPTIONS = new Set(["lib/copy/junior-guardian-notice.ts"]);
+const FROZEN_LEGAL_SEN_EXCEPTIONS = new Set([
+  "lib/copy/junior-guardian-notice.ts",
+  // Sözleşme gövdesi resmî muhatap dilini korur (§5.4). Marka aksı bu dosyaya yazılmaz.
+  "lib/copy/legal-launch.ts",
+]);
 
 const SIZ_LEAKS = [
   "hesabınız",
@@ -121,16 +134,34 @@ const SIZ_LEAK_PHRASES = ["Freelancer adı", "Freelancer adınız"] as const;
 
 const TR_LETTERS = "A-Za-zÇĞİÖŞÜçğıöşü";
 
+/**
+ * Ekli siz biçimleri. Kök sözcük (`sizin`) yetmez: "Sitenizin", "eksiklerinizi",
+ * "Cüzdanınızdaki", "kartınıza", "giriniz" sonekin üstüne hâl eki bindirir.
+ * `size` JSX prop'u (`size="sm"`) ve CSS (`size-4`) eşleşmez.
+ * `yalnız` / `deniz` / `henüz` yanlış pozitiftir.
+ */
+const SIZ_PRONOUN_SOURCE = "sizin|size|sizi|sizden";
+const SIZ_SUFFIX_SOURCE =
+  "(?:nız|niz|nuz|nüz|yınız|yiniz|unuz|ünüz|ınız|iniz)(?:daki|deki|taki|teki|dan|den|tan|ten|da|de|ta|te|nın|nin|nun|nün|nı|ni|nu|nü|ın|in|un|ün|ki|[aeıiuü])?";
+
+const SIZ_FORM_RE = new RegExp(
+  `(?<![${TR_LETTERS}_.:\\[\\]-])(?:${SIZ_PRONOUN_SOURCE})(?:le|la)?(?![${TR_LETTERS}_:=\\[\\]\\-])|(?:${SIZ_SUFFIX_SOURCE})(?![${TR_LETTERS}])`,
+  "gu",
+);
+
+const SIZ_FALSE_STEMS = ["yalnız", "deniz", "henüz"] as const;
+
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-const SIZ_LEAK_PATTERNS: readonly { needle: string; re: RegExp }[] = SIZ_LEAK_WORDS.map(
-  (needle) => ({
-    needle,
-    re: new RegExp(`(?<![${TR_LETTERS}])${escapeRegExp(needle)}(?![${TR_LETTERS}])`, "u"),
-  }),
-);
+const SIZ_LEAK_PATTERNS: readonly { needle: string; re: RegExp }[] = [
+  ...SIZ_LEAKS,
+  ...SIZ_LEAK_WORDS,
+].map((needle) => ({
+  needle,
+  re: new RegExp(`(?<![${TR_LETTERS}])${escapeRegExp(needle)}(?![${TR_LETTERS}])`, "u"),
+}));
 
 const LIVE_FROZEN_SEN_VOICE = [
   "arena.ts",
@@ -181,16 +212,100 @@ const files = SCAN_DIRS.flatMap((dir) => walk(join(ROOT, dir))).filter((file) =>
   return !FROZEN_SEN_VOICE.has(path) && !FROZEN_LEGAL_SEN_EXCEPTIONS.has(path);
 });
 
+const KNOWN_SIZ_NEEDLES = new Set<string>([...SIZ_LEAKS, ...SIZ_LEAK_WORDS, ...SIZ_LEAK_PHRASES]);
+
+function wordAt(source: string, index: number): string {
+  let start = index;
+  let end = index;
+  const letter = new RegExp(`[${TR_LETTERS}]`, "u");
+  while (start > 0 && letter.test(source[start - 1] ?? "")) start -= 1;
+  while (end < source.length && letter.test(source[end] ?? "")) end += 1;
+  return source.slice(start, end);
+}
+
+function isFalseSizStem(word: string): boolean {
+  const lower = word.toLocaleLowerCase("tr-TR");
+  if (lower.endsWith("deniz") || lower.endsWith("kronize")) return true;
+  return SIZ_FALSE_STEMS.some((stem) => lower === stem || lower.startsWith(stem));
+}
+
+/**
+ * Ekli biçim yalnız kullanıcı metninde aranır.
+ * `const size` / `size="sm"` koddur; `size` zamiri tırnak veya JSX içindeyse kaçar.
+ */
+function extractUserTexts(source: string): string[] {
+  const texts: string[] = [];
+  let i = 0;
+  const push = (text: string) => {
+    const trimmed = text.trim();
+    if (trimmed.length > 0) texts.push(trimmed);
+  };
+  while (i < source.length) {
+    const c = source[i] ?? "";
+    if (c === "/" && source[i + 1] === "/") {
+      while (i < source.length && source[i] !== "\n") i += 1;
+      continue;
+    }
+    if (c === "/" && source[i + 1] === "*") {
+      i += 2;
+      while (i < source.length && !(source[i] === "*" && source[i + 1] === "/")) i += 1;
+      i += 2;
+      continue;
+    }
+    if (c === '"' || c === "'" || c === "`") {
+      const quote = c;
+      i += 1;
+      let text = "";
+      while (i < source.length && source[i] !== quote) {
+        if (source[i] === "\\") {
+          text += source[i + 1] ?? "";
+          i += 2;
+          continue;
+        }
+        if (quote === "`" && source[i] === "$" && source[i + 1] === "{") {
+          text += " ";
+          i += 2;
+          let depth = 1;
+          while (i < source.length && depth > 0) {
+            if (source[i] === "{") depth += 1;
+            else if (source[i] === "}") depth -= 1;
+            i += 1;
+          }
+          continue;
+        }
+        text += source[i];
+        i += 1;
+      }
+      i += 1;
+      push(text);
+      continue;
+    }
+    if (
+      c === ">" &&
+      source[i + 1] !== "=" &&
+      /[A-Za-zÇĞİÖŞÜçğıöşü"']/.test(source[i - 1] ?? "") &&
+      /[A-Za-zÇĞİÖŞÜçğıöşü]/.test(source[i + 1] ?? "")
+    ) {
+        i += 1;
+        let text = "";
+        while (i < source.length && source[i] !== "<" && source[i] !== "{") {
+          text += source[i];
+          i += 1;
+        }
+        push(text);
+        continue;
+    }
+    i += 1;
+  }
+  return texts;
+}
+
 /** Metin dosyası yorum satırlarını da taşır; yorumda kaçak da kaçaktır. */
 for (const file of files) {
   const source = readFileSync(file, "utf8");
   const path = rel(file);
-  for (const leak of SIZ_LEAKS) {
-    if (source.includes(leak)) {
-      issues.push(`${path}: siz kaçağı — \`${leak}\``);
-    }
-  }
   for (const pattern of SIZ_LEAK_PATTERNS) {
+    pattern.re.lastIndex = 0;
     if (pattern.re.test(source)) {
       issues.push(`${path}: siz kaçağı — \`${pattern.needle}\``);
     }
@@ -198,6 +313,21 @@ for (const file of files) {
   for (const phrase of SIZ_LEAK_PHRASES) {
     if (source.includes(phrase)) {
       issues.push(`${path}: siz kaçağı — \`${phrase}\``);
+    }
+  }
+
+  const seenForms = new Set<string>();
+  for (const visible of extractUserTexts(source)) {
+    if (visible.includes("</") || visible.includes("{/*") || visible.includes("className=")) continue;
+    SIZ_FORM_RE.lastIndex = 0;
+    for (const match of visible.matchAll(SIZ_FORM_RE)) {
+      const index = match.index ?? 0;
+      const word = wordAt(visible, index);
+      if (isFalseSizStem(word)) continue;
+      const token = match[0] ?? "";
+      if (!token || seenForms.has(token) || KNOWN_SIZ_NEEDLES.has(token)) continue;
+      seenForms.add(token);
+      issues.push(`${path}: siz kaçağı — \`${token}\``);
     }
   }
 }
@@ -210,5 +340,5 @@ if (issues.length > 0) {
 console.log(
   `verify:sen-axis OK — ${files.length} dosya, ${
     SIZ_LEAKS.length + SIZ_LEAK_WORDS.length + SIZ_LEAK_PHRASES.length
-  } siz kaçağı tarandı (app + components + lib/copy + lib/tezgah + lib/yetkinhibe; 410 sen-voice hariç).`,
+  } kök kalıp + ekli biçim (${SIZ_PRONOUN_SOURCE} | ${SIZ_SUFFIX_SOURCE}) tarandı (app + components + lib/copy + lib/tezgah + lib/yetkinhibe + lib/rehber + lib/career + lib/commerce; 410 sen-voice hariç).`,
 );

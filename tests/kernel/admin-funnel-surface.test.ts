@@ -225,7 +225,7 @@ describe("admin B2C kazanım hunisi", () => {
     expect(sen).toContain("Nakit kaçak yok");
     expect(sen).toContain("Uçuştaki PENDING kaçak sayılmaz");
     expect(sen).toContain("30 günlük gözlemi henüz dolmadı");
-    expect(ADMIN_SEN.funnel.vizeHint).toContain("Tekil işveren değildir");
+    expect(ADMIN_SEN.funnel.vizeHint).toContain("kişi sayısından ayrı");
     expect(ADMIN_SEN.funnel.inFlightHint).toContain("kaçak sayılmaz");
     expect(FUNNEL_READ_PATH).toBe("/api/admin/funnel");
     expect(FUNNEL_COMMERCIAL_STEP_IDS).toEqual([

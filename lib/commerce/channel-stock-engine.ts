@@ -392,7 +392,7 @@ export async function commitChannelEvent(uow: StockUnitOfWork, input: ChannelCom
     variantOnHandAfter = moved.onHandAfter;
     movedPushes = moved.pushes;
     if (productStockAfter > INT_MAX) {
-      return { ok: false, status: 422, error: "Stok tavanı aşıldı." };
+      return { ok: false, status: 422, error: "Stok üst limiti aşıldı." };
     }
   }
   const orderStatus = input.eventType === "ORDER_CANCELLED" ? "CANCELLED" : "RETURNED";

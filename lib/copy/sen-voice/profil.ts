@@ -33,7 +33,7 @@ export const PROFIL_SEN = {
   card: {
     title: "Kimlik kartı",
     eyebrow: "Hesap",
-    intro: "Görünen ad oturum sahibine aittir. E-posta oturumdan gelir; bu form onu yazmaz.",
+    intro: "Görünen ad oturum sahibine aittir. E-posta oturumdan gelir.",
     name: "Görünen ad",
     email: "E-posta",
     locale: "Dil",
@@ -52,14 +52,14 @@ export const PROFIL_SEN = {
     balanceHint: "Önce cüzdandaki bakiyeyi iade et.",
     refundCta: "Bakiyemi İade Et",
     zeroReady: (amount: string) =>
-      `Cüzdan bakiyeniz ${amount}'dır. Hesabınızı güvenle kapatabilirsiniz.`,
+      `Cüzdan bakiyen ${amount}. Hesabını güvenle kapatabilirsin.`,
     modalEyebrow: "KVKK",
     modalTitle: "Hesabı kapat",
     modalBody:
-      "Hesabınızı kapatmak üzeresiniz. Kişisel verileriniz KVKK uyarınca anonimleştirilecek ve erişiminiz sonlandırılacaktır. Devam etmek için aşağıya 'KAPAT' yaz.",
+      "Hesabını kapatmak üzeresin. Kişisel verilerin KVKK uyarınca anonimleşir ve erişimin sonlanır. Devam etmek için aşağıya 'KAPAT' yaz.",
     modalCancel: "Vazgeç",
     modalClose: "Pencereyi kapat",
-    closedNotice: "Hesabınız başarıyla kapatılmıştır. Yönlendiriliyorsunuz...",
+    closedNotice: "Hesabın kapatıldı. Yönlendiriliyorsun.",
   },
   password: {
     title: "Şifre",
@@ -88,12 +88,12 @@ export const PROFIL_SEN = {
     title: "Liyakat özeti",
     eyebrow: "Kanıt özeti",
     intro:
-      "Rozet sayısı ve kökeni Uzmanlık Portföyünden gelir. Burada rozet basılmaz; uydurma rozet yok.",
-    loadSoft: "Liyakat sicili şu an okunamadı. Biraz sonra yenile; uydurma mühür basılmaz.",
-    empty: "Henüz mühür yok. Akademi sertifikası damgaya dönüşünce burada özetlenir.",
-    countLabel: "Toplam mühür",
+      "Rozet sayısı ve kökeni Uzmanlık Portföyünden gelir.",
+    loadSoft: "Liyakat kaydı şu an okunamadı. Biraz sonra yenile.",
+    empty: "Henüz rozet yok. Akademi sertifikası Doğrulanmış Rozete dönüşünce burada özetlenir.",
+    countLabel: "Toplam rozet",
     latestLabel: "Son rozet",
     sourcesLabel: "Köken",
-    verifyCta: "Son mührü doğrula",
+    verifyCta: "Son rozeti doğrula",
   },
 } as const;

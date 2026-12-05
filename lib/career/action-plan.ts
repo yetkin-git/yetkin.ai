@@ -339,10 +339,10 @@ function overrideNote(form: CareerActionSituation, live: CareerActionLive): stri
   const badge = hasBadge(live);
   const study = live.continuePlay != null || live.examGateSlug != null;
   if (form === "new" && (badge || study || live.activeStore)) {
-    return "Form yeni diyor. Canlı kayıt buna uymuyor; plan sicildeki dersi, rozeti veya mağazayı esas alır.";
+    return "Form yeni diyor. Canlı kayıt buna uymuyor; plan kayıttaki dersi, rozeti veya mağazayı esas alır.";
   }
   if (form === "stamped" && !badge) {
-    return "Form rozet diyor. Canlı sicilde doğrulanmış rozet yok; plan rozet uydurmaz.";
+    return "Form rozet diyor. Canlı kayıtta doğrulanmış rozet yok. Plan, kayıtta görünen rozeti kullanır.";
   }
   return null;
 }
@@ -372,7 +372,7 @@ function week1(live: CareerActionLive, focus: CareerActionFocus): Omit<CareerAct
   if (allowSlug(live.examGateSlug)) {
     return {
       title: "Sınav kapısı",
-      body: "Müfredat bitmiş görünüyor. Sınav kapısı bu eğitimde. Baraj 70. Satın alma tek başına rozet basmaz.",
+      body: "Müfredat bitmiş görünüyor. Sınav kapısı bu eğitimde. Baraj 70. Rozet, barajı geçen testten gelir.",
       href: sealHref(examHref(live.examGateSlug ?? "")),
       cta: "Sınav kapısını aç",
     };
@@ -380,7 +380,7 @@ function week1(live: CareerActionLive, focus: CareerActionFocus): Omit<CareerAct
   if (!hasBadge(live) && focus === "office") {
     return {
       title: "Yetkinlik testi",
-      body: "Ücretsiz yetkinlik testi. Sonuç, giriş yapmadan sicile yazılmaz.",
+      body: "Ücretsiz yetkinlik testi. Sonuç, giriş yapınca kayda geçer.",
       href: LEVEL_TEST_HREF,
       cta: "Teste gir",
     };
@@ -388,7 +388,7 @@ function week1(live: CareerActionLive, focus: CareerActionFocus): Omit<CareerAct
   if (focus === "grant") {
     return {
       title: "Hibe dosyası",
-      body: "YetkinHibe uygunluk ve proje dosyasını açar. Resmî onay değildir.",
+      body: "YetkinHibe uygunluk ve proje dosyasını açar.",
       href: HIBE_HOME,
       cta: "YetkinHibe’yi aç",
     };
@@ -396,7 +396,7 @@ function week1(live: CareerActionLive, focus: CareerActionFocus): Omit<CareerAct
   const slug = FOCUS_COURSE[focus] ?? "01_office_ai";
   return {
     title: "Eğitim yolu",
-    body: "Bu odağın eğitim yolu. Dersler bitince sınav kapısı açılır. Satın alma tek başına rozet basmaz.",
+    body: "Bu odağın eğitim yolu. Dersler bitince sınav kapısı açılır. Rozet, barajı geçen testten gelir.",
     href: sealHref(courseHref(slug)),
     cta: "Eğitimi aç",
   };
@@ -408,7 +408,7 @@ function week2(focus: CareerActionFocus): Omit<CareerActionStep, "id" | "window"
   const label = tool?.label ?? "Tezgâh";
   return {
     title: "Odak aracı",
-    body: `${label} aracında bir çıktı üret. Çıktı taslaktır; iş veya gelir vaadi değildir.`,
+    body: `${label} aracında bir çıktı üret. Çıktı taslaktır. Kapsamı ve süreyi karşı tarafla konuşursun.`,
     href: sealHref(toolHref(id)),
     cta: `${label} aracını aç`,
   };
@@ -434,7 +434,7 @@ function week3(live: CareerActionLive, focus: CareerActionFocus): Omit<CareerAct
   const slug = examSlug(live, focus);
   return {
     title: "Sınav kapısı",
-    body: "YetkinCV vaka testi bu odakta çözülür. Baraj 70. Satın alma tek başına rozet basmaz. Pratik çıktı Tezgâh, e-ticaret veya YetkinHibe üzerindedir.",
+    body: "YetkinCV vaka testi bu odakta çözülür. Baraj 70. Rozet, barajı geçen testten gelir. Pratik çıktı Tezgâh, e-ticaret veya YetkinHibe üzerindedir.",
     href: sealHref(examHref(slug)),
     cta: "Sınav kapısını aç",
   };

@@ -61,7 +61,7 @@ export async function loadYetkinhibeGrantCatalog(
   // Okuma yolu: geçersiz satır yalnız bellekte elenir, kalıcı yazma yoktur.
   const partitioned = partitionGrantCatalogRows(input, now);
   if (partitioned.served.length === 0) {
-    throw new GrantCatalogUnavailableError(partitioned.invalidIds.length > 0 ? "invalid_row" : "empty");
+    throw new GrantCatalogUnavailableError(partitioned.invalidIds.length >= 1 ? "invalid_row" : "empty");
   }
   return partitioned.served;
 }

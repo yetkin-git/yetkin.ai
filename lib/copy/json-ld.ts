@@ -11,8 +11,13 @@
  */
 
 import { YETKIN_BRAND } from "@/lib/copy/brand";
-import { LEGAL_ENTITY, LEGAL_PAGE_TITLE, LEGAL_WHATSAPP_HREF } from "@/lib/copy/legal-launch";
-import { CANONICAL_SITE_ORIGIN, PAGE_SEO, canonicalUrl } from "@/lib/copy/seo";
+import {
+  LEGAL_ENTITY,
+  LEGAL_PAGE_SLUGS,
+  LEGAL_PAGE_TITLE,
+  LEGAL_WHATSAPP_HREF,
+} from "@/lib/copy/legal-launch";
+import { CANONICAL_SITE_ORIGIN, DEFAULT_OG_IMAGE, PAGE_SEO, canonicalUrl } from "@/lib/copy/seo";
 
 export const ORGANIZATION_ID = `${CANONICAL_SITE_ORIGIN}/#organization` as const;
 export const WEBSITE_ID = `${CANONICAL_SITE_ORIGIN}/#website` as const;
@@ -57,7 +62,8 @@ export function serializeJsonLd(data: unknown): string {
     // JSON `\u0040` geçerlidir; tarayıcı/Google `@` okur, kenar script eklemez.
     .replace(
       /([a-zA-Z0-9._%+-]+)@([a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/g,
-      (_, user: string, domain: string) => `${user}\\u0040${domain}`,
+      (_, user: string, domain: string) =>
+        `${user}\\u0040${domain}`,
     );
 }
 
@@ -258,10 +264,55 @@ export type PricingProductInput = {
    * `billingDuration` alanı yasal metinle çelişiyordu, kaldırıldı.
    */
   monthly?: boolean;
+  /** Vitrin görseli (yol veya mutlak URL). Boşsa kök OG plakası (`DEFAULT_OG_IMAGE`). */
+  imagePath?: string | null;
 };
 
 function productAnchor(id: string): string {
   return id.replace(/[^a-z0-9]+/giu, "-");
+}
+
+/**
+ * Dijital teslim — kargo yoktur. Satıcı girişleri için `OfferShippingDetails`:
+ * ücret 0 TRY, hedef TR, işlem ve teslim süresi 0–0 gün.
+ */
+export function digitalShippingDetailsJsonLd(): JsonLdObject {
+  const zeroDays = {
+    "@type": "QuantitativeValue",
+    minValue: 0,
+    maxValue: 0,
+    unitCode: "DAY",
+  };
+  return {
+    "@type": "OfferShippingDetails",
+    shippingRate: {
+      "@type": "MonetaryAmount",
+      value: 0,
+      currency: "TRY",
+    },
+    shippingDestination: {
+      "@type": "DefinedRegion",
+      addressCountry: "TR",
+    },
+    deliveryTime: {
+      "@type": "ShippingDeliveryTime",
+      handlingTime: { ...zeroDays },
+      transitTime: { ...zeroDays },
+    },
+  };
+}
+
+/**
+ * Dijital erişim / abonelik iadesi. Hukuki dayanak `/legal/iade`:
+ * Mesafeli Sözleşmeler Yönetmeliği m.15 — ifa açık rızayla başladığında cayma yok.
+ */
+export function digitalMerchantReturnPolicyJsonLd(): JsonLdObject {
+  return {
+    "@type": "MerchantReturnPolicy",
+    applicableCountry: "TR",
+    returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted",
+    merchantReturnLink: canonicalUrl(`/legal/${LEGAL_PAGE_SLUGS.iade}`),
+  };
 }
 
 export function pricingProductJsonLd(input: PricingProductInput): JsonLdObject | null {
@@ -275,6 +326,7 @@ export function pricingProductJsonLd(input: PricingProductInput): JsonLdObject |
     name: input.name,
     description: input.description,
     url,
+    image: [canonicalUrl(input.imagePath || DEFAULT_OG_IMAGE)],
     brand: { "@type": "Brand", name: YETKIN_BRAND },
     offers: {
       "@type": "Offer",
@@ -283,6 +335,8 @@ export function pricingProductJsonLd(input: PricingProductInput): JsonLdObject |
       availability: "https://schema.org/InStock",
       url,
       seller: { "@id": ORGANIZATION_ID },
+      shippingDetails: digitalShippingDetailsJsonLd(),
+      hasMerchantReturnPolicy: digitalMerchantReturnPolicyJsonLd(),
       ...(input.monthly
         ? {
             priceSpecification: {

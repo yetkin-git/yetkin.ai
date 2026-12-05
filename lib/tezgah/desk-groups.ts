@@ -13,7 +13,7 @@ export const TEZGAH_DESK_GROUPS: readonly {
   { id: "web", label: "Web & Görsel", tools: ["dukkan", "studio-photo", "tetkik"] },
   {
     id: "catalog",
-    label: "Katalog & Web Aracı",
+    label: "Liste ve web aracı",
     tools: ["pazaryeri", "reklam", "technical-drawing", "saas-builder"],
   },
 ];

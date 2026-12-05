@@ -38,7 +38,7 @@ function assertClosed(plan: CareerActionPlan) {
   expect(blob).not.toContain("Yetenek Radarı");
   expect(blob).not.toMatch(/kazanırsın|işe yerleşirsin|gelir elde edersin/);
   expect(plan.disclaimer).toBe(CAREER_ACTION_PLAN_DISCLAIMER);
-  expect(plan.disclaimer).toContain("garanti etmez");
+  expect(plan.disclaimer).toContain("gelir garantisi vermez");
 }
 
 describe("30 günlük aksiyon planı", () => {
@@ -101,7 +101,7 @@ describe("30 günlük aksiyon planı", () => {
       live: EMPTY_CAREER_ACTION_LIVE,
     });
     assertClosed(plan);
-    expect(plan.overrideNote).toContain("rozet uydurmaz");
+    expect(plan.overrideNote).toContain("Canlı kayıtta doğrulanmış rozet yok");
     expect(hrefs(plan).join(" ")).not.toContain("/vize/");
     expect(hrefs(plan)[2]).toBe("/tezgah");
   });
@@ -245,7 +245,7 @@ describe("30 günlük aksiyon planı", () => {
     expect(planner).not.toContain("prisma");
     expect(planner).not.toContain("/freelancer");
     expect(CAREER_SEN.title).toBe("Kariyer");
-    expect(CAREER_SEN.description).toBe("YetkinCV, vize ve açık ilanlar");
+    expect(CAREER_SEN.description).toBe("YetkinCV, rozet ve açık ilanlar");
     expect(CAREER_SEN.footnote).toContain(CAREER_ACTION_PLAN_DISCLAIMER);
     expect(CAREER_SEN.footnote).not.toContain("Hedef rol");
     expect(readSrc("lib/copy/sen-voice/career.ts")).not.toContain("SWOT");

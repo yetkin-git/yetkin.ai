@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { productsJsonLd } from "@/lib/copy/json-ld";
+import { productsJsonLd, serializeJsonLd } from "@/lib/copy/json-ld";
 import { PAGE_SEO, sitemapRoutePolicy } from "@/lib/copy/seo";
 import { TEZGAH_FREE_MONTHLY_CREDITS, TEZGAH_GUEST_DAILY_LIMIT, TEZGAH_PRO_MONTHLY_CREDITS } from "@/lib/tezgah/catalog";
 import { tezgahProPoolLimit } from "@/lib/tezgah/quota";
@@ -65,7 +65,8 @@ describe("B-05 — deneme metni tek doğruluk kaynağından", () => {
     expect(TRIAL_COPY.periodDays).toBe(30);
     expect(TRIAL_COPY.headline).toContain("ücretsiz");
     expect(TRIAL_COPY.cancelLine).toContain("Dönem sonu iptali");
-    expect(TRIAL_COPY.honestyLine).toContain("iade taahhüdü değildir");
+    expect(TRIAL_COPY.honestyLine).toContain("kart doğrulama bedelidir");
+    expect(TRIAL_COPY.honestyLine).not.toContain("iade taahhüdü değildir");
 
     for (const file of [
       "lib/pricing/public-vitrine.ts",
@@ -113,7 +114,7 @@ describe("B-01 / §4.3 — YetkinCV ücretsiz sınav + ücretli yayın", () => {
     // Vitrin dürüstlüğü: sınav ücretsiz, yayın tek seferlik; puan satın alınmaz.
     const vitrine = readSrc("lib/pricing/public-vitrine.ts");
     expect(vitrine).toContain('id: "career:yetkincv-exam"');
-    expect(vitrine).toContain("Puan satın almadan değil test sonucundan oluşur");
+    expect(vitrine).toContain("Puanı uygulamalı test belirler.");
     expect(vitrine).toContain("Sınav, puan, SWOT ve 30/60/90 planı ücretsizdir");
   });
 
@@ -207,6 +208,42 @@ describe("SEO — Product/Offer, llms.txt, sitemap önceliği", () => {
     expect(offer.price).toBe("590.00");
     expect(offer.priceCurrency).toBe("TRY");
     expect(offer.availability).toBe("https://schema.org/InStock");
+  });
+
+  it("Product şeması image, shippingDetails ve hasMerchantReturnPolicy taşır; sahte puan yok", () => {
+    const nodes = productsJsonLd({
+      name: "test",
+      path: "/fiyatlandirma",
+      items: [
+        { id: "tezgah:pro", name: "Tezgâh Pro", description: "t", priceMajor: "590.00", path: "/fiyatlandirma" },
+      ],
+    });
+    const product = nodes[1]!;
+    expect(product.image).toEqual(["https://yetkin.ai/opengraph-image"]);
+    expect(product).not.toHaveProperty("aggregateRating");
+    expect(product).not.toHaveProperty("review");
+
+    const offer = product.offers as Record<string, unknown>;
+    expect(offer.shippingDetails).toEqual({
+      "@type": "OfferShippingDetails",
+      shippingRate: { "@type": "MonetaryAmount", value: 0, currency: "TRY" },
+      shippingDestination: { "@type": "DefinedRegion", addressCountry: "TR" },
+      deliveryTime: {
+        "@type": "ShippingDeliveryTime",
+        handlingTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 0, unitCode: "DAY" },
+        transitTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 0, unitCode: "DAY" },
+      },
+    });
+    expect(offer.hasMerchantReturnPolicy).toEqual({
+      "@type": "MerchantReturnPolicy",
+      applicableCountry: "TR",
+      returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted",
+      merchantReturnLink: "https://yetkin.ai/legal/iade",
+    });
+
+    // Serileştirilmiş çıktı geçerli JSON ve @-kaçışı geri çevrilebilir.
+    const parsed = JSON.parse(serializeJsonLd({ "@context": "https://schema.org", "@graph": nodes }));
+    expect(parsed["@graph"]).toHaveLength(2);
   });
 
   it("tutarı olmayan tek ürün boş grafik döndürür (uydurma Offer yok)", () => {

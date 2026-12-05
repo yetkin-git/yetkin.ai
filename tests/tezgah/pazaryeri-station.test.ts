@@ -253,7 +253,7 @@ describe("pazaryeri istasyonu — 25 ürün, taksonomi, teslimat, köprü", () =
 
     const preview = readSrc("components/tezgah/pazaryeri-preview.tsx");
     expect(preview).toContain("Bu Ürünler İçin Görsel Hazırla (studio-photo)");
-    expect(preview).toContain("Bu Katalog İçin Reklam Paketi Oluştur");
+    expect(preview).toContain("Bu liste için reklam paketi oluştur");
     expect(preview).toContain("data-pazaryeri-studio-handoff");
     expect(preview).toContain("data-pazaryeri-reklam-handoff");
 

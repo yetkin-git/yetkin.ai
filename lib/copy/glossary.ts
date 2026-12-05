@@ -20,11 +20,11 @@ export type GlossaryTerm = {
 export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
   {
     slug: "muhur",
-    term: "Mühür",
+    term: "Belge",
     definition:
-      "Bir dersin, sınavın veya belgenin sunucuda onaylandığını gösteren kalıcı damga. Satın alma mühür basmaz; barajı geçen sınav basar.",
+      "Bir dersin, sınavın veya çıktının kayıtta onaylandığını gösteren kalıcı kayıt işareti. Satın alma bu işareti oluşturmaz; barajı geçen sınav oluşturur.",
     tezgahExample:
-      "Tezgâh'ta ürettiğin ürün kartını portföye eklersin. Mühür, aynı işi sınavda gösterdiğinde Kariyer Kartına işlenir.",
+      "Tezgâh'ta ürettiğin ürün kartını portföye eklersin. Belge, aynı işi sınavda gösterdiğinde Kariyer Kartına işlenir.",
     toolHref: "/tezgah",
     toolLabel: "Tezgâhı aç",
     examHref: "/career",
@@ -32,11 +32,11 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
   },
   {
     slug: "vize",
-    term: "Vize",
+    term: "Doğrulanmış Rozet",
     definition:
-      "Doğrulanmış rozetin kamu adıdır. Eski aramalarda kariyer vizesi diye geçer. Kimlik numarası ve e-posta kartta yoktur.",
+      "Sınavı geçen yetkinliğin herkese açık kartı. Kimlik numarası ve e-posta kartta yoktur.",
     tezgahExample:
-      "Tezgâh çıktısını sınavla mühürlediğinde kart /vize adresinde açılır. İşveren bu bağdan belgenin durduğunu görür.",
+      "Tezgâh çıktısını sınavla onayladığında kart /vize adresinde açılır. İşveren bu bağdan belgenin durduğunu görür.",
     toolHref: "/tezgah",
     toolLabel: "Tezgâhta örnek üret",
     examHref: "/career",
@@ -44,11 +44,11 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
   },
   {
     slug: "vize-muhru",
-    term: "Vize Mührü",
+    term: "Doğrulanmış Rozet Belgesi",
     definition:
-      "Vizenin üzerindeki tek damga. İptal edilen sertifikanın mühürü kamu kartında durmaz.",
+      "Doğrulanmış rozetin üzerindeki tek kayıt işareti. İptal edilen sertifikanın kaydı kamu kartında durmaz.",
     tezgahExample:
-      "Tezgâh taslağı mühür değildir. Mühür, uygulamalı testi geçtiğinde Kariyer Kartına işlenir.",
+      "Tezgâh taslağı belge sayılmaz. Belge, uygulamalı testi geçince Kariyer Kartına işlenir.",
     toolHref: "/tezgah?tool=proposal",
     toolLabel: "Teklif taslağı üret",
     examHref: "/career",
@@ -70,9 +70,9 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
     slug: "liyakat-pasaportu",
     term: "Liyakat Pasaportu",
     definition:
-      "Rozetlerin ve doğrulama bağlarının toplandığı kimlik defteri. Vatandaşlık belgesi değildir.",
+      "Rozetlerin ve doğrulama bağlarının toplandığı kimlik defteri.",
     tezgahExample:
-      "Her tezgâh aracı bir pratik bırakır. Pasaporttaki damga, o pratiğin sınav karşılığıdır.",
+      "Her tezgâh aracı bir pratik bırakır. Pasaporttaki kayıt işareti, o pratiğin sınav karşılığıdır.",
     toolHref: "/tezgah",
     toolLabel: "Tezgâhı aç",
     examHref: "/career",
@@ -84,7 +84,7 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
     definition:
       "Liyakat pasaportunun kamu dilindeki adıdır. Paylaşılan bağ /vize kartıdır; hesap şifresi bu bağda yoktur.",
     tezgahExample:
-      "Ürettiğin teklif veya ürün kartını portföy özetine eklersin. Kartı açan kişi damgayı ve kısa kanıtı görür.",
+      "Ürettiğin teklif veya ürün kartını portföy özetine eklersin. Kartı açan kişi kayıt işaretini ve kısa kanıtı görür.",
     toolHref: "/tezgah?tool=proposal",
     toolLabel: "Teklif yaz",
     examHref: "/career",
@@ -94,7 +94,7 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
     slug: "kanit-yolu",
     term: "Kanıt yolu",
     definition:
-      "Bir uzmanlık paketinin ders sırası. Yol bitince sınav açılır. Yolun kendisi belge basmaz.",
+      "Bir uzmanlık paketinin ders sırası. Yol bitince sınav açılır. Belge, sınavı geçince gelir.",
     tezgahExample:
       "Tezgâh, kanıt yolundaki işi masada dener. Örneğin e-ticaret yolunda ürün açıklamasını pazaryeri aracıyla yazarsın.",
     toolHref: "/tezgah?tool=pazaryeri",
@@ -107,7 +107,7 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
     term: "Durak",
     definition: "Kanıt yolundaki tek ders. Durağı bitirmek o dersin kaydını düşer; sertifika ayrı sınavdadır.",
     tezgahExample:
-      "Durakta gördüğün tabloyu veya e-postayı Tezgâh'ta kendi cümlenle yeniden üretirsin. Hazır cevap ezberi değildir.",
+      "Durakta gördüğün tabloyu veya e-postayı Tezgâh'ta kendi cümlenle yeniden üretirsin.",
     toolHref: "/tezgah",
     toolLabel: "Dersi tezgâhta dene",
     examHref: "/tezgah",
@@ -118,7 +118,7 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
     term: "Baraj",
     definition: "Yetkinlik testinin geçme eşiği. Altında kalan sonuç belgelenmez.",
     tezgahExample:
-      "Tezgâh pratiği barajı geçirmez. Baraj, YetkinCV veya ilgili testteki sunucu puanıdır.",
+      "Tezgâh pratiği barajı geçirmez. Baraj, YetkinCV veya ilgili testteki kayıtlı puandır.",
     toolHref: "/tezgah",
     toolLabel: "Tezgâhta pratik yap",
     examHref: "/career",
@@ -128,9 +128,9 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
     slug: "tezgah",
     term: "Tezgâh",
     definition:
-      "Tezgâh, ürün kartı, teklif, hibe dosyası, reklam metni ve web site analizi üreten çalışma masasıdır. Ücretli ilan tahtası değildir.",
+      "Tezgâh, ürün kartı, teklif, hibe dosyası, reklam metni ve web site analizi üreten çalışma masasıdır.",
     tezgahExample:
-      "Misafir günde üç üretim yapar. Çıktıyı kaydetmek için ücretsiz hesap yeter. Cüzdan bu masada zorunlu değildir.",
+      "Misafir günde üç üretim yapar. Çıktıyı kaydetmek için ücretsiz hesap yeter.",
     toolHref: "/tezgah",
     toolLabel: "Tezgâhı aç",
     examHref: "/tezgah",
@@ -140,7 +140,7 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
     slug: "vitrin",
     term: "Vitrin",
     definition:
-      "Herkese açık ürün veya uzman yüzü. Uzman vitrini rozet kartıdır. Mağaza vitrini dijital dükkân sayfasıdır. İkisi de ödeme kasası değildir.",
+      "Herkese açık ürün veya uzman yüzü. Uzman vitrini rozet kartıdır; mağaza vitrini dijital dükkân sayfasıdır.",
     tezgahExample:
       "Dijital dükkân aracı tek sayfalık vitrin basar. YetkinCV yetenek vitrini ise /career/vitrin dizininde, en az beş kişi varken açılır.",
     toolHref: "/tezgah?tool=dukkan",
@@ -154,7 +154,7 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
     definition:
       "Küçük ve orta ölçekli işletmelere destek programı açan kamu kurumu. Uygunluk, çağrı metninden okunur; platform onay vermez.",
     tezgahExample:
-      "Hibe aracı, yazdığın iş fikrine göre katalogdaki çağrıyı eşler ve proje dosyası taslağı üretir. Karar kurumundur.",
+      "Hibe aracı, yazdığın iş fikrine göre listedeki çağrıyı eşler ve proje dosyası taslağı üretir. Karar kurumundur.",
     toolHref: "/tezgah?tool=grant",
     toolLabel: "Hibe dosyası taslağı",
     examHref: "/tezgah",
@@ -166,7 +166,7 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
     definition:
       "Araştırma ve teknoloji projelerine destek veren ulusal kurum. Çağrı şartı her programda ayrıdır.",
     tezgahExample:
-      "Tezgâh, Ar-Ge fikrini proje diline çevirmene yardım eder. Destek tutarını ve kabulü uydurmaz.",
+      "Tezgâh, Ar-Ge fikrini proje diline çevirmene yardım eder. Destek tutarı ve kabul kurumun metninde kalır.",
     toolHref: "/tezgah?tool=grant",
     toolLabel: "Proje taslağı yaz",
     examHref: "/tezgah",
@@ -188,7 +188,7 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
     term: "KOBİGEL",
     definition: "KOSGEB'in KOBİ gelişim destek programı ailesi. Şartname program yılında değişir.",
     tezgahExample:
-      "Dijitalleşme veya üretim fikrini hibe aracına yazarsın. Araç katalog eşleşmesi yapar, kabul mektubu basmaz.",
+      "Dijitalleşme veya üretim fikrini hibe aracına yazarsın. Araç liste eşleşmesi yapar. Kabul mektubu kurumdan gelir.",
     toolHref: "/tezgah?tool=grant",
     toolLabel: "KOBİGEL taslağı",
     examHref: "/tezgah",
@@ -200,7 +200,7 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
     definition:
       "Ticaret Bakanlığı'nın markaların yurt dışında büyümesi için açtığı destek programı. Marka tescili ve ihracat şartı programa bağlıdır.",
     tezgahExample:
-      "Pazaryeri aracı yurt dışı ürün metnini düzenler. Turquality kabulünü veya destek tutarını yazmaz.",
+      "Pazaryeri aracı yurt dışı ürün metnini düzenler. Turquality kabulü ve destek tutarı kurumun metninde kalır.",
     toolHref: "/tezgah?tool=pazaryeri",
     toolLabel: "Ürün metnini hazırla",
     examHref: "/tezgah",
@@ -212,7 +212,7 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
     definition:
       "Bir kişinin bir ay tam zamanlı çalışmasına denk iş gücü birimi. Hibe bütçesinde personel kalemi çoğu zaman böyle yazılır.",
     tezgahExample:
-      "Proje dosyasında iki kişi yarım dönem çalışacaksa bunu adam-ay cümlesine çevirirsin. Tutar uydurulmaz.",
+      "Proje dosyasında iki kişi yarım dönem çalışacaksa bunu adam-ay cümlesine çevirirsin. Tutarı çağrıdaki kalemden alırsın.",
     toolHref: "/tezgah?tool=grant",
     toolLabel: "Personel gerekçesi yaz",
     examHref: "/tezgah",
@@ -236,7 +236,7 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
     definition:
       "Canlı müşteri verisi olmadan denenen çalışma yüzeyi. Tezgâh misafir kotası bu denemenin kendisidir.",
     tezgahExample:
-      "Üç ücretsiz üretimde metni görürsün. Beğenmezsen kaydetmezsin. Deneme, rozet basmaz.",
+      "Üç ücretsiz üretimde metni görürsün. Beğenmezsen kaydetmezsin. Rozet, sınavı geçince gelir.",
     toolHref: "/tezgah",
     toolLabel: "Denemeyi başlat",
     examHref: "/tezgah",
@@ -246,7 +246,7 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
     slug: "iki-adimli-dogrulama",
     term: "İki Adımlı Doğrulama",
     definition:
-      "Şifrenin yanına ikinci bir kod isteyen kilit. Hesap güvenliğidir; rozet veya ödeme yerine geçmez.",
+      "Şifrenin yanına ikinci bir kod isteyen kilit. Hesap güvenliğidir; rozet ve ödemeden ayrı durur.",
     tezgahExample:
       "Tezgâh çıktısını müşteriye göndermeden önce hesabının ikinci kilidi açık olsun. Araç bu kodu üretmez ve istemez.",
     toolHref: "/tezgah",
@@ -258,7 +258,7 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
     slug: "kimlik-dogrulama",
     term: "Kimlik Doğrulama",
     definition:
-      "Fatura için yazdığın ad ve vergi bilgisi. Nüfus müdürlüğü sorgusu değildir. TCKN kamu kartında gösterilmez.",
+      "Fatura için yazdığın ad ve vergi bilgisi. TCKN kamu kartında yer almaz.",
     tezgahExample:
       "Tezgâh metni kimlik belgesi istemez. Fatura bilgisi yalnız satın alma kasasında, ayrı alanda durur.",
     toolHref: "/tezgah",
@@ -270,9 +270,9 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
     slug: "yetenek-radari",
     term: "Yetenek Radarı",
     definition:
-      "Hangi dikeyde kaç doğrulanmış rozet olduğunu gösteren kamu sayımı. Beşten az kişide sayı ve liste basılmaz.",
+      "Hangi dikeyde kaç doğrulanmış rozet olduğunu gösteren kamu sayımı. Beşten az kişide sayı ve liste gizli kalır.",
     tezgahExample:
-      "Radar skor uydurmaz. Tezgâhta üretim yapar, sınavı geçersen kartın dizine ancak eşik dolunca düşer.",
+      "Radar skoru kayıttan okur. Tezgâhta üretim yapar, sınavı geçersen kartın dizine ancak eşik dolunca düşer.",
     toolHref: "/tezgah",
     toolLabel: "Tezgâhta pratik yap",
     examHref: "/career",
@@ -293,7 +293,7 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
   {
     slug: "liyakat-karnesi",
     term: "Liyakat Karnesi",
-    definition: "Rozetlerinin ve sınav barajının sakin özeti. Okul karnesi değildir; iş garantisi yazmaz.",
+    definition: "Rozetlerinin ve sınav barajının özeti. İş garantisi vermez.",
     tezgahExample:
       "Karnede gördüğün boş satır, o dersin sınavının henüz geçilmediğini söyler. Tezgâh o satırı kendiliğinden doldurmaz.",
     toolHref: "/tezgah",
@@ -331,7 +331,7 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
     definition:
       "Ürettiğin metni kendi mağazanda, teklifinde veya reklamında kullanma izni. Platform bu metni başkasına satmaz.",
     tezgahExample:
-      "Tezgâh çıktısını indirip kendi kanalında yayınlarsın. Çıktının altında üretim kredisi durur; bu bir satış ortaklığı değildir.",
+      "Tezgâh çıktısını indirip kendi kanalında yayınlarsın. Çıktının altında üretim kredisi durur; bu satış ortaklığı sayılmaz.",
     toolHref: "/tezgah?tool=dukkan",
     toolLabel: "Yayınlanacak sayfayı üret",
     examHref: "/tezgah",
@@ -352,9 +352,9 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
     slug: "cirak-karnesi",
     term: "Çırak Karnesi",
     definition:
-      "Genç öğrenme odasının ilerleme özeti. Yetişkin uzmanlık rozetiyle aynı belge değildir.",
+      "Genç öğrenme odasının ilerleme özeti. Yetişkin uzmanlık rozeti ayrı bir belgedir.",
     tezgahExample:
-      "Yetişkin tezgâhı çırak karnesine puan yazmaz. Yetkinlik için YetkinCV testi ayrıdır.",
+      "Yetişkin tezgâhı çırak karnesine puan işlemez. Yetkinlik için YetkinCV testi ayrıdır.",
     toolHref: "/tezgah",
     toolLabel: "Yetişkin tezgâhı aç",
     examHref: "/career",
@@ -366,7 +366,7 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
     definition:
       "Genç odada biriken gelişim puanı. Yetişkin sertifikası XP ile açılmaz. Puan satın alınmaz.",
     tezgahExample:
-      "Tezgâh üretimi XP basmaz. Yetişkinde karşılığı, sınavı geçen doğrulanmış rozettir.",
+      "Tezgâh üretimi XP getirmez. Yetişkinde karşılığı, sınavı geçen doğrulanmış rozettir.",
     toolHref: "/tezgah",
     toolLabel: "Yetişkin üretim yap",
     examHref: "/tezgah",

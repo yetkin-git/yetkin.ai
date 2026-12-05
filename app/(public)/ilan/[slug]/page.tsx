@@ -34,7 +34,7 @@ export async function generateMetadata({
   if (!job) {
     return pageMetadata({
       title: "İlan bulunamadı",
-      description: "Bu başvuru adresi açık bir ilana bağlı değil.",
+      description: "Bu adres kapanmış veya süresi dolmuş bir ilana ait.",
       path,
       robots: { index: false, follow: false },
     });
@@ -69,7 +69,7 @@ export default async function KurumsalJobApplyPage({
         <PageHeader
           eyebrow="Başvuru"
           title="İlan okunamadı"
-          description="Kayıt şu an yüklenemedi. Sahte ilan basılmaz."
+          description="İlan şu an yüklenemedi. Birkaç saniye sonra yeniden dene."
         />
       </RoomFrame>
     );
@@ -112,7 +112,7 @@ export default async function KurumsalJobApplyPage({
       <PageHeader
         eyebrow={job.companyName}
         title={job.title}
-        description={`${job.verticalLabel}. ${job.criteriaLine ?? "Yetkinlik ağırlığı tanımlı değil."} Baraj ${job.minScore}/100. Mülakat kontenjanı ilk ${job.shortlistLimit} aday.`}
+        description={`${job.verticalLabel}. ${job.criteriaLine ?? "Yetkinlik ağırlığı henüz tanımlanmamış."} Baraj ${job.minScore}/100. Mülakat kontenjanı ilk ${job.shortlistLimit} aday.`}
       />
       <div className="mt-4 grid items-start gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(18rem,0.8fr)]">
         <Card title="Pozisyon" eyebrow="İlan">
@@ -126,14 +126,14 @@ export default async function KurumsalJobApplyPage({
               ))}
             </ul>
           ) : (
-            <p className="mt-4 text-sm">Bu ilanın yetkinlik ağırlığı tanımlı değil. Sahte kriter yazılmaz.</p>
+            <p className="mt-4 text-sm">Bu ilanda yetkinlik ağırlığı henüz tanımlanmamış. Ağırlık tanımlanınca puanlama açılır.</p>
           )}
           <p className="mt-3 text-sm font-medium">{job.criteriaLine ?? "Ağırlık toplamı yok."}</p>
           <ul className="mt-4 grid gap-2 text-sm">
             <li>Minimum baraj: {job.minScore}/100</li>
             {job.deadlineLabel ? <li>Son başvuru: {job.deadlineLabel}</li> : null}
             <li>İlk {job.shortlistLimit} aday mülakat listesine girer.</li>
-            <li>Alt puanlar sunucudaki YetkinCV vaka testinden yazılır. Ağırlıklı sonuç o puanlardan hesaplanır.</li>
+            <li>Puan, çözdüğün uygulamalı testten gelir. Ağırlıklı sonuç o puanlardan hesaplanır.</li>
           </ul>
         </Card>
         <KurumsalJobApplyGate

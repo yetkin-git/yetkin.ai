@@ -7,7 +7,7 @@ export const CAREER_COACH_DISCLAIMER =
 export const CAREER_COACH_SEN = {
   eyebrow: "Kariyer koçu",
   title: "CV, SWOT ve koç diyaloğu",
-  lead: "Hedef rolünü, deneyim özetini ve çalışma biçimini yaz. Doğrulanmış rozetlerin sicilden bağlanır. Kazanmadığın belge doğrulanmış yazılmaz.",
+  lead: "Hedef rolünü, deneyim özetini ve çalışma biçimini yaz. Doğrulanmış rozetlerin kayıttan bağlanır. Kazanmadığın belge listede doğrulanmış görünmez.",
   targetRoleLabel: "Hedeflediğin rol veya alan",
   targetRolePlaceholder: "Freelancer dijital danışman",
   experienceLabel: "Mevcut deneyim ve beceri özeti",
@@ -21,9 +21,9 @@ export const CAREER_COACH_SEN = {
   generateCta: "CV ve SWOT üret",
   generating: "Koç hazırlıyor…",
   fallbackNote:
-    "Canlı model bu tur yanıt vermedi. Taslak, yazdığın özet ve sicildeki doğrulanmış rozetlerle hazırlandı.",
+    "Canlı model bu tur yanıt vermedi. Taslak, yazdığın özet ve kayıttaki doğrulanmış rozetlerle hazırlandı.",
   missingKeyNote:
-    "Yapay zekâ anahtarı tanımlı değil. Taslak, yazdığın özet ve sicildeki doğrulanmış rozetlerle hazırlandı.",
+    "Yapay zekâ anahtarı yok. Taslak, yazdığın özet ve kayıttaki doğrulanmış rozetlerle hazırlandı.",
   llmNote: "Taslak, yazdığın özet ve doğrulanmış rozetlerden üretildi.",
   cvTitle: "Profesyonel CV ve freelancer vitrin metni",
   copyCta: "Metni kopyala",
@@ -49,9 +49,9 @@ export const CAREER_COACH_SEN = {
     "İlk freelancer teklifimi nasıl yazarım?",
   ],
   emptyBadges:
-    "Bağlanacak doğrulanmış rozet yok. Akademi sınavı geçilmeden rozet doğrulanmış yazılmaz.",
+    "Bağlanacak doğrulanmış rozet yok. Akademi sınavı geçilince rozet kayda düşer.",
   badgeBound: (count: number) =>
-    `${count} doğrulanmış rozet bu talebe bağlanır. Listede olmayan belge doğrulanmış yazılmaz.`,
+    `${count} doğrulanmış rozet bu talebe bağlanır. Listede olmayan belge kayda doğrulanmış düşmez.`,
   error: "Koç şu an cevap veremedi. Biraz sonra yeniden dene.",
   invalid: "Hedef rol, deneyim özeti ve çalışma hedefi gerekli.",
   disclaimer: CAREER_COACH_DISCLAIMER,

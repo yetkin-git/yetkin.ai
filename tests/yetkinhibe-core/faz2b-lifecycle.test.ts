@@ -146,7 +146,7 @@ describe("Faz 2B ajans matrisi ve radar", () => {
     const rows = openCallsForCompanyProfile(PROFILE, [wide, otherNace, tooBig, unverified], NOW);
     expect(rows.map((row) => row.grantId)).toEqual(["cagri-47"]);
     expect(companyProfileBrief({ ...PROFILE, naceGroup: "99" })).toBeNull();
-    expect(radarGrantText(null, false, [wide], NOW)).toMatch(/profilin kayıtlı değil/);
+    expect(radarGrantText(null, false, [wide], NOW)).toMatch(/Kayıtlı firma profilin yok/);
     expect(radarGrantText(PROFILE, true, [otherNace], NOW)).toMatch(/uyan doğrulanmış açık çağrı yok/);
   });
 
@@ -193,7 +193,10 @@ describe("Faz 2B fiyat, mağaza ve şerit", () => {
     });
     expect(wide.isletme).toBe("kobi");
     expect(wide.nace).toBe("47");
-    expect(prefillFromStore({ storeName: "Boş", categories: [] }).scaleLabel).toMatch(/uydurulmadı/);
+    expect(prefillFromStore({ storeName: "Boş", categories: [] }).scaleLabel).toMatch(
+      /mağaza verisinden alamadık/,
+    );
+    expect(prefillFromStore({ storeName: "Boş", categories: [] }).scaleLabel).not.toMatch(/uydurulmadı/);
     expect(grantDossierHref("Market", "store-1234")).toContain("store=store-1234");
     expect(grantDossierHref("Market", "store-1234")).toContain("sekme=analiz");
     expect(grantDossierHref("Market")).toContain("sekme=proje");

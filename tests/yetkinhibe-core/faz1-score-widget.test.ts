@@ -194,6 +194,6 @@ describe("YetkinHibe kamu widget NACE ve il", () => {
     // Ş4 — eşleşme yoksa yüzde basılmaz; `null` dürüst cevaptır.
     expect(result.matchScorePct).toBeNull();
     expect(result.constraintLabel).toBeNull();
-    expect(result.supportBand).toBe("Bu profil için katalogda açık çağrı eşleşmedi.");
+    expect(result.supportBand).toBe("Bu profil için program listesinde açık çağrı eşleşmedi.");
   });
 });

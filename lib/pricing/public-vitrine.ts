@@ -112,7 +112,7 @@ function catalogItem(input: {
     honesty: price.honesty,
     amountMinor: price.amountMinor,
     priceLabel: price.label,
-    statusLabel: live ? "Katalog" : price.label,
+    statusLabel: live ? "Liste" : price.label,
   };
 }
 
@@ -169,7 +169,7 @@ export async function loadPublicPricingVitrine(): Promise<PublicPricingVitrine> 
         yetkinCvPublicationEntry.amountMinor,
         SETTLEMENT_CURRENCY,
       )}`
-    : "Kamuya açık yayın henüz satışta değil; sınav şimdilik tamamen ücretsiz";
+    : "Kamuya açık yayın henüz satışa kapalı; sınav şimdilik tamamen ücretsiz";
 
   return {
     freeStart: {
@@ -222,7 +222,7 @@ export async function loadPublicPricingVitrine(): Promise<PublicPricingVitrine> 
       code: "YETKINCV",
       title: "YetkinCV Uygulamalı Sınav",
       summary:
-        "Sınav, puan, SWOT ve 30/60/90 planı ücretsizdir. Puan satın almadan değil test sonucundan oluşur.",
+        "Sınav, puan, SWOT ve 30/60/90 planı ücretsizdir. Puanı uygulamalı test belirler.",
       lines: [
         "Uygulamalı vaka testi — ücretsiz",
         "Puan, SWOT ve 30/60/90 planı — ücretsiz",

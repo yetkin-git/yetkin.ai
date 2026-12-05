@@ -8,7 +8,7 @@ import { tezgahDeskHref, type TezgahToolId } from "@/lib/tezgah/catalog";
 
 export const CAREER_DESK_KINDS = [
   { id: "PHOTO_STUDIO", label: "Fotoğraf & Görsel Stüdyo" },
-  { id: "MARKETPLACE_SEO", label: "Pazaryeri SEO & Katalog" },
+  { id: "MARKETPLACE_SEO", label: "Pazaryeri SEO ve liste" },
   { id: "ADS_MANAGEMENT", label: "Özel Reklam Yönetimi" },
   { id: "SITE_EDIT", label: "Web Sitesi Teknik Düzenleme" },
 ] as const;
@@ -81,7 +81,7 @@ export function buildCareerDeskPackage(input: {
     `Ürün: ${input.productTitle}.`,
     `SKU: ${sku}.`,
     `Onaylı stok: ${input.approvedStockQty} adet.`,
-    "Bu kayıt yalnız sizin Kariyer çalışma odanıza yazılır. Kamu ilanı açılmaz.",
+    "Bu kayıt yalnız senin Kariyer çalışma odana yazılır. Kamu ilanı açılmaz.",
   ]
     .join(" ")
     .slice(0, 2000);

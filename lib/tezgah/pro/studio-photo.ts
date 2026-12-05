@@ -196,7 +196,7 @@ export function buildStudioPhoto(
       pass: true,
       detail: white
         ? `${standardLabel}. Ana kare yazısız beyaz fon hedefiyle üretilir.`
-        : `${standardLabel}. Yaşam/reklam sahnesi; ana karede okunabilir yazı basılmaz.`,
+        : `${standardLabel}. Yaşam veya reklam sahnesi. Ana kare yazısız kalır.`,
     },
     {
       market: scene.marketLabel,
@@ -224,7 +224,7 @@ export function buildStudioPhoto(
       market: scene.marketLabel,
       label: "Yazısız ana kare",
       pass: true,
-      detail: "Prompt marka/telif/metin basımını yasaklar; ana karede fiyat veya logo basılmaz.",
+      detail: "Ana karede fiyat ve logo yer almaz. Marka yazısı da ana karede durmaz.",
     },
   ];
 
@@ -250,7 +250,7 @@ export function buildStudioPhoto(
   const producedLine =
     producedWidthPx != null && producedHeightPx != null
       ? `Üretilen görsel: ${producedWidthPx}×${producedHeightPx} px.`
-      : "Üretilen görsel: sunucu yanıtı bekleniyor.";
+      : "Üretilen görsel: yanıt bekleniyor.";
 
   const markdown = [
     "## Görsel stüdyo",
@@ -260,7 +260,7 @@ export function buildStudioPhoto(
     standardLabel,
     producedLine,
     "",
-    "## Üretim promptu (sunucu)",
+    "## Üretim promptu",
     prompt,
     "",
     "## Kural denetimi",

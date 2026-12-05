@@ -114,7 +114,7 @@ export function KurumsalOfferForm() {
         return;
       }
       emitSemConversion("form", { form: "kurumsal", packageKey });
-      setMessage("Talebiniz alındı. Kurumsal paneliniz tanımlanınca e-posta ile bilgilendirilirsiniz.");
+      setMessage("Talebin alındı. Panelin hazır olunca e-posta ile haber veririz.");
       setNote("");
       setFieldErrors({});
     } catch {
@@ -170,7 +170,7 @@ export function KurumsalOfferForm() {
             setCity(event.target.value as (typeof KURUMSAL_LEAD_PROVINCES)[number] | "")
           }
         >
-          <option value="">İl seçin</option>
+          <option value="">İl seç</option>
           {KURUMSAL_LEAD_PROVINCES.map((name) => (
             <option key={name} value={name}>
               {name}
@@ -205,7 +205,7 @@ export function KurumsalOfferForm() {
         </select>
       </label>
       <label className="grid gap-1.5 text-sm font-medium md:col-span-2">
-        Talebiniz
+        Talebin
         <SmartTextarea
           context="kurumsal"
           value={note}
@@ -232,7 +232,7 @@ export function KurumsalOfferForm() {
       ) : null}
       <div className="md:col-span-2">
         <Button type="submit" disabled={pending}>
-          {pending ? "Gönderiliyor" : "Talebinizi bırakın"}
+          {pending ? "Gönderiliyor" : "Talebini bırak"}
           <IconArrow className="h-3.5 w-3.5" />
         </Button>
       </div>

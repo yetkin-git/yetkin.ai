@@ -37,19 +37,19 @@ const TAB_LABEL: Record<HibeTab, string> = {
 const ORIENTATION = [
   {
     title: "KOSGEB",
-    body: "Girişimci, ileri girişimci ve dijital dönüşüm çağrıları kurum ilanına bağlıdır. Kim başvurur ve hangi belge istenir, katalog satırında yoksa ilandan okunur.",
+    body: "Girişimci, ileri girişimci ve dijital dönüşüm çağrıları kurum ilanına bağlıdır. Kim başvurur ve hangi belge istenir, liste satırında yoksa ilandan okunur.",
   },
   {
     title: "TÜBİTAK",
-    body: "1501 ve 1507 sanayi Ar-Ge çağrıları başvuru penceresi ve belge listesiyle katalogda durur. Pencere kapalıysa satır uygun listeye girmez.",
+    body: "1501 ve 1507 sanayi Ar-Ge çağrıları başvuru penceresi ve belge listesiyle listede durur. Pencere kapalıysa satır uygun listeye girmez.",
   },
   {
     title: "Ticaret Bakanlığı",
-    body: "E-ihracat ve pazarlama destekleri ihracat faaliyeti şartına bağlanabilir. Oran ve tavan katalog tutarıdır; ilan edilmemiş havuz sıfır yazılmaz.",
+    body: "E-ihracat ve pazarlama destekleri ihracat faaliyeti şartına bağlanabilir. Oran ve üst limit liste tutarıdır.",
   },
   {
     title: "Kalkınma Ajansları",
-    body: "İl ve bölge kısıtı çağrı satırındadır. Ajans ilanı resmî bağlantıdadır. Bu ekran başvuru yapmaz.",
+    body: "İl ve bölge kısıtı çağrı satırındadır. Ajans ilanı resmî bağlantıdadır.",
   },
 ] as const;
 
@@ -218,14 +218,14 @@ export function HibeOsCockpit({
             <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-emerald-800">Tam Proje Dosyası</p>
             <p className="mt-1 text-sm leading-6">
               {price.priceLabel ? <strong>{price.priceLabel}</strong> : "Fiyat şu an yayınlanmadı. Ücretsiz taslak çalışmaya devam eder."}
-              {price.proActive ? " Tezgâh Pro aktif. Tam dosya yine katalog tutarıyla tahsil edilir." : ""}
+              {price.proActive ? " Tezgâh Pro aktif. Tam dosya yine liste tutarıyla tahsil edilir." : ""}
             </p>
             <HibeGrantDossierBuy priceLabel={price.priceLabel} />
           </div>
         </div>
         <span className="inline-flex items-center gap-1 text-xs text-[var(--muted)]">
           <IconShield className="h-3.5 w-3.5" />
-          Resmî onay değildir
+          Ön uygunluk
         </span>
       </section>
 
@@ -233,7 +233,7 @@ export function HibeOsCockpit({
         <Kpi label="Analiz edilen firma profili" value={data.kpis.profiles} />
         <Kpi label="Eşleşen destek programı" value={data.kpis.matched} />
         <Kpi label="Hazırlanan proje dosyası" value={data.kpis.dossiers} />
-        <Kpi label="En yüksek tek program tavanı" value={data.kpis.scopeLabel} />
+        <Kpi label="En yüksek tek program üst limiti" value={data.kpis.scopeLabel} />
       </section>
 
       <HibeContextualBridges cameFrom={bridgeCameFrom} tezgahHref={tezgahHref} />
@@ -422,7 +422,7 @@ export function HibeOsCockpit({
               ) : null}
             <ul className="space-y-3">
               {data.analysis.length === 0 ? (
-                <li className="text-sm">Katalogda bu profil için çağrı listelenmedi. Faaliyet alanını veya ili değiştirip yeniden hesapla.</li>
+                <li className="text-sm">Listede bu profil için çağrı yok. Faaliyet alanını veya ili değiştirip yeniden hesapla.</li>
               ) : (
                 data.analysis.map((row) => {
                   const next = projectHref(row.grantId, defaults, queryContext);
@@ -441,11 +441,11 @@ export function HibeOsCockpit({
                           <p className="text-sm">{grantFitGapLine(row)}</p>
                         </div>
                       </div>
-                      <p className="mt-1 text-xs text-[var(--muted)]">Ön uyum resmî onay oranı değildir.</p>
+                      <p className="mt-1 text-xs text-[var(--muted)]">Ön uyum, kurum kararından önceki tahmindir.</p>
                       {row.deadlineLabel ? <p className="mt-2 text-sm" data-hibe-deadline="">{row.deadlineLabel}</p> : null}
                       <p className="mt-1 text-xs text-[var(--muted)]">{row.catalogCheckedLabel}</p>
                       {row.ceilingLabel ? (
-                        <p className="mt-2 text-sm">Program üst limiti (senin alacağın tutar değil): {row.ceilingLabel}</p>
+                        <p className="mt-2 text-sm">Program üst limiti: {row.ceilingLabel}. Alacağın tutar proje bütçesine göre hesaplanır.</p>
                       ) : null}
                       <ul className="mt-2 space-y-1 text-sm leading-6">
                         {row.reasons.map((reason) => (

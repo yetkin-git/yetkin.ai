@@ -364,7 +364,7 @@ export async function pullAmazonOrders(
       nextToken = page.nextToken;
       pages += 1;
       if (pages >= AMAZON_ORDER_MAX_PAGES) {
-        throw new AmazonRemoteError("Amazon sipariş penceresi sayfa tavanında.");
+        throw new AmazonRemoteError("Amazon sipariş penceresi sayfa üst limitinde.");
       }
     }
   }

@@ -140,7 +140,7 @@ export function TezgahGuestCheckoutCard() {
           <h3 className="mt-1 text-base font-semibold text-[var(--foreground)]">
             {priceLabel
               ? `Tezgâh Pro — 30 günlük erişim paketi · 500 kredi (otomatik yenileme yok) · ${priceLabel}`
-              : "Katalog fiyatı yükleniyor"}
+              : "Liste fiyatı yükleniyor"}
           </h3>
         </div>
       </div>
@@ -192,7 +192,7 @@ export function TezgahGuestCheckoutCard() {
         </div>
       ) : (
         <p className="mt-3 text-sm leading-6 text-[var(--muted)]">
-          Katalogda aktif fiyat satırı yok; kayıtsız ödeme kapalı. Sınav ve ücretsiz kredin kullanılabilir durumda.
+          Listede aktif fiyat satırı yok. Sınav ve ücretsiz kredin kullanılabilir durumda.
         </p>
       )}
     </div>

@@ -578,8 +578,8 @@ export function ProfitEnginesPanel({ view }: { view: OsCockpitView }) {
       <section className="rounded-2xl border border-[var(--border)] p-4">
         <h2 className="text-sm font-semibold">Maliyet, KDV ve kargo baremi</h2>
         <p className="mt-1 text-xs text-[var(--muted)]">
-          Kâr hesabı uydurma yapmaz. Maliyeti TL, desiyi gram, oranı yüzde olarak sen girersin. Satış fiyatı KDV
-          dahildir; KDV net kârdan düşer.
+          Maliyeti TL, desiyi gram, oranı yüzde olarak gir; kârı panel hesaplar. Satış fiyatı KDV dahildir; KDV
+          net kârdan düşer.
         </p>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="sm:col-span-2">
@@ -744,7 +744,7 @@ export function ProfitEnginesPanel({ view }: { view: OsCockpitView }) {
         />
         <div className="mt-3 flex flex-wrap gap-2">
           <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => void runSimulate()}>
-            Sunucuda doğrula
+            Kaydı doğrula
           </Button>
           <Button
             type="button"
@@ -791,7 +791,7 @@ export function ProfitEnginesPanel({ view }: { view: OsCockpitView }) {
         )}
         {sim ? (
           <p className="mt-2 text-xs text-[var(--muted)]">
-            Sunucu doğrulaması: {verdictLabel(sim.verdict)} · net {formatTryMinor(sim.netMinor)} · başabaş %
+            Kayıt doğrulaması: {verdictLabel(sim.verdict)} · net {formatTryMinor(sim.netMinor)} · başabaş %
             {(sim.breakEvenBps / 100).toFixed(0)}
           </p>
         ) : null}
@@ -865,7 +865,7 @@ export function ProfitEnginesPanel({ view }: { view: OsCockpitView }) {
       <section className="rounded-2xl border border-[var(--border)] p-4">
         <h2 className="text-sm font-semibold">Kâr özeti ve fırsat radarı</h2>
         <p className="mt-1 text-xs text-[var(--muted)]">
-          Zarar eden SKU&apos;lar, kritik stok ve katalog boşlukları. Rakam uydurulmaz. «Bugünü yenile» radarı da tarar.
+          Zarar eden ürünleri, kritik stoğu ve liste boşluklarını sabah özetler. «Bugünü yenile» radarı da tarar.
         </p>
         {actions.length > 0 ? (
           <ul className="mt-2 grid gap-2">

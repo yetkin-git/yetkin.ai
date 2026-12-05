@@ -107,10 +107,10 @@ export function radarGrantText(
   now: Date,
 ): string {
   if (!profilePresent) {
-    return "Firma profilin kayıtlı değil. Profili hibe masasında sen doldurursun.";
+    return "Kayıtlı firma profilin yok. Profili hibe masasında sen doldurursun.";
   }
   if (!profile || !companyProfileBrief(profile)) {
-    return "Kayıtlı firma profili okunamadı. Uydurma çağrı yazılmaz.";
+    return "Kayıtlı firma profili okunamadı. Profili tamamlayınca çağrılar eşleşir.";
   }
   const rows = openCallsForCompanyProfile(profile, calls, now);
   if (rows.length === 0) {

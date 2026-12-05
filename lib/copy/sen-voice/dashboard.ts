@@ -55,13 +55,13 @@ export const DASHBOARD_SEN = {
       },
       {
         title: "Kariyer",
-        body: "YetkinCV, vize ve açık ilanlar. Uygulamalı vaka testi ile paylaşılabilir puan alırsın.",
+        body: "YetkinCV, rozet ve açık ilanlar. Uygulamalı vaka testi ile paylaşılabilir puan alırsın.",
         href: "/career",
         cta: "Kariyeri aç",
       },
       {
         title: "Sertifika doğrulama",
-        body: "Paylaşılabilir bağ veya QR ile açık sicilden kontrol edersin. Oturum istenmez.",
+        body: "Paylaşılabilir bağ veya QR ile açık kayıttan kontrol edersin. Oturum istenmez.",
         href: "/career",
         cta: "Sertifika doğrula",
       },
@@ -69,7 +69,7 @@ export const DASHBOARD_SEN = {
     summaryTitle: "Sistem özeti",
     summary: [
       "Hibe dosyası YetkinHibe’de açılır.",
-      "YetkinCV puanı vaka testinden türer; satın alma tek başına puan basmaz.",
+      "YetkinCV puanı uygulamalı testten gelir.",
       "YetkinCV Onaylı Yetenek Rozeti Kariyer Kartında durur.",
       "Cüzdan, profil ve uzmanlık portföyü giriş ister.",
     ],
@@ -125,7 +125,7 @@ export const DASHBOARD_SEN = {
     kurumsalTitle: "Kurumsal",
     kurumsalEyebrow: "B2B İK",
     kurumsalStat: "İlan hakkı",
-    kurumsalInactive: "Paket aktif değil",
+    kurumsalInactive: "Paket kapalı",
     kurumsalQuotaValue: (quota: number, used: number, remaining: number) =>
       `${quota} ilan hakkından ${used} kullanıldı · ${remaining} kaldı`,
     kurumsalDetail: "İlan aç, YetkinCV ile ele, kısa listeyi dışa aktar.",
@@ -152,7 +152,7 @@ export const DASHBOARD_SEN = {
     freelancerLiveHint: "Arka plan",
     freelancerOpen: "Açık ilan",
     freelancerActive: "Aktif iş",
-    freelancerEscrow: (amount: string) => `Pasif kilit: ${amount}`,
+    freelancerEscrow: (_amount: string) => "Ödeme modülü kapalı",
     freelancerEscrowInactive: "İlan ve teklif modülü pasiftir.",
   },
   walletStrip: {

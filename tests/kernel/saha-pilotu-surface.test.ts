@@ -140,9 +140,9 @@ describe("saha pilotu — PayTR sandbox ve usta kopyası", () => {
       "bakiyen arttı",
     );
     expect(SEN_VOICE.ux.bridge.bidAccepted.title.toLocaleLowerCase("tr")).not.toContain("kazandın");
-    expect(SEN_VOICE.freelancer.actions.freezeBanner).toContain("yazılmaz");
-    expect(SEN_VOICE.ux.bridge.released.body).toContain("yazılmaz");
-    expect(SEN_VOICE.ux.delivery.releaseFrozen("₺10,00")).toContain("henüz yazılmaz");
+    expect(SEN_VOICE.freelancer.actions.freezeBanner).toContain("para hareketi oluşmaz");
+    expect(SEN_VOICE.ux.bridge.released.body).toContain("para hareketi oluşmaz");
+    expect(SEN_VOICE.ux.delivery.releaseFrozen("₺10,00")).toContain("para hareketi oluşmaz");
     expect(RAIL_IS_COPY.release.hint).toContain("cüzdanına yazılmaz");
     expect(readSrc("components/freelancer/escrow-hold-steps.tsx")).not.toContain("freezeBanner");
     expect(readSrc("components/freelancer/delivery-hero-card.tsx")).toContain("freezeBanner");

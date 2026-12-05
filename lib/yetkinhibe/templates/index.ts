@@ -26,11 +26,11 @@ const UNMAPPED: GrantInstitutionTemplate = {
   id: "kurum-secilemedi",
   title: "Kurum şablonu seçilemedi",
   sections: [{ id: "baslik", title: "Kurum başlıkları", required: true }],
-  requiredFields: [{ id: "baslik", label: "Kurum başlığı katalog kimliğinden seçilemedi", required: true }],
+  requiredFields: [{ id: "baslik", label: "Kurum başlığı program listesi kimliğinden seçilemedi", required: true }],
   workPackages: [
-    { id: "genel", name: "Genel iş paketi", successMeasure: "Kurum başlığı seçilmeden ölçüt yazılmaz." },
+    { id: "genel", name: "Genel iş paketi", successMeasure: "Kurum başlığı seçilince ölçüt dolar." },
   ],
-  successCriteriaLabel: "Başarı ölçütü: kurum şablonu seçilmeden iddia yazılmaz.",
+  successCriteriaLabel: "Başarı ölçütü (kurum şablonu seçilince doldurulur)",
 };
 
 const BY_ID = new Map<string, GrantInstitutionTemplate>(

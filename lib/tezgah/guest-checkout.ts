@@ -121,7 +121,7 @@ export async function placeTezgahGuestCheckout(
   }
   const amountMinor = await readTezgahCatalogAmount(TEZGAH_PRO_UNIT);
   if (amountMinor == null) {
-    return { ok: false, status: 422, error: "Katalogda aktif fiyat yok." };
+    return { ok: false, status: 422, error: "Listede aktif fiyat yok." };
   }
   const prisma = getPrisma();
   // Kayıtlı e-posta misafir ödemesi yapamaz: iki abonelik doğmaz.

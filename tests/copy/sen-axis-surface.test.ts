@@ -57,6 +57,11 @@ describe("SEN yayılımı ve verify:sen-axis", () => {
     expect(pkg.scripts["verify:grep-seals"]).toContain("verify:sen-axis");
     expect(pkg.scripts["verify:nightly"]).toContain("verify:grep-seals");
     expect(script).toContain("lib/copy");
+    expect(script).toContain("lib/rehber");
+    expect(script).toContain("lib/career");
+    expect(script).toContain("lib/commerce");
+    expect(script).toContain("sizin|size|sizi|sizden");
+    expect(script).toContain("nız|niz|nuz|nüz|yınız|yiniz|unuz|ünüz|ınız|iniz");
     expect(script).toContain("hesabınız");
     expect(script).toContain("cüzdanınız");
     // M-01: mühür kapsamı genişletildi — en görünür ihlali görmeyen kalıplar eklendi.
@@ -87,10 +92,10 @@ describe("SEN yayılımı ve verify:sen-axis", () => {
     expect(SEN_VOICE.public.home.description).not.toContain("teklif ver");
     expect(SEN_VOICE.public.home.description).not.toContain("işletim sistemi");
     expect(SEN_VOICE.public.home.description).not.toContain("SHA-256");
-    expect(SEN_VOICE.career.description).toBe("YetkinCV, vize ve açık ilanlar");
+    expect(SEN_VOICE.career.description).toBe("YetkinCV, rozet ve açık ilanlar");
     expect(SEN_VOICE.career.description).not.toContain("Sahte rozet");
     // "Satın alma puan basmaz" kuralı artık tek yerde: YetkinCV kartı altı mikro-metin.
-    expect(SEN_VOICE.career.footnote).toContain("İşe yerleşmeyi veya gelir elde etmeyi garanti etmez");
+    expect(SEN_VOICE.career.footnote).toContain("İşe yerleşme veya gelir garantisi vermez");
     expect(SEN_VOICE.cuzdan.balanceHintLive).toBe("Canlı bakiye");
     expect(SEN_VOICE.public.home.description).not.toContain("üretim band");
     expect(SEN_VOICE.public.home.description).not.toContain("hazırlanıyor");
@@ -103,7 +108,7 @@ describe("SEN yayılımı ve verify:sen-axis", () => {
     expect(readSrc("archived/lib/copy/sen-voice/hibe.ts")).toContain("Açık rehberlerin");
     expect(SEN_VOICE.career.title).toBe("Kariyer");
     expect(SEN_VOICE.career.eyebrow).toBe("Kariyer");
-    expect(SEN_VOICE.career.description).toBe("YetkinCV, vize ve açık ilanlar");
+    expect(SEN_VOICE.career.description).toBe("YetkinCV, rozet ve açık ilanlar");
 
     for (const file of SEN_SURFACES) {
       const source = readSrc(file);

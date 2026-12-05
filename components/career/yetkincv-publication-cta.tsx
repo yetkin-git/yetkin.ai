@@ -148,13 +148,13 @@ export function YetkinCvPublicationCta({
               Yayını aç — {priceLabel}
             </LinkButton>
             <p className="mt-2 text-xs text-[var(--muted)]">
-              Ödeme için giriş yapılır; yayın mühür sahibinin hesabına bağlanır.
+              Ödeme için giriş yapılır; yayın kayıt sahibinin hesabına bağlanır.
             </p>
           </div>
         )
       ) : (
         <p className="mt-4 text-sm leading-6 text-[var(--muted)]">
-          Yayın katalogda henüz açılmadı. Sınav ve puan kullanılabilir durumda.
+          Yayın listede henüz açılmadı. Sınav ve puan kullanılabilir durumda.
         </p>
       )}
     </div>

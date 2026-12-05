@@ -36,7 +36,7 @@ export function buildCareerRoadmap(input: CareerEvidence): readonly [RoadmapWind
       {
         id: "d30",
         title: "İlk 30 gün",
-        body: `${gap} için tek pratik vaka üret. Puan bu çıktıyla değil, sonraki testle değişir.`,
+        body: `${gap} için tek pratik vaka üret. Puan sonraki testle değişir.`,
         href: practice,
         cta: "Pratik vakayı aç",
       },
@@ -51,8 +51,8 @@ export function buildCareerRoadmap(input: CareerEvidence): readonly [RoadmapWind
         id: "d90",
         title: "60–90 gün",
         body: yetkin.passed
-          ? "Barajı geçen puanın doğrulama bağını paylaş. Bağ, sunucudaki SHA-256 kaydıdır."
-          : "Baraj altındaki puan geçiş değildir. Aynı vaka testini yeniden çöz.",
+          ? "Barajı geçen puanın doğrulama bağını paylaş. Bağ, kaydının değiştirilmediğini doğrular."
+          : "Baraj altındaki puan için aynı vaka testini yeniden çöz.",
         href: yetkin.passed && yetkin.verifyHref ? yetkin.verifyHref : "/career#yetkincv",
         cta: yetkin.passed ? "Doğrulama bağını aç" : "Teste dön",
       },
@@ -77,7 +77,7 @@ export function buildCareerRoadmap(input: CareerEvidence): readonly [RoadmapWind
       id: "d90",
       title: "60–90 gün",
       body: stamped
-        ? "Üçüncü pencerede kamu vizesini paylaş. Dizin satırı, aynı kırılımda beş kişi şartına bağlıdır."
+        ? "Üçüncü pencerede kamu doğrulamasını paylaş. Dizin satırı, aynı kırılımda beş kişi şartına bağlıdır."
         : "Üçüncü pencerede test kanıtı olmadan dizin satırı açılmaz. Pratik vaka Tezgâh, e-ticaret veya YetkinHibe üzerindedir.",
       href: stamped ? "/career/vitrin" : "/panel/hibe",
       cta: stamped ? "Yetenek vitrinine bak" : "YetkinHibe’yi aç",
@@ -111,7 +111,7 @@ export function buildJobGapRoadmap(input: {
     {
       id: "d30",
       title: "İlk 30 gün",
-      body: `${input.companyName} · ${input.jobTitle}. ${gap}${ceiling} Bu pencerede tek pratik vaka üret. Puan bu çıktıyla değil, sonraki YetkinCV testiyle değişir.`,
+      body: `${input.companyName} · ${input.jobTitle}. ${gap}${ceiling} Bu pencerede tek pratik vaka üret. Puan sonraki YetkinCV testiyle değişir.`,
       href,
       cta: "Pratik vakayı aç",
     },

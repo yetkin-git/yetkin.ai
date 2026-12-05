@@ -214,8 +214,10 @@ describe("Faz 1 kanonikleştirme yüzeyi", () => {
     const academy = readSrc("lib/copy/sen-voice/academy.ts");
     const career = readSrc("lib/copy/sen-voice/career.ts");
     const publicCopy = readSrc("lib/copy/sen-voice/public.ts");
-    expect(academy).toContain("SHA-256 içerik özeti");
-    expect(academy).toContain("Kriptografik imza değildir");
+    expect(academy).toContain("Doğrulama kodu");
+    expect(academy).toContain("Bu kod, kaydın değiştirilmediğini gösterir.");
+    expect(academy).not.toContain("SHA-256");
+    expect(academy).not.toContain("kriptografik imza");
     // Sadeleştirme turu: kariyer kamu metni kriptografi terimini hiç taşımaz.
     // Kullanıcıya giden etiket "Belge doğrulama kodu" oldu; teknik ayrıntı sözleşmede.
     expect(career).not.toContain("SHA-256");

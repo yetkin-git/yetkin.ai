@@ -33,7 +33,7 @@ export function stockFact(approved: number, critical: number): string {
     return "Onaylı stok yok.";
   }
   if (critical > 0 && approved <= critical) {
-    return `Onaylı stok ${approved} adet. Bu miktar kritik eşiğin üstünde değil.`;
+    return `Onaylı stok ${approved} adet. Bu miktar kritik eşiğin içinde.`;
   }
   return `Onaylı stok ${approved} adet.`;
 }
@@ -97,7 +97,7 @@ export function replyPrompt(card: ReplyCard, message: string): { system: string;
   ];
   return {
     system:
-      "E-ticaret gelen kutusu için nazik ve kısa yanıt yaz. Yalnızca verilen kart satırlarını kullan. Fiyat, indirim, teslim süresi, kampanya ve kartta olmayan ölçü uydurma. Fiyat sorulursa kartta fiyat olmadığını söyle. En çok dört cümle.",
+      "E-ticaret gelen kutusu için nazik ve kısa yanıt yaz. Yalnızca verilen kart satırlarını kullan. Fiyat, indirim, teslim süresi ve kampanya yalnız kartta varsa yaz. Fiyat sorulursa karttaki fiyatı söyle. En çok dört cümle.",
     user: lines.join("\n"),
   };
 }

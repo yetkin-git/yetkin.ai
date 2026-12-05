@@ -8,7 +8,7 @@ export default function KurumsalJobNotFound() {
       <PageHeader
         eyebrow="404"
         title="İlan bulunamadı"
-        description="Bu başvuru adresi açık bir ilana bağlı değil. Kapalı veya süresi dolmuş ilanlar burada görünmez."
+        description="Bu adres kapanmış veya süresi dolmuş bir ilana ait. Açık ilanlar dizinde."
       />
       <Card variant="glass">
         <div className="flex flex-wrap gap-3">

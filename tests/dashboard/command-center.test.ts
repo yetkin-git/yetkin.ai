@@ -202,7 +202,7 @@ describe("komuta merkezi projeksiyonu", () => {
       toolCount: TEZGAH_TOOLS.length,
       kurumsal: { live: true, active: false },
     })[4];
-    expect(inactive.stats[0]).toEqual({ label: "İlan hakkı", value: "Paket aktif değil" });
+    expect(inactive.stats[0]).toEqual({ label: "İlan hakkı", value: "Paket kapalı" });
 
     const liveJobs = projectCommandCenter({
       pulse: EMPTY_DASHBOARD_PULSE,

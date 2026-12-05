@@ -70,9 +70,9 @@ export function DukkanPreview({
 
   return (
     <div data-dukkan-preview="">
-      <Card title="Dijital dükkan" eyebrow="Yapısal kontrol mühürleri" variant="featured">
+      <Card title="Dijital dükkan" eyebrow="Yapısal kontrol onayları" variant="featured">
         <p className="text-sm leading-6 text-[var(--muted)]" data-dukkan-seals="">
-          {sealLine || "Yapısal mühürler doğrulanıyor."}
+          {sealLine || "Yapısal onaylar doğrulanıyor."}
         </p>
         <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
           Önizleme iframe içinde durur ve betik çalıştırmaz. Dosyayı https ile yayınla. Düz http adresi

@@ -19,9 +19,9 @@ export const UX_SEN = {
     packageEyebrow: "PayTR Güvenli Kart Ödemesi",
     packageTitle: "Uzmanlık Paketini Aç",
     packageRequired: (amount: string) => `Uzmanlık paketi ${amount}.`,
-    packageLocked: "Kart tutarı uzmanlık paketi fiyatına kilitlidir. Ödemeniz onaylandığında paketiniz otomatik olarak açılır.",
-    packageWaiting: "Ödemeniz onaylandığında paketiniz otomatik olarak açılır.",
-    packageTimeout: "Ödeme bildirimi henüz yazılmadı. Bu ekranda kalın. Onaylanınca paketiniz otomatik açılır.",
+    packageLocked: "Kart tutarı uzmanlık paketi fiyatına kilitlidir. Ödemen onaylandığında paketin otomatik açılır.",
+    packageWaiting: "Ödemen onaylandığında paketin otomatik açılır.",
+    packageTimeout: "Ödeme bildirimi henüz yazılmadı. Bu ekranda kal. Onaylanınca paketin otomatik açılır.",
     retry: "Kart ekranını yeniden aç",
     waitingClearing:
       "Kart çekildiyse bakiye bankadan onay gelince görünür. Bu ekran canlı bakiyeyi izler.",
@@ -32,7 +32,7 @@ export const UX_SEN = {
     cuzdanCta: "Cüzdanı aç",
     trigger: "Eksik tutarı yükle",
     mockNoCredit:
-      "Deneme ödemesinde bakiye yazılmaz; yalnız banka onayı sonrası bakiyeye düşer.",
+      "Deneme ödemesinde bakiye, banka onayından sonra görünür.",
     sandboxHint: "Deneme tahsilatında bakiye, banka onayından sonra görünür.",
   },
   bridge: {
@@ -61,7 +61,7 @@ export const UX_SEN = {
       body: "İşveren tezgâhta görür.",
     },
     topUpSettled: {
-      title: "Bakiye mühürlendi",
+      title: "Bakiye onaylandı",
       body: "Kart tahsili bakiyeye düştü.",
       cta: "Hesabıma dön",
     },
@@ -72,7 +72,7 @@ export const UX_SEN = {
     },
     released: {
       title: "Teslim onaylandı",
-      body: "Teslim onaylandı. Platform cüzdanına usta payı yazılmaz.",
+      body: "Teslim onaylandı. Ödeme modülü kapalı; bu iş için para hareketi oluşmaz.",
       cta: "Sözleşmeye dön",
     },
     revisionSent: {
@@ -88,7 +88,7 @@ export const UX_SEN = {
     gross: "Toplam tutar",
     platform: (percent: number) => `Platform payı (%${percent})`,
     net: "Ustaya net",
-    release: (net: string) => `İşi onayla — ${net} henüz yazılmaz; ödeme modülü pasiftir.`,
+    release: (net: string) => `İşi onayla — ${net}. Ödeme modülü kapalı; bu iş için para hareketi oluşmaz.`,
     releasing: "Onay yazılıyor…",
     revision: "Revizyon İstiyorum",
     revisionPending: "Yazılıyor…",
@@ -99,9 +99,9 @@ export const UX_SEN = {
     freelancerWait: "Teslim incelemede. İşveren onayı bekleniyor.",
     fail: "İşlem başarısız.",
     freezeBanner:
-      "Onay kaydı yazılır. Platform cüzdanına usta payı yazılmaz.",
+      "Ödeme modülü kapalı; bu iş için para hareketi oluşmaz.",
     releaseFrozen: (net: string) =>
-      `İşi onayla — ${net} henüz yazılmaz; ödeme modülü pasiftir.`,
+      `İşi onayla — ${net}. Ödeme modülü kapalı; bu iş için para hareketi oluşmaz.`,
   },
   http: {
     network: "Ağ yanıt vermedi. Yeniden dene.",

@@ -44,7 +44,7 @@ const UNIQUE_RETRY_LIMIT = 3;
 
 function assertActorMaySeal(proof: SealedCareerProof, actorUserId: string): void {
   if (!proof.actorUserIds.includes(actorUserId)) {
-    throw new Error("Bu kanıtı vizelemeye yetkiniz yok.");
+    throw new Error("Bu kanıtı onaylamaya yetkin yok.");
   }
 }
 
@@ -140,7 +140,7 @@ export async function issueCareerVisaStamp(
 ): Promise<CareerVisaIssueResult> {
   const proof = await ports.proofs.getSealedProof(command.sourceKind, command.sourceId);
   if (!proof) {
-    throw new Error("Mühürlü kanıt bulunamadı.");
+    throw new Error("Onaylı kanıt bulunamadı.");
   }
   assertActorMaySeal(proof, command.actorUserId);
 

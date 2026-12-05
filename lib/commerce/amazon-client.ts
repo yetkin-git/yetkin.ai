@@ -113,7 +113,7 @@ export function amazonOrderWindow(now: Date): { lastUpdatedAfter: string } {
 export function amazonPushQuantity(onHandQty: number, safetyBuffer: number): number {
   const sellable = Math.max(0, onHandQty - safetyBuffer);
   if (!Number.isSafeInteger(sellable)) {
-    throw new AmazonRemoteError("Amazon stok tavanı aşıldı.");
+    throw new AmazonRemoteError("Amazon stok üst limiti aşıldı.");
   }
   return sellable;
 }
@@ -587,7 +587,7 @@ export async function pullAmazonOrderItems(input: {
     nextToken = page.nextToken;
     pages += 1;
     if (pages >= AMAZON_ORDER_MAX_PAGES) {
-      throw new AmazonRemoteError("Amazon sipariş kalemi sayfa tavanında.");
+      throw new AmazonRemoteError("Amazon sipariş kalemi sayfa üst limitinde.");
     }
   }
 }

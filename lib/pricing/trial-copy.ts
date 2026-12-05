@@ -75,7 +75,7 @@ export const TRIAL_CANCEL_LINE =
  * (Rehber adımının `tip` satırı bu cümleyi taşır.)
  */
 export const TRIAL_HONESTY_LINE =
-  `Deneme vergi kimliğiyle (VKN veya TCKN) açılır — her kimlikte bir deneme hakkı vardır. ${TRIAL_VERIFY_LABEL} kart doğrulama bedelidir; bakiyene yazılmaz ve iade taahhüdü değildir. İptal dönem sonunda işler.` as const;
+  `${TRIAL_VERIFY_LABEL} kart doğrulama bedelidir. Deneme, vergi kimliği (VKN veya TCKN) başına bir kez açılır. İptal dönem sonunda işler.` as const;
 
 /**
  * Fiyat sayfasının "Dürüstlük notu" paragrafı. Aynı vaadi bir bütün paragraf
@@ -87,7 +87,7 @@ export const TRIAL_HONESTY_LINE =
  * ve rehber adımı aynı cümleyi okumaya devam eder.
  */
 export const TRIAL_HONESTY_NOTE =
-  `E-Ticaret lisansında ilk ${TRIAL_PERIOD_DAYS} gün ücretsizdir; bu dönemde yalnız ${TRIAL_VERIFY_LABEL} sembolik kart doğrulama bedeli tahsil edilir ve bu bedel bakiyene yazılmaz, iade taahhüdü değildir. Deneme vergi kimliği (VKN veya TCKN) başına bir kez açılır. Deneme bitince aylık yenileme güncel listeden başlar; dönem sonu iptali tek tıkla mağaza panelindedir.` as const;
+  `E-Ticaret lisansında ilk ${TRIAL_PERIOD_DAYS} gün ücretsizdir. Bu dönemde yalnız ${TRIAL_VERIFY_LABEL} kart doğrulama bedeli tahsil edilir. Deneme, vergi kimliği (VKN veya TCKN) başına bir kez açılır. Deneme bitince aylık yenileme güncel fiyat listesinden başlar. Dönem sonu iptali mağaza panelindedir.` as const;
 
 /**
  * Kart altı tek satır mikro-metin (Sadeleştirme turu).
@@ -101,7 +101,7 @@ export const TRIAL_CARD_MICRO =
   `KDV dahil · Fatura tahsilatta · İlk ${TRIAL_PERIOD_DAYS} gün ${TRIAL_VERIFY_AMOUNT_LABEL.replace(",00", "")} doğrulama · Tek tıkla iptal` as const;
 
 /** YetkinCV kartı altı tek satır: puanın nereden geldiğini söyler. */
-export const YETKINCV_SCORE_MICRO = "Puanı test belirler; satın alma puan basmaz." as const;
+export const YETKINCV_SCORE_MICRO = "Puanı uygulamalı test belirler." as const;
 
 /** CTA metni. */
 export const TRIAL_CTA = `${TRIAL_PERIOD_DAYS} Gün Ücretsiz Başlat (${TRIAL_VERIFY_LABEL.replace(",00", "")} Doğrulama)` as const;

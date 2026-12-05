@@ -34,7 +34,7 @@ function toItem(row: {
   createdAt: Date;
 }): CareerPortfolioItemRecord {
   if (!row.visaStampId) {
-    throw new Error("Mühürsüz portföy satırı vize defterine yazılmaz.");
+    throw new Error("Onaysız portföy satırı doğrulama defterine alınmaz.");
   }
   return {
     id: row.id,

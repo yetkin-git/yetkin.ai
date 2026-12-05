@@ -24,7 +24,7 @@ function units(value: string): number {
   return [...value].length;
 }
 
-/** Taşan başlık son tam kelimeden kesilir. İlk kelime tavana sığmıyorsa null. */
+/** Taşan başlık son tam kelimeden kesilir. İlk kelime üst limite sığmıyorsa null. */
 export function clipPazaryeriTitle(title: string, cap: number): string | null {
   const clean = title.replace(/\s+/g, " ").trim();
   if (!clean || cap < 1) {
@@ -73,7 +73,7 @@ function dynamicColumns(rows: readonly PazaryeriCsvInput[]): { columns: string[]
 }
 
 /**
- * Katalog CSV'si. UTF-8 BOM Türkçe Excel içindir.
+ * Liste CSV'si. UTF-8 BOM Türkçe Excel içindir.
  * `=`, `+`, `-`, `@` veya sekme ile başlayan hücreye kesme işareti eklenir.
  * Barkod her zaman boş. Fiyat/stok yalnız kullanıcı girdiyse dolar.
  */

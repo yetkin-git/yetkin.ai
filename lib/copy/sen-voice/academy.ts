@@ -12,7 +12,7 @@ export const ACADEMY_SEN = {
      */
     description:
       "Tezgâh ve E-Ticaret araçlarını gerçek işlerde nasıl kullanacağını adım adım öğren. Dersler ücretsiz; dilersen Resmî Uzmanlık Sınavına girip doğrulanmış rozetini al.",
-    stats: "Dersler ücretsiz · Baraj 70 · SHA-256 rozet",
+    stats: "Dersler ücretsiz · Baraj 70 · Doğrulanmış Rozet",
     certificatesCta: "Sertifikalar",
     verifyCta: "Doğrula",
     /** Vitrin hero — birincil eylem. Ücretsiz ders herkese açık, kayıt istemez. */
@@ -38,12 +38,12 @@ export const ACADEMY_SEN = {
     cardCtaStartGuide: "Rehbere Başla (Ücretsiz) →",
     cardCtaExamBadge: "Yetkinlik Sınavı & Rozet",
     /** Katalogda sınav tutarı varken tek tahsilat cümlesi. Ödeme belge basmaz. */
-    examSealCta: "Resmî Sınav Hakkı & SHA-256 Rozet Mührü",
+    examSealCta: "Resmî Sınav Hakkı ve Doğrulanmış Rozet",
     examSealEyebrow: "Resmî Uzmanlık Sınavı",
     examSealBody:
-      "Dersler kayıtlı üyeye ücretsizdir. Bu ödeme resmî sınav hakkını açar. Rozet sunucuda 70 ve üzeri puanla mühürlenir; ödeme tek başına belge basmaz.",
+      "Dersler kayıtlı üyeye ücretsizdir. Bu ödeme resmî sınav hakkını açar. Rozet, sınavı 70 ve üzeri geçince oluşur.",
     examSealClosed:
-      "Resmî sınav hakkı, katalogda aktif tutar satırı açılınca burada tahsil edilir. Tutar yokken ödeme düğmesi basılmaz.",
+      "Resmî sınav hakkı, listede aktif tutar satırı açılınca burada tahsil edilir. Tutar yokken ödeme düğmesi kapalıdır.",
     /** Vitrin kartı — fiyatlı kartın birincil eylemi. Ücretsiz ders yanında durur. */
     cardCtaJoin: "Hemen Katıl",
     /** Vitrin kartı — ilk ders herkese açık. Doğrudan oynatıcı. */
@@ -118,11 +118,11 @@ export const ACADEMY_SEN = {
     /** Fiyat satırı yok. Ses mührü eksiği bu cümle değildir. */
     priceAwaiting: "Fiyat Bekleniyor",
     /** Konuşma metni veya mühürlü ses eksik. */
-    voiceSealMissing: "Ses Mührü Eksik",
+    voiceSealMissing: "Ses kaydı eksik",
     /** Fiyat yok veya disk mührü eksik — kartta tek durum cümlesi. */
     pricePending: "Kayıt Kapalı / Fiyat Bekleniyor",
     /** Anlatım duruyor; veritabanı yayını yok. Satın Al basılmaz. */
-    unpublishedBadge: "Yayında Değil",
+    unpublishedBadge: "Yayın kapalı",
     /** OFF-201 — zorunlu ön koşul yok; dürüst tavsiye. */
     off201Advisory:
       "Tavsiye: Bu eğitim ileri seviye uygulamalar içerir. Temeline güveniyorsan doğrudan başlayabilirsin. Temel seviyeyi görmek istersen Ofiste Yapay Zekâ eğitimine göz atabilirsin.",
@@ -152,16 +152,16 @@ export const ACADEMY_SEN = {
     /** `/academy/ileri` kart ızgarasının H2'si — kart başlıkları H3 olduğu için ara katman. */
     advancedListHeading: "İleri modül listesi: beş ayrı iş",
     advancedRoomLead:
-      "Bu raftaki eğitimler temel ofis eğitiminin üstüne biner. Her biri ayrı bir iştir; biri diğerinin ön koşulu değildir.",
+      "Bu raftaki eğitimler temel ofis eğitiminin üstüne biner. Her biri ayrı bir iştir. Ön uyum aranmaz.",
     advancedRoomBackCta: "Öne çıkan eğitime dön",
     /** Sonuç odaklı CTA — `FocusSalePitch` "result" basamağı ile aynı işi söyler. */
     cardCtaOutcome: (priceLabel: string) => `Eğitime Başla ve Sertifikana Ulaş — ${priceLabel}`,
     cardCtaOutcomeIdle: "Eğitime Başla ve Sertifikana Ulaş",
     faqHeading: "Sık sorulanlar",
-    tabCatalog: "Tüm Katalog",
+    tabCatalog: "Eğitim listesi",
     tabOwned: "Aldığım Eğitimler",
     tabFavorites: "Favorilerim",
-    tabLabel: "Katalog sekmeleri",
+    tabLabel: "Liste sekmeleri",
     filteredEmpty: "Kriterlere uygun eğitim bulunamadı",
     filteredEmptyHint: "Arama, kategori veya seviye süzgecini gevşetmek sonucu açabilir.",
     ownedEmpty: "Henüz satın alınmış eğitim yok.",
@@ -203,9 +203,9 @@ export const ACADEMY_SEN = {
     previewStageLead:
       "Kapak karesi ısınma kasetinin posteridir. Oynatıcı yerel MP4 dosyasını açar. Tam ilk ders ücretsiz oynatıcıdadır.",
     deliverablesEyebrow: "Somut çıktı",
-    deliverablesTitle: "Eğitim Sonunda Elde Edeceğiniz Somut Çıktılar",
+    deliverablesTitle: "Eğitim sonunda elde edeceğin somut çıktılar",
     deliverablesLead:
-      "Sekiz ders bitince elinde üç parça kalır. Satın alma tek başına sertifika basmaz.",
+      "Sekiz ders bitince elinde üç parça kalır. Sertifika, testi 70+ ile geçince oluşur.",
     deliverableExcelTitle: "Excel şablonları",
     deliverableExcelBody:
       "A1 sütun adı, birleşik hücreyi çözme ve tür birliği. İlk ders paketi bu kontrol listesini indirir. Cuma 30 tablo adımı eğitimle açılır.",
@@ -214,7 +214,7 @@ export const ACADEMY_SEN = {
       "İlk dersin istemi indirme paketindedir. Sekiz dersin istem kartları çıkış paketinde durur.",
     deliverableCertificateTitle: "Doğrulanabilir sertifika",
     deliverableCertificateBody:
-      "Testi 70+ ile geçince belge sunucuda mühürlenir. Doğrulama adresi Akademi doğrulama sayfasıdır.",
+      "Testi 70+ ile geçince belge oluşur. Doğrulama adresi Akademi doğrulama sayfasıdır.",
     workfileCta: "İndirilebilir Çalışma Dosyaları (.zip)",
     workfileHint: "İlk ders: A1 kontrol listesi ve istem. Paket zip olarak iner.",
     workfileGateTitle: "Çalışma dosyası için ücretsiz kayıt",
@@ -229,7 +229,7 @@ export const ACADEMY_SEN = {
     loginLead: "Eğitimi başlatmak için",
     loginCta: "giriş yap",
     ownedExam: (passScore: number) =>
-      `Test açık (baraj ${passScore}). Dersleri bitirip testi başlat. Satın alma tek başına sertifika basmaz.`,
+      `Test açık (baraj ${passScore}). Dersleri bitirip testi başlat. Sertifika, testi 70+ ile geçince oluşur.`,
     ownedNoExam: "Dersler açık. Bitirince testi başlatırsın.",
     certificateEyebrow: "Sertifika",
     certificateBody:
@@ -242,7 +242,7 @@ export const ACADEMY_SEN = {
     purchaseBodyPlain:
       "Dersleri bitir, testi 70+ ile geç. Sertifika Kariyer sayfana işlenir. Gösterilen tutar KDV dahildir.",
     purchaseBody:
-      "Dersleri bitir, testi 70+ ile geç. Sertifika ve yetkinlik Kariyer sayfana işlenir. Satın alma tek başına sertifika basmaz. Gösterilen tutar KDV dahildir. Sınav, 8 dersin tamamı bitirilmeden açılmaz. Baraj 70 puandır; satın alma tek başına belge basmaz.",
+      "Dersleri bitir, testi 70+ ile geç. Sertifika, testi 70+ ile geçince oluşur. Yetkinlik Kariyer sayfana işlenir. Gösterilen tutar KDV dahildir. Sınav, 8 ders bitmeden açılmaz. Baraj 70 puandır.",
     pathTrainingCta: (priceLabel: string) => `Uzmanlık Paketini Aç — ${priceLabel}`,
     pathTrainingCtaIdle: "Uzmanlık Paketini Aç",
     pathTrainingBody:
@@ -258,7 +258,7 @@ export const ACADEMY_SEN = {
       `Eğitim bitince test. Baraj ${passScore}. Geçince sertifika ve yetkinlik Kariyer sayfana işlenir.`,
     /** Satın alınan eğitim — 8 ders bitmeden sınav kapalı. */
     examShield:
-      "Sınav, 8 dersin tamamı bitirilmeden açılmaz. Baraj 70 puandır; satın alma tek başına belge basmaz.",
+      "Sınav, 8 dersin tamamı bitirilmeden açılmaz. Baraj 70 puandır. Sertifika, testi 70+ ile geçince oluşur.",
     visaPromise: (passScore: number, listingLabel: string, _listingId: string) =>
       `Sınavı ${passScore}+ puanla tamamladığında «${listingLabel}» sertifikan Uzmanlık Portföyüne işlenir ve Kariyer sayfanda doğrulanır.`,
     lockedHint: "Ders gövdesi ödeme sonrası açılır.",
@@ -282,7 +282,7 @@ export const ACADEMY_SEN = {
   outcomes: {
     eyebrow: "Ders ders kazanım",
     title: "Eğitim bitince yapabildiğin işler",
-    empty: "Çıktı sicili yok.",
+    empty: "Çıktı kaydı yok.",
   },
   settlement: {
     title: "Ödeme notu",
@@ -301,7 +301,7 @@ export const ACADEMY_SEN = {
         {
           key: "record",
           label: "Belge",
-          detail: "Dersler ödeme sonrası açılır. Sertifika bu adımda basılmaz.",
+          detail: "Dersler ödeme sonrası açılır. Sertifika, testi 70+ ile geçince oluşur.",
         },
       ] as const,
   },
@@ -312,14 +312,14 @@ export const ACADEMY_SEN = {
     ctaExamIdle: "Testi eğitim bitince aç",
     ctaTopUp: "PayTR Güvenli Kart Ödemesi",
     paytrSecure: "PayTR Güvenli Kart Ödemesi",
-    opening: "Ödemeniz onaylandığında paketiniz otomatik olarak açılır.",
-    autoOpen: "Ödemeniz onaylandığında paketiniz otomatik olarak açılır.",
+    opening: "Ödemen onaylandığında paketin otomatik açılır.",
+    autoOpen: "Ödemen onaylandığında paketin otomatik açılır.",
     closed: "Ödeme henüz bağlanmadı",
     closedBody:
       "Kart tahsilatı şu an kapalı. Kayıt açık kalır. Erişim, tahsilat bağlanınca açılır.",
     pendingCta: "Kaydediliyor…",
     locking: (lockMinutes: number) => `Fiyat onaylanıyor — ${lockMinutes} dakika geçerli.`,
-    settling: "Ödemeniz onaylandığında paketiniz otomatik olarak açılır.",
+    settling: "Ödemen onaylandığında paketin otomatik açılır.",
     lockFail: "Fiyat onayı alınamadı.",
     buyFail: "Satın alma tamamlanamadı.",
     licenseDuration: "365_DAYS",
@@ -327,7 +327,7 @@ export const ACADEMY_SEN = {
     refundFootnote: "Ders açılınca dijital içerik ifası başlar. Ayrıntı bu bağlantıdadır.",
     creditPending:
       "Ödeme bildirimi henüz işlenmedi. Bildirim düşünce uzmanlık paketi açılır. Erişim bu bildirime bağlıdır.",
-    creditConfirming: "Ödemeniz onaylandığında paketiniz otomatik olarak açılır.",
+    creditConfirming: "Ödemen onaylandığında paketin otomatik açılır.",
     paytrBridgeTitle: "PayTR Güvenli Kart Ödemesi",
     paytrBridgeBalanceWait: "Ödeme bildirimi bekleniyor.",
     paytrBridgeBalanceDone: "Ödeme doğrulandı.",
@@ -345,13 +345,13 @@ export const ACADEMY_SEN = {
     debitFailed:
       "Paket kaydı tamamlanamadı. Lisans açılmadı. Sayfayı yenile; tahsilat duruyorsa satın almayı yeniden dene.",
     licenseUnwrittenBalance: (label: string) => `İşlem satırı: ${label}.`,
-    licenseUnwrittenBalanceUnread: "İşlem satırı bu ekranda canlı değil.",
+    licenseUnwrittenBalanceUnread: "İşlem satırı bu ekranda henüz görünmüyor.",
     licenseUnwrittenNext: "Lisans satırı yazılınca oynatıcı açılır. Para, lisanssız derse harcanmış sayılmaz.",
     licenseNote:
       "Lisans 365 gün. Gösterilen tutar KDV dahildir. İade koşulları bağlantıdadır. Sertifika yalnız testi 70+ ile geçince basılır.",
   },
   exam: {
-    barajHint: (passScore: number) => `Baraj ${passScore}. Satın alma sertifika basmaz.`,
+    barajHint: (passScore: number) => `Baraj ${passScore}. Sertifika, testi 70+ ile geçince oluşur.`,
     unanswered: "Tüm soruları yanıtla.",
     submit: "Testi gönder",
     pending: "Değerlendiriliyor…",
@@ -364,7 +364,7 @@ export const ACADEMY_SEN = {
     forensicHash: "Doğrulama özeti",
     timedOut: "Süre doldu. Son gönderim.",
     failed: (score: number) =>
-      `Barajın altında (${score}). Sertifika basılmaz; yeniden dene.`,
+      `Barajın altında (${score}). Sertifika, barajı geçince oluşur. Yeniden dene.`,
     retryHint: "Yeniden gönderebilirsin. Belge yalnız baraj üstünde basılır.",
     locked: "Test ödeme sonrası açılır.",
     workTasksLocked: "Bölüm görevleri bitmeden test kapalı.",
@@ -391,7 +391,7 @@ export const ACADEMY_SEN = {
     cta: "Ücretsiz Seviye Testine Gir",
     guestTitle: "Ücretsiz yetkinlik testi",
     guestLead:
-      "On soru sunucuda puanlanır. Kayıt olmadan puanını ve eksik konu başlıklarını görürsün. Süre otuz dakikadır, baraj 70.",
+      "On soru burada puanlanır. Kayıt olmadan puanını ve eksik konu başlıklarını görürsün. Süre otuz dakikadır, baraj 70.",
     courseLead:
       "Seviyeni ölç. 70 ve üzeri Temel Muafiyet Rozeti basar ve resmi uzmanlık paketine öncelikli geçiştir.",
     registerCta: "E-posta ile ücretsiz kayıt ol",
@@ -404,9 +404,9 @@ export const ACADEMY_SEN = {
     passedTitle: "Temel Muafiyet Rozeti",
     passed: (score: number) => `Puanın ${score}. Temel Muafiyet Rozeti kayda geçti.`,
     passedBody:
-      "Bu sonuç, resmi uzmanlık paketine öncelikli geçişindir. Paketi katalogdaki güncel tutarla açarsın.",
+      "Bu sonuç, resmi uzmanlık paketine öncelikli geçişindir. Paketi listedeki güncel tutarla açarsın.",
     packageCta: "Uzmanlık Paketini Aç",
-    failedBody: "Barajın altındasın. Rozet basılmaz. Pakete geçip eksiği kapatabilirsin.",
+    failedBody: "Barajın altındasın. Rozet, barajı geçince oluşur. Pakete geçip eksiği kapatabilirsin.",
   },
   player: {
     eyebrow: (name: string) => `Eğitmen ${name}`,
@@ -439,7 +439,7 @@ export const ACADEMY_SEN = {
     codeViewerLabel: "Kod",
     codeCalloutTitle: "💡 KOD BİLMEYENLER İÇİN NOT",
     codeCalloutLead:
-      "Bu dersteki amacımız kod ezberlemek veya yazmak değil; yapay zekanın veriyi nasıl bir formata (JSON) soktuğunu kavramaktır.",
+      "Bu derste amaç, yapay zekanın veriyi nasıl bir formata (JSON) soktuğunu kavramaktır.",
     codeCalloutInviteBefore:
       "Kod ezberlemeden günlük işini hızlandırmak istersen Akademi vitrinindeki ",
     codeCalloutModule: ACADEMY_COURSE_TITLES["05_prompt_practice"],
@@ -519,8 +519,8 @@ export const ACADEMY_SEN = {
     pdfCta: "Ders Notunu İndir (PDF)",
     proofCardCta: "Uygulama kaydı",
     curriculumPdfCta: "Müfredat Notunu İndir (PDF)",
-    pdfLessonLocked: "Ders tamamlanmadan not basılmaz.",
-    pdfCurriculumLocked: "Müfredat tamamlanmadan toplu not basılmaz.",
+    pdfLessonLocked: "Ders tamamlanınca not açılır.",
+    pdfCurriculumLocked: "Müfredat tamamlanınca toplu not açılır.",
     licenseEnded: "Lisans süresi doldu. Ders notları durur. Satış kapısı açıksa aynı eğitimi yenileyebilirsin.",
     licenseEndedClosed: "Lisans süresi doldu. Satış kapısı şu an kapalı; nedeni kartta yazılır.",
     /** İkincil aksiyonlar — ana sahnede değil, Araçlar menüsünde. */
@@ -531,10 +531,10 @@ export const ACADEMY_SEN = {
     selfCheckTab: "Kendini Dene",
     selfCheckTitle: "Ders Sonu Kendini Dene (Notsuz, 3 Soru)",
     selfCheckLead:
-      "Bu üç soru notsuz öz-değerlendirmedir. Puan sunucuya gitmez, mühür basmaz, kurs sonu sınavına karışmaz.",
+      "Bu üç soru notsuz öz-değerlendirmedir. Puan kurs sonu sınavına karışmaz.",
     selfCheckSubmit: "Cevapları kontrol et",
     selfCheckRetry: "Yeniden dene",
-    selfCheckScore: (correct: number, total: number) => `${correct} / ${total} doğru. Not yazılmaz.`,
+    selfCheckScore: (correct: number, total: number) => `${correct} / ${total} doğru. Bu kontrol notsuzdur.`,
     selfCheckMissing: "Bu derste öz-değerlendirme henüz yok.",
     selfCheckCorrect: "Doğru",
     selfCheckWrong: "Tekrar bak",
@@ -560,7 +560,7 @@ export const ACADEMY_SEN = {
     cardTitle: "Uygulama kaydı",
     studentLabel: "Öğrenci",
     taskSubjectLabel: "Özet türü",
-    taskSubjectBody: "Görev mührü — kişi değil",
+    taskSubjectBody: "Görev kaydı. Kişi bilgisinden ayrıdır.",
     lessonLabel: "Ders",
     courseLabel: "Eğitim",
     instructorLabel: "Eğitmen",
@@ -606,14 +606,14 @@ export const ACADEMY_SEN = {
     studioPreparing: "Pürüzsüz Okuma Modu",
     audioRecordingPreparing: "Bu dersin ses kaydı hazırlanmaktadır.",
     failVoiceBinding:
-      "Bu dersin mühürlü ses kaydı henüz yok; metin açık, eski veya uydurma ses çalınmaz. Kota sıfırlanınca yeniden basılmaya hazırdır.",
+      "Bu dersin onaylı ses kaydı henüz yok. Metin açık. Kota sıfırlanınca kayıt hazır olur.",
     failKey: "Ses servisi şu an yapılandırılmamış.",
     /** Arşiv dinleme düşüşü — Okuma Modu cümlesi (stüdyo hoparlörü yok). */
     failQuota: "Pürüzsüz Okuma Modu",
     /** Canlı oynatıcı — mühürsüz ders (kota / bake bekler). */
     quotaWaitingTitle: "Kota bekleniyor",
     quotaWaitingBody:
-      "Ses sentezi kotası dolu. Onaylı Maya metni açık; eski veya uydurma ses çalınmaz. Kota sıfırlanınca mühürlü kayıt yeniden basılmaya hazırdır.",
+      "Ses sentezi kotası dolu. Onaylı Maya metni açık. Kota sıfırlanınca ses kaydı hazır olur.",
     failTimeout: "Pürüzsüz Okuma Modu",
     webSpeech: "Tarayıcı sesi",
     writtenMode: "Yazılı Okuma Modu",
@@ -663,13 +663,13 @@ export const ACADEMY_SEN = {
     pending: "Kaydediliyor…",
     saved: "Kaydedildi.",
     replyEyebrow: "Stüdyo yanıtı",
-    skip: "Şimdi değil",
+    skip: "Sonra",
     stars: (n: number) => `${n} yıldız`,
     fail: "Değerlendirme kaydedilemedi.",
     policyReject:
       "Yorumun yayın ilkelerine uygun bulunmadı. Değerlendirmeyi nezaketle yeniden yaz.",
     outOfScope: "Bu konu Orta / İleri Seviye müfredatımızda yer almaktadır.",
-    revisionQueued: "Geri bildiriminiz için teşekkürler, incelemeye alındı.",
+    revisionQueued: "Geri bildirimin için teşekkürler, incelemeye alındı.",
     revisionTag: "REVİZYON_TALEBİ",
     misconceptionDefault:
       "Satın alma öğrenme kaydıdır. Ustalık belgesi yalnız müfredat sınavı barajından (70+) sonra basılır.",
@@ -678,23 +678,23 @@ export const ACADEMY_SEN = {
     eyebrow: "Akademi",
     title: "Müfredat revizyonu",
     description:
-      "Haklı hata veya eksiklik (REVİZYON_TALEBİ) yorumları burada durur. Onay, ilgili ders sürümünü günceller ve tohum güncelleme günlüğüne yazar. Müfredat mührü ve tohum dosyası bu adımda değişmez.",
-    auth: "Müfredat revizyonu oturum ister. Sahte onay basılmaz.",
+      "Haklı hata veya eksiklik (REVİZYON_TALEBİ) yorumları burada durur. Onay, ilgili ders sürümünü günceller ve tohum güncelleme günlüğüne yazar. Müfredat kaydı ve tohum dosyası bu adımda aynı kalır.",
+    auth: "Müfredat revizyonu oturum ister.",
     forbidden:
       "Bu sığınak Super Admin kilidine bağlıdır. Doğrulanmış e-posta ve üretim kimliği eşleşmezse kuyruk okunmaz.",
     approve: "Revizyon Onayla",
     pending: "Onaylanıyor…",
     empty: "Bekleyen revizyon talebi yok.",
     emptyHint:
-      "REVİZYON_TALEBİ yorumları buraya düşer. Bu arada fiyat kataloğu veya Akademi odasına geçebilirsin; uydurma onay basılmaz.",
+      "REVİZYON_TALEBİ yorumları buraya düşer. Bu arada fiyat listesine veya Akademi odasına geçebilirsin.",
     queueEyebrow: "Kuyruk",
     queueTitle: "Bekleyen revizyonlar",
-    logEyebrow: "Sicil",
+    logEyebrow: "Kayıt",
     logTitle: "Tohum güncelleme günlüğü",
     logEmpty: "Günlük boş.",
     logEmptyHint: "Onaylanan revizyonlar tohum güncelleme günlüğüne yazılır.",
-    catalogCta: "Fiyat kataloğu",
-    academyCta: "Akademi kataloğu",
+    catalogCta: "Fiyat listesi",
+    academyCta: "Akademi listesi",
     dashboardCta: "Panele dön",
     freelancerCta: "İlan tahtası",
     fail: "Revizyon onaylanamadı.",
@@ -703,7 +703,7 @@ export const ACADEMY_SEN = {
     courseLabel: "Kurs",
     confirmTitle: "Revizyonu onayla?",
     confirmBody:
-      "Onay, ilgili ders sürümünü günceller ve tohum güncelleme günlüğüne yazar. Müfredat mührü ve tohum dosyası bu adımda değişmez.",
+      "Onay, ilgili ders sürümünü günceller ve tohum güncelleme günlüğüne yazar. Müfredat kaydı ve tohum dosyası bu adımda aynı kalır.",
     confirmCta: "Onayla",
     confirmCancel: "Vazgeç",
     confirmEyebrow: "Onay",
@@ -715,7 +715,7 @@ export const ACADEMY_SEN = {
     title: "Bandı aç",
     lead: "Temel, Orta veya İleri. Lisans 365 gün.",
     open: (level: string) => `${level} bandı`,
-    catalog: "Katalog",
+    catalog: "Liste",
   },
   pathway: {
     eyebrow: "Seviye Yol Haritası",
@@ -748,7 +748,7 @@ export const ACADEMY_SEN = {
         {
           key: "exam",
           label: "Testi Başlat",
-          detail: `Baraj ${passScore}. Değerlendirme sunucuda.`,
+          detail: `Baraj ${passScore}. Değerlendirme burada yapılır.`,
         },
         {
           key: "seal",
@@ -758,7 +758,7 @@ export const ACADEMY_SEN = {
         {
           key: "visa",
           label: "Kariyer sayfası",
-          detail: "Mührün vizeye dönüşür; hangi işe teklif vereceğin orada görünür.",
+          detail: "Doğrulanmış Rozetin Kariyer sayfasında görünür. Hangi işe teklif vereceğin orada durur.",
         },
       ] as const,
   },
@@ -784,62 +784,62 @@ export const ACADEMY_SEN = {
     eyebrow: "Sertifikalar",
     title: "Sertifikalar",
     description:
-      "Sertifika, testi 70+ ile geçince basılır. Satın alma tek başına belge değildir. Yetkinlik Kariyer sayfasına işlenir.",
-    catalogCta: "Katalog",
+      "Sertifika, testi 70+ ile geçince oluşur. Yetkinlik Kariyer sayfasına işlenir.",
+    catalogCta: "Liste",
     passportCta: "Uzmanlık Portföyü",
     careerBridgeCta: "Kariyer",
     verifyPublicCta: "Kamu Doğrulama",
     auth: "Sertifikalar oturum ister.",
     /** Sicil okunamadığında vatandaşa dürüst, gürültüsüz mesaj — geliştirici rozeti yok. */
-    unbound: "Sertifika sicili şu an okunamadı. Biraz sonra yenile; uydurma belge basılmaz.",
+    unbound: "Sertifika kaydı şu an okunamadı. Biraz sonra yenile.",
     empty:
       "Henüz sertifika yok. Eğitimi al, dersleri bitir, testi 70+ ile geç.",
-    emptyCta: "Kataloga dön",
+    emptyCta: "Listeye dön",
     sealed: "Doğrulanmış Rozet",
-    hashLabel: "SHA-256 içerik özeti",
+    hashLabel: "Doğrulama kodu",
     scoreLabel: "Puan",
     issuedLabel: "Veriliş",
     verifyCta: "Doğrula",
     /** Doğrulanmış rozet → Kariyer erişim hakkı tek tık. */
     careerVisaCta: "Kariyer sayfasında gör",
     careerVisaLead:
-      "Doğrulanmış Rozetin Doğrulanmış Freelancer Rozeti olarak sicile düşer; Kariyer Erişim Hakkını açar.",
+      "Doğrulanmış Rozetin, Doğrulanmış Freelancer Rozeti olarak kayda düşer. Kariyer Erişim Hakkını açar.",
     shareLinkedIn: "LinkedIn'de Paylaş",
     shareX: "X'te Paylaş",
     shareCopy: "Doğrulama bağını kopyala",
     shareCopied: "Bağ kopyalandı",
     shareCopyFail: "Bağ kopyalanamadı",
     shareLead: "Doğrulama bağını LinkedIn veya X'te paylaş. Vatandaş kimliği paylaşılmaz.",
-    shareText: "yetkin.ai Akademi — Doğrulanmış Rozet. Açık sicil kaydı:",
+    shareText: "yetkin.ai Akademi — Doğrulanmış Rozet. Açık kayıt:",
     shareTextNamed: (title: string) => `${title} — yetkin.ai Akademi Doğrulanmış Rozet.`,
   },
   verify: {
     eyebrow: "Sertifika doğrula",
     title: "İçerik özeti / bütünlük kaydı",
-    valid: "Mühür geçerli",
+    valid: "Kayıt geçerli",
     mismatch: "Özet tutmuyor",
     incomplete: "Özet eksik",
     revoked: "İptal edildi",
-    missing: "Sicilde yok",
-    invalidFormat: "Hash biçimi SHA256 (64 hex) değil.",
-    missingBody: "Bu hash akademi sicilinde yok. Uydurma geçerli damga basılmaz.",
+    missing: "Kayıtta yok",
+    invalidFormat: "Doğrulama kodu 64 karakter olmalı.",
+    missingBody: "Bu doğrulama kodu kayıtta yok.",
     mismatchBody:
-      "Kayıt var; yeniden hesaplanan SHA-256 saklanan özet ile örtüşmüyor. Belge güvenilir sayılmaz.",
+      "Kayıt var. Yeniden hesaplanan doğrulama kodu saklanan özetle örtüşmüyor. Belge güvenilir sayılmaz.",
     incompleteBody:
       "Kayıt var; deneme, puan veya müfredat özeti eksik olduğu için bütünlük kaydı yeniden hesaplanamaz.",
     validBody:
-      "Saklanan SHA-256, vatandaş kimliği + kurs + deneme + puan + basım anı + müfredat özeti üzerinden yeniden üretildi ve tuttu. Bu bir kriptografik imza değildir; sicil bütünlük kaydıdır. İptal ayrı bir kayıttır.",
+      "Bu kod, kaydın değiştirilmediğini gösterir. İptal ayrı bir kayıttır.",
     revokedBody:
-      "İçerik özeti basım anındaki yükle tutuyor; sicil bu belgeyi iptal etti. İşe giriş kapısı olarak kullanılmaz.",
+      "İçerik özeti basım anındaki yükle tutuyor. Kayıt bu belgeyi iptal etti.",
     privacy: "Vatandaş kimliği bu sayfada gösterilmez.",
     hashSubjectLabel: "Özet kime ait",
     hashSubjectPerson:
-      "Kişiye bağlı sicil. Hash vatandaş kimliği + kurs + deneme + puan + basım anı + müfredat özetini taşır. Kimlik bu sayfada gösterilmez.",
+      "Kişiye bağlı kayıt. Doğrulama kodu kurs, deneme, puan, basım anı ve müfredat özetini taşır. Kimlik bu sayfada gösterilmez.",
     hashSubjectTask:
-      "Görevin kanonik cevabı. Öğrenci parmak izi değildir; aynı simülasyonu doğru kilitleyen herkesin paylaştığı özettir.",
+      "Görevin kanonik cevabı. Aynı simülasyonu doğru kilitleyen herkes bu özeti paylaşır. Bu kod, kaydın değiştirilmediğini gösterir.",
     hashSubjectPathway:
-      "Alan seviyelerinin kanonik kayıt özetleri. Kişi belgesi değildir; yol tohumundan yeniden üretilir.",
-    algorithm: "SHA256",
+      "Alan seviyelerinin kanonik kayıt özetleri. Yol tohumundan yeniden üretilir. Bu kod, kaydın değiştirilmediğini gösterir.",
+    algorithm: "Doğrulama kodu",
     integrityKindLabel: "Kayıt türü",
     hashedFieldsLabel: "Özet kapsamı",
     curriculumSealLabel: "Müfredat özeti",
@@ -847,7 +847,7 @@ export const ACADEMY_SEN = {
     issuedLabel: "Basım",
     revokedLabel: "İptal",
     courseCta: "Kursa dön",
-    catalogCta: "Katalog",
+    catalogCta: "Liste",
     homeCta: "Ana sayfa",
     academyCta: "Akademi",
     careerCta: "Kariyer",
@@ -856,27 +856,27 @@ export const ACADEMY_SEN = {
     privacyA4: "Vatandaş kimliği Anayasa A4 uyarınca bu sayfada gizlenir",
     landingTitle: "Sertifika doğrula",
     landingLead:
-      "Birincil yol, sertifikadaki paylaşılabilir bağdır (/academy/dogrula/özet) veya aynı adresi açan QR koddur. Bu bir kriptografik imza değildir; sicil bütünlük kaydıdır. İşe yerleşmeyi veya gelir elde etmeyi garanti etmez.",
+      "Birincil yol, sertifikadaki paylaşılabilir bağdır (/academy/dogrula/özet) veya aynı adresi açan QR koddur. Bu kod, kaydın değiştirilmediğini gösterir. İşe yerleşme veya gelir garantisi vermez.",
     backupLead:
-      "Yedek yol: paylaşılabilir bağ veya QR yoksa 64 karakterlik SHA-256 özetini aşağıya yapıştır. Oturum istenmez. Uydurma geçerli damga basılmaz.",
-    hashFieldLabel: "SHA-256 içerik özeti",
+      "Paylaşılabilir bağ veya QR yoksa 64 karakterlik doğrulama kodunu aşağıya yapıştır. Oturum istenmez.",
+    hashFieldLabel: "Doğrulama kodu",
     hashPlaceholder: "64 karakter hex",
     submitCta: "Özeti doğrula",
     qrCaption: "Kamera bu sayfayı açar",
     proofEyebrow: "Uygulama kaydını doğrula",
     proofValid: "Görev kaydı geçerli",
     proofValidBody:
-      "Bu SHA-256, simülasyonun kanonik başarı parametrelerinden yeniden üretildi ve tuttu. Öğrenci parmak izi değildir. Kriptografik imza değildir.",
+      "Bu kod, kaydın değiştirilmediğini gösterir.",
     proofCurriculumValid: "Müfredat kaydı geçerli",
     proofCurriculumBody:
-      "Ders kayıtları ve müfredat özeti üzerinden yeniden üretilen SHA-256 tuttu. Vatandaş kimliği bu sayfada gösterilmez.",
+      "Ders kayıtları ve müfredat özeti üzerinden yeniden üretilen doğrulama kodu tuttu. Vatandaş kimliği bu sayfada gösterilmez.",
     proofKindLabel: "Kayıt türü",
     instructorLabel: "Eğitmen",
     masteryTitle: "Alan sertifikası",
     masteryBody:
       "Aday bu alanın Temel, Orta ve İleri seviyelerini tamamladı. Vatandaş kimliği bu sayfada gösterilmez.",
     masteryPublicBody:
-      "Bu SHA-256, alanın Temel, Orta ve İleri kayıt özetlerinden yeniden üretildi ve tuttu. Öğrenci parmak izi değildir. Kriptografik imza değildir.",
+      "Bu kod, kaydın değiştirilmediğini gösterir.",
     pathwayLabel: "Alan",
     masteryHashLabel: "Kapsam özeti",
   },

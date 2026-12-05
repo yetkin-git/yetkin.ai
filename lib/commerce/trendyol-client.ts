@@ -78,7 +78,7 @@ export function amountMinorToTry(amountMinor: number): number {
 export function trendyolPushQuantity(onHandQty: number, safetyBuffer: number): number {
   const sellable = Math.max(0, onHandQty - safetyBuffer);
   if (sellable > TRENDYOL_MAX_PUSH_QUANTITY) {
-    throw new TrendyolRemoteError("Trendyol stok tavanı aşıldı.");
+    throw new TrendyolRemoteError("Trendyol stok üst limiti aşıldı.");
   }
   return sellable;
 }

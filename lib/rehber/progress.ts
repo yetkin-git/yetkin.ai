@@ -189,7 +189,7 @@ async function readEcommerceProgress(userId: string): Promise<WorkflowProgress> 
   }
   return progressFrom({
     completed,
-    note: connected > 0 ? `${connected} kanal bağlı.` : "Lisans açık. Kanal henüz bağlı değil.",
+    note: connected > 0 ? `${connected} kanal bağlı.` : "Lisans açık. Kanal henüz bağlanmadı.",
   });
 }
 
@@ -261,7 +261,7 @@ async function loadCareerProgress(userId: string): Promise<WorkflowProgress> {
       completed,
       note: seal.sealedPublication
         ? `YetkinCV rozetin açık (${seal.score}/100) ve kartın yayında.`
-        : `YetkinCV rozetin açık (${seal.score}/100). Kartın henüz vitrinde değil.`,
+        : `YetkinCV rozetin açık (${seal.score}/100). Kartın henüz vitrine çıkmadı.`,
     });
   } catch {
     return GUEST;

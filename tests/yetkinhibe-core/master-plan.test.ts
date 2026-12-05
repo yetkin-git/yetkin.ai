@@ -124,7 +124,7 @@ describe("hibe hazırlık master planı", () => {
     expect(row.closable).toEqual([]);
     expect(row.documents).toEqual(["Kapasite Raporu / Sanayi Sicil Belgesi"]);
     const text = renderGrantPrepMasterPlan(row);
-    expect(text).toContain("«Kapasite Raporu / Sanayi Sicil Belgesi» belgesini katalogdaki adıyla hazırla.");
+    expect(text).toContain("«Kapasite Raporu / Sanayi Sicil Belgesi» belgesini program listesindeki adıyla hazırla.");
     expect(text).toContain(GRANT_PREP_SCORE_DISCLAIMER);
     expect(text).not.toContain("(+");
   });
@@ -146,7 +146,7 @@ describe("hibe hazırlık master planı", () => {
       status: "CLOSING_SOON",
     });
     expect(row.window.kind).toBe("catalog");
-    expect(row.window.detail).toContain("Katalog son tarihi 15.06.2026.");
+    expect(row.window.detail).toContain("Program listesi son tarihi 15.06.2026.");
     expect(row.window.detail).toContain("Kalan gün: 12.");
     expect(row.window.title).not.toBe(GRANT_PREP_WINDOW_TITLE);
   });
@@ -158,7 +158,7 @@ describe("hibe hazırlık master planı", () => {
       status: "CLOSED",
     });
     expect(row.window.title).toBe(GRANT_PREP_WINDOW_TITLE);
-    expect(row.window.detail).toContain("Katalog son tarihi 15.06.2026.");
+    expect(row.window.detail).toContain("Program listesi son tarihi 15.06.2026.");
     expect(row.window.detail).not.toContain("Kalan gün");
     expect(renderGrantPrepMasterPlan(row)).toContain("Bu planda yeni bir son tarih yok.");
   });

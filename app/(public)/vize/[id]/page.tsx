@@ -37,7 +37,7 @@ function academySealFace(resolution: Extract<AcademyPublicVerifyResolution, { st
     const status = resolution.view.sealStatus;
     const tone = status === "valid" ? "emerald" : status === "mismatch" || status === "revoked" ? "rose" : "amber";
     const badge =
-      status === "valid" ? "Mühür geçerli" : status === "revoked" ? "İptal" : status === "mismatch" ? "Uyuşmuyor" : "Eksik";
+      status === "valid" ? "Onay geçerli" : status === "revoked" ? "İptal" : status === "mismatch" ? "Uyuşmuyor" : "Eksik";
     return { title: resolution.view.courseTitle, hash: resolution.view.certificateHash, badge, tone };
   }
   if (resolution.kind === "proof") {
@@ -51,7 +51,7 @@ function academySealFace(resolution: Extract<AcademyPublicVerifyResolution, { st
   return {
     title: resolution.view.pathwayTitle,
     hash: resolution.view.masteryHash,
-    badge: "Uzmanlık mührü",
+    badge: "Uzmanlık onayı",
     tone: "emerald",
   };
 }
@@ -71,7 +71,7 @@ function AcademySealOnVize({
         <Card>
           <p className="break-all font-mono text-xs leading-5">{seal.hash}</p>
           <p className="mt-3 text-sm leading-6 text-[var(--muted)]">
-            Kayıt sunucudadır. Oturum istenmez. Kimlik gösterilmez.
+            Kayıt burada doğrulanır. Oturum açmana gerek yok.
           </p>
         </Card>
         {/* Viral büyüme döngüsü (Faz 2 / P4): mühür kartı tek tıkla paylaşılır. */}
@@ -195,7 +195,7 @@ export default async function PublicTalentPage({
                       ? "HMAC imzası geçerli."
                       : hmac.present
                         ? "HMAC imzası uyuşmuyor."
-                        : "Bu mühür Faz 2 öncesi imzasız kayıttır. Sicil hash'i geçerlidir."}
+                        : "Bu kayıt imzasız eski bir kayıttır. Kayıt özeti geçerlidir."}
                   </p>
                   <p className="mt-2 break-all font-mono text-xs text-[var(--muted)]">
                     Doğrulama ucu: /api/career/verify/{seal.certificateHash}

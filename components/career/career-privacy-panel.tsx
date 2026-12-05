@@ -43,9 +43,9 @@ export function CareerPrivacyPanel() {
   return (
     <Card title="Gizlilik (KVKK)">
       <p className="text-sm text-[var(--muted)]">
-        CV&apos;n, YetkinCV sınav kayıtların, puan mühürlerin, rozetlerin (vize damgaları), portföy
-        kayıtların ve iletişim taleplerin silinir. Kurumsal başvurulardaki ad, e-posta ve CV özeti
-        anonimleşir. Silinen rozetin kamu kartı kapanır.
+        CV&apos;n, YetkinCV sınav kayıtların, puan onayların, rozetlerin, portföy kayıtların ve iletişim
+        taleplerin silinir. Kurumsal başvurulardaki ad, e-posta ve CV özeti anonimleşir. Silinen rozetin
+        kamu kartı kapanır.
       </p>
       {done ? (
         <p className="mt-3 text-sm text-[var(--emerald)]">Kişisel verilerin silindi / anonimleştirildi.</p>

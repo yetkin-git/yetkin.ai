@@ -22,7 +22,7 @@ const HEX = /^#[0-9a-f]{6}$/i;
  * Sığmayan ad, dolgu cümlesine düşer. Ham ad yapıştırılmaz.
  */
 export function fitPlainWindow(lead: string, filler: string, min: number, max: number): string {
-  const safeLead = lead.replace(/[^\p{L}\p{N}\s.,'-]/gu, " ").replace(/\s+/g, " ").trim();
+  const safeLead = lead.replace(/[^\p{L}\p{N}\s.,\u0027-]/gu, " ").replace(/\s+/g, " ").trim();
   const base = filler.replace(/\s+/g, " ").trim();
   if (base.length < min || base.length > max) {
     throw new Error("Dükkan dolgu cümlesi pencere dışında.");
@@ -94,7 +94,7 @@ export function inspectDukkanDelivery(
 
 function hex(value: string): string {
   if (!HEX.test(value)) {
-    throw new Error("Dükkan rengi mühürlü değil.");
+    throw new Error("Dükkan rengi pencere dışında.");
   }
   return value;
 }
@@ -119,7 +119,7 @@ Bu paket **${draft.businessName}** için sektörel dijital dükkan kaynağıdır
 1. \`index.html\` dosyasını Netlify Drop, Cloudflare Pages, GitHub Pages veya herhangi bir statik hosta yükle.
 2. Adresi **https** ile aç. Düz http, güvenli adres maddesini düşürür.
 3. WhatsApp ve telefon bağlantıları sayfada hazırdır; numarayı değiştirmeye gerek yoktur.
-4. İsteğe bağlı paket kartları ve SSS alanları kullanıcı girdilerinden basılmıştır; fiyat etiketi senin yazdığın metindir — sistem fiyat uydurmaz.
+4. İsteğe bağlı paket kartları ve SSS alanları senin girdilerinden gelir. Fiyat etiketi senin yazdığın metindir.
 
 ## Güvenlik
 
@@ -139,16 +139,16 @@ export function buildDukkanZip(html: string, guide: string): Uint8Array {
 
 export function renderDukkanHtml(draft: DukkanDraft): string {
   if (!/^905\d{9}$/.test(draft.whatsapp)) {
-    throw new Error("Dükkan numarası mühürlü değil.");
+    throw new Error("Dükkan numarası pencere dışında.");
   }
   if (draft.services.length < 3 || draft.services.length > 5) {
-    throw new Error("Dükkan hizmet listesi mühürlü değil.");
+    throw new Error("Dükkan hizmet listesi pencere dışında.");
   }
   if (draft.packages.length > 6) {
-    throw new Error("Dükkan paket listesi mühürlü değil.");
+    throw new Error("Dükkan paket listesi pencere dışında.");
   }
   if (draft.faq.length > 5) {
-    throw new Error("Dükkan SSS listesi mühürlü değil.");
+    throw new Error("Dükkan SSS listesi pencere dışında.");
   }
   const sector = dukkanSectorById(draft.sector);
   const tone = dukkanToneById(draft.tone);

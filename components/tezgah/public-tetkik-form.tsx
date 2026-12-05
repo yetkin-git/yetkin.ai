@@ -40,12 +40,12 @@ export function PublicTetkikForm() {
       };
       const path = body.data?.path;
       if (!response.ok || body.ok === false || typeof path !== "string" || !path.startsWith("/tetkik/")) {
-        setError(typeof body.error === "string" ? body.error : "Skor uydurulmadı.");
+        setError(typeof body.error === "string" ? body.error : "Site okunamadı. Adresi kontrol edip yeniden dene.");
         return;
       }
       router.push(path as Route);
     } catch {
-      setError("Site okunamadı. Skor uydurulmadı.");
+      setError("Site okunamadı. Adresi kontrol edip yeniden dene.");
     } finally {
       setPending(false);
     }
@@ -93,8 +93,8 @@ export function PublicTetkikForm() {
         ))}
       </ul>
       <p className="text-sm leading-6 text-slate-600">
-        Sitenizin SEO uyumunu, ikna gücünü ve satışa dönüşüm performansını derinlemesine analiz eder; eksiklerinizi
-        hazır çözümlerle sunar.
+        Sitenin SEO uyumunu, ikna gücünü ve satışa dönüşüm performansını analiz eder; eksikleri hazır
+        çözümlerle sunar.
       </p>
       {error ? <p className="text-sm text-[var(--rose)]">{error}</p> : null}
     </form>

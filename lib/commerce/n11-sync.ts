@@ -322,7 +322,7 @@ export async function pullN11Orders(ports: N11Ports): Promise<{ stores: number; 
       }
       page += 1;
       if (page >= N11_ORDER_MAX_PAGES) {
-        throw new N11RemoteError("N11 sipariş penceresi sayfa tavanında.");
+        throw new N11RemoteError("N11 sipariş penceresi sayfa üst limitinde.");
       }
     }
   }

@@ -100,7 +100,7 @@ export function n11OrderWindow(now: Date): { startDate: number; endDate: number 
 export function n11PushQuantity(onHandQty: number, safetyBuffer: number): number {
   const sellable = Math.max(0, onHandQty - safetyBuffer);
   if (!Number.isSafeInteger(sellable)) {
-    throw new N11RemoteError("N11 stok tavanı aşıldı.");
+    throw new N11RemoteError("N11 stok üst limiti aşıldı.");
   }
   return sellable;
 }

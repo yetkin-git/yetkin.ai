@@ -109,7 +109,7 @@ function validateWrite(input: GrantCallWriteInput, sourceLabel: string): string 
     mapGrantCallRow(row, new Date());
     return null;
   } catch (error) {
-    return error instanceof Error ? "Çağrı satırı katalog kuralına uymuyor." : "Çağrı satırı geçersiz.";
+    return error instanceof Error ? "Çağrı satırı program listesi kuralına uymuyor." : "Çağrı satırı geçersiz.";
   }
 }
 
@@ -118,7 +118,7 @@ export async function createGrantCall(
   actorUserId: string | null,
 ): Promise<GrantCallWriteResult> {
   if (!(PROGRAM_SOURCES as readonly string[]).includes(input.sourceKey)) {
-    return { ok: false, status: 400, error: "Kaynak anahtarı katalogda yok." };
+    return { ok: false, status: 400, error: "Kaynak anahtarı program listesinde yok." };
   }
   const sourceKey = input.sourceKey as GrantProgramSource;
   const invalid = validateWrite(input, SOURCE_LABELS[sourceKey]);
@@ -212,7 +212,7 @@ export async function patchGrantCall(
     isPublished: input.isPublished ?? current.isPublished,
   };
   if (!(PROGRAM_SOURCES as readonly string[]).includes(merged.sourceKey)) {
-    return { ok: false, status: 400, error: "Kaynak anahtarı katalogda yok." };
+    return { ok: false, status: 400, error: "Kaynak anahtarı program listesinde yok." };
   }
   const sourceKey = merged.sourceKey as GrantProgramSource;
   const invalid = validateWrite(merged, SOURCE_LABELS[sourceKey]);
