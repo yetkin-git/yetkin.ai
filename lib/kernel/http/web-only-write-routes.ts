@@ -584,7 +584,7 @@ const NAMED_ROUTES: readonly WebBffRouteRecord[] = [
     "/api/tezgah/generate",
     "product-write",
     true,
-    "AI Tezgâh üretimi. Misafir günde 3, üye günde 3. Cüzdan yazılmaz. v1 hop satırı yoktur.",
+    "AI Tezgâh üretimi. Misafir günde 3, ücretsiz üye ayda 30. Cüzdan yazılmaz. v1 hop satırı yoktur.",
   ),
   ...verbs(
     "product-tezgah-grant",
@@ -592,7 +592,7 @@ const NAMED_ROUTES: readonly WebBffRouteRecord[] = [
     "/api/tezgah/grant/generate",
     "product-write",
     true,
-    "Hibe proje dosyası. Misafir günde 3, üye günde 3. Katalog kodda eşleşir. Taslak ve cüzdan yazılmaz. v1 hop satırı yoktur.",
+    "Hibe proje dosyası. Misafir günde 3, ücretsiz üye ayda 30. Katalog kodda eşleşir. Taslak ve cüzdan yazılmaz. v1 hop satırı yoktur.",
   ),
   ...verbs(
     "product-tezgah-grant-match",
@@ -608,7 +608,7 @@ const NAMED_ROUTES: readonly WebBffRouteRecord[] = [
     "/api/tezgah/tetkik/generate",
     "product-write",
     true,
-    "Web Site Analizi. Misafir günde 3, üye günde 3. Skor kodda; karne Hydrogen. Cüzdan yazılmaz. v1 hop satırı yoktur.",
+    "Web Site Analizi. Misafir günde 3, ücretsiz üye ayda 30. Skor kodda; karne Hydrogen. Cüzdan yazılmaz. v1 hop satırı yoktur.",
   ),
   ...verbs(
     "product-tezgah-tetkik-publish",
@@ -624,7 +624,7 @@ const NAMED_ROUTES: readonly WebBffRouteRecord[] = [
     "/api/tezgah/dukkan/generate",
     "product-write",
     true,
-    "Sektörel dijital dükkan. Misafir günde 3, üye günde 3. Şablon basar, skor kodda. Cüzdan yazılmaz. v1 hop satırı yoktur.",
+    "Sektörel dijital dükkan. Misafir günde 3, ücretsiz üye ayda 30. Şablon basar, skor kodda. Cüzdan yazılmaz. v1 hop satırı yoktur.",
   ),
   ...verbs(
     "product-tezgah-reklam",
@@ -632,7 +632,7 @@ const NAMED_ROUTES: readonly WebBffRouteRecord[] = [
     "/api/tezgah/reklam/generate",
     "product-write",
     true,
-    "Otonom reklam paketi. Misafir günde 3, üye günde 3. Metin mühürlenir. Cüzdan yazılmaz. v1 hop satırı yoktur.",
+    "Otonom reklam paketi. Misafir günde 3, ücretsiz üye ayda 30. Metin mühürlenir. Cüzdan yazılmaz. v1 hop satırı yoktur.",
   ),
   ...verbs(
     "product-tezgah-pazaryeri",
@@ -640,7 +640,7 @@ const NAMED_ROUTES: readonly WebBffRouteRecord[] = [
     "/api/tezgah/pazaryeri/generate",
     "product-write",
     true,
-    "Pazaryeri katalog CSV. Misafir günde 3, üye günde 3. Tablo kodda basılır. Cüzdan yazılmaz. v1 hop satırı yoktur.",
+    "Pazaryeri katalog CSV. Misafir günde 3, ücretsiz üye ayda 30. Tablo kodda basılır. Cüzdan yazılmaz. v1 hop satırı yoktur.",
   ),
   ...verbs(
     "product-tezgah-studio-photo",

@@ -175,7 +175,8 @@ describe("PAKET 1 — aylık kredi havuzu (S-01 / §4.2)", () => {
     const page = readSrc("app/(public)/fiyatlandirma/page.tsx");
     expect(page).toContain("30 günlük erişim paketi");
     expect(page).toContain("TEZGAH_PRO_MONTHLY_CREDITS");
-    expect(page).toContain("TEZGAH_FREE_MONTHLY_CREDITS");
+    expect(page).toContain("FREE_QUOTA_PUBLIC_LINE");
+    expect(readSrc("lib/copy/free-quota.ts")).toContain("TEZGAH_FREE_MONTHLY_CREDITS");
     expect(readSrc("lib/tezgah/catalog.ts")).toContain("`Kalan üretim hakkı: ${remaining} / ${limit}`");
   });
 });

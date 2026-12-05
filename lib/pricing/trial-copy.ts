@@ -13,6 +13,7 @@
  * - "1 TL" yalnız buradaki `verifyLabel` üzerinden basılır; elle yazılmaz.
  */
 
+import { COMMERCE_PLANS } from "@/lib/commerce/plan-gates";
 import { COMMERCE_TRIAL_VERIFY_MINOR } from "@/lib/commerce/subscription-lifecycle";
 import { SETTLEMENT_CURRENCY } from "@/lib/kernel/money/currency";
 import { formatMinor, formatMinorCompact } from "@/lib/kernel/money/format";
@@ -106,6 +107,20 @@ export const YETKINCV_SCORE_MICRO = "Puanı uygulamalı test belirler." as const
 /** CTA metni. */
 export const TRIAL_CTA = `${TRIAL_PERIOD_DAYS} Gün Ücretsiz Başlat (${TRIAL_VERIFY_LABEL.replace(",00", "")} Doğrulama)` as const;
 
+/**
+ * Deneme CTA'sının altındaki ücret satırı.
+ * Doğrulama bedeli ve taban plan tutarı kod sabitinden okunur; cümle uydurulmaz.
+ * Taban, en düşük açılış tutarıdır (`COMMERCE_PLANS`).
+ */
+export const TRIAL_RENEWAL_FLOOR_LINE = (() => {
+  const floorMinor = COMMERCE_PLANS.reduce(
+    (min, plan) => (plan.listPriceMinor < min ? plan.listPriceMinor : min),
+    COMMERCE_PLANS[0]?.listPriceMinor ?? 0,
+  );
+  const amount = formatMinorCompact(floorMinor, SETTLEMENT_CURRENCY);
+  return `İlk ${TRIAL_PERIOD_DAYS} gün ${TRIAL_VERIFY_AMOUNT_LABEL} kart doğrulaması, sonrasında ${amount}/aydan başlayan plan. Tek tıkla iptal.`;
+})();
+
 /** Tüm yüzeylerin okuyacağı paket. */
 export const TRIAL_COPY = {
   periodDays: TRIAL_PERIOD_DAYS,
@@ -120,4 +135,5 @@ export const TRIAL_COPY = {
   /** Kart/checkout altı tek satır — fiyat sayfası ve lisans ekranı aynı sabiti basar. */
   cardMicro: TRIAL_CARD_MICRO,
   cta: TRIAL_CTA,
+  floorLine: TRIAL_RENEWAL_FLOOR_LINE,
 } as const;

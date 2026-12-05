@@ -13,12 +13,9 @@ import { PAGE_SEO, pageMetadata } from "@/lib/copy/seo";
 import { buildCitizenRegisterHref } from "@/lib/kernel/auth/redirects";
 import { isProtectedCitizenPath } from "@/lib/kernel/security/edge-guard";
 import { loadPublicPricingVitrine, type PublicVitrineItem } from "@/lib/pricing/public-vitrine";
+import { FREE_QUOTA_PUBLIC_LINE } from "@/lib/copy/free-quota";
 import { TRIAL_CARD_MICRO, TRIAL_COPY, YETKINCV_SCORE_MICRO } from "@/lib/pricing/trial-copy";
-import {
-  TEZGAH_FREE_MONTHLY_CREDITS,
-  TEZGAH_GUEST_DAILY_LIMIT,
-  TEZGAH_PRO_MONTHLY_CREDITS,
-} from "@/lib/tezgah/catalog";
+import { TEZGAH_PRO_MONTHLY_CREDITS } from "@/lib/tezgah/catalog";
 
 export const metadata: Metadata = pageMetadata(PAGE_SEO.pricing);
 
@@ -59,7 +56,7 @@ const COMPARE_ROWS: readonly CompareRow[] = [
     id: "quota",
     label: "Üretim hakkı",
     values: [
-      `Ayda ${TEZGAH_FREE_MONTHLY_CREDITS} üretim hakkı (misafir günde ${TEZGAH_GUEST_DAILY_LIMIT})`,
+      FREE_QUOTA_PUBLIC_LINE,
       `30 günlük erişim paketi · ${TEZGAH_PRO_MONTHLY_CREDITS} kredi (otomatik yenileme yok)`,
       "—",
       "—",

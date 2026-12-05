@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { MEMBER_QUOTA_EMPTY_LINE } from "@/lib/copy/free-quota";
 import { SEN_VOICE } from "@/lib/copy/sen-voice";
 import { MARKETPLACE_SPLIT_LIVE } from "@/lib/kernel/payments/marketplace-split-live";
 
@@ -40,16 +41,14 @@ describe("kokpit SEN sözlüğü", () => {
     expect(pulse.academyHrefLabel).toBe("Tezgâhı aç");
     expect(pulse.careerTitle).toBe("Kariyer");
     expect(pulse.freelancerTitle).toBe("Freelancer");
-    expect(pulse.academyEmpty).toBe(
-      "Misafir ve üye günde üç üretim alır. Pro, otuz günlük erişim paketidir.",
-    );
+    expect(pulse.academyEmpty).toBe(MEMBER_QUOTA_EMPTY_LINE);
     expect(pulse.academyEmptyCta).toBe("Tezgâhı aç");
     expect(pulse.careerEmpty).toBe("İlk etkinliğini yap, rozetini kazan!");
     expect(pulse.careerEmptyCta).toBe("Kariyerini aç");
     expect(pulse.academyTitle).not.toContain("nabzı");
     expect(pulse.academyEmpty).not.toContain("mühür");
     expect(pulse.careerEmpty).not.toContain("mühür");
-    expect(pulse.academyEmpty).not.toContain("0");
+    expect(pulse.academyEmpty).not.toMatch(/(?:^|\s)0(?:\s|$)/);
     expect(pulse.careerEmpty).not.toContain("0");
     expect(nba.careerVisa.body).not.toMatch(/mühür/i);
     expect(nba.careerVisa.body).toContain("Doğrulanmış rozet");

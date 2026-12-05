@@ -139,7 +139,7 @@ describe("Dashboard vatandaş yüzeyi ve SEN aksı", () => {
     expect(SEN_VOICE.dashboard.pulse.careerTitle).toBe("Kariyer");
     expect(SEN_VOICE.dashboard.pulse.freelancerTitle).toBe("Freelancer");
     expect(SEN_VOICE.dashboard.pulse.academyEmpty).toBe(
-      "Misafir ve üye günde üç üretim alır. Pro, otuz günlük erişim paketidir.",
+      "Misafir günde 3 üretim; ücretsiz üye ayda 30 üretim. Pro, 30 günlük erişim paketidir.",
     );
     expect(SEN_VOICE.dashboard.pulse.academyEmptyCta).toBe("Tezgâhı aç");
     expect(SEN_VOICE.dashboard.publicPanel.lead).toContain("YetkinCV Onaylı Yetenek Rozeti");

@@ -52,6 +52,8 @@ describe("ana sayfa hibe hazırlığı bölümü (V1)", () => {
     expect(joined).toContain("Tezgâh");
     expect(joined).toContain("E-ticaret");
     expect(joined).toContain("günde 3 üretim");
+    expect(joined).toContain("ayda 30 üretim");
+    expect(joined).not.toContain("Misafir ve üye günde 3");
     expect(joined).toContain("YetkinCV");
     expect(joined).toContain("KOSGEB");
     expect(joined).not.toContain("online kurs");

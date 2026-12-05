@@ -18,6 +18,93 @@ export const MARKETPLACES = [
 
 export type MarketplaceId = (typeof MARKETPLACES)[number]["id"];
 
+/** Misafir hesaplayıcı kategori seçici. Komisyon önerisi bu kimlikten okunur. */
+export const PROFIT_AUDIT_CATEGORIES = [
+  { id: "elektronik", label: "Elektronik" },
+  { id: "giyim", label: "Giyim" },
+  { id: "kozmetik", label: "Kozmetik" },
+  { id: "ev", label: "Ev ve Yaşam" },
+  { id: "anne-bebek", label: "Anne ve Bebek" },
+  { id: "market", label: "Market" },
+  { id: "spor", label: "Spor ve Outdoor" },
+  { id: "genel", label: "Diğer" },
+] as const;
+
+export type ProfitAuditCategoryId = (typeof PROFIT_AUDIT_CATEGORIES)[number]["id"];
+
+/**
+ * Tahmini komisyon yüzdesi. Satıcının sözleşmesindeki oran değildir;
+ * alan doldurulur, satıcı dilediği yüzdeyi yazar.
+ */
+const COMMISSION_PRESET_PERCENT: Record<MarketplaceId, Record<ProfitAuditCategoryId, number>> = {
+  trendyol: {
+    elektronik: 12,
+    giyim: 21,
+    kozmetik: 18,
+    ev: 16,
+    "anne-bebek": 18,
+    market: 10,
+    spor: 18,
+    genel: 18,
+  },
+  hepsiburada: {
+    elektronik: 11,
+    giyim: 20,
+    kozmetik: 17,
+    ev: 15,
+    "anne-bebek": 17,
+    market: 10,
+    spor: 17,
+    genel: 16,
+  },
+  "amazon-tr": {
+    elektronik: 8,
+    giyim: 15,
+    kozmetik: 15,
+    ev: 15,
+    "anne-bebek": 15,
+    market: 8,
+    spor: 15,
+    genel: 15,
+  },
+  n11: {
+    elektronik: 10,
+    giyim: 16,
+    kozmetik: 14,
+    ev: 13,
+    "anne-bebek": 15,
+    market: 9,
+    spor: 14,
+    genel: 14,
+  },
+};
+
+export const COMMISSION_PRESET_NOTE =
+  "Tahmini oran. Pazaryeri panelindeki oranı yazabilirsin." as const;
+
+export const CONTRIBUTION_PROFIT_LABEL = "Tahmini ürün katkı kârı" as const;
+export const CONTRIBUTION_LOSS_LABEL = "Tahmini ürün katkı zararı" as const;
+export const CONTRIBUTION_MARGIN_LABEL = "Tahmini katkı marjı" as const;
+export const CONTRIBUTION_PROFIT_NOTE =
+  "KDV, iade ve reklam gideri mağaza panelinde otomatik hesaplanır." as const;
+export const CONTRIBUTION_PROFIT_CTA =
+  "Mağazanı bağla, gerçek kârlılığını 30 gün ücretsiz izle" as const;
+export const CONTRIBUTION_FORMULA_LINE =
+  "Tahmini katkı kârı; satıştan komisyon, alış maliyeti ve kargo düşünce kalır." as const;
+
+export function suggestCommissionPercent(marketplace: string, categoryId: string): number | null {
+  const channel = COMMISSION_PRESET_PERCENT[marketplace as MarketplaceId];
+  if (!channel) {
+    return null;
+  }
+  const rate = channel[categoryId as ProfitAuditCategoryId];
+  return typeof rate === "number" ? rate : null;
+}
+
+export function profitAuditCategoryLabel(categoryId: string): string {
+  return PROFIT_AUDIT_CATEGORIES.find((row) => row.id === categoryId)?.label ?? "";
+}
+
 const TITLE_CAP = 100;
 const NAME_CAP = 80;
 const CATEGORY_CAP = 80;
@@ -154,12 +241,14 @@ export function formatAuditPercent(bps: number): string {
   return `${negative ? "-" : ""}${body} %`;
 }
 
-export function netAuditLabel(netMinor: number): "Net kâr" | "Net zarar" | "Başabaş" {
+export function netAuditLabel(
+  netMinor: number,
+): typeof CONTRIBUTION_PROFIT_LABEL | typeof CONTRIBUTION_LOSS_LABEL | "Başabaş" {
   if (netMinor > 0) {
-    return "Net kâr";
+    return CONTRIBUTION_PROFIT_LABEL;
   }
   if (netMinor < 0) {
-    return "Net zarar";
+    return CONTRIBUTION_LOSS_LABEL;
   }
   return "Başabaş";
 }

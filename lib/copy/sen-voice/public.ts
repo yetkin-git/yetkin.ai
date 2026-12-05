@@ -1,4 +1,5 @@
 import { YETKIN_BRAND } from "@/lib/copy/brand";
+import { TRIAL_RENEWAL_FLOOR_LINE } from "@/lib/pricing/trial-copy";
 
 /**
  * Ana sayfa tezgâh araç kimlikleri — sayı iddiasının tek kaynağı.
@@ -171,6 +172,7 @@ export const PUBLIC_SEN = {
         body: "Trendyol, Hepsiburada, Amazon TR ve N11 tek panelde durur.",
         href: "/e-ticaret",
         cta: "30 gün dene",
+        trialNote: TRIAL_RENEWAL_FLOOR_LINE,
         quickTry: {
           href: PROFIT_AUDIT_HREF,
           label: PROFIT_AUDIT_LINK_LABEL,
@@ -228,7 +230,7 @@ export const PUBLIC_SEN = {
       },
       {
         title: "Pazaryeri Kâr Hesaplama",
-        body: "Satış fiyatı, maliyet, kargo ve komisyondan net kârı ve başabaş fiyatını kayıt olmadan görürsün.",
+        body: "Satış fiyatı, maliyet, kargo ve komisyondan tahmini katkı kârını ve başabaş fiyatını kayıt olmadan görürsün.",
         href: PROFIT_AUDIT_HREF,
         cta: "Kârı hesapla",
       },

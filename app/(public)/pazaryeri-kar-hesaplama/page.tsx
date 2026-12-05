@@ -4,6 +4,7 @@ import { MarketplaceProfitAuditForm } from "@/components/commerce/marketplace-pr
 import { PublicHero, TipPanel } from "@/components/ui/public-hero";
 import { breadcrumbListJsonLd, jsonLdDocument } from "@/lib/copy/json-ld";
 import { PAGE_SEO, pageMetadata } from "@/lib/copy/seo";
+import { CONTRIBUTION_FORMULA_LINE } from "@/lib/commerce/marketplace-profit-audit";
 import { PUBLIC_SEN } from "@/lib/copy/sen-voice/public";
 import { buildCitizenRegisterHref } from "@/lib/kernel/auth/redirects";
 
@@ -31,7 +32,7 @@ export default function PazaryeriKarHesaplamaPage() {
           <PublicHero
             eyebrow="Ücretsiz araç"
             title="Pazaryeri kârını hemen gör"
-            description="Satış fiyatı, maliyet, kargo ve komisyonu yaz. Kesintiyi, net kârı ve başabaş fiyatını kayıt olmadan gör."
+            description="Satış fiyatı, maliyet, kargo ve komisyonu yaz. Kesintiyi, tahmini katkı kârını ve başabaş fiyatını kayıt olmadan gör."
           />
           <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
             <MarketplaceProfitAuditForm
@@ -47,7 +48,7 @@ export default function PazaryeriKarHesaplamaPage() {
               Komisyon, KDV dahil satış fiyatından girdiğin yüzde kadar düşer.
             </li>
             <li className="rounded-xl bg-emerald-50 px-3 py-2 text-emerald-800">
-              Net kâr; satıştan komisyon, alış maliyeti ve kargo düşünce kalır.
+              {CONTRIBUTION_FORMULA_LINE}
             </li>
             <li className="rounded-xl bg-amber-50 px-3 py-2 text-amber-800">
               Başabaş, zarar etmemek için gereken en düşük satış fiyatıdır.

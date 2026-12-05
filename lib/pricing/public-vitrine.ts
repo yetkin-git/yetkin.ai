@@ -10,11 +10,12 @@ import {
   TRIAL_VERIFY_LINE,
   trialRenewalLine,
 } from "@/lib/pricing/trial-copy";
+import { PUBLIC_GRANT_PROGRAM_LIST } from "@/lib/copy/grant-programs";
+import { FREE_QUOTA_PUBLIC_LINE } from "@/lib/copy/free-quota";
 import { COMMERCE_PLANS } from "@/lib/commerce/os-rules";
 import { resolveCommercePlanOffer } from "@/lib/commerce/plan-offer";
 import {
   TEZGAH_FREE_MONTHLY_CREDITS,
-  TEZGAH_GUEST_DAILY_LIMIT,
   TEZGAH_PATH,
   TEZGAH_PRO_MONTHLY_CREDITS,
 } from "@/lib/tezgah/catalog";
@@ -193,11 +194,10 @@ export async function loadPublicPricingVitrine(): Promise<PublicPricingVitrine> 
       id: "free-start",
       code: "BASLANGIC",
       title: "Ücretsiz Başlangıç",
-      summary: `Günde ${TEZGAH_GUEST_DAILY_LIMIT} üretim hakkı. Kayıt olmadan Tezgâh ve ön taramalar açık.`,
+      summary: FREE_QUOTA_PUBLIC_LINE,
       facts: [
-        `Günde ${TEZGAH_GUEST_DAILY_LIMIT} üretim hakkı.`,
+        `${FREE_QUOTA_PUBLIC_LINE}.`,
         "Kayıt olmadan Tezgâh ve ön taramalar açık.",
-        `Üye olunca ayda ${TEZGAH_FREE_MONTHLY_CREDITS} üretim hakkın olur.`,
       ],
       lines: [
         `Tezgâh (ayda ${TEZGAH_FREE_MONTHLY_CREDITS} üretim hakkı)`,
@@ -242,7 +242,7 @@ export async function loadPublicPricingVitrine(): Promise<PublicPricingVitrine> 
         summary: "Uygunluk taraması ücretsiz. Tam proje dosyası tek seferlik ödeme.",
         lines: [
           "Firma Uygunluk Analizi",
-          "KOSGEB/TÜBİTAK/İhracat Proje Dosyası",
+          `${PUBLIC_GRANT_PROGRAM_LIST} proje dosyası`,
           "Bütçe ve İş Paketi Tabloları",
         ],
         href: "/panel/hibe",

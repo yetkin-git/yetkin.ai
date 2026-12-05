@@ -1,8 +1,5 @@
-import {
-  TEZGAH_FREE_MONTHLY_CREDITS,
-  TEZGAH_GUEST_DAILY_LIMIT,
-  TEZGAH_PRO_MONTHLY_CREDITS,
-} from "@/lib/tezgah/catalog";
+import { FREE_QUOTA_PUBLIC_LINE } from "@/lib/copy/free-quota";
+import { TEZGAH_PRO_MONTHLY_CREDITS } from "@/lib/tezgah/catalog";
 import { loadPublicPricingVitrine, type PublicVitrineItem } from "@/lib/pricing/public-vitrine";
 import { TRIAL_HEADLINE, TRIAL_HONESTY_LINE, TRIAL_CANCEL_LINE } from "@/lib/pricing/trial-copy";
 import { CANONICAL_SITE_ORIGIN, PAGE_SEO } from "@/lib/copy/seo";
@@ -61,7 +58,7 @@ export async function GET() {
     "",
     "## Ne yapar",
     "",
-    `- **Tezgâh**: misafire günde ${TEZGAH_GUEST_DAILY_LIMIT} ücretsiz üretim (kayıt gerekmez); üyeye ayda ${TEZGAH_FREE_MONTHLY_CREDITS} kredi.`,
+    `- **Tezgâh**: ${FREE_QUOTA_PUBLIC_LINE}.`,
     "  Teklif, ürün kartı, hibe proje dosyası, site analizi, reklam paketi, pazaryeri listesi.",
     `- **Tezgâh Pro**: 30 günlük erişim paketi · ${TEZGAH_PRO_MONTHLY_CREDITS} kredi (otomatik yenileme yok). Ücretsiz ay içi kullanım bu paketten düşülmez.`,
     "- **E-Ticaret İşletme**: Trendyol, Hepsiburada, Amazon TR ve N11 tek panelde; stok, sipariş, müşteri sorusu.",

@@ -3,6 +3,11 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseEcommerceCardMarkdown } from "@/lib/commerce/ecommerce-bridge";
 import {
+  COMMISSION_PRESET_NOTE,
+  CONTRIBUTION_LOSS_LABEL,
+  CONTRIBUTION_PROFIT_CTA,
+  CONTRIBUTION_PROFIT_LABEL,
+  CONTRIBUTION_PROFIT_NOTE,
   MARKETPLACE_PROFIT_PATH,
   PROFIT_AUDIT_BREAK_EVEN_BLOCKED,
   auditMarketplaceProfit,
@@ -10,7 +15,9 @@ import {
   formatAuditTry,
   parsePercentInput,
   parseTlInput,
+  suggestCommissionPercent,
 } from "@/lib/commerce/marketplace-profit-audit";
+import { TRIAL_RENEWAL_FLOOR_LINE } from "@/lib/pricing/trial-copy";
 import { PAGE_SEO, sitemapRoutePolicy } from "@/lib/copy/seo";
 import { PUBLIC_SEN } from "@/lib/copy/sen-voice/public";
 import { buildCitizenRegisterHref } from "@/lib/kernel/auth/redirects";
@@ -44,7 +51,7 @@ describe("pazaryeri kâr denetimi", () => {
     expect(result.audit.netMinor).toBe(4_000);
     expect(result.audit.marginBps).toBe(2_000);
     expect(result.audit.breakEvenMinor).toBe(15_000);
-    expect(result.audit.netLabel).toBe("Net kâr");
+    expect(result.audit.netLabel).toBe(CONTRIBUTION_PROFIT_LABEL);
     expect(result.audit.commissionLabel).toBe(formatAuditTry(4_000));
     expect(result.audit.marginLabel).toBe("20 %");
     expect(formatAuditPercent(-2_000)).toBe("-20 %");
@@ -65,7 +72,7 @@ describe("pazaryeri kâr denetimi", () => {
       return;
     }
     expect(result.audit.netMinor).toBe(-2_000);
-    expect(result.audit.netLabel).toBe("Net zarar");
+    expect(result.audit.netLabel).toBe(CONTRIBUTION_LOSS_LABEL);
     expect(result.audit.marginBps).toBe(-2_000);
     expect(result.audit.breakEvenMinor).toBe(12_353);
   });
@@ -150,6 +157,19 @@ describe("pazaryeri kâr denetimi", () => {
   });
 });
 
+describe("kategori komisyon önerisi", () => {
+  it("pazaryeri ve kategori seçilince tahmini oran döner", () => {
+    expect(suggestCommissionPercent("trendyol", "elektronik")).toBe(12);
+    expect(suggestCommissionPercent("trendyol", "giyim")).toBe(21);
+    expect(suggestCommissionPercent("amazon-tr", "elektronik")).toBe(8);
+    expect(suggestCommissionPercent("hepsiburada", "giyim")).not.toBe(
+      suggestCommissionPercent("trendyol", "giyim"),
+    );
+    expect(suggestCommissionPercent("yok", "giyim")).toBeNull();
+    expect(suggestCommissionPercent("trendyol", "yok")).toBeNull();
+  });
+});
+
 describe("pazaryeri kâr sayfası keşfi", () => {
   it("SEO, site haritası ve iç bağlantılar aynı yolu taşır", () => {
     expect(PAGE_SEO.pazaryeriKar.path).toBe(MARKETPLACE_PROFIT_PATH);
@@ -171,6 +191,20 @@ describe("pazaryeri kâr sayfası keşfi", () => {
     expect(PUBLIC_SEN.eTicaret.profitAuditHref).toBe(MARKETPLACE_PROFIT_PATH);
     expect(PUBLIC_SEN.eTicaret.profitAuditSave).toContain("30 gün ücretsiz");
     expect(words(PUBLIC_SEN.eTicaret.profitAuditSave)).toBeLessThanOrEqual(25);
+    expect(home && "trialNote" in home ? home.trialNote : "").toBe(TRIAL_RENEWAL_FLOOR_LINE);
+    expect(TRIAL_RENEWAL_FLOOR_LINE).toBe(
+      "İlk 30 gün ₺1,00 kart doğrulaması, sonrasında ₺1.990/aydan başlayan plan. Tek tıkla iptal.",
+    );
+    expect(words(TRIAL_RENEWAL_FLOOR_LINE.split(".")[0] ?? "")).toBeLessThanOrEqual(25);
+    expect(read("components/commerce/marketplace-profit-audit-form.tsx")).toContain("suggestCommissionPercent");
+    expect(read("components/commerce/marketplace-profit-audit-form.tsx")).toContain("CONTRIBUTION_PROFIT_CTA");
+    expect(CONTRIBUTION_PROFIT_CTA).toBe("Mağazanı bağla, gerçek kârlılığını 30 gün ücretsiz izle");
+    expect(read("components/commerce/marketplace-profit-audit-form.tsx")).toContain("TRIAL_RENEWAL_FLOOR_LINE");
+    expect(read("app/(public)/page.tsx")).toContain("trialNote");
+    expect(CONTRIBUTION_PROFIT_NOTE).toContain("KDV");
+    expect(words(CONTRIBUTION_PROFIT_NOTE)).toBeLessThanOrEqual(25);
+    expect(words(CONTRIBUTION_PROFIT_CTA)).toBeLessThanOrEqual(25);
+    expect(words(COMMISSION_PRESET_NOTE)).toBeLessThanOrEqual(25);
 
     expect(read("app/(public)/e-ticaret/page.tsx")).toContain("profitAuditLabel");
     expect(read("app/(public)/page.tsx")).toContain("quickTry");

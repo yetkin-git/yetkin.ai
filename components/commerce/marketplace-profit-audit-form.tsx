@@ -6,10 +6,21 @@ import { Button } from "@/components/ui/button";
 import { INPUT_SURFACE_CLASS } from "@/components/ui/input";
 import { LinkButton } from "@/components/ui/link-button";
 import {
+  COMMISSION_PRESET_NOTE,
+  CONTRIBUTION_MARGIN_LABEL,
+  CONTRIBUTION_PROFIT_CTA,
+  CONTRIBUTION_PROFIT_NOTE,
   MARKETPLACES,
+  PROFIT_AUDIT_CATEGORIES,
   auditMarketplaceProfit,
+  profitAuditCategoryLabel,
+  suggestCommissionPercent,
   type MarketplaceProfitAuditOk,
 } from "@/lib/commerce/marketplace-profit-audit";
+import { TRIAL_RENEWAL_FLOOR_LINE } from "@/lib/pricing/trial-copy";
+
+const INITIAL_MARKETPLACE = MARKETPLACES[0].id;
+const INITIAL_CATEGORY = "genel";
 
 const FIELD =
   "grid gap-1.5 text-sm font-medium text-slate-800";
@@ -23,13 +34,15 @@ export function MarketplaceProfitAuditForm({
   commerceHref: Route;
   saveLine: string;
 }) {
-  const [marketplace, setMarketplace] = useState<string>(MARKETPLACES[0].id);
+  const [marketplace, setMarketplace] = useState<string>(INITIAL_MARKETPLACE);
   const [productName, setProductName] = useState("");
-  const [category, setCategory] = useState("");
+  const [categoryId, setCategoryId] = useState<string>(INITIAL_CATEGORY);
   const [saleRaw, setSaleRaw] = useState("");
   const [costRaw, setCostRaw] = useState("");
   const [cargoRaw, setCargoRaw] = useState("");
-  const [commissionRaw, setCommissionRaw] = useState("");
+  const [commissionRaw, setCommissionRaw] = useState(
+    String(suggestCommissionPercent(INITIAL_MARKETPLACE, INITIAL_CATEGORY) ?? ""),
+  );
   const [error, setError] = useState<string | null>(null);
   const [output, setOutput] = useState<MarketplaceProfitAuditOk | null>(null);
   const [copied, setCopied] = useState(false);
@@ -39,7 +52,7 @@ export function MarketplaceProfitAuditForm({
     const next = auditMarketplaceProfit({
       marketplace,
       productName,
-      category,
+      category: profitAuditCategoryLabel(categoryId),
       saleRaw,
       costRaw,
       cargoRaw,
@@ -69,6 +82,24 @@ export function MarketplaceProfitAuditForm({
     }
   }
 
+  const suggested = suggestCommissionPercent(marketplace, categoryId);
+
+  function selectMarketplace(nextMarketplace: string) {
+    setMarketplace(nextMarketplace);
+    const nextRate = suggestCommissionPercent(nextMarketplace, categoryId);
+    if (nextRate != null) {
+      setCommissionRaw(String(nextRate));
+    }
+  }
+
+  function selectCategory(nextCategory: string) {
+    setCategoryId(nextCategory);
+    const nextRate = suggestCommissionPercent(marketplace, nextCategory);
+    if (nextRate != null) {
+      setCommissionRaw(String(nextRate));
+    }
+  }
+
   return (
     <div className="space-y-6">
       <form onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-2">
@@ -77,7 +108,7 @@ export function MarketplaceProfitAuditForm({
           <select
             name="marketplace"
             value={marketplace}
-            onChange={(event) => setMarketplace(event.target.value)}
+            onChange={(event) => selectMarketplace(event.target.value)}
             className={INPUT_SURFACE_CLASS}
           >
             {MARKETPLACES.map((row) => (
@@ -100,14 +131,19 @@ export function MarketplaceProfitAuditForm({
         </label>
         <label className={`${FIELD} sm:col-span-2`}>
           Kategori
-          <input
+          <select
             name="category"
-            value={category}
-            onChange={(event) => setCategory(event.target.value)}
-            placeholder="Anne ve Bebek > Battaniye"
-            autoComplete="off"
+            value={categoryId}
+            data-commission-category=""
+            onChange={(event) => selectCategory(event.target.value)}
             className={INPUT_SURFACE_CLASS}
-          />
+          >
+            {PROFIT_AUDIT_CATEGORIES.map((row) => (
+              <option key={row.id} value={row.id}>
+                {row.label}
+              </option>
+            ))}
+          </select>
         </label>
         <label className={FIELD}>
           Satış fiyatı (KDV dahil)
@@ -152,6 +188,11 @@ export function MarketplaceProfitAuditForm({
             placeholder="18"
             className={INPUT_SURFACE_CLASS}
           />
+          {suggested != null ? (
+            <span className="text-xs font-normal leading-5 text-slate-500" data-commission-preset="">
+              {COMMISSION_PRESET_NOTE} Öneri %{suggested}.
+            </span>
+          ) : null}
         </label>
         {error ? (
           <p role="alert" className="sm:col-span-2 text-sm font-medium text-rose-700">
@@ -174,14 +215,25 @@ export function MarketplaceProfitAuditForm({
               </dt>
               <dd className="mt-1 text-lg font-semibold text-slate-950">{output.audit.commissionLabel}</dd>
             </div>
-            <div className="rounded-xl bg-slate-50 px-4 py-3">
+            <div className="rounded-xl bg-slate-50 px-4 py-3 sm:col-span-2">
               <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                 {output.audit.netLabel}
               </dt>
               <dd className="mt-1 text-lg font-semibold text-slate-950">{output.audit.netAmountLabel}</dd>
+              <p className="mt-2 text-sm leading-6 text-slate-600">{CONTRIBUTION_PROFIT_NOTE}</p>
+              <div className="mt-3">
+                <LinkButton href={registerHref} size="lg">
+                  {CONTRIBUTION_PROFIT_CTA}
+                </LinkButton>
+              </div>
+              <p className="mt-3 text-sm leading-6 text-slate-600" data-trial-renewal-floor="">
+                {TRIAL_RENEWAL_FLOOR_LINE}
+              </p>
             </div>
             <div className="rounded-xl bg-slate-50 px-4 py-3">
-              <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Net kâr marjı</dt>
+              <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                {CONTRIBUTION_MARGIN_LABEL}
+              </dt>
               <dd className="mt-1 text-lg font-semibold text-slate-950">{output.audit.marginLabel}</dd>
             </div>
             <div className="rounded-xl bg-slate-50 px-4 py-3">
@@ -218,6 +270,9 @@ export function MarketplaceProfitAuditForm({
               <LinkButton href={registerHref} size="lg">
                 30 gün ücretsiz dene
               </LinkButton>
+              <p className="basis-full text-sm leading-6 text-slate-200" data-trial-renewal-floor="">
+                {TRIAL_RENEWAL_FLOOR_LINE}
+              </p>
               <LinkButton href={commerceHref} variant="outline" size="lg" className="!bg-white">
                 Mağaza panelini gör
               </LinkButton>

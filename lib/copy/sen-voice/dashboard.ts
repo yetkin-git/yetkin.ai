@@ -1,4 +1,5 @@
 import { YETKIN_BRAND } from "@/lib/copy/brand";
+import { MEMBER_QUOTA_EMPTY_LINE } from "@/lib/copy/free-quota";
 
 /** Rail SEN aksı — Dashboard kokpiti. Müze sen-voice kopyalanmaz. */
 
@@ -138,7 +139,7 @@ export const DASHBOARD_SEN = {
     academyPurchase: "Satın alma",
     academyCertificate: "Sertifika",
     unavailable: "Henüz yüklenemedi",
-    academyEmpty: "Misafir ve üye günde üç üretim alır. Pro, otuz günlük erişim paketidir.",
+    academyEmpty: MEMBER_QUOTA_EMPTY_LINE,
     academyEmptyCta: "Tezgâhı aç",
     careerTitle: "Kariyer",
     careerHrefLabel: "Kariyer odası",

@@ -4,6 +4,7 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { LinkButton } from "@/components/ui/link-button";
 import { PageHeader } from "@/components/ui/page-header";
 import { faqPageJsonLd, jsonLdDocument, pricingProductJsonLd } from "@/lib/copy/json-ld";
+import { PUBLIC_GRANT_PROGRAM_LIST } from "@/lib/copy/grant-programs";
 import { PAGE_SEO, pageMetadata } from "@/lib/copy/seo";
 import { buildCitizenRegisterHref } from "@/lib/kernel/auth/redirects";
 import { loadPublicPricingVitrine } from "@/lib/pricing/public-vitrine";
@@ -68,7 +69,7 @@ export default async function HibeVitrinePage() {
       <PageHeader
         eyebrow="YetkinHibe"
         title="Hibe uygunluğunu gör, proje dosyasını hazırla"
-        description="KOSGEB, TÜBİTAK, TKDK, kalkınma ajansları ve bakanlık çağrıları firma profiline göre eşleşir. Skor, açık çağrılardan hesaplanır. Uygunluk skorunu ve proje dosyasını hazırlarız."
+        description={`${PUBLIC_GRANT_PROGRAM_LIST} çağrıları firma profiline göre eşleşir. Skor, açık çağrılardan hesaplanır. Uygunluk skorunu ve proje dosyasını hazırlarız.`}
       />
       <GrantEligibilityWidget />
       <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">

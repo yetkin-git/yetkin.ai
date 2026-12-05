@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { YETKIN_BRAND } from "@/lib/copy/brand";
+import { FREE_QUOTA_PUBLIC_LINE } from "@/lib/copy/free-quota";
+import { PUBLIC_GRANT_PROGRAM_LIST } from "@/lib/copy/grant-programs";
 import { AUTH_SEN } from "@/lib/copy/sen-voice/auth";
 import { PUBLIC_SEN } from "@/lib/copy/sen-voice/public";
 
@@ -107,7 +109,7 @@ export const PAGE_SEO = {
   tezgah: {
     title: "Tezgâh — ürün kartı, teklif ve proje dosyası",
     description:
-      "Misafire günde 3 üretim: ürün kartı, müşteri teklifi ve yazdırılabilir hibe proje dosyası. Çıktıyı kaydetmek için ücretsiz hesap.",
+      `${FREE_QUOTA_PUBLIC_LINE}. Ürün kartı, teklif ve hibe dosyası bu haktan çıkar.`,
     path: "/tezgah",
     image: DEFAULT_OG_IMAGE,
     keywords: [
@@ -148,7 +150,7 @@ export const PAGE_SEO = {
   hibe: {
     title: "YetkinHibe — KOBİ hibe uygunluğu ve proje dosyası",
     description:
-      "KOSGEB, TÜBİTAK, TKDK ve bakanlık çağrılarını firma profiline göre eşleştir. Ücretsiz uygunluk skoru ve tam proje dosyası.",
+      `${PUBLIC_GRANT_PROGRAM_LIST} çağrılarını firma profiline göre eşleştir. Ücretsiz uygunluk skoru ve tam proje dosyası.`,
     path: "/hibe",
     image: DEFAULT_OG_IMAGE,
     keywords: [
@@ -206,7 +208,7 @@ export const PAGE_SEO = {
   pazaryeriKar: {
     title: "Pazaryeri kâr hesaplama, kayıt gerekmez",
     description:
-      "Trendyol, Hepsiburada, Amazon TR ve N11 için komisyon kesintisini, net kârı ve başabaş fiyatını kayıt olmadan hesapla.",
+      "Trendyol, Hepsiburada, Amazon TR ve N11 için komisyon kesintisini, tahmini katkı kârını ve başabaş fiyatını kayıt olmadan hesapla.",
     path: "/pazaryeri-kar-hesaplama",
     image: DEFAULT_OG_IMAGE,
     keywords: [

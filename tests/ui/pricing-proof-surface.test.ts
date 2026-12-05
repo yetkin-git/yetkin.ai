@@ -8,6 +8,7 @@ import {
   type HomeSocialProof,
 } from "@/lib/pricing/home-social-proof";
 import { TALENT_DIRECTORY_K_MIN } from "@/lib/career/k-anonymity";
+import { PUBLIC_GRANT_PROGRAM_LIST } from "@/lib/copy/grant-programs";
 
 const ROOT = process.cwd();
 
@@ -118,9 +119,11 @@ describe("fiyatlandırma karşılaştırma matrisi", () => {
 
   it("kota satırı gerçek misafir limitini koddan okur", () => {
     const page = readSrc("app/(public)/fiyatlandirma/page.tsx");
-    expect(page).toContain("TEZGAH_GUEST_DAILY_LIMIT");
-    expect(page).toContain("TEZGAH_FREE_MONTHLY_CREDITS");
-    expect(page).toContain("from \"@/lib/tezgah/catalog\"");
+    const quota = readSrc("lib/copy/free-quota.ts");
+    expect(page).toContain("FREE_QUOTA_PUBLIC_LINE");
+    expect(quota).toContain("TEZGAH_GUEST_DAILY_LIMIT");
+    expect(quota).toContain("TEZGAH_FREE_MONTHLY_CREDITS");
+    expect(quota).toContain("from \"@/lib/tezgah/catalog\"");
   });
 
   it("fiyat kartında ürün karşılığı olmayan satır kalmadı", () => {
@@ -132,7 +135,8 @@ describe("fiyatlandırma karşılaştırma matrisi", () => {
   it("satın alma kararı kartın üstünde: kota, deneme, hibe ayrımı ve erişim", () => {
     const vitrine = readSrc("lib/pricing/public-vitrine.ts");
     const page = readSrc("app/(public)/fiyatlandirma/page.tsx");
-    expect(vitrine).toContain("TEZGAH_GUEST_DAILY_LIMIT");
+    expect(vitrine).toContain("FREE_QUOTA_PUBLIC_LINE");
+    expect(readSrc("lib/copy/free-quota.ts")).toContain("TEZGAH_GUEST_DAILY_LIMIT");
     expect(vitrine).toContain("Kayıt olmadan Tezgâh ve ön taramalar açık.");
     expect(vitrine).toContain("Örnek: 200 ürün kartı, 150 teklif ve 150 reklam metni.");
     expect(vitrine).toContain("Otomatik yenileme yok.");
@@ -146,5 +150,14 @@ describe("fiyatlandırma karşılaştırma matrisi", () => {
     expect(vitrine).not.toContain("self-servis talep");
     expect(page).toContain("data-pricing-decision");
     expect(page).toContain("data-vitrine-trial-headline");
+  });
+
+  it("hibe ve fiyatlandırma aynı destek programı listesini basar", () => {
+    expect(PUBLIC_GRANT_PROGRAM_LIST).toBe(
+      "KOSGEB, TÜBİTAK, TKDK, Kalkınma Ajansları ve İhracat",
+    );
+    expect(readSrc("app/(public)/hibe/page.tsx")).toContain("PUBLIC_GRANT_PROGRAM_LIST");
+    expect(readSrc("lib/pricing/public-vitrine.ts")).toContain("PUBLIC_GRANT_PROGRAM_LIST");
+    expect(readSrc("lib/copy/seo.ts")).toContain("PUBLIC_GRANT_PROGRAM_LIST");
   });
 });

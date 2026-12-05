@@ -115,6 +115,11 @@ export default async function PublicHomePage() {
                       {track.cta}
                     </LinkButton>
                   </div>
+                  {"trialNote" in track && track.trialNote ? (
+                    <p className="mt-3 text-xs leading-5 text-[var(--muted)]" data-trial-renewal-floor="">
+                      {track.trialNote}
+                    </p>
+                  ) : null}
                   {"quickTry" in track ? (
                     <p className="mt-3 text-sm leading-6">
                       <Link

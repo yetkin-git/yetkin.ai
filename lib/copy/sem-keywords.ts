@@ -1,5 +1,7 @@
 import { ACADEMY_KVKK_DELETE_BUTTON_SUMMARY } from "@/lib/academy/kvkk-workspace";
 import { ACADEMY_CHAT_MODEL_LIST } from "@/lib/academy/model-tendency-card";
+import { FREE_QUOTA_PUBLIC_LINE } from "@/lib/copy/free-quota";
+import { TEZGAH_PRO_MONTHLY_CREDITS } from "@/lib/tezgah/catalog";
 
 /**
  * SEM / Google Ads Kalite Puanı — hedef anahtar kelime SSOT.
@@ -88,7 +90,7 @@ export const HOME_LANDING_FAQ: readonly LandingFaqItem[] = [
   {
     question: "Tezgâh ile ne üretebilirim?",
     answer:
-      "Misafir ve üye günde 3 üretim alır: teklif, ürün kartı, e-posta, rapor ve benzeri iş çıktıları. Kota her gün 00:00’da yenilenir. Tezgâh Pro ile 500 krediye çıkar.",
+      `${FREE_QUOTA_PUBLIC_LINE}. Teklif, ürün kartı, e-posta ve rapor bu haktan çıkar. Tezgâh Pro 30 günde ${TEZGAH_PRO_MONTHLY_CREDITS} üretime çıkar.`,
   },
   {
     question: "E-ticaret yönetimi neyi tek ekranda toplar?",

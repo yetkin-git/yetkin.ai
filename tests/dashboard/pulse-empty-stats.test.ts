@@ -4,6 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { PulseCard } from "@/components/ui/pulse-card";
+import { MEMBER_QUOTA_EMPTY_LINE } from "@/lib/copy/free-quota";
 import { shownPulseStat } from "@/lib/dashboard/shown-pulse-stat";
 
 const ROOT = process.cwd();
@@ -48,12 +49,12 @@ describe("shownPulseStat", () => {
         href: "/tezgah",
         hrefLabel: "Tezgâhı aç",
         invite: {
-          message: "Misafir ve üye günde üç üretim alır. Pro, otuz günlük erişim paketidir.",
+          message: MEMBER_QUOTA_EMPTY_LINE,
           cta: "Tezgâhı aç",
         },
       }),
     );
-    expect(empty).toContain("Misafir ve üye günde üç üretim alır. Pro, otuz günlük erişim paketidir.");
+    expect(empty).toContain(MEMBER_QUOTA_EMPTY_LINE);
     expect(empty).toContain("Tezgâhı aç");
     expect(empty).toContain('href="/tezgah"');
     expect(empty).not.toContain(">0<");
@@ -66,7 +67,7 @@ describe("shownPulseStat", () => {
         href: "/tezgah",
         hrefLabel: "Tezgâhı aç",
         invite: {
-          message: "Misafir ve üye günde üç üretim alır. Pro, otuz günlük erişim paketidir.",
+          message: MEMBER_QUOTA_EMPTY_LINE,
           cta: "Tezgâhı aç",
         },
       }),
