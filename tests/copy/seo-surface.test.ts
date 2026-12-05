@@ -346,6 +346,7 @@ describe("Aşama 2 SEO — ürün odaları ve dinamik sitemap", () => {
       "/career/vitrin",
       "/sozluk",
       "/tetkik",
+      "/pazaryeri-kar-hesaplama",
       // Faz 2 (SEO P2): footer'dan bağımsız açık kayıt.
       "/hakkimizda",
       "/iletisim",
@@ -627,7 +628,8 @@ describe("Aşama 4 SEM — Kalite Puanı anahtar kelime ve dönüşüm kancası"
     expect(CAREER_SEN.eyebrow.toLocaleLowerCase("tr")).toBe("kariyer");
     expect(CAREER_SEN.title.toLocaleLowerCase("tr")).toBe("kariyer");
     expect(CAREER_SEN.description.toLocaleLowerCase("tr")).toContain("yetkincv");
-    expect(PUBLIC_SEN.home.chainTitle.toLocaleLowerCase("tr")).toContain("dört adım");
+    expect(PUBLIC_SEN.home.chainTitle.toLocaleLowerCase("tr")).toContain("üret");
+    expect(PUBLIC_SEN.home.chainTitle.toLocaleLowerCase("tr")).toContain("ekibini kur");
     expect(readSrc("app/(public)/page.tsx")).toContain("<h2");
     expect(readSrc("app/(public)/page.tsx")).toContain("home-chain-heading");
     expect(readSrc("app/(public)/page.tsx")).toContain("home-tracks-heading");

@@ -1,4 +1,5 @@
 import type { Metadata, Route } from "next";
+import Link from "next/link";
 import { JsonLd } from "@/components/seo/json-ld";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -168,6 +169,14 @@ export default async function ETicaretVitrinePage({
             Fiyatları gör
           </LinkButton>
         </div>
+        <p className="mt-4 text-sm text-slate-700">
+          <Link
+            href={PUBLIC_SEN.eTicaret.profitAuditHref as Route}
+            className="font-semibold text-[var(--safir-deep)] underline-offset-4 hover:underline"
+          >
+            {PUBLIC_SEN.eTicaret.profitAuditLabel}
+          </Link>
+        </p>
       </section>
 
       <section aria-labelledby="eticaret-fark" className="space-y-4">

@@ -146,6 +146,41 @@ function PriceMark({ item, featured }: { item: PublicVitrineItem; featured?: boo
   );
 }
 
+function DecisionFacts({
+  id,
+  lines,
+  featured,
+  trialId,
+}: {
+  id: string;
+  lines: readonly string[];
+  featured?: boolean;
+  trialId?: string;
+}) {
+  return (
+    <ul
+      className={cn(
+        "mt-3 grid gap-1 rounded-xl px-3 py-2.5",
+        featured ? "bg-white/10" : "bg-slate-50 ring-1 ring-[var(--border)]",
+      )}
+      data-pricing-decision={id}
+    >
+      {lines.map((line, index) => (
+        <li
+          key={line}
+          className={cn(
+            "text-sm font-medium leading-6",
+            featured ? "text-white" : "text-[var(--foreground)]",
+          )}
+          {...(trialId && index === 0 ? { "data-vitrine-trial-headline": trialId } : {})}
+        >
+          {line}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function FeatureList({ lines, featured }: { lines: readonly string[]; featured?: boolean }) {
   return (
     <ul className="mt-4 grid flex-1 gap-2">
@@ -194,9 +229,16 @@ function VitrineCard({ item, cta }: { item: PublicVitrineItem; cta: string }) {
       <h3 className={cn("mt-3 text-lg font-semibold tracking-tight", featured ? "text-white" : "text-[var(--foreground)]")}>
         {item.title}
       </h3>
-      <FeatureList lines={item.lines && item.lines.length > 0 ? item.lines : featureLines(item.summary)} featured={featured} />
-      <div className="mt-5">
-        {item.trial ? (
+      {item.facts && item.facts.length > 0 ? (
+        <DecisionFacts
+          id={item.id}
+          lines={item.facts}
+          featured={featured}
+          trialId={item.trial ? item.id : undefined}
+        />
+      ) : null}
+      <div className="mt-4">
+        {item.trial && !item.facts?.length ? (
           <>
             {/* Deneme teklifi önce: müşteri bugün ne ödeyeceğini bilir. */}
             <p
@@ -215,12 +257,12 @@ function VitrineCard({ item, cta }: { item: PublicVitrineItem; cta: string }) {
         ) : null}
         <PriceMark item={item} featured={featured} />
         {planned ? null : (
-          <p className={cn("mt-1 text-xs", featured ? "text-blue-100" : "text-[var(--muted)]")}>
+          <p className={cn("mt-1 text-sm font-medium", featured ? "text-blue-100" : "text-[var(--muted)]")}>
             {item.trial?.renewalLabel ?? item.statusLabel}
           </p>
         )}
-        {item.trial ? (
-          <p className={cn("mt-1 text-xs", featured ? "text-emerald-200" : "text-[var(--emerald)]")}>
+        {item.trial && !item.facts?.length ? (
+          <p className={cn("mt-1 text-sm", featured ? "text-emerald-200" : "text-[var(--emerald)]")}>
             {item.trial.cancelLine}
           </p>
         ) : null}
@@ -233,6 +275,10 @@ function VitrineCard({ item, cta }: { item: PublicVitrineItem; cta: string }) {
           </p>
         ) : null}
       </div>
+      <FeatureList
+        lines={item.lines && item.lines.length > 0 ? item.lines : featureLines(item.summary)}
+        featured={featured}
+      />
       {item.href ? (
         <div className="mt-5">
           <LinkButton

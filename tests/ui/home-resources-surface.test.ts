@@ -47,10 +47,10 @@ describe("Faz 2 SEO — yetim sayfa kapanışı ve sitemap kapsamı", () => {
     expect(page).not.toContain("LegalSiteFooter");
   });
 
-  it("dört keşif yüzeyi (/sozluk, /tetkik, /rehber, /career/vitrin) doğrudan bağ alır", () => {
+  it("keşif yüzeyleri (/sozluk, /tetkik, /rehber, /career/vitrin, /pazaryeri-kar-hesaplama) doğrudan bağ alır", () => {
     const copy = SEN_VOICE.public.home;
     const hrefs = copy.resources.map((row) => row.href);
-    expect(hrefs).toEqual(["/sozluk", "/tetkik", "/rehber", "/career/vitrin"]);
+    expect(hrefs).toEqual(["/sozluk", "/tetkik", "/rehber", "/career/vitrin", "/pazaryeri-kar-hesaplama"]);
 
     // Her satır başlık + gövde + CTA taşır; boş kart basılmaz.
     for (const row of copy.resources) {
@@ -157,6 +157,7 @@ describe("Faz 2 SEO — sözlük ve rehber yollarının SSOT'u", () => {
     expect(GUIDE_HUB_PATH).toBe("/rehber");
     expect(existsSync(join(ROOT, "app/(public)/sozluk/page.tsx"))).toBe(true);
     expect(existsSync(join(ROOT, "app/(public)/tetkik/page.tsx"))).toBe(true);
+    expect(existsSync(join(ROOT, "app/(public)/pazaryeri-kar-hesaplama/page.tsx"))).toBe(true);
     expect(existsSync(join(ROOT, "app/(public)/uzmanlar/page.tsx"))).toBe(true);
     expect(existsSync(join(ROOT, "app/(public)/career/vitrin/page.tsx"))).toBe(true);
   });

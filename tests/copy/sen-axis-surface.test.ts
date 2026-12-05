@@ -82,13 +82,18 @@ describe("SEN yayılımı ve verify:sen-axis", () => {
   it("kamu, profil ve kalan odalar siz kaçakları taşımaz; SEN_VOICE bağlar", () => {
     // SEO-03 + M-01: H1 sen aksına çevrildi ve SERP sınırına indirildi.
     expect(SEN_VOICE.public.home.title).toBe("KOBİ ve e-ticaret için akıllı iş araçları");
-    // Marka dili: iş sonucu odaklı hero — teknoloji öğretmez, sonucu anlatır.
-    expect(SEN_VOICE.public.home.description).toContain("teklif ve ürün metnini");
-    expect(SEN_VOICE.public.home.description).toContain("pazaryeri stoklarını");
-    expect(SEN_VOICE.public.home.description).toContain("hibe fırsatlarını");
-    expect(SEN_VOICE.public.home.description).toContain("KOBİ'ler ve e-ticaret satıcıları için");
-    expect(SEN_VOICE.public.home.tracksKicker).toBe("Çözümler");
-    expect(SEN_VOICE.public.home.tracksTitle).toBe("İhtiyacına göre bir alan seç");
+    // Marka dili: tek cümlelik vaat. Görev kartları niyeti söyler, modül adını değil.
+    expect(SEN_VOICE.public.home.description).toBe(
+      "Ürününü satışa hazırla, pazaryeri kârını gör, uygun hibeyi yakala ve ekibini kur.",
+    );
+    expect(SEN_VOICE.public.home.tracksKicker).toBe("Hızlı giriş");
+    expect(SEN_VOICE.public.home.tracksTitle).toBe("Ne yapmak istiyorsun?");
+    expect(SEN_VOICE.public.home.tracks.map((track) => track.title)).toEqual([
+      "Ürünümü Satışa Hazırla",
+      "Pazaryeri Kârımı Gör",
+      "Hibe Uygunluğumu Kontrol Et",
+      "Aday Ele ve Ekibini Kur",
+    ]);
     expect(SEN_VOICE.public.home.description).not.toContain("teklif ver");
     expect(SEN_VOICE.public.home.description).not.toContain("işletim sistemi");
     expect(SEN_VOICE.public.home.description).not.toContain("SHA-256");

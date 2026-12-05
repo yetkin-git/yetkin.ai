@@ -128,4 +128,23 @@ describe("fiyatlandırma karşılaştırma matrisi", () => {
     expect(vitrine).not.toContain("Seviye Testi");
     expect(vitrine).toContain("YetkinCV & Yetkinlik Pasaportu");
   });
+
+  it("satın alma kararı kartın üstünde: kota, deneme, hibe ayrımı ve erişim", () => {
+    const vitrine = readSrc("lib/pricing/public-vitrine.ts");
+    const page = readSrc("app/(public)/fiyatlandirma/page.tsx");
+    expect(vitrine).toContain("TEZGAH_GUEST_DAILY_LIMIT");
+    expect(vitrine).toContain("Kayıt olmadan Tezgâh ve ön taramalar açık.");
+    expect(vitrine).toContain("Örnek: 200 ürün kartı, 150 teklif ve 150 reklam metni.");
+    expect(vitrine).toContain("Otomatik yenileme yok.");
+    expect(vitrine).toContain("İptal adımı gerekmez.");
+    expect(vitrine).toContain("TRIAL_VERIFY_LINE");
+    expect(vitrine).toContain("trialRenewalLine");
+    expect(vitrine).toContain("Uygunluk taraması ücretsiz.");
+    expect(vitrine).toContain("Tam proje dosyası tek seferlik");
+    expect(vitrine).toContain("ilan hakkın aynı gün açılır");
+    expect(vitrine).not.toContain("Talebinizi");
+    expect(vitrine).not.toContain("self-servis talep");
+    expect(page).toContain("data-pricing-decision");
+    expect(page).toContain("data-vitrine-trial-headline");
+  });
 });

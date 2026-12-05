@@ -43,16 +43,19 @@ test.describe("Faz 1 kamu navigasyonu", () => {
     await expect(page.getByRole("link", { name: "Panele geç" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Anasayfaya geç" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Anasayfaya gir" })).toHaveCount(0);
-    await expect(page.getByText("Ücretsiz Tezgâh")).toBeVisible();
-    await expect(page.getByRole("link", { name: "Hibeleri Gör" })).toBeVisible();
+    await expect(
+      page.getByText("Ürününü satışa hazırla, pazaryeri kârını gör, uygun hibeyi yakala ve ekibini kur."),
+    ).toBeVisible();
+    await expect(page.getByRole("link", { name: "Üretmeye başla" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Taramayı aç" })).toBeVisible();
     await expect(page.getByText("Hazırlanıyor")).toHaveCount(0);
     await expect(page.getByText("İlan ver veya teklif et")).toHaveCount(0);
     await expect(page.getByText("Split pasifken")).toHaveCount(0);
     await expect(page.getByText("Belgenin vitrini")).toHaveCount(0);
     await expect(page.getByText("Platform örneği · emanet kapalı")).toHaveCount(0);
     await expect(page.getByText("Junior", { exact: true })).toHaveCount(0);
-    await expect(page.getByText("YetkinCV & İK Eleme").first()).toBeVisible();
-    await expect(page.getByRole("link", { name: "E-Ticareti İncele" })).toBeVisible();
+    await expect(page.getByText("Aday Ele ve Ekibini Kur").first()).toBeVisible();
+    await expect(page.getByRole("link", { name: "30 gün dene" })).toBeVisible();
     await expect(page.getByText("Arena")).toHaveCount(0);
     await expect(page.getByText("Yetkinİlan")).toHaveCount(0);
     await expect(page.getByText("YetkinX")).toHaveCount(0);

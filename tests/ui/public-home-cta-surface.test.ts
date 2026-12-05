@@ -82,27 +82,36 @@ describe("ana sayfa Hero CTA oturum yüzeyi", () => {
     expect(copy.tracks.map((track) => track.href)).toEqual([
       "/tezgah",
       "/e-ticaret",
-      "#home-grant",
-      "/career",
+      "/hibe",
+      "/kurumsal",
     ]);
-    expect(copy.chain).toHaveLength(4);
+    expect(copy.chain).toHaveLength(5);
+    expect(copy.chain.map((step) => step.title)).toEqual([
+      "Üret",
+      "Sat",
+      "Finanse et",
+      "Kanıtla",
+      "Ekibini Kur",
+    ]);
     expect(copy.tracks).toHaveLength(4);
     expect(copy.tracks.every((track) => typeof track.cta === "string")).toBe(true);
     expect(copy).not.toHaveProperty("footnotes");
     expect(copy).not.toHaveProperty("footnoteLead");
   });
 
-  it("korumalı CTA'lar giriş duvarına çarpmaz: hibe çapaya, e-ticaret kamu vitrinine iner", () => {
+  it("korumalı CTA'lar giriş duvarına çarpmaz: hibe kamu vitrinine, e-ticaret kamu vitrinine iner", () => {
     const copy = SEN_VOICE.public.home;
     const page = readSrc("app/(public)/page.tsx");
-    // Hibe: sayfa içi ücretsiz uygunluk testi (korumalı `/hibe` değil).
+    // `/hibe` kamu vitrinidir. Tezgâh hibe aracı sayfa içi taramada kalır.
     const grantHrefs = [
       ...copy.chain.filter((step) => "href" in step).map((step) => ("href" in step ? step.href : "")),
       ...copy.bench.map((item) => item.href),
       ...copy.tracks.map((track) => track.href),
     ];
-    expect(grantHrefs).not.toContain("/hibe");
-    expect(grantHrefs.filter((href) => href === "#home-grant").length).toBeGreaterThanOrEqual(3);
+    expect(grantHrefs).toContain("/hibe");
+    expect(grantHrefs).not.toContain("/panel/hibe");
+    expect(isProtectedCitizenPath("/hibe")).toBe(false);
+    expect(copy.bench.find((item) => item.id === "grant")?.href).toBe("#home-grant");
     // E-ticaret: kamu vitrinidir, korumasız; ana sayfa ham `/e-ticaret` basar.
     // Kokpit `/panel/e-ticaret` korumalıdır ve ana sayfada doğrudan bağlanmaz.
     expect(grantHrefs).toContain("/e-ticaret");

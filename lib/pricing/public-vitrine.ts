@@ -12,7 +12,12 @@ import {
 } from "@/lib/pricing/trial-copy";
 import { COMMERCE_PLANS } from "@/lib/commerce/os-rules";
 import { resolveCommercePlanOffer } from "@/lib/commerce/plan-offer";
-import { TEZGAH_FREE_MONTHLY_CREDITS, TEZGAH_PATH, TEZGAH_PRO_MONTHLY_CREDITS } from "@/lib/tezgah/catalog";
+import {
+  TEZGAH_FREE_MONTHLY_CREDITS,
+  TEZGAH_GUEST_DAILY_LIMIT,
+  TEZGAH_PATH,
+  TEZGAH_PRO_MONTHLY_CREDITS,
+} from "@/lib/tezgah/catalog";
 import { TEZGAH_PRO_PERIOD_LABEL, resolveHibeDossierPrice } from "@/lib/tezgah/paid-lane";
 import {
   commerceMonthlyShowcase,
@@ -28,6 +33,11 @@ export type PublicVitrineItem = {
   summary: string;
   /** Vitrin kartında madde madde basılır. Yoksa özet cümlelere bölünür. */
   lines?: readonly string[];
+  /**
+   * Satın alma kararı. Kart başlığının hemen altında, fiyatın üstünde basılır.
+   * Kapsam maddelerinden ayrıdır: kota, deneme, yenileme ve erişim burada durur.
+   */
+  facts?: readonly string[];
   href: string | null;
   honesty: PriceHonesty;
   amountMinor: AmountMinor | null;
@@ -149,17 +159,24 @@ export async function loadPublicPricingVitrine(): Promise<PublicPricingVitrine> 
       code: plan.code,
       title: plan.title,
       summary: plan.summary,
-      lines: [TRIAL_HEADLINE, ...plan.lines],
+      lines: plan.lines,
       href: live ? `/e-ticaret?plan=${plan.unit}` : null,
       entry: live ? { amountMinor: toAmountMinor(offer.amountMinor), isActive: true } : null,
       monthly: true,
     });
+    const renewalLabel = trialRenewalLine(live ? offer.amountMinor : null);
     return {
       ...item,
+      facts: [
+        TRIAL_HEADLINE,
+        TRIAL_VERIFY_LINE,
+        renewalLabel ?? "Dönem sonu yenileme, güncel fiyat listesinden başlar.",
+        TRIAL_CANCEL_LINE,
+      ],
       trial: {
         headline: TRIAL_HEADLINE,
         verifyLabel: TRIAL_VERIFY_LINE,
-        renewalLabel: trialRenewalLine(live ? offer.amountMinor : null),
+        renewalLabel,
         cancelLine: TRIAL_CANCEL_LINE,
       },
     };
@@ -176,7 +193,12 @@ export async function loadPublicPricingVitrine(): Promise<PublicPricingVitrine> 
       id: "free-start",
       code: "BASLANGIC",
       title: "Ücretsiz Başlangıç",
-      summary: `Tezgâh ayda ${TEZGAH_FREE_MONTHLY_CREDITS} üretim hakkı. Uygulama rehberleri ücretsizdir.`,
+      summary: `Günde ${TEZGAH_GUEST_DAILY_LIMIT} üretim hakkı. Kayıt olmadan Tezgâh ve ön taramalar açık.`,
+      facts: [
+        `Günde ${TEZGAH_GUEST_DAILY_LIMIT} üretim hakkı.`,
+        "Kayıt olmadan Tezgâh ve ön taramalar açık.",
+        `Üye olunca ayda ${TEZGAH_FREE_MONTHLY_CREDITS} üretim hakkın olur.`,
+      ],
       lines: [
         `Tezgâh (ayda ${TEZGAH_FREE_MONTHLY_CREDITS} üretim hakkı)`,
         "Tüm Uygulama Rehberleri",
@@ -189,40 +211,62 @@ export async function loadPublicPricingVitrine(): Promise<PublicPricingVitrine> 
       priceLabel: formatMinorCompact(ZERO, SETTLEMENT_CURRENCY),
       statusLabel: "Ücretsiz",
     },
-    tezgahPro: catalogItem({
-      id: "tezgah:pro",
-      code: "TEZGAH-PRO",
-      title: "Tezgâh Pro",
-      summary: "30 günlük erişim paketi · 500 kredi (otomatik yenileme yok).",
-      lines: [
-        `30 günlük pencerede ${TEZGAH_PRO_MONTHLY_CREDITS} üretim hakkı`,
-        "Ücretsiz ay içi kullanım bu paketten düşülmez",
-        "Word, PDF ve zip indirmeleri Tezgâh'ta hesap açmadan da açıktır",
-        "Tek seferlik ödeme · 30 gün · aylık otomatik yenileme yok",
+    tezgahPro: {
+      ...catalogItem({
+        id: "tezgah:pro",
+        code: "TEZGAH-PRO",
+        title: "Tezgâh Pro",
+        summary: `30 günde ${TEZGAH_PRO_MONTHLY_CREDITS} üretim hakkı. Tek seferlik ödeme, otomatik yenileme yok.`,
+        lines: [
+          `30 günlük pencerede ${TEZGAH_PRO_MONTHLY_CREDITS} üretim hakkı`,
+          "Ücretsiz ay içi kullanım bu paketten düşülmez",
+          "Word, PDF ve zip indirmeleri Tezgâh'ta hesap açmadan da açıktır",
+          "Tek seferlik ödeme · 30 gün · aylık otomatik yenileme yok",
+        ],
+        href: TEZGAH_PATH,
+        entry: tezgahPro,
+        periodLabel: TEZGAH_PRO_PERIOD_LABEL,
+      }),
+      facts: [
+        `30 günde ${TEZGAH_PRO_MONTHLY_CREDITS} üretim hakkı.`,
+        "Örnek: 200 ürün kartı, 150 teklif ve 150 reklam metni.",
+        "Tek seferlik ödeme. Otomatik yenileme yok.",
+        "İptal adımı gerekmez. Süre bitince ücret kesilmez.",
       ],
-      href: TEZGAH_PATH,
-      entry: tezgahPro,
-      periodLabel: TEZGAH_PRO_PERIOD_LABEL,
-    }),
-    grantDossier: catalogItem({
-      id: "tezgah:grant-dossier",
-      code: "HIBE-DOSYA",
-      title: "YetkinHibe Tam Proje Dosyası",
-      summary: "Firma uygunluk analizi, kurum proje dosyası ve bütçe tabloları.",
-      lines: [
-        "Firma Uygunluk Analizi",
-        "KOSGEB/TÜBİTAK/İhracat Proje Dosyası",
-        "Bütçe ve İş Paketi Tabloları",
+    },
+    grantDossier: {
+      ...catalogItem({
+        id: "tezgah:grant-dossier",
+        code: "HIBE-DOSYA",
+        title: "YetkinHibe Tam Proje Dosyası",
+        summary: "Uygunluk taraması ücretsiz. Tam proje dosyası tek seferlik ödeme.",
+        lines: [
+          "Firma Uygunluk Analizi",
+          "KOSGEB/TÜBİTAK/İhracat Proje Dosyası",
+          "Bütçe ve İş Paketi Tabloları",
+        ],
+        href: "/panel/hibe",
+        entry: grantDossierEntry,
+      }),
+      facts: [
+        "Uygunluk taraması ücretsiz.",
+        grantDossierEntry
+          ? `Tam proje dosyası tek seferlik ${formatMinorCompact(grantDossierEntry.amountMinor, SETTLEMENT_CURRENCY)}.`
+          : "Tam proje dosyası tek seferlik ödeme.",
       ],
-      href: "/panel/hibe",
-      entry: grantDossierEntry,
-    }),
+    },
     yetkinCv: {
       id: "career:yetkincv-exam",
       code: "YETKINCV",
       title: "YetkinCV Uygulamalı Sınav",
-      summary:
-        "Sınav, puan, SWOT ve 30/60/90 planı ücretsizdir. Puanı uygulamalı test belirler.",
+      summary: "Sınav, puan, SWOT ve 30/60/90 planı ücretsizdir. Puanı uygulamalı test belirler.",
+      facts: [
+        "Kapsam: uygulamalı test, puan, SWOT ve 30/60/90 planı.",
+        "Sınava bugün girersin. Puanın sınav bitince açılır.",
+        yetkinCvPublicationEntry?.isActive
+          ? "Kamu kartı ödemesi onaylanınca aynı gün açılır."
+          : "Kamu yayını şu an satışa kapalı. Sınav ücretsiz açık.",
+      ],
       lines: [
         "Uygulamalı vaka testi — ücretsiz",
         "Puan, SWOT ve 30/60/90 planı — ücretsiz",
@@ -251,7 +295,6 @@ export async function loadPublicPricingVitrine(): Promise<PublicPricingVitrine> 
         // Y-01: yalnız bugün canlı kanallar yazılır (Trendyol, Hepsiburada, Amazon TR, N11).
         summary: "Trendyol, Hepsiburada, Amazon TR ve N11 çift yönlü stok ve sipariş yönetimi.",
         lines: [
-          TRIAL_HEADLINE,
           "Trendyol, Hepsiburada, Amazon TR ve N11 tek panelden stok ve sipariş",
           "Tezgâh ile ürün açıklaması aktarımı",
           "Müşteri sorusu gelen kutusu ve fatura/KDV uyumu",
@@ -262,6 +305,13 @@ export async function loadPublicPricingVitrine(): Promise<PublicPricingVitrine> 
         monthly: true,
       }),
       // B-05: deneme metni tek SSOT'tan (`lib/pricing/trial-copy.ts`) okunur.
+      facts: [
+        TRIAL_HEADLINE,
+        TRIAL_VERIFY_LINE,
+        trialRenewalLine(commerceEntry?.isActive ? commerceEntry.amountMinor : null) ??
+          "Dönem sonu yenileme, güncel fiyat listesinden başlar.",
+        TRIAL_CANCEL_LINE,
+      ],
       trial: {
         headline: TRIAL_HEADLINE,
         verifyLabel: TRIAL_VERIFY_LINE,
@@ -274,12 +324,16 @@ export async function loadPublicPricingVitrine(): Promise<PublicPricingVitrine> 
       id: "kurumsal",
       code: "KURUMSAL",
       title: "Kurumsal & Ajans Paketleri",
-      summary:
-        "Ekip rozeti, ajans lisansı ve aday eleme. Talebinizi bırakın, kurumsal paneliniz tanımlansın.",
+      summary: "İlan, ağırlıklı test, kısa liste ve görüşme daveti. Ekip rozeti ile ajans lisansı aynı masada.",
+      facts: [
+        "Kapsam: ilan, aday puanı, kısa liste ve görüşme daveti.",
+        "Aday eleme ödemesi onaylanınca ilan hakkın aynı gün açılır.",
+        "Ekip rozeti ve ajans için kapsamını yazarsın. Panelin dakikalar içinde açılır.",
+      ],
       lines: [
-        "Ekip rozeti — self-servis talep",
-        "Ajans lisansı — self-servis talep",
-        "İlan ve aday eleme — paneli kendiniz açın",
+        "Aday eleme: ilan, puan, kısa liste ve görüşme daveti.",
+        "Ekip rozeti: 5 ve üzeri koltukta toplu yetkinlik ölçümü.",
+        "Ajans lisansı: 10 mağazaya kadar e-ticaret hesabı.",
       ],
       href: "/kurumsal",
       honesty: "live",

@@ -9,6 +9,7 @@ import { LinkButton } from "@/components/ui/link-button";
 import { PublicHero } from "@/components/ui/public-hero";
 import { getSession } from "@/lib/kernel/auth/session";
 import { PUBLIC_GUIDES, guidePath } from "@/lib/copy/guides";
+import { PUBLIC_SEN } from "@/lib/copy/sen-voice/public";
 import { breadcrumbListJsonLd, faqPageJsonLd, jsonLdDocument } from "@/lib/copy/json-ld";
 import { GUIDE_FAQ, PAGE_SEO, pageMetadata } from "@/lib/copy/seo";
 import { readWorkflowProgress } from "@/lib/rehber/progress";
@@ -97,6 +98,14 @@ export default async function GuidePage({
         </h2>
         <p className="mt-1 max-w-2xl text-sm leading-6 text-[var(--muted)]">
           Kurulum akışı yerine tek bir çıktı lazımsa aşağıdaki odaklı rehberler doğrudan ilgili araca gider.
+        </p>
+        <p className="mt-3 text-sm leading-6">
+          <Link
+            href={PUBLIC_SEN.eTicaret.profitAuditHref as Route}
+            className="font-semibold text-[var(--safir-deep)] hover:underline"
+          >
+            {PUBLIC_SEN.eTicaret.profitAuditLabel}
+          </Link>
         </p>
         <ul className="mt-3 grid gap-3 sm:grid-cols-2">
           {PUBLIC_GUIDES.map((guide) => (

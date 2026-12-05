@@ -87,6 +87,49 @@ export default async function PublicHomePage() {
             </ul>
           </Card>
         </div>
+        <section className="relative mt-8 min-h-0" aria-labelledby="home-tracks-heading" data-home-tasks="">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">
+            {copy.tracksKicker}
+          </p>
+          <h2
+            id="home-tracks-heading"
+            className="mt-1.5 text-xl font-semibold tracking-tight text-[var(--foreground)] sm:text-2xl"
+          >
+            {copy.tracksTitle}
+          </h2>
+          <ul className="mt-5 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            {copy.tracks.map((track) => (
+              <li key={track.href}>
+                <Card variant="default" className="flex h-full flex-col p-5">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--safir-deep)]">
+                    {track.note}
+                  </p>
+                  <h3 className="mt-2 text-base font-semibold text-[var(--foreground)]">
+                    <Link href={homeCtaHref(track.href) as Route} className="hover:underline">
+                      {track.title}
+                    </Link>
+                  </h3>
+                  <p className="mt-2 flex-1 text-sm leading-6 text-[var(--muted)]">{track.body}</p>
+                  <div className="mt-4">
+                    <LinkButton href={homeCtaHref(track.href) as Route} size="sm" variant="outline">
+                      {track.cta}
+                    </LinkButton>
+                  </div>
+                  {"quickTry" in track ? (
+                    <p className="mt-3 text-sm leading-6">
+                      <Link
+                        href={track.quickTry.href as Route}
+                        className="font-semibold text-[var(--safir-deep)] hover:underline"
+                      >
+                        {track.quickTry.label}
+                      </Link>
+                    </p>
+                  ) : null}
+                </Card>
+              </li>
+            ))}
+          </ul>
+        </section>
         <section className="relative mt-8 min-h-0" aria-labelledby="home-chain-heading" data-home-value-chain="">
           <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">
             {copy.chainKicker}
@@ -97,7 +140,7 @@ export default async function PublicHomePage() {
           >
             {copy.chainTitle}
           </h2>
-          <ol className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <ol className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             {copy.chain.map((step) => (
               <li key={step.step}>
                 <Card variant="default" className="h-full p-5">
@@ -156,36 +199,6 @@ export default async function PublicHomePage() {
           </div>
         </div>
         <HomeSocialProofStrip lines={proofLines} />
-        <section className="relative mt-8 min-h-0" aria-labelledby="home-tracks-heading">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">
-            {copy.tracksKicker}
-          </p>
-          <h2
-            id="home-tracks-heading"
-            className="mt-1.5 text-xl font-semibold tracking-tight text-[var(--foreground)] sm:text-2xl"
-          >
-            {copy.tracksTitle}
-          </h2>
-          <ul className="mt-5 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            {copy.tracks.map((track) => (
-              <li key={track.href}>
-                <Card variant="default" className="flex h-full flex-col p-5">
-                  <h3 className="text-base font-semibold text-[var(--foreground)]">
-                    <Link href={homeCtaHref(track.href) as Route} className="hover:underline">
-                      {track.title}
-                    </Link>
-                  </h3>
-                  <p className="mt-2 flex-1 text-sm leading-6 text-[var(--muted)]">{track.body}</p>
-                  <div className="mt-4">
-                    <LinkButton href={homeCtaHref(track.href) as Route} size="sm" variant="outline">
-                      {track.cta}
-                    </LinkButton>
-                  </div>
-                </Card>
-              </li>
-            ))}
-          </ul>
-        </section>
         <section className="relative mt-10 min-h-0" aria-labelledby="home-resources-heading" data-home-resources="">
           <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">
             {copy.resourcesKicker}

@@ -92,6 +92,7 @@ export async function GET() {
     `- Tezgâh: ${CANONICAL_SITE_ORIGIN}${PAGE_SEO.tezgah.path}`,
     `- Fiyatlandırma: ${CANONICAL_SITE_ORIGIN}${PAGE_SEO.pricing.path}`,
     `- E-Ticaret: ${CANONICAL_SITE_ORIGIN}${PAGE_SEO.eTicaret.path}`,
+    `- Pazaryeri kâr hesaplama (kayıt gerekmez): ${CANONICAL_SITE_ORIGIN}${PAGE_SEO.pazaryeriKar.path}`,
     `- İş akışı rehberi: ${CANONICAL_SITE_ORIGIN}${PAGE_SEO.guide.path}`,
     `- YetkinCV: ${CANONICAL_SITE_ORIGIN}${PAGE_SEO.career.path}`,
     `- Kurumsal: ${CANONICAL_SITE_ORIGIN}${PAGE_SEO.kurumsal.path}`,

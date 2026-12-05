@@ -27,6 +27,10 @@ const BENCH_COUNT = HOME_BENCH_TOOL_IDS.length;
 const TR_BENCH_COUNT_WORDS = ["Sıfır", "Bir", "İki", "Üç", "Dört", "Beş", "Altı", "Yedi", "Sekiz", "Dokuz", "On"] as const;
 const BENCH_COUNT_WORD = TR_BENCH_COUNT_WORDS[BENCH_COUNT] ?? String(BENCH_COUNT);
 
+const PROFIT_AUDIT_HREF = "/pazaryeri-kar-hesaplama" as const;
+const PROFIT_AUDIT_LINK_LABEL =
+  "Kayıt olmadan hemen dene: Ücretsiz Pazaryeri Kâr Hesaplama" as const;
+
 /** Rail SEN aksı — kamu yüzeyi (iniş, hata, 404). Müze sen-voice kopyalanmaz. */
 export const PUBLIC_SEN = {
   home: {
@@ -42,7 +46,7 @@ export const PUBLIC_SEN = {
     // P1-08: KOBİ ve e-ticaret satıcısı kitlesine netleştirildi (başlık + şerit ≤60 karakter kuralı korunur).
     title: "KOBİ ve e-ticaret için akıllı iş araçları",
     description:
-      "KOBİ'ler ve e-ticaret satıcıları için: teklif ve ürün metnini dakikalar içinde hazırla, pazaryeri stoklarını tek panelden yönet, hibe fırsatlarını gör.",
+      "Ürününü satışa hazırla, pazaryeri kârını gör, uygun hibeyi yakala ve ekibini kur.",
     /** Kapalı Akademi yüzeyi hâlâ bu anahtarı okur; ana sayfa kullanmaz. */
     academyCta: "Hibe Masası",
     /** Kök iniş — zincir / tezgâh bağlantısı. */
@@ -112,65 +116,79 @@ export const PUBLIC_SEN = {
         href: "#home-grant",
       },
     ],
-    chainKicker: "Nasıl başlarsın",
-    chainTitle: "Dört adımda işe koyul",
+    chainKicker: "Beş halka",
+    chainTitle: "Üret → Sat → Finanse et → Kanıtla → Ekibini Kur",
     chain: [
       {
         step: "1",
-        title: "Ücretsiz Tezgâh",
-        body: "Kayıt olmadan teklif, ürün kartı veya rapor taslağını dakikalar içinde çıkar.",
+        title: "Üret",
+        body: "Ürün kartı, teklif ve ürün metnini kayıt olmadan çıkarırsın.",
         href: "/tezgah",
+        cta: "Üretmeye başla",
       },
       {
         step: "2",
-        title: "Hibe & teşvik",
-        body: "Firma profiline göre uygun destekleri gör; proje özetini dosyaya dök.",
-        // CRO: ücretsiz uygunluk testi — `/hibe` korumalıdır, önce skor gösterilir.
-        href: "#home-grant",
+        title: "Sat",
+        body: "Trendyol, Hepsiburada, Amazon TR ve N11 kârını tek panelde görürsün.",
+        href: "/e-ticaret",
+        cta: "Kârı gör",
       },
       {
         step: "3",
-        title: "Yetkinliğini kanıtla",
-        body: "Uygulamalı testle skorunu al; paylaşılabilir Kariyer Kartına işle.",
-        href: "/career",
-        cta: "Kariyer Merkezine Git",
+        title: "Finanse et",
+        body: "KOSGEB, TÜBİTAK ve bakanlık çağrılarını profiline göre eşleştirirsin.",
+        href: "/hibe",
+        cta: "Uygunluğu tara",
       },
       {
         step: "4",
-        title: "E-ticareti yönet",
-        body: "Sipariş, stok ve kârlılığı tek ekranda takip et.",
-        // CRO: `/e-ticaret` kamu vitrinidir; kayıt istemez. Kokpit `/panel/e-ticaret`
-        // korumalıdır ve kayıt/giriş yoluyla açılır (`buildCitizenRegisterHref`).
-        href: "/e-ticaret",
+        title: "Kanıtla",
+        body: "Uygulamalı testle puanını alırsın ve paylaşılabilir kanıt bağını açarsın.",
+        href: "/career",
+        cta: "Puanını al",
+      },
+      {
+        step: "5",
+        title: "Ekibini Kur",
+        body: "Adayı uygulamalı testle puanlar, görüşmeye çağırırsın.",
+        href: "/kurumsal",
+        cta: "Ekibini kur",
       },
     ],
-    tracksKicker: "Çözümler",
-    tracksTitle: "İhtiyacına göre bir alan seç",
+    tracksKicker: "Hızlı giriş",
+    tracksTitle: "Ne yapmak istiyorsun?",
     tracks: [
       {
-        title: "Tezgâh",
-        body: "Teklif, sözleşme, e-posta ve raporlarını dakikalar içinde hazırla.",
+        title: "Ürünümü Satışa Hazırla",
+        note: "Kayıtsız dene",
+        body: "Ürün kartı, teklif ve reklam metni üretirsin.",
         href: "/tezgah",
-        cta: "Tezgâhı Aç",
+        cta: "Tezgâhı aç",
       },
       {
-        title: "E-Ticaret Yönetimi",
-        body: "Trendyol, Hepsiburada, Amazon TR ve N11 stok, sipariş ve kârlılığını tek ekranda topla.",
+        title: "Pazaryeri Kârımı Gör",
+        note: "30 gün ücretsiz",
+        body: "Trendyol, Hepsiburada, Amazon TR ve N11 tek panelde durur.",
         href: "/e-ticaret",
-        cta: "E-Ticareti İncele",
+        cta: "30 gün dene",
+        quickTry: {
+          href: PROFIT_AUDIT_HREF,
+          label: PROFIT_AUDIT_LINK_LABEL,
+        },
       },
       {
-        title: "Hibe & Teşvik Bulucu",
-        body: "İşletmene uygun KOSGEB, TÜBİTAK ve devlet desteklerini anında gör.",
-        // CRO: korumalı `/hibe` yerine ücretsiz uygunluk testi.
-        href: "#home-grant",
-        cta: "Ücretsiz Uygunluk Testi",
+        title: "Hibe Uygunluğumu Kontrol Et",
+        note: "Ücretsiz tarama",
+        body: "KOSGEB, TÜBİTAK ve bakanlık çağrılarını eşleştirirsin.",
+        href: "/hibe",
+        cta: "Taramayı aç",
       },
       {
-        title: "YetkinCV & İK Eleme",
-        body: "Adayların gerçek becerisini uygulamalı testlerle ölç, doğru ekibi kur.",
-        href: "/career",
-        cta: "Kariyer Merkezine Git",
+        title: "Aday Ele ve Ekibini Kur",
+        note: "Uygulamalı test",
+        body: "Uygulamalı testle adayı puanlar, görüşmeye çağırırsın.",
+        href: "/kurumsal",
+        cta: "Ekibini kur",
       },
     ],
     faqHeading: "Sık sorulanlar",
@@ -208,6 +226,12 @@ export const PUBLIC_SEN = {
         href: "/career/vitrin",
         cta: "Vitrini aç",
       },
+      {
+        title: "Pazaryeri Kâr Hesaplama",
+        body: "Satış fiyatı, maliyet, kargo ve komisyondan net kârı ve başabaş fiyatını kayıt olmadan görürsün.",
+        href: PROFIT_AUDIT_HREF,
+        cta: "Kârı hesapla",
+      },
     ],
   },
   /**
@@ -242,6 +266,10 @@ export const PUBLIC_SEN = {
       "Trendyol, Hepsiburada, Amazon TR veya N11 bağlantını panelde tanımla.",
       "Ürünlerini eşleştir, stoğunu onayla. Müşteri soruları akıllı taslakla gelir.",
     ],
+    profitAuditHref: PROFIT_AUDIT_HREF,
+    profitAuditLabel: PROFIT_AUDIT_LINK_LABEL,
+    profitAuditSave:
+      "Çıktıyı kaydet, 30 gün ücretsiz mağaza panelinde tüm ürünlerini otomatik takip et",
   },
   error: {
     eyebrow: YETKIN_BRAND,

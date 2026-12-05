@@ -55,21 +55,21 @@ describe("ana sayfa yedili tezgâh vitrini", () => {
     }
     // Korumalı hedef ham basılmaz: hibe çapaya iner. E-ticaret kamu vitrinidir; ham adresle açılır.
     expect(home.bench.map((item) => item.href)).not.toContain("/hibe");
+    const tasksAt = page.indexOf("data-home-tasks");
     const chainAt = page.indexOf("data-home-value-chain");
     const benchAt = page.indexOf("data-home-bench");
-    const tracksAt = page.indexOf("home-tracks-heading");
-    expect(chainAt).toBeGreaterThan(-1);
+    expect(tasksAt).toBeGreaterThan(-1);
+    expect(chainAt).toBeGreaterThan(tasksAt);
     expect(benchAt).toBeGreaterThan(chainAt);
-    expect(tracksAt).toBeGreaterThan(benchAt);
 
-    expect(home.chain).toHaveLength(4);
-    expect(home.chainTitle).toBe("Dört adımda işe koyul");
-    expect(home.chain[0]).toMatchObject({ href: "/tezgah", title: "Ücretsiz Tezgâh" });
+    expect(home.chain).toHaveLength(5);
+    expect(home.chainTitle).toBe("Üret → Sat → Finanse et → Kanıtla → Ekibini Kur");
+    expect(home.chain[0]).toMatchObject({ href: "/tezgah", title: "Üret" });
     expect(page).toContain('href="/tezgah"');
     expect(page).toContain("copy.chain");
     expect(page).not.toContain("HomeOfferSection");
     expect(page).not.toContain("Hazırlanıyor");
-    expect(home.chain[3]?.title).toBe("E-ticareti yönet");
+    expect(home.chain.map((step) => step.title)).toEqual(["Üret", "Sat", "Finanse et", "Kanıtla", "Ekibini Kur"]);
     expect(home.title).not.toContain("İşverenlerle Buluş");
     expect(home.description).not.toContain("teklif ver");
   });
@@ -85,7 +85,8 @@ describe("ana sayfa yedili tezgâh vitrini", () => {
     expect(home.bench.map((item) => item.href).join("\n")).not.toContain("/freelancer");
     expect(home.bench.map((item) => item.href).join("\n")).not.toContain("/career");
     expect(page).not.toContain("/freelancer");
-    expect(home.tracks.some((track) => track.href === "/career")).toBe(true);
+    expect(home.tracks.map((track) => track.href)).toEqual(["/tezgah", "/e-ticaret", "/hibe", "/kurumsal"]);
+    expect(home.chain.some((step) => step.href === "/career")).toBe(true);
     const lower = text.toLocaleLowerCase("tr");
     expect(lower).not.toMatch(/(?<!\p{L})siz\p{L}*/u);
   });

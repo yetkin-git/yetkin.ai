@@ -203,6 +203,20 @@ export const PAGE_SEO = {
     path: "/tetkik",
     image: DEFAULT_OG_IMAGE,
   },
+  pazaryeriKar: {
+    title: "Pazaryeri kâr hesaplama, kayıt gerekmez",
+    description:
+      "Trendyol, Hepsiburada, Amazon TR ve N11 için komisyon kesintisini, net kârı ve başabaş fiyatını kayıt olmadan hesapla.",
+    path: "/pazaryeri-kar-hesaplama",
+    image: DEFAULT_OG_IMAGE,
+    keywords: [
+      "pazaryeri kâr hesaplama",
+      "trendyol komisyon hesaplama",
+      "hepsiburada kâr marjı",
+      "amazon tr ürün kârı",
+      "n11 komisyon hesabı",
+    ],
+  },
   about: {
     title: "Hakkımızda — günlük iş yükünü azaltan AI araçları",
     description:
@@ -296,6 +310,7 @@ export const SITEMAP_STATIC_PATHS = [
   PAGE_SEO.uzmanlar.path,
   PAGE_SEO.sozluk.path,
   PAGE_SEO.tetkik.path,
+  PAGE_SEO.pazaryeriKar.path,
   // SEO Tedavi (Faz 2): `/hakkimizda` ve `/iletisim` önce yalnız yasal footer
   // listesinden (`LEGAL_FOOTER_LINKS`) sızıyordu. Footer'dan bir satır çıkarsa
   // iki kamu sayfası site haritasından sessizce düşerdi. Artık açık kayıt.
@@ -424,7 +439,12 @@ export function sitemapRoutePolicy(path: string): {
   if (path === PAGE_SEO.guide.path || path.startsWith("/rehber/")) {
     return { changeFrequency: "monthly", priority: 0.9 };
   }
-  if (path === "/career/vitrin" || path === "/sozluk" || path === "/tetkik") {
+  if (
+    path === "/career/vitrin" ||
+    path === "/sozluk" ||
+    path === "/tetkik" ||
+    path === PAGE_SEO.pazaryeriKar.path
+  ) {
     return { changeFrequency: "weekly", priority: 0.8 };
   }
   if (path.startsWith("/sozluk/")) {
