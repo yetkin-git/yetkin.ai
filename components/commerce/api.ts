@@ -23,14 +23,14 @@ export async function commerceMutate<T extends Record<string, unknown>>(
   url: string,
   method: "POST" | "PATCH" | "PUT" | "DELETE",
   body?: Record<string, unknown>,
-  idempotent = false,
-): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
+  idempotent: boolean | string = false,
+): Promise<{ ok: true; data: T } | { ok: false; error: string; status?: number; headers?: Headers }> {
   const headers = new Headers();
   if (body) {
     headers.set("content-type", "application/json");
   }
   if (idempotent) {
-    headers.set("Idempotency-Key", crypto.randomUUID());
+    headers.set("Idempotency-Key", typeof idempotent === "string" ? idempotent : crypto.randomUUID());
   }
   try {
     const response = await fetch(
@@ -43,7 +43,7 @@ export async function commerceMutate<T extends Record<string, unknown>>(
     );
     const parsed = parseRailClientJson<T>(await response.json().catch(() => null));
     if (!parsed.ok) {
-      return { ok: false, error: parsed.error };
+      return { ok: false, error: parsed.error, status: response.status, headers: response.headers };
     }
     return { ok: true, data: parsed.data };
   } catch {

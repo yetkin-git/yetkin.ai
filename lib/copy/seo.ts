@@ -468,6 +468,25 @@ export function sitemapRoutePolicy(path: string): {
   return { changeFrequency: "weekly", priority: 0.7 };
 }
 
+/**
+ * Kişisel noindex sayfa. Canonical ve Open Graph URL üretilmez:
+ * var olmayan bir liste adresi veya paylaşılan vitrin adresi kanonik sayılmaz,
+ * token da URL'ye yazılmaz.
+ */
+export function unindexedPageMetadata({
+  title,
+  description,
+}: {
+  title: string;
+  description: string;
+}): Metadata {
+  return {
+    title,
+    description,
+    robots: { index: false, follow: false },
+  };
+}
+
 /** Kamuya açık sayfa metadata'sı: canonical + Open Graph (tr_TR) + Twitter Card. */
 export function pageMetadata({
   title,

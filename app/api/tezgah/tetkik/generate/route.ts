@@ -1,3 +1,4 @@
+import { requireProvisionedCitizen } from "@/lib/kernel/auth/require-provisioned-citizen";
 import { requireSession } from "@/lib/kernel/auth/session";
 import { jsonFail, jsonFromUnknown, jsonOk } from "@/lib/kernel/http/json";
 import { resolveRequestId } from "@/lib/kernel/http/request-id";
@@ -34,6 +35,9 @@ export async function POST(request: Request) {
     const limited = await guardTezgahGenerateRate(request, actor.userId);
     if (!limited.allowed) {
       return rateLimitedJsonResponse(limited, request);
+    }
+    if (user) {
+      await requireProvisionedCitizen(user);
     }
     const result = await generateTetkikReport({
       actorId: actor.userId,

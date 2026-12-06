@@ -43,7 +43,8 @@ describe("PayTR canlı callback yüzeyi", () => {
     expect(route).toContain("export async function HEAD");
     expect(route).toContain("isPaytrNotificationProbe");
     expect(route).toContain("readPaytrWebhookPayload");
-    expect(route).toContain("isPaytrPanelWebhookPath");
+    expect(route).toContain("decidePaytrWebhookIp");
+    expect(route).not.toContain("paytr.webhook.ip_bypassed");
     expect(route).not.toContain("shouldAckUnverifiedPaytrNotification");
     expect(route).not.toContain("paytr.webhook.official_ip_ack");
     expect(route).toContain("? 403 : 400");

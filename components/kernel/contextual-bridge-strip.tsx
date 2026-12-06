@@ -67,19 +67,16 @@ export function ContextualBridgeStrip({
   return (
     <div className={className} data-contextual-bridge={from}>
       <Card variant="featured" snug eyebrow={eyebrow} title={title}>
-        <div
-          className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-4"
-          data-contextual-bridge-body=""
-        >
-          <p className="min-w-0 text-pretty text-sm leading-6 text-[var(--foreground)]">{body}</p>
-          <div className="flex shrink-0 flex-col gap-2 sm:items-end">
+        <div className="flex flex-col gap-4" data-contextual-bridge-body="">
+          <p className="max-w-xl text-pretty text-sm leading-6 text-[var(--foreground)]">{body}</p>
+          <div className="flex flex-wrap items-center gap-2">
             {links.map((target, index) => (
               <LinkButton
                 key={target.href}
                 href={target.href as Route}
                 variant={index === 0 ? "primary" : "outline"}
                 size="sm"
-                className="self-start sm:self-end"
+                className="max-w-full"
                 data-contextual-bridge-target={target.label}
               >
                 {target.cta}

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { AppState, Linking, type AppStateStatus } from "react-native";
+import { DronBayrakları } from "../../../../lib/dronlar/kayit";
 import { RailV1HttpError } from "../api/errors";
 import { DRON_TEZGAH_STORE_ISOLATED, RAIL_IS_BENCH_POLL_MS } from "../api/hops";
 import type { RailV1Job } from "../contract/v1";
@@ -61,6 +62,8 @@ export function useDronApp() {
       return;
     }
     const skipTezgah = DRON_TEZGAH_STORE_ISOLATED;
+    const academyOpen = !DronBayrakları.isKapali("academy");
+    const careerOpen = !DronBayrakları.isKapali("career");
     const silent = Boolean(options?.silent);
     const token = generation.current;
     if (!silent) {
@@ -69,14 +72,22 @@ export function useDronApp() {
         dispatch({ type: "CONTRACTS_LOADING" });
       }
       dispatch({ type: "WALLET_LOADING" });
-      dispatch({ type: "ACADEMY_PULSE_LOADING" });
+      if (academyOpen) {
+        dispatch({ type: "ACADEMY_PULSE_LOADING" });
+      } else if (careerOpen) {
+        dispatch({ type: "CAREER_BOOT_LOADING" });
+      }
     }
-    const [walletOutcome, pulseOutcome, jobsOutcome, contractsOutcome, catalogOutcome] = await Promise.all([
+    const [walletOutcome, pulseOutcome, jobsOutcome, contractsOutcome, catalogOutcome, careerPulseOutcome] =
+      await Promise.all([
       settleCall(api.getWalletStrip()),
-      settleCall(api.getAcademyPulse()),
+      academyOpen ? settleCall(api.getAcademyPulse()) : Promise.resolve(null),
       skipTezgah ? Promise.resolve(null) : settleCall(api.listOpenJobs()),
       skipTezgah ? Promise.resolve(null) : settleCall(api.listContracts()),
-      settleCall(api.getAcademyCatalog()),
+      academyOpen ? settleCall(api.getAcademyCatalog()) : Promise.resolve(null),
+      !academyOpen && careerOpen
+        ? Promise.all([settleCall(api.getCareerPulse()), settleCall(api.getCareerVisas())])
+        : Promise.resolve(null),
     ]);
     if (token !== generation.current) {
       return;
@@ -84,17 +95,27 @@ export function useDronApp() {
     const jobsError = jobsOutcome?.status === "rejected" ? jobsOutcome.reason : null;
     const walletError = walletOutcome.status === "rejected" ? walletOutcome.reason : null;
     const contractsError = contractsOutcome?.status === "rejected" ? contractsOutcome.reason : null;
-    const pulseError = pulseOutcome.status === "rejected" ? pulseOutcome.reason : null;
-    if (jobsError || walletError || contractsError || pulseError) {
+    const pulseError = pulseOutcome?.status === "rejected" ? pulseOutcome.reason : null;
+    const careerPulseError =
+      careerPulseOutcome?.[0]?.status === "rejected" ? careerPulseOutcome[0].reason : null;
+    const careerVisasError =
+      careerPulseOutcome?.[1]?.status === "rejected" ? careerPulseOutcome[1].reason : null;
+    if (jobsError || walletError || contractsError || pulseError || careerPulseError || careerVisasError) {
       const jobsFail = jobsError ? classifyV1Failure(jobsError) : null;
       const walletFail = walletError ? classifyV1Failure(walletError) : null;
       const contractsFail = contractsError ? classifyV1Failure(contractsError) : null;
       const pulseFail = pulseError ? classifyV1Failure(pulseError) : null;
+      const careerFail = careerPulseError
+        ? classifyV1Failure(careerPulseError)
+        : careerVisasError
+          ? classifyV1Failure(careerVisasError)
+          : null;
       if (
         jobsFail?.kind === "stale" ||
         walletFail?.kind === "stale" ||
         contractsFail?.kind === "stale" ||
-        pulseFail?.kind === "stale"
+        pulseFail?.kind === "stale" ||
+        careerFail?.kind === "stale"
       ) {
         dispatch({
           type: "JOBS_FAIL",
@@ -105,7 +126,9 @@ export function useDronApp() {
                 ? walletError
                 : pulseFail?.kind === "stale"
                   ? pulseError
-                  : contractsError,
+                  : careerFail?.kind === "stale"
+                    ? (careerPulseError ?? careerVisasError)
+                    : contractsError,
         });
         return;
       }
@@ -113,7 +136,8 @@ export function useDronApp() {
         jobsFail?.kind === "session" ||
         walletFail?.kind === "session" ||
         contractsFail?.kind === "session" ||
-        pulseFail?.kind === "session"
+        pulseFail?.kind === "session" ||
+        careerFail?.kind === "session"
       ) {
         await runtime.auth?.auth.signOut();
         const sessionFail =
@@ -123,7 +147,9 @@ export function useDronApp() {
               ? walletFail
               : pulseFail?.kind === "session"
                 ? pulseFail
-                : contractsFail;
+                : careerFail?.kind === "session"
+                  ? careerFail
+                  : contractsFail;
         dispatch({
           type: "NEED_LOGIN",
           message: sessionFail?.message,
@@ -146,13 +172,23 @@ export function useDronApp() {
     } else if (contractsError && classifyV1Failure(contractsError).kind !== "session") {
       dispatch({ type: "CONTRACTS_FAIL", error: contractsError, keepSnapshot: silent });
     }
-    if (pulseOutcome.status === "fulfilled") {
+    if (pulseOutcome?.status === "fulfilled") {
       dispatch({ type: "ACADEMY_PULSE_OK", data: pulseOutcome.value.data });
     } else if (pulseError && classifyV1Failure(pulseError).kind !== "session") {
       dispatch({ type: "ACADEMY_PULSE_FAIL", error: pulseError });
     }
-    if (catalogOutcome.status === "fulfilled") {
+    if (catalogOutcome?.status === "fulfilled") {
       setAcademyPriceLabels(dronAcademyPriceLabelsFromCatalog(catalogOutcome.value.data));
+    }
+    if (careerPulseOutcome) {
+      if (careerPulseError || careerVisasError) {
+        const careerError = careerPulseError ?? careerVisasError;
+        if (careerError && classifyV1Failure(careerError).kind !== "session") {
+          dispatch({ type: "CAREER_BOOT_FAIL" });
+        }
+      } else {
+        dispatch({ type: "CAREER_BOOT_OK" });
+      }
     }
   }, [runtime]);
 

@@ -14,6 +14,7 @@ import {
   parsePaytrAmountMinor,
   verifyPaytrWebhookHash,
 } from "@/lib/kernel/payments/paytr/webhook";
+import { scheduleCheckoutStart } from "@/lib/kernel/telemetry/checkout-start";
 
 /**
  * PayTR somut adaptör — PaymentProvider portunun gün 0 tek uygulaması.
@@ -49,6 +50,14 @@ export class PaytrPaymentProvider implements PaymentProvider {
       storeCard: input.storeCard,
     });
 
+    if (result.ok && !result.mockCheckout && !result.sandboxMode && input.analytics) {
+      scheduleCheckoutStart({
+        ...input.analytics,
+        merchantOid: result.merchantOid,
+        amountMinor: input.paymentAmountMinor,
+        currency: input.currencyCode,
+      });
+    }
     return result;
   }
 

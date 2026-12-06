@@ -1,3 +1,4 @@
+import { requireProvisionedCitizen } from "@/lib/kernel/auth/require-provisioned-citizen";
 import type { SessionUser } from "@/lib/kernel/auth/ids";
 import { hashIdempotencyPayload, settleHttpIdempotency, type HttpIdempotencyStore } from "@/lib/kernel/http/idempotency";
 import { jsonFail, jsonFromUnknown } from "@/lib/kernel/http/json";
@@ -27,6 +28,8 @@ export type OsHandlerDeps = {
   requireSession: (request?: Request) => Promise<SessionUser>;
   repository: () => CommerceRepository;
   idempotency: () => HttpIdempotencyStore;
+  /** Bellek testleri canlı `public.users` onarımını taşımaz. */
+  provisionCitizen?: (user: SessionUser) => Promise<SessionUser>;
 };
 
 function recordOf(value: unknown): Record<string, unknown> | null {
@@ -163,7 +166,8 @@ export async function postOsCockpit(deps: OsHandlerDeps, request: Request) {
     if (!body) {
       return jsonFail("İstek geçersiz.", 400, requestId, request);
     }
-    return settleHttpIdempotency(
+    await (deps.provisionCitizen ?? requireProvisionedCitizen)(user);
+    return await settleHttpIdempotency(
       {
         store: deps.idempotency(),
         userId: user.id,

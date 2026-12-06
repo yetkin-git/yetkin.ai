@@ -1,6 +1,7 @@
 import "server-only";
 
 import { getPrisma } from "@/lib/kernel/db";
+import { isPrismaUniqueViolation } from "@/lib/kernel/db-errors";
 import { logEvent } from "@/lib/kernel/observability/log";
 import type { CheckoutBillingInfo } from "@/lib/kernel/identity/billing-info";
 import {
@@ -92,7 +93,8 @@ export async function readTrialReservationState(
   merchantKey: string | null,
   storeId: string,
   now: Date = new Date(),
-): Promise<TrialReservationState | null> {
+  ownedCheckout?: string,
+): Promise<TrialReservationState | "owned" | null> {
   if (!merchantKey) {
     return null;
   }
@@ -101,23 +103,22 @@ export async function readTrialReservationState(
     const [reservation, sealed] = await Promise.all([
       prisma.commerceTrialConsumption.findUnique({
         where: { merchantKey },
-        select: { consumedAt: true, sealedAt: true },
+        select: { id: true, consumedAt: true, sealedAt: true },
       }),
       readSealedTrial(storeId),
     ]);
-    return classifyTrialReservation({ reservation, trialSealed: sealed, now });
+    const state = classifyTrialReservation({ reservation, trialSealed: sealed, now });
+    return state === "held" && ownedCheckout && reservation?.id === ownedCheckout ? "owned" : state;
   } catch {
     return null;
   }
 }
 
-export type ReserveTrialOutcome =
-  | { ok: true; kind: "reserved" | "reclaimed" }
-  | { ok: false; kind: "no_key" | "consumed" | "held" | "error" };
+type TrialReservationLease = { id: string; consumedAt: Date };
 
-function isUniqueViolation(error: unknown): boolean {
-  return typeof error === "object" && error !== null && "code" in error && (error as { code: unknown }).code === "P2002";
-}
+export type ReserveTrialOutcome =
+  | { ok: true; lease: TrialReservationLease | null }
+  | { ok: false; kind: "no_key" | "consumed" | "held" | "error" };
 
 /**
  * Kilidi yazar. Bayat kilit sahiplenilir (silinip yeniden yazılır), tüketilmiş hak engellenir.
@@ -126,37 +127,48 @@ function isUniqueViolation(error: unknown): boolean {
 export async function reserveCommerceTrial(
   merchantKey: string | null,
   storeId: string,
+  merchantOid: string,
   now: Date = new Date(),
+  resume = false,
 ): Promise<ReserveTrialOutcome> {
   if (!merchantKey) {
     return { ok: false, kind: "no_key" };
   }
-  const state = await readTrialReservationState(merchantKey, storeId, now);
+  const state = await readTrialReservationState(merchantKey, storeId, now, resume ? merchantOid : undefined);
   if (state === null) {
     return { ok: false, kind: "error" };
   }
   if (state === "consumed") {
     return { ok: false, kind: "consumed" };
   }
-  if (state === "held") {
-    return { ok: false, kind: "held" };
-  }
+  if (state === "held") return { ok: false, kind: "held" };
+  if (state === "owned") return { ok: true, lease: null };
   const prisma = getPrisma();
   if (state === "stale") {
     try {
       await prisma.commerceTrialConsumption.deleteMany({
-        where: { merchantKey, sealedAt: null },
+        where: {
+          merchantKey,
+          sealedAt: null,
+          consumedAt: { lte: new Date(now.getTime() - COMMERCE_TRIAL_RESERVATION_TTL_MS) },
+        },
       });
     } catch {
       return { ok: false, kind: "error" };
     }
   }
   try {
-    await prisma.commerceTrialConsumption.create({ data: { merchantKey, storeId } });
-    return { ok: true, kind: state === "stale" ? "reclaimed" : "reserved" };
+    // The existing primary key links this lease to the exact checkout. Only a
+    // retry with an existing order may reuse it; an unrelated request sees held.
+    const lease = await prisma.commerceTrialConsumption.create({
+      data: { id: merchantOid, merchantKey, storeId },
+      select: { id: true, consumedAt: true },
+    });
+    return { ok: true, lease };
   } catch (error) {
-    if (isUniqueViolation(error)) {
-      return { ok: false, kind: "held" };
+    if (isPrismaUniqueViolation(error)) {
+      const current = await readTrialReservationState(merchantKey, storeId, now);
+      return { ok: false, kind: current === "consumed" ? "consumed" : "held" };
     }
     return { ok: false, kind: "error" };
   }
@@ -164,22 +176,18 @@ export async function reserveCommerceTrial(
 
 /**
  * Ödeme penceresi açılamadı: kilidi serbest bırak.
- * Yalnız mühürlenmemiş ve bu mağazanın kilidi silinir; tüketilmiş hak asla geri açılmaz.
+ * Yalnız bu isteğin aldığı mühürlenmemiş kilit silinir, sonradan alınan kilit korunur.
  */
 export async function releaseCommerceTrialReservation(
-  merchantKey: string | null,
-  storeId: string,
+  lease: TrialReservationLease | null,
   reason: string,
 ): Promise<void> {
-  if (!merchantKey) {
+  if (!lease) {
     return;
   }
   try {
-    if (await readSealedTrial(storeId)) {
-      return;
-    }
     const removed = await getPrisma().commerceTrialConsumption.deleteMany({
-      where: { merchantKey, storeId, sealedAt: null },
+      where: { ...lease, sealedAt: null },
     });
     logEvent({
       level: "info",
@@ -249,6 +257,7 @@ export async function readCommerceTrialOffer(input: {
   /** ACTIVE / TRIALING / PAST_DUE koltuk doluysa deneme konuşulmaz. */
   openSeat: boolean;
   now?: Date;
+  ownedCheckout?: string;
 }): Promise<CommerceTrialOffer> {
   if (input.openSeat) {
     return { eligible: false, verifyAmountMinor: COMMERCE_TRIAL_VERIFY_MINOR, blockedReason: "open_seat" };
@@ -257,7 +266,7 @@ export async function readCommerceTrialOffer(input: {
   if (!key) {
     return { eligible: false, verifyAmountMinor: COMMERCE_TRIAL_VERIFY_MINOR, blockedReason: "no_key" };
   }
-  const state = await readTrialReservationState(key, input.storeId, input.now ?? new Date());
+  const state = await readTrialReservationState(key, input.storeId, input.now ?? new Date(), input.ownedCheckout);
   if (state === null) {
     return { eligible: false, verifyAmountMinor: COMMERCE_TRIAL_VERIFY_MINOR, blockedReason: "unknown" };
   }

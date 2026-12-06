@@ -201,6 +201,7 @@ export async function placeTezgahCheckout(input: {
       email: input.email,
       paymentAmountMinor: amountMinor,
       currencyCode: SETTLEMENT_CURRENCY,
+      analytics: { itemId: `tezgah:${input.kind}`, audience: "member" },
       merchantOkUrl: returnUrl,
       merchantFailUrl: returnUrl,
       userBasket: [{ name: basketName(input.kind), amountMinor: toPositiveAmountMinor(amountMinor), quantity: 1 }],

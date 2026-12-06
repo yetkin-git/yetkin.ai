@@ -10,6 +10,8 @@ import {
   resolvePostLoginPath,
 } from "@/lib/kernel/auth/redirects";
 import { isProtectedCitizenPath } from "@/lib/kernel/security/edge-guard";
+import { FREE_QUOTA_PUBLIC_LINE } from "@/lib/copy/free-quota";
+import { resolveTezgahDeskTool } from "@/lib/tezgah/catalog";
 
 const ROOT = process.cwd();
 
@@ -21,7 +23,12 @@ describe("ana sayfa Hero CTA oturum yüzeyi", () => {
   it("misafire birincil Tezgâh CTA + ikincil fiyat linki, oturumluya Panele geç basar", () => {
     const page = readSrc("app/(public)/page.tsx");
     const copy = SEN_VOICE.public.home;
-    expect(copy.primaryCta).toBe("Ücretsiz Hemen Dene (Kayıt Gerekmez)");
+    expect(copy.primaryCta).toBe("Ürün açıklaması oluştur");
+    const toolUrl = new URL(copy.primaryHref, "https://yetkin.ai");
+    expect(toolUrl.pathname).toBe("/tezgah");
+    expect(resolveTezgahDeskTool(toolUrl.searchParams.get("tool"))).toBe("ecommerce");
+    expect(copy.primaryQuota).toContain("Kayıt veya ödeme gerekmez");
+    expect(copy.primaryQuota).toContain(FREE_QUOTA_PUBLIC_LINE);
     expect(copy.secondaryCta).toBe("Paketleri İncele");
     expect(copy.tezgahCta).toBe("Tezgâhı Aç");
     expect(copy.freeLessonCta).toBe("Ücretsiz Dersi İzle");
@@ -42,7 +49,8 @@ describe("ana sayfa Hero CTA oturum yüzeyi", () => {
     expect(nav).toContain("copy.loginCta");
     expect(nav).toContain("copy.registerCta");
     expect(nav).toContain("copy.cockpitCta");
-    expect(page).toContain('href="/tezgah"');
+    expect(page).toContain("href={copy.primaryHref}");
+    expect(page).toContain('aria-describedby="home-production-quota"');
     expect(page).toContain('href="/fiyatlandirma"');
     // M-03: üst menü artık ortak bileşende. Ana sayfa kendi `<header>`'ını basmaz,
     // böylece çift header doğmaz; bağlar `PublicTopBar`'dan gelir.
@@ -80,9 +88,9 @@ describe("ana sayfa Hero CTA oturum yüzeyi", () => {
     expect(page).not.toContain("copy.journey");
     expect(page).not.toContain("/freelancer");
     expect(copy.tracks.map((track) => track.href)).toEqual([
-      "/tezgah",
+      "/tezgah?tool=ecommerce",
       "/e-ticaret",
-      "/hibe",
+      "/hibe#home-grant",
       "/kurumsal",
     ]);
     expect(copy.chain).toHaveLength(5);
@@ -108,7 +116,7 @@ describe("ana sayfa Hero CTA oturum yüzeyi", () => {
       ...copy.bench.map((item) => item.href),
       ...copy.tracks.map((track) => track.href),
     ];
-    expect(grantHrefs).toContain("/hibe");
+    expect(grantHrefs).toContain("/hibe#home-grant");
     expect(grantHrefs).not.toContain("/panel/hibe");
     expect(isProtectedCitizenPath("/hibe")).toBe(false);
     expect(copy.bench.find((item) => item.id === "grant")?.href).toBe("#home-grant");
@@ -118,9 +126,11 @@ describe("ana sayfa Hero CTA oturum yüzeyi", () => {
     expect(grantHrefs).not.toContain("/panel/e-ticaret");
     expect(isProtectedCitizenPath("/e-ticaret")).toBe(false);
     expect(isProtectedCitizenPath("/panel/e-ticaret")).toBe(true);
-    expect(page).toContain("homeCtaHref");
-    expect(page).toContain("buildCitizenRegisterHref");
-    expect(page).toContain("isProtectedCitizenPath");
+    expect(page).not.toContain("buildCitizenRegisterHref");
+    expect(copy.chain.find((step) => step.href.startsWith("/career"))).toMatchObject({
+      href: "/career#yetkincv",
+      cta: "Ücretsiz sınavı incele",
+    });
     // Oturumsuz ziyaretçi kokpite `next=/panel/e-ticaret` ile kayda gider; `/login` çıplak kalmaz.
     expect(buildCitizenRegisterHref("/panel/e-ticaret")).toBe("/register?next=%2Fpanel%2Fe-ticaret");
     expect(buildCitizenLoginHref("/panel/e-ticaret")).toBe("/login?next=%2Fpanel%2Fe-ticaret");

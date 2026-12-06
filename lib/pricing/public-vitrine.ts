@@ -7,19 +7,27 @@ import { createPrismaPriceCatalogStore } from "@/lib/kernel/pricing/prisma-catal
 import {
   TRIAL_CANCEL_LINE,
   TRIAL_HEADLINE,
+  TRIAL_HONESTY_LINE,
   TRIAL_VERIFY_LINE,
   trialRenewalLine,
 } from "@/lib/pricing/trial-copy";
 import { PUBLIC_GRANT_PROGRAM_LIST } from "@/lib/copy/grant-programs";
 import { FREE_QUOTA_PUBLIC_LINE } from "@/lib/copy/free-quota";
+import { PUBLIC_SEN } from "@/lib/copy/sen-voice/public";
 import { COMMERCE_PLANS } from "@/lib/commerce/os-rules";
 import { resolveCommercePlanOffer } from "@/lib/commerce/plan-offer";
 import {
+  TEZGAH_CREDIT_PACK_SIZE,
   TEZGAH_FREE_MONTHLY_CREDITS,
   TEZGAH_PATH,
   TEZGAH_PRO_MONTHLY_CREDITS,
 } from "@/lib/tezgah/catalog";
-import { TEZGAH_PRO_PERIOD_LABEL, resolveHibeDossierPrice } from "@/lib/tezgah/paid-lane";
+import {
+  readTezgahPackAmount,
+  resolveHibeDossierPrice,
+  TEZGAH_CREDIT_UNIT,
+  TEZGAH_PRO_PERIOD_LABEL,
+} from "@/lib/tezgah/paid-lane";
 import {
   commerceMonthlyShowcase,
   PUBLIC_FREE_EVALUATION_LABEL,
@@ -60,6 +68,7 @@ export type PublicVitrineItem = {
 export type PublicPricingVitrine = {
   freeStart: PublicVitrineItem;
   tezgahPro: PublicVitrineItem;
+  tezgahCreditPack: PublicVitrineItem;
   commerce: PublicVitrineItem;
   /** Başlangıç, Büyüme, Kurumsal. Tutar katalog satırı; satır yoksa plan açılış tutarı. */
   commercePlans: readonly PublicVitrineItem[];
@@ -138,9 +147,10 @@ export async function loadPublicPricingVitrine(): Promise<PublicPricingVitrine> 
    * `hibe/dossier` birincil, `tezgah/grant-dossier` yedek). Kasa aynı fonksiyonu
    * çağırır; iki yüzey farklı satır görmez.
    */
-  const [tezgahPro, commerceEntry, grantDossierPrice, yetkinCvPublicationEntry, starterOffer, growthOffer, scaleOffer] =
+  const [tezgahPro, creditPackAmount, commerceEntry, grantDossierPrice, yetkinCvPublicationEntry, starterOffer, growthOffer, scaleOffer] =
     await Promise.all([
       catalog.findActiveEntry("tezgah", "pro"),
+      readTezgahPackAmount(),
       catalog.findActiveEntry("commerce", "monthly"),
       resolveHibeDossierPrice(),
       catalog.findActiveEntry("career", "yetkincv-exam"),
@@ -151,6 +161,21 @@ export async function loadPublicPricingVitrine(): Promise<PublicPricingVitrine> 
   const grantDossierEntry = grantDossierPrice
     ? { amountMinor: toAmountMinor(grantDossierPrice.amountMinor), isActive: true }
     : null;
+  const creditPackEntry = creditPackAmount == null
+    ? null
+    : { amountMinor: toAmountMinor(creditPackAmount), isActive: true };
+  const creditPack = catalogItem({
+    id: `tezgah:${TEZGAH_CREDIT_UNIT}`,
+    code: "TEZGAH-KREDI",
+    title: `${TEZGAH_CREDIT_PACK_SIZE} üretim kredisi`,
+    summary: "Ücretsiz üretim hakkın dolduğunda kullanabileceğin tek seferlik kredi paketi.",
+    lines: [
+      `${TEZGAH_CREDIT_PACK_SIZE} ücretli üretim kredisi`,
+      "Tek seferlik ödeme. Otomatik yenileme yok.",
+    ],
+    href: PUBLIC_SEN.home.primaryHref,
+    entry: creditPackEntry,
+  });
   const planOffers = [starterOffer, growthOffer, scaleOffer];
   const commercePlans: PublicVitrineItem[] = COMMERCE_PLANS.map((plan, index) => {
     const offer = planOffers[index] ?? starterOffer;
@@ -170,7 +195,7 @@ export async function loadPublicPricingVitrine(): Promise<PublicPricingVitrine> 
       ...item,
       facts: [
         TRIAL_HEADLINE,
-        TRIAL_VERIFY_LINE,
+        TRIAL_HONESTY_LINE,
         renewalLabel ?? "Dönem sonu yenileme, güncel fiyat listesinden başlar.",
         TRIAL_CANCEL_LINE,
       ],
@@ -200,12 +225,12 @@ export async function loadPublicPricingVitrine(): Promise<PublicPricingVitrine> 
         "Kayıt olmadan Tezgâh ve ön taramalar açık.",
       ],
       lines: [
-        `Tezgâh (ayda ${TEZGAH_FREE_MONTHLY_CREDITS} üretim hakkı)`,
+        `Ücretsiz üyelikle Tezgâh’ta ayda ${TEZGAH_FREE_MONTHLY_CREDITS} üretim hakkı`,
         "Tüm Uygulama Rehberleri",
         // CRO: katalogda karşılığı olmayan seviye testi vaadi yerine gerçek ürün.
         "YetkinCV & Yetkinlik Pasaportu",
       ],
-      href: TEZGAH_PATH,
+      href: PUBLIC_SEN.home.primaryHref,
       honesty: "live",
       amountMinor: ZERO,
       priceLabel: formatMinorCompact(ZERO, SETTLEMENT_CURRENCY),
@@ -234,6 +259,14 @@ export async function loadPublicPricingVitrine(): Promise<PublicPricingVitrine> 
         "İptal adımı gerekmez. Süre bitince ücret kesilmez.",
       ],
     },
+    tezgahCreditPack: {
+      ...creditPack,
+      facts: [
+        "Bu paket ücretsiz kotadan ve 30 günlük Pro erişiminden ayrıdır.",
+        ...(creditPackEntry ? ["Üretim hakkın dolduğunda Tezgâh’ta hesabınla satın alabilirsin."] : []),
+      ],
+      statusLabel: creditPackEntry ? "Tek seferlik" : "Şu an satışa kapalı",
+    },
     grantDossier: {
       ...catalogItem({
         id: "tezgah:grant-dossier",
@@ -245,7 +278,7 @@ export async function loadPublicPricingVitrine(): Promise<PublicPricingVitrine> 
           `${PUBLIC_GRANT_PROGRAM_LIST} proje dosyası`,
           "Bütçe ve İş Paketi Tabloları",
         ],
-        href: "/panel/hibe",
+        href: PUBLIC_SEN.hibe.dossierVitrineHref,
         entry: grantDossierEntry,
       }),
       facts: [
@@ -253,6 +286,7 @@ export async function loadPublicPricingVitrine(): Promise<PublicPricingVitrine> 
         grantDossierEntry
           ? `Tam proje dosyası tek seferlik ${formatMinorCompact(grantDossierEntry.amountMinor, SETTLEMENT_CURRENCY)}.`
           : "Tam proje dosyası tek seferlik ödeme.",
+        "Ön tarama ve dosya hazırlanması, kurumun başvuru kararını belirlemez.",
       ],
     },
     yetkinCv: {
@@ -262,9 +296,9 @@ export async function loadPublicPricingVitrine(): Promise<PublicPricingVitrine> 
       summary: "Sınav, puan, SWOT ve 30/60/90 planı ücretsizdir. Puanı uygulamalı test belirler.",
       facts: [
         "Kapsam: uygulamalı test, puan, SWOT ve 30/60/90 planı.",
-        "Sınava bugün girersin. Puanın sınav bitince açılır.",
+        "Sınava girmek için hesabınla devam et. Puanın sınav bitince açılır.",
         yetkinCvPublicationEntry?.isActive
-          ? "Kamu kartı ödemesi onaylanınca aynı gün açılır."
+          ? "Tutar yalnız isteğe bağlı kamu kartı yayını içindir."
           : "Kamu yayını şu an satışa kapalı. Sınav ücretsiz açık.",
       ],
       lines: [
@@ -273,7 +307,7 @@ export async function loadPublicPricingVitrine(): Promise<PublicPricingVitrine> 
         "Paylaşılabilir doğrulama bağı — ücretsiz",
         yetkinCvPublicationLine,
       ],
-      href: "/career",
+      href: "/career#yetkincv",
       // Faz 3 / §4.3: kart **canlıdır** ama tutarı değerlendirme değil **yayın** satırıdır.
       // Para puanı değil kamuya açık kartı satın alır; dürüstlük ilkesi korunur.
       honesty: "live",

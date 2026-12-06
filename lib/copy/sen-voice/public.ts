@@ -1,5 +1,6 @@
 import { YETKIN_BRAND } from "@/lib/copy/brand";
-import { TRIAL_RENEWAL_FLOOR_LINE } from "@/lib/pricing/trial-copy";
+import { FREE_QUOTA_PUBLIC_LINE } from "@/lib/copy/free-quota";
+import { TRIAL_HONESTY_LINE } from "@/lib/pricing/trial-copy";
 
 /**
  * Ana sayfa tezgâh araç kimlikleri — sayı iddiasının tek kaynağı.
@@ -31,6 +32,9 @@ const BENCH_COUNT_WORD = TR_BENCH_COUNT_WORDS[BENCH_COUNT] ?? String(BENCH_COUNT
 const PROFIT_AUDIT_HREF = "/pazaryeri-kar-hesaplama" as const;
 const PROFIT_AUDIT_LINK_LABEL =
   "Kayıt olmadan hemen dene: Ücretsiz Pazaryeri Kâr Hesaplama" as const;
+const PRODUCT_DESCRIPTION_HREF = "/tezgah?tool=ecommerce" as const;
+const YETKINCV_EXAM_HREF = "/career#yetkincv" as const;
+const HIBE_DOSSIER_SECTION_ID = "hibe-proje-dosyasi" as const;
 
 /** Rail SEN aksı — kamu yüzeyi (iniş, hata, 404). Müze sen-voice kopyalanmaz. */
 export const PUBLIC_SEN = {
@@ -47,13 +51,15 @@ export const PUBLIC_SEN = {
     // P1-08: KOBİ ve e-ticaret satıcısı kitlesine netleştirildi (başlık + şerit ≤60 karakter kuralı korunur).
     title: "KOBİ ve e-ticaret için akıllı iş araçları",
     description:
-      "Ürününü satışa hazırla, pazaryeri kârını gör, uygun hibeyi yakala ve ekibini kur.",
+      "Ürün bilgilerini yaz; mağazan için düzenleyebileceğin bir başlık ve açıklama taslağı al.",
     /** Kapalı Akademi yüzeyi hâlâ bu anahtarı okur; ana sayfa kullanmaz. */
     academyCta: "Hibe Masası",
     /** Kök iniş — zincir / tezgâh bağlantısı. */
     tezgahCta: "Tezgâhı Aç",
     /** Kök iniş — birincil eylem: kayıtsız tezgâh. */
-    primaryCta: "Ücretsiz Hemen Dene (Kayıt Gerekmez)",
+    primaryHref: PRODUCT_DESCRIPTION_HREF,
+    primaryCta: "Ürün açıklaması oluştur",
+    primaryQuota: `Kayıt veya ödeme gerekmez. ${FREE_QUOTA_PUBLIC_LINE}.`,
     /** Kök iniş — ikincil eylem: fiyatlandırma. */
     secondaryCta: "Paketleri İncele",
     freeLessonCta: "Ücretsiz Dersi İzle",
@@ -76,7 +82,7 @@ export const PUBLIC_SEN = {
         title: "E-Ticaret Ürün Kartı",
         // B2: kart artık kayıtsız tezgâhta açılır; eski metin panel vaadi veriyordu.
         body: "Kayıt gerekmeden başlık, madde işaretli açıklama ve soru yanıtını tek kartta üretirsin.",
-        href: "/tezgah?tool=ecommerce",
+        href: PRODUCT_DESCRIPTION_HREF,
       },
       {
         id: "proposal",
@@ -110,10 +116,8 @@ export const PUBLIC_SEN = {
       },
       {
         id: "grant",
-        title: "Hibe Proje Dosyası",
-        body: "İl ve yatırım odağından yazdırılabilir proje taslağı kurarsın.",
-        // CRO: oturumsuz ziyaretçiyi korumalı `/hibe` duvarına değil, ana sayfadaki
-        // ücretsiz uygunluk testine (`#home-grant`) indir. Kayıt, dosya aşamasında istenir.
+        title: "Hibe ön uygunluk taraması",
+        body: "Açık çağrılarla ön uyumu kayıt olmadan kontrol et. Tam proje dosyası ayrı ve ücretlidir.",
         href: "#home-grant",
       },
     ],
@@ -124,29 +128,29 @@ export const PUBLIC_SEN = {
         step: "1",
         title: "Üret",
         body: "Ürün kartı, teklif ve ürün metnini kayıt olmadan çıkarırsın.",
-        href: "/tezgah",
-        cta: "Üretmeye başla",
+        href: PRODUCT_DESCRIPTION_HREF,
+        cta: "Ürün açıklamasını hazırla",
       },
       {
         step: "2",
         title: "Sat",
         body: "Trendyol, Hepsiburada, Amazon TR ve N11 kârını tek panelde görürsün.",
-        href: "/e-ticaret",
-        cta: "Kârı gör",
+        href: PROFIT_AUDIT_HREF,
+        cta: "Pazaryeri kârını hesapla",
       },
       {
         step: "3",
         title: "Finanse et",
-        body: "KOSGEB, TÜBİTAK ve bakanlık çağrılarını profiline göre eşleştirirsin.",
-        href: "/hibe",
-        cta: "Uygunluğu tara",
+        body: "Açık destek çağrılarıyla ön uyumunu gör. Nihai kararı başvurduğun kurum verir.",
+        href: "/hibe#home-grant",
+        cta: "Ücretsiz taramayı aç",
       },
       {
         step: "4",
         title: "Kanıtla",
-        body: "Uygulamalı testle puanını alırsın ve paylaşılabilir kanıt bağını açarsın.",
-        href: "/career",
-        cta: "Puanını al",
+        body: "Ücretsiz uygulamalı sınavı incele. Sınava girmek ve puanını almak için hesabınla devam et.",
+        href: YETKINCV_EXAM_HREF,
+        cta: "Ücretsiz sınavı incele",
       },
       {
         step: "5",
@@ -163,16 +167,16 @@ export const PUBLIC_SEN = {
         title: "Ürünümü Satışa Hazırla",
         note: "Kayıtsız dene",
         body: "Ürün kartı, teklif ve reklam metni üretirsin.",
-        href: "/tezgah",
-        cta: "Tezgâhı aç",
+        href: PRODUCT_DESCRIPTION_HREF,
+        cta: "Ürün açıklamasını hazırla",
       },
       {
-        title: "Pazaryeri Kârımı Gör",
-        note: "30 gün ücretsiz",
+        title: "Pazaryerlerimi yönet",
+        note: "E-ticaret lisansı",
         body: "Trendyol, Hepsiburada, Amazon TR ve N11 tek panelde durur.",
         href: "/e-ticaret",
-        cta: "30 gün dene",
-        trialNote: TRIAL_RENEWAL_FLOOR_LINE,
+        cta: "E-ticaret paketlerini gör",
+        trialNote: TRIAL_HONESTY_LINE,
         quickTry: {
           href: PROFIT_AUDIT_HREF,
           label: PROFIT_AUDIT_LINK_LABEL,
@@ -181,8 +185,8 @@ export const PUBLIC_SEN = {
       {
         title: "Hibe Uygunluğumu Kontrol Et",
         note: "Ücretsiz tarama",
-        body: "KOSGEB, TÜBİTAK ve bakanlık çağrılarını eşleştirirsin.",
-        href: "/hibe",
+        body: "Açık destek çağrılarıyla ön uyumunu gör. Tam proje dosyası ayrı ve ücretlidir.",
+        href: "/hibe#home-grant",
         cta: "Taramayı aç",
       },
       {
@@ -255,8 +259,8 @@ export const PUBLIC_SEN = {
         body: "Stok ve sipariş tek panelde; ürün metni ve hibe taraması aynı yerde.",
       },
       {
-        title: "Abonelik maliyetini devlet hibesiyle karşıla",
-        body: "YetkinHibe, mağazanın faaliyet alanına göre KOSGEB ve Ticaret Bakanlığı e-ihracat ile dijitalleşme desteklerini otomatik tarar. Uygunluk kararı kurumundur.",
+        title: "İşletmene uygun hibe çağrılarını kontrol et",
+        body: "YetkinHibe, işletme profiline göre açık KOSGEB ve diğer destek çağrılarıyla ön uyumu ücretsiz tarar. Tam proje dosyası ayrı ve ücretlidir. Başvurunun sonucuna kurum karar verir.",
       },
       {
         title: "Dört büyük pazaryeri ve kendi siten, tek kuyrukta",
@@ -264,14 +268,27 @@ export const PUBLIC_SEN = {
       },
     ],
     steps: [
-      "Ücretsiz hesabını aç, denemeyi başlat.",
+      "Paket seç. Hesap aç veya mevcut hesabınla giriş yap.",
+      "Panelde mağazanı ekle. Denemeye uygunsan kart doğrulama bedelini ve yenileme koşullarını gör.",
       "Trendyol, Hepsiburada, Amazon TR veya N11 bağlantını panelde tanımla.",
       "Ürünlerini eşleştir, stoğunu onayla. Müşteri soruları akıllı taslakla gelir.",
     ],
+    choosePlanCta: "Planları incele",
+    registerCta: "Hesap aç ve devam et",
+    memberCta: "Seçili planla panele geç",
+    loginCta: "Giriş yap ve devam et",
     profitAuditHref: PROFIT_AUDIT_HREF,
     profitAuditLabel: PROFIT_AUDIT_LINK_LABEL,
     profitAuditSave:
-      "Çıktıyı kaydet, 30 gün ücretsiz mağaza panelinde tüm ürünlerini otomatik takip et",
+      "Ürünlerini ve siparişlerini tek panelde yönetmek için e-ticaret lisanslarını karşılaştır.",
+  },
+  hibe: {
+    dossierSectionId: HIBE_DOSSIER_SECTION_ID,
+    dossierVitrineHref: `/hibe#${HIBE_DOSSIER_SECTION_ID}`,
+    dossierPanelHref: "/panel/hibe?sekme=proje",
+    registerCta: "Proje dosyası için hesap aç",
+    loginCta: "Giriş yap ve proje sekmesine geç",
+    memberCta: "Panelde proje sekmesini aç",
   },
   error: {
     eyebrow: YETKIN_BRAND,

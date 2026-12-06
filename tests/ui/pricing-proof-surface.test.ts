@@ -88,6 +88,8 @@ describe("ana sayfa sosyal kanıt — sahte veri yasağı", () => {
     expect(page).toContain("HomeSocialProofStrip");
     expect(page).toContain("loadHomeSocialProof");
     expect(page).toContain("buildHomeProofLines");
+    expect(page).toContain("<Suspense");
+    expect(page).toContain("async function HomeSocialProofSlot");
   });
 });
 

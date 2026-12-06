@@ -24,5 +24,11 @@ export async function guardTezgahGenerateRate(
   request: Request,
   actorId: string,
 ): Promise<HttpRateLimitResult> {
+  if (actorId.startsWith("guest:")) {
+    const ipDay = await applyHttpRateLimit(request, HTTP_RATE_LIMITS.tezgahGuestIpDay);
+    if (!ipDay.allowed) {
+      return ipDay;
+    }
+  }
   return applyHttpRateLimit(request, HTTP_RATE_LIMITS.tezgahGenerateUser, actorId);
 }

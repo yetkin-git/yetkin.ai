@@ -97,7 +97,7 @@ export async function settleHttpIdempotency(
     request?: Request;
     now?: Date;
   },
-  execute: () => Promise<{ status: number; body: Record<string, unknown> }>,
+  execute: () => Promise<{ status: number; body: Record<string, unknown>; failureHeaders?: Record<string, string> }>,
 ) {
   const began = await input.store.begin({
     userId: input.userId,
@@ -146,7 +146,11 @@ export async function settleHttpIdempotency(
     }
     const error =
       typeof result.body.error === "string" ? result.body.error : "İşlem başarısız.";
-    return jsonFail(error, result.status, input.requestId, input.request);
+    const response = jsonFail(error, result.status, input.requestId, input.request);
+    for (const [name, value] of Object.entries(result.failureHeaders ?? {})) {
+      response.headers.set(name, value);
+    }
+    return response;
   } catch (error) {
     if (persist) {
       await input.store.abandon({

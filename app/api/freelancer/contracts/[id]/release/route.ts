@@ -1,3 +1,4 @@
+import { requireProvisionedCitizen } from "@/lib/kernel/auth/require-provisioned-citizen";
 import { requireSession } from "@/lib/kernel/auth/session";
 import { jsonFromUnknown } from "@/lib/kernel/http/json";
 import { resolveRequestId } from "@/lib/kernel/http/request-id";
@@ -27,6 +28,7 @@ export async function POST(
     if (!idempotency.ok) {
       return idempotency.response;
     }
+    await requireProvisionedCitizen(user);
     return await settleHttpIdempotency(
       {
         store: createPrismaHttpIdempotencyStore(),

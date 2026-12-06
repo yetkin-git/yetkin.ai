@@ -6,9 +6,7 @@ import { fulfillTezgahOrder, TEZGAH_CREDIT_ORDER_PURPOSE, TEZGAH_PRO_ORDER_PURPO
 /**
  * PayTR CLEARED → Tezgâh Pro süresi veya kredi hakkı. Pro bedeli aynı anda cüzdandan düşer.
  *
- * Faz 3 / §4.1: misafir siparişi (`userId` null) burada işlenmez. Onun ürünü
- * `/claim/[token]` anında `fulfillTezgahOrder` ile açılır
- * (`lib/tezgah/guest-claim-bind.ts`); bu kanca sahipsiz satır yazmaz.
+ * Misafir checkout işlemi sonradan bağlanmış olsa da yalnız claim yolunda teslim edilir.
  */
 export function registerPaytrTezgahLicenseHook(): void {
   registerTezgahLicenseHook(async (order) => {
@@ -23,7 +21,7 @@ export function registerPaytrTezgahLicenseHook(): void {
     ) {
       return;
     }
-    if (!order.userId) {
+    if (!order.userId || order.guestCheckout) {
       return;
     }
     const result = await fulfillTezgahOrder({

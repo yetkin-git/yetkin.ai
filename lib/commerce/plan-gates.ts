@@ -10,6 +10,10 @@ export const COMMERCE_PLAN_CODES = ["STARTER", "GROWTH", "SCALE"] as const;
 
 export type CommercePlanCode = (typeof COMMERCE_PLAN_CODES)[number];
 
+export const COMMERCE_PLAN_UNITS = ["starter", "growth", "scale"] as const;
+
+export type CommercePlanUnit = (typeof COMMERCE_PLAN_UNITS)[number];
+
 export const COMMERCE_PLAN_FEATURES = [
   "repricer",
   "bundle",
@@ -25,7 +29,7 @@ export type CommercePlanFeature = (typeof COMMERCE_PLAN_FEATURES)[number];
 
 export type CommercePlanSpec = {
   code: CommercePlanCode;
-  unit: "starter" | "growth" | "scale";
+  unit: CommercePlanUnit;
   title: string;
   summary: string;
   /** Açılış tutarı, kuruş. Katalog satırı varsa vitrin onu basar. */

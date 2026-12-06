@@ -30,9 +30,10 @@ function priceMajorOf(item: PublicVitrineItem): string | null {
 }
 
 /** Katalog satırı yoksa yenileme tutarı basılmaz; bu cümle yerine geçer. */
-const RENEWAL_FALLBACK = "Deneme bitince aylık ücret ödeme ekranında görünür.";
+const RENEWAL_FALLBACK = "Planın aylık ücretini ödeme onayından önce panelde görürsün.";
 
-const HERO_BADGES = [PUBLIC_SEN.eTicaret.channelBadge, "Stok onayı sende", TRIAL_COPY.badge] as const;
+const COPY = PUBLIC_SEN.eTicaret;
+const HERO_BADGES = [COPY.channelBadge, "Stok onayı sende", "Kart doğrulamalı deneme"] as const;
 
 /** Bugün çalışan akışlar. Her madde kod yolunda var; kapsam dışı bir şey burada yazılmaz. */
 const LIVE_CAPABILITIES = [
@@ -70,7 +71,7 @@ const PROFIT_ENGINES = [
   },
 ] as const;
 
-const STEPS = PUBLIC_SEN.eTicaret.steps;
+const STEPS = COPY.steps;
 
 /**
  * Yenileme tutarı canlı katalogdan okunur. Veritabanı yanıt vermezse sayfa
@@ -91,8 +92,8 @@ export default async function ETicaretVitrinePage({
 }) {
   const query = await searchParams;
   const rawPlan = Array.isArray(query.plan) ? query.plan[0] : query.plan;
-  const selectedPlan = parseCommercePlanUnit(rawPlan) ?? "growth";
-  const panelPath = `/panel/e-ticaret?plan=${selectedPlan}`;
+  const selectedPlan = parseCommercePlanUnit(rawPlan);
+  const panelPath = selectedPlan ? `/panel/e-ticaret?plan=${selectedPlan}` : "/panel/e-ticaret";
   const [session, vitrine] = await Promise.all([getSession(), loadCommerceVitrine()]);
   const plans = vitrine?.commercePlans ?? [];
   const selectedOffer = plans.find((plan) => plan.id === `commerce:${selectedPlan}`);
@@ -153,22 +154,28 @@ export default async function ETicaretVitrinePage({
         <div className="mt-6 flex flex-wrap items-center gap-3">
           {session ? (
             <LinkButton href={panelPath as Route} size="lg">
-              E-Ticaret panelini aç
+              {selectedPlan ? COPY.memberCta : "E-ticaret panelini aç"}
             </LinkButton>
           ) : (
             <>
-              <LinkButton href={registerHref} size="lg">
-                {TRIAL_COPY.cta}
-              </LinkButton>
+              {selectedPlan ? (
+                <LinkButton href={registerHref} size="lg">{COPY.registerCta}</LinkButton>
+              ) : (
+                <LinkButton href="#eticaret-planlar" size="lg">{COPY.choosePlanCta}</LinkButton>
+              )}
               <LinkButton href={loginHref} variant="outline" size="lg">
-                Giriş yap
+                {COPY.loginCta}
               </LinkButton>
             </>
           )}
-          <LinkButton href="/fiyatlandirma" variant="ghost" size="lg">
-            Fiyatları gör
-          </LinkButton>
+          {session || selectedPlan ? (
+            <LinkButton href="#eticaret-planlar" variant="ghost" size="lg">{COPY.choosePlanCta}</LinkButton>
+          ) : null}
         </div>
+        <p className="mt-2 text-sm leading-6 text-slate-700">
+          Hesap açmak denemeyi başlatmaz. Denemeye uygunsan: {TRIAL_COPY.headline}.
+          Aylık yenileme onayına bağlıdır; panelden iptal edersen erişim dönem sonunda biter.
+        </p>
         <p className="mt-4 text-sm text-slate-700">
           <Link
             href={PUBLIC_SEN.eTicaret.profitAuditHref as Route}
@@ -220,7 +227,7 @@ export default async function ETicaretVitrinePage({
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(16rem,0.7fr)]">
         <Card variant="featured" eyebrow="Kart doğrulamalı deneme" title={TRIAL_COPY.title}>
           <p className="text-base leading-7 text-[var(--foreground)]">
-            {TRIAL_COPY.floorLine}
+            Denemeye uygunsan yalnız kart doğrulama bedeli alınır; ilk {TRIAL_COPY.periodDays} gün aylık ücret alınmaz.
           </p>
           <ul className="mt-4 grid gap-2">
             <li className="flex items-start gap-2">
@@ -250,10 +257,12 @@ export default async function ETicaretVitrinePage({
           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--safir-deep)]">
             Üç plan
           </p>
-          <h2 id="eticaret-planlar" className="mt-1 text-xl font-semibold tracking-tight text-[var(--foreground)]">
+          <h2 id="eticaret-planlar" className="mt-1 scroll-mt-24 text-xl font-semibold tracking-tight text-[var(--foreground)]">
             Başlangıç, Büyüme ve Kurumsal
           </h2>
-          <p className="mt-1 text-sm text-[var(--muted)]">{TRIAL_COPY.headline}. Süre bitince seçtiğin planın tutarı yenilenir.</p>
+          <p className="mt-1 text-sm text-[var(--muted)]">
+            Denemeye uygunsan: {TRIAL_COPY.headline}. Onayladığın aylık yenileme deneme bitince başlar.
+          </p>
         </div>
         <div className="grid gap-4 md:grid-cols-3">
           {plans.map((plan) => {
@@ -262,24 +271,29 @@ export default async function ETicaretVitrinePage({
             const planHref = (session ? planPath : buildCitizenRegisterHref(planPath)) as Route;
             const live = plan.honesty === "live" && unit != null;
             return (
-            <Card key={plan.id} eyebrow={plan.code} title={plan.title} variant={plan.id === "commerce:growth" ? "featured" : "default"}>
-              <p className="text-lg font-semibold">{live ? plan.priceLabel : plan.statusLabel}</p>
-              <ul className="mt-3 grid gap-1.5">
-                {(plan.lines ?? []).map((line) => (
-                  <li key={line} className="flex items-start gap-2 text-sm">
-                    <IconCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
-                    <span>{line}</span>
-                  </li>
-                ))}
-              </ul>
-              {live ? (
-                <div className="mt-4">
-                  <LinkButton href={planHref} data-commerce-plan={unit}>
-                    {TRIAL_COPY.cta}
-                  </LinkButton>
-                </div>
-              ) : null}
-            </Card>
+              <Card key={plan.id} eyebrow={plan.code} title={plan.title} variant={plan.id === "commerce:growth" ? "featured" : "default"}>
+                <p className="text-lg font-semibold">{live ? plan.priceLabel : plan.statusLabel}</p>
+                <ul className="mt-3 grid gap-1.5">
+                  {(plan.lines ?? []).map((line) => (
+                    <li key={line} className="flex items-start gap-2 text-sm">
+                      <IconCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+                      <span>{line}</span>
+                    </li>
+                  ))}
+                </ul>
+                {live ? (
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <LinkButton href={planHref} data-commerce-plan={unit}>
+                      {session ? COPY.memberCta : COPY.registerCta}
+                    </LinkButton>
+                    {session ? null : (
+                      <LinkButton href={buildCitizenLoginHref(planPath) as Route} variant="outline">
+                        {COPY.loginCta}
+                      </LinkButton>
+                    )}
+                  </div>
+                ) : null}
+              </Card>
             );
           })}
         </div>
@@ -306,16 +320,18 @@ export default async function ETicaretVitrinePage({
 
       <section className="flex flex-col gap-4 rounded-[var(--radius-card)] bg-gradient-to-br from-slate-900 via-blue-950 to-indigo-950 p-6 text-white shadow-xl sm:flex-row sm:items-center sm:justify-between">
         <div className="max-w-xl">
-          <h2 className="text-lg font-semibold tracking-tight text-white">Denemeyi bugün başlat</h2>
-          <p className="mt-1 text-sm leading-6 text-blue-100">{TRIAL_COPY.cancelLine}</p>
+          <h2 className="text-lg font-semibold tracking-tight text-white">E-ticaret lisansıyla devam et</h2>
+          <p className="mt-1 text-sm leading-6 text-blue-100">
+            Paketi seç; deneme uygunluğunu ve ödeme koşullarını panelde gör.
+          </p>
         </div>
         {session ? (
           <LinkButton href={panelPath as Route} size="lg">
-            E-Ticaret panelini aç
+            {selectedPlan ? COPY.memberCta : "E-ticaret panelini aç"}
           </LinkButton>
         ) : (
-          <LinkButton href={registerHref} size="lg">
-            {TRIAL_COPY.cta}
+          <LinkButton href="#eticaret-planlar" size="lg">
+            {COPY.choosePlanCta}
           </LinkButton>
         )}
       </section>

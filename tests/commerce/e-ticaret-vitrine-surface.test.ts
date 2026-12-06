@@ -24,10 +24,12 @@ describe("E-Ticaret kamu vitrini (/e-ticaret) ve kokpit ayrımı", () => {
   });
 
   it("kayıt ve giriş CTA'ları kokpite seçilen planla gider", () => {
-    expect(page).toContain("const panelPath = `/panel/e-ticaret?plan=${selectedPlan}`");
+    expect(page).toContain('selectedPlan ? `/panel/e-ticaret?plan=${selectedPlan}` : "/panel/e-ticaret"');
     expect(page).toContain("buildCitizenRegisterHref(panelPath)");
     expect(page).toContain("buildCitizenLoginHref(panelPath)");
-    expect(page).toContain("TRIAL_COPY.cta");
+    expect(page).toContain("session ? COPY.memberCta : COPY.registerCta");
+    expect(page).toContain("buildCitizenLoginHref(planPath)");
+    expect(page).not.toContain("TRIAL_COPY.cta");
     expect(isProtectedCitizenPath("/panel/e-ticaret")).toBe(true);
   });
 
@@ -49,13 +51,15 @@ describe("E-Ticaret kamu vitrini (/e-ticaret) ve kokpit ayrımı", () => {
     );
     expect(PUBLIC_SEN.eTicaret.contrasts.map((item) => item.title)).toEqual([
       "Stok ve sipariş",
-      "Abonelik maliyetini devlet hibesiyle karşıla",
+      "İşletmene uygun hibe çağrılarını kontrol et",
       "Dört büyük pazaryeri ve kendi siten, tek kuyrukta",
     ]);
     expect(copy).toContain("Klasik entegratörler");
     expect(copy).toContain("Stok ve sipariş tek panelde; ürün metni ve hibe taraması aynı yerde.");
     expect(copy).toContain("YetkinHibe");
     expect(copy).toContain("KOSGEB");
+    expect(copy).toContain("Başvurunun sonucuna kurum karar verir.");
+    expect(copy).not.toContain("maliyetini devlet hibesiyle karşıla");
     expect(copy).not.toMatch(/\b(Entegra|Stockmount|Dopigo|Sentos|ikas)\b/iu);
     expect(copy).not.toMatch(/\b(OS|kokpit|mühür|sicil|basılmaz|uydurma|fixture)\b/iu);
     expect(copy).not.toMatch(/\b(siz|sizin|sizi|size|hesabınız|yapabilirsiniz|mağazanızın)\b/iu);

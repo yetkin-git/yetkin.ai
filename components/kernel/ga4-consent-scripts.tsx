@@ -1,36 +1,14 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useLayoutEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import Script from "next/script";
 import { Ga4RoutePageView } from "@/components/kernel/ga4-route-page-view";
 import {
-  COOKIE_CONSENT_COOKIE,
   COOKIE_CONSENT_EVENT,
-  COOKIE_CONSENT_STORAGE_KEY,
-  parseCookieConsent,
-  readStoredCookieConsent,
-  type CookieConsentChoice,
+  readClientCookieConsent,
 } from "@/lib/kernel/telemetry/cookie-consent";
-
-function readClientCookieConsent(): CookieConsentChoice | null {
-  const stored = readStoredCookieConsent();
-  if (stored) {
-    return stored;
-  }
-  if (typeof document === "undefined") {
-    return null;
-  }
-  const match = document.cookie.match(new RegExp(`(?:^|; )${COOKIE_CONSENT_COOKIE}=([^;]*)`));
-  const fromCookie = parseCookieConsent(match?.[1] ? decodeURIComponent(match[1]) : null);
-  if (fromCookie) {
-    try {
-      window.localStorage.setItem(COOKIE_CONSENT_STORAGE_KEY, fromCookie);
-    } catch {
-      /* depolama kapalıysa çerez yeter */
-    }
-  }
-  return fromCookie;
-}
+import { isGa4PrivatePath } from "@/lib/kernel/telemetry/ga4-privacy";
 
 /**
  * GA4 etiketini yalnız analitik rızasından sonra basar.
@@ -47,18 +25,29 @@ export function Ga4ConsentScripts({
   config: string;
   initialAllowed: boolean;
 }) {
-  const [allowed, setAllowed] = useState(initialAllowed);
+  const [state, setState] = useState({ allowed: initialAllowed, optOutReady: false });
+  const pathname = usePathname();
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    // Bir kez yüklenen etiket SPA geçişinde DOM'dan kaldırılarak durdurulamaz.
+    // Opt-out bayrağı gerçek URL'yi okur; router effect'inin sırasına bağlı değildir.
+    try {
+      Object.defineProperty(window, `ga-disable-${measurementId}`, {
+        configurable: true,
+        get: () => isGa4PrivatePath(window.location.pathname) || readClientCookieConsent() !== "analytics",
+      });
+    } catch {
+      return;
+    }
     const sync = () => {
-      setAllowed(readClientCookieConsent() === "analytics");
+      setState({ allowed: readClientCookieConsent() === "analytics", optOutReady: true });
     };
     sync();
     window.addEventListener(COOKIE_CONSENT_EVENT, sync);
     return () => window.removeEventListener(COOKIE_CONSENT_EVENT, sync);
-  }, []);
+  }, [measurementId]);
 
-  if (!allowed) {
+  if (!state.optOutReady || !state.allowed || !pathname || isGa4PrivatePath(pathname)) {
     return null;
   }
 
@@ -71,6 +60,7 @@ export function Ga4ConsentScripts({
         id="yetkin-ga4-src"
         strategy="afterInteractive"
         nonce={nonce}
+        referrerPolicy="no-referrer"
         src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(measurementId)}`}
       />
       <Suspense fallback={null}>
@@ -79,5 +69,3 @@ export function Ga4ConsentScripts({
     </>
   );
 }
-
-export type { CookieConsentChoice };

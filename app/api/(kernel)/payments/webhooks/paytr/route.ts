@@ -1,14 +1,13 @@
 import { NextResponse } from "next/server";
 import {
+  decidePaytrWebhookIp,
   isPaytrNotificationProbe,
-  isPaytrWebhookRequestIpAllowed,
   logPaytrWebhookHmacMismatch,
   readPaytrWebhookPayload,
   PAYTR_WEBHOOK_PATH,
   readPaytrWebhookRequestIp,
   resolvePaytrWebhookIpAllowlist,
 } from "@/lib/kernel/payments/paytr/webhook";
-import { isPaytrPanelWebhookPath } from "@/lib/kernel/payments/paytr/callback-guard";
 import { paytrPaymentProvider } from "@/lib/kernel/payments/paytr/adapter";
 import { isPaytrProductionSafetyError } from "@/lib/kernel/payments/paytr/checkout";
 import { createPrismaClearingPorts, createPrismaPaymentOrderStore } from "@/lib/kernel/payments/prisma-order-store";
@@ -141,26 +140,16 @@ export async function POST(request: Request) {
   }
 
   const allowlist = resolvePaytrWebhookIpAllowlist();
-  const panelNotification = isPaytrPanelWebhookPath(route);
-  if (!isPaytrWebhookRequestIpAllowed(request, allowlist)) {
-    if (panelNotification) {
-      logEvent({
-        level: "warn",
-        event: "paytr.webhook.ip_bypassed",
-        requestId,
-        reason: "ip_not_allowed",
-        route,
-      });
-    } else {
-      logEvent({
-        level: "warn",
-        event: "paytr.webhook.rejected",
-        requestId,
-        reason: "ip_not_allowed",
-        route,
-      });
-      return paytrReject(requestId, "ip_not_allowed", 403);
-    }
+  const ipDecision = decidePaytrWebhookIp(request, allowlist);
+  if (!ipDecision.allow) {
+    logEvent({
+      level: "warn",
+      event: "paytr.webhook.rejected",
+      requestId,
+      reason: ipDecision.reason,
+      route,
+    });
+    return paytrReject(requestId, ipDecision.reason, 403);
   }
 
   let verified: ReturnType<typeof paytrPaymentProvider.verifyWebhook>;

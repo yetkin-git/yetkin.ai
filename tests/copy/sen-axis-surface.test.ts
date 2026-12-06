@@ -84,13 +84,13 @@ describe("SEN yayılımı ve verify:sen-axis", () => {
     expect(SEN_VOICE.public.home.title).toBe("KOBİ ve e-ticaret için akıllı iş araçları");
     // Marka dili: tek cümlelik vaat. Görev kartları niyeti söyler, modül adını değil.
     expect(SEN_VOICE.public.home.description).toBe(
-      "Ürününü satışa hazırla, pazaryeri kârını gör, uygun hibeyi yakala ve ekibini kur.",
+      "Ürün bilgilerini yaz; mağazan için düzenleyebileceğin bir başlık ve açıklama taslağı al.",
     );
     expect(SEN_VOICE.public.home.tracksKicker).toBe("Hızlı giriş");
     expect(SEN_VOICE.public.home.tracksTitle).toBe("Ne yapmak istiyorsun?");
     expect(SEN_VOICE.public.home.tracks.map((track) => track.title)).toEqual([
       "Ürünümü Satışa Hazırla",
-      "Pazaryeri Kârımı Gör",
+      "Pazaryerlerimi yönet",
       "Hibe Uygunluğumu Kontrol Et",
       "Aday Ele ve Ekibini Kur",
     ]);

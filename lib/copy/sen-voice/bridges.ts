@@ -57,20 +57,20 @@ export const BRIDGES_SEN = {
   },
   kurumsal: {
     title: "İlan ve elemeden sonraki adım",
-    body: "Mülakat sorularını Tezgâh'ta üret, rozetli uzmanlara bak veya yeni istihdam desteklerini tara.",
+    body: "Adayları puanladıktan sonra mülakat sorularını hazırla, öne çıkan profilleri incele veya istihdam desteklerini kontrol et.",
     tezgah: {
       label: "Tezgâh",
-      cta: "Bu pozisyon için yapılandırılmış mülakat soruları üret",
+      cta: "Mülakat sorularını hazırla",
       href: "/tezgah?kaynak=kurumsal",
     },
     hibe: {
       label: "YetkinHibe",
-      cta: "Yeni istihdam ve Ar-Ge personel desteklerini gör",
+      cta: "İstihdam desteklerini kontrol et",
       href: "/panel/hibe?kaynak=kurumsal",
     },
     vitrin: {
       label: "Yetenek Vitrini",
-      cta: "Rozetli uzmanlara bak →",
+      cta: "Öne çıkan profilleri incele",
       href: "/career/vitrin",
     },
   },

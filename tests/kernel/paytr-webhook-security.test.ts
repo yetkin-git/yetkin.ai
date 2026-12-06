@@ -384,7 +384,7 @@ describe("PayTR webhook güvenlik — HMAC, mismatch, anomali", () => {
     expect(body.reason).toBe("ip_not_allowed");
   });
 
-  it("panel callback allowlist dışı IP'de bozuk imzada 403 döner", async () => {
+  it("panel callback allowlist dışı IP'de kanonik adresle aynı 403 kararını verir", async () => {
     process.env.PAYTR_WEBHOOK_IP_ALLOWLIST = "203.0.113.10";
     const panel = await postPaytrPanelCallback(
       new Request("http://localhost/api/paytr/callback", {
@@ -399,7 +399,7 @@ describe("PayTR webhook güvenlik — HMAC, mismatch, anomali", () => {
     );
     expect(panel.status).toBe(403);
     const body = (await panel.json()) as { reason: string };
-    expect(body.reason).toBe("invalid_signature");
+    expect(body.reason).toBe("ip_not_allowed");
   });
 
   it("PayTR Destek IP zincirdeyse allowlist Cloudflare hop'unda 403 basmaz", () => {

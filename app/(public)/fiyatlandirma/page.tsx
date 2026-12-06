@@ -11,11 +11,12 @@ import { TezgahGuestCheckoutCard } from "@/components/tezgah/guest-checkout-card
 import { breadcrumbListJsonLd, jsonLdDocument, productsJsonLd } from "@/lib/copy/json-ld";
 import { PAGE_SEO, pageMetadata } from "@/lib/copy/seo";
 import { buildCitizenRegisterHref } from "@/lib/kernel/auth/redirects";
+import { getSession } from "@/lib/kernel/auth/session";
 import { isProtectedCitizenPath } from "@/lib/kernel/security/edge-guard";
 import { loadPublicPricingVitrine, type PublicVitrineItem } from "@/lib/pricing/public-vitrine";
 import { FREE_QUOTA_PUBLIC_LINE } from "@/lib/copy/free-quota";
-import { TRIAL_CARD_MICRO, TRIAL_COPY, YETKINCV_SCORE_MICRO } from "@/lib/pricing/trial-copy";
-import { TEZGAH_PRO_MONTHLY_CREDITS } from "@/lib/tezgah/catalog";
+import { TRIAL_CARD_MICRO, YETKINCV_SCORE_MICRO } from "@/lib/pricing/trial-copy";
+import { TEZGAH_CREDIT_PACK_SIZE, TEZGAH_PRO_MONTHLY_CREDITS } from "@/lib/tezgah/catalog";
 
 export const metadata: Metadata = pageMetadata(PAGE_SEO.pricing);
 
@@ -32,13 +33,14 @@ type CompareCell = boolean | string;
 type CompareRow = {
   id: string;
   label: string;
-  /** Vitrin sırası: free, pro, commerce, grant, career, kurumsal. */
-  values: readonly [CompareCell, CompareCell, CompareCell, CompareCell, CompareCell, CompareCell];
+  /** Vitrin sırası: free, pro, credits, commerce, grant, career, kurumsal. */
+  values: readonly [CompareCell, CompareCell, CompareCell, CompareCell, CompareCell, CompareCell, CompareCell];
 };
 
 const COMPARE_COLUMNS = [
   { id: "free", label: "Ücretsiz" },
   { id: "pro", label: "Tezgâh Pro" },
+  { id: "credits", label: "Üretim kredisi" },
   { id: "commerce", label: "E-Ticaret" },
   { id: "grant", label: "Hibe Dosyası" },
   { id: "career", label: "YetkinCV" },
@@ -57,7 +59,8 @@ const COMPARE_ROWS: readonly CompareRow[] = [
     label: "Üretim hakkı",
     values: [
       FREE_QUOTA_PUBLIC_LINE,
-      `30 günlük erişim paketi · ${TEZGAH_PRO_MONTHLY_CREDITS} kredi (otomatik yenileme yok)`,
+      `30 günde ${TEZGAH_PRO_MONTHLY_CREDITS} üretim hakkı (otomatik yenileme yok)`,
+      `${TEZGAH_CREDIT_PACK_SIZE} ücretli kredi (hesap gerekir)`,
       "—",
       "—",
       "—",
@@ -67,27 +70,27 @@ const COMPARE_ROWS: readonly CompareRow[] = [
   {
     id: "download",
     label: "DOCX / ZIP İndirme",
-    values: ["—", true, "—", true, true, true],
+    values: ["—", true, "Tezgâh çıktısına göre", "—", true, true, true],
   },
   {
     id: "marketplace",
     label: "Pazaryeri Entegrasyonu",
-    values: ["—", "Ürün açıklaması", true, "—", "—", true],
+    values: ["—", "Ürün açıklaması", "—", true, "—", "—", true],
   },
   {
     id: "grant",
     label: "Hibe Dosyası",
-    values: ["Ücretsiz uygunluk testi", "—", "—", true, "—", "Talep üzerine"],
+    values: ["Ücretsiz ön tarama", "—", "—", "—", true, "—", "Talep üzerine"],
   },
   {
     id: "passport",
     label: "YetkinCV Pasaportu",
-    values: ["Sınav ücretsiz", "—", "—", "—", "Sınav ücretsiz · yayın tek seferlik", "Aday eleme"],
+    values: ["Sınav ücretsiz", "—", "—", "—", "—", "Sınav ücretsiz · yayın tek seferlik", "Aday eleme"],
   },
   {
     id: "support",
     label: "Öncelikli Destek",
-    values: ["—", true, true, true, "—", true],
+    values: ["—", true, "—", true, true, "—", true],
   },
 ];
 
@@ -191,6 +194,19 @@ function FeatureList({ lines, featured }: { lines: readonly string[]; featured?:
   );
 }
 
+function pricingCtaIntent(id: string): string {
+  if (id.startsWith("commerce:")) return "select_license_plan";
+  switch (id) {
+    case "free-start": return "try_free_tool";
+    case "tezgah:pro": return "review_pro_package";
+    case "tezgah:credit-pack": return "review_credit_pack";
+    case "tezgah:grant-dossier": return "review_grant_dossier";
+    case "career:yetkincv-exam": return "explore_exam";
+    case "kurumsal": return "request_quote";
+    default: return "review_offer";
+  }
+}
+
 function VitrineCard({ item, cta }: { item: PublicVitrineItem; cta: string }) {
   const planned = item.honesty === "planned";
   const featured = item.id === FEATURED_VITRINE_ID;
@@ -283,6 +299,7 @@ function VitrineCard({ item, cta }: { item: PublicVitrineItem; cta: string }) {
             size="md"
             variant={featured ? "secondary" : planned ? "outline" : "primary"}
             data-pricing-cta={item.id}
+            data-pricing-intent={pricingCtaIntent(item.id)}
             className={
               featured
                 ? "!h-auto !min-h-10 !w-full !whitespace-normal !bg-white !px-3 !py-2.5 !text-center !leading-snug !text-slate-950 shadow-md hover:!bg-blue-50"
@@ -298,7 +315,13 @@ function VitrineCard({ item, cta }: { item: PublicVitrineItem; cta: string }) {
 }
 
 export default async function PricingPage() {
-  const vitrine = await loadPublicPricingVitrine();
+  const [vitrine, session] = await Promise.all([loadPublicPricingVitrine(), getSession()]);
+  const tezgahPro = (session || !vitrine.tezgahPro.href)
+    ? vitrine.tezgahPro
+    : { ...vitrine.tezgahPro, href: "#guest-checkout-heading" };
+  const creditPack = (session || !vitrine.tezgahCreditPack.href)
+    ? vitrine.tezgahCreditPack
+    : { ...vitrine.tezgahCreditPack, href: buildCitizenRegisterHref(vitrine.tezgahCreditPack.href) };
   // SEO-01: Product/Offer yalnız canlı katalog tutarı olan satırlardan üretilir.
   const productNodes = productsJsonLd({
     name: "yetkin.ai paketleri",
@@ -311,6 +334,14 @@ export default async function PricingPage() {
         priceMajor: priceMajorOf(vitrine.tezgahPro),
         path: PAGE_SEO.pricing.path,
         // B5: Tezgâh Pro 30 günlük tek seferlik erişim — "aylık abonelik" değil.
+        monthly: false,
+      },
+      {
+        id: creditPack.id,
+        name: creditPack.title,
+        description: creditPack.summary,
+        priceMajor: priceMajorOf(creditPack),
+        path: PAGE_SEO.pricing.path,
         monthly: false,
       },
       ...vitrine.commercePlans.map((plan) => ({
@@ -341,13 +372,7 @@ export default async function PricingPage() {
           ]),
         ])}
       />
-      <PricingCheckoutTracker
-        items={[vitrine.tezgahPro, ...vitrine.commercePlans, vitrine.grantDossier].map((item) => ({
-          id: item.id,
-          title: item.title,
-          amountMinor: item.amountMinor,
-        }))}
-      />
+      <PricingCheckoutTracker />
       <section className="relative overflow-hidden rounded-[var(--radius-card)] bg-gradient-to-br from-slate-50 via-blue-50/80 to-white px-6 py-8 ring-1 ring-blue-100">
         <div
           aria-hidden
@@ -355,10 +380,11 @@ export default async function PricingPage() {
         />
         <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--safir-deep)]">Fiyatlar</p>
         <h1 className="mt-2 max-w-3xl text-3xl font-semibold tracking-tight text-[var(--foreground)] sm:text-4xl">
-          Ücretsiz başla. Yalnız kullandığın ürünü öde.
+          Ücretsiz başla, seçenekleri karşılaştır.
         </h1>
         <p className="mt-3 max-w-2xl text-base leading-7 text-[var(--muted)]">
-          Rehberler ve YetkinCV sınavı ücretsiz; Tezgâh Pro, hibe dosyası ve e-ticaret lisansı ücretlidir.
+          Ücretsiz Tezgâh hakkını, tek seferlik üretim kredisini ve 30 günlük Pro paketini karşılaştır.
+          Hibe ön taraması ve YetkinCV sınavı ücretsizdir; tam proje dosyası ve e-ticaret lisansı ayrı ürünlerdir.
         </p>
         <ul className="mt-5 flex flex-wrap gap-2">
           {TRUST_BADGES.map((badge) => (
@@ -384,21 +410,24 @@ export default async function PricingPage() {
         </h2>
         <ul className="mt-4 grid items-stretch gap-6 md:grid-cols-2">
           <li>
-            <VitrineCard item={vitrine.freeStart} cta="Ücretsiz başla" />
+            <VitrineCard item={vitrine.freeStart} cta="Ürün açıklaması oluştur" />
           </li>
           <li>
-            <VitrineCard item={vitrine.tezgahPro} cta="Tezgâh Pro’yu aç" />
+            <VitrineCard item={tezgahPro} cta={session ? "Tezgâh’a git" : "Misafir Pro ödeme formunu gör"} />
+          </li>
+          <li>
+            <VitrineCard item={creditPack} cta={session ? "Tezgâh’a git" : "Üretim kredisi için hesap aç"} />
           </li>
           {vitrine.commercePlans.map((plan) => (
             <li key={plan.id} className={plan.id === FEATURED_VITRINE_ID ? "pt-3" : undefined}>
-              <VitrineCard item={plan} cta={TRIAL_COPY.cta} />
+              <VitrineCard item={plan} cta="Seçili e-ticaret planını incele" />
             </li>
           ))}
           <li>
-            <VitrineCard item={vitrine.grantDossier} cta="YetkinHibe dosyasını aç" />
+            <VitrineCard item={vitrine.grantDossier} cta="Ücretli proje dosyası seçeneklerini gör" />
           </li>
           <li>
-            <VitrineCard item={vitrine.yetkinCv} cta="YetkinCV'yi İncele" />
+            <VitrineCard item={vitrine.yetkinCv} cta="Ücretsiz sınavı incele" />
           </li>
           <li>
             <VitrineCard item={vitrine.kurumsal} cta="Kurumsal teklife git" />
@@ -414,7 +443,8 @@ export default async function PricingPage() {
           Kayıt olmadan Pro&apos;ya geç
         </h2>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">
-          Kart ve e-posta yeterli. Hesabın ödeme onayından sonra e-postandaki bağlantıyla açılır.
+          Fatura bilgilerini ve e-posta adresini gir, kartla öde. Ödeme onaylanınca hesabını e-postadaki bağlantıyla açarsın.
+          Mevcut hesabın varsa, misafir formu yerine Tezgâh’ta hesabınla devam et.
         </p>
         <div className="mt-4">
           <TezgahGuestCheckoutCard />

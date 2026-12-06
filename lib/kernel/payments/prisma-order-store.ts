@@ -17,6 +17,7 @@ type LockedPaymentOrderRow = {
   id: string;
   /** Faz 3 / §4.1: misafir ödemede NULL. */
   user_id: string | null;
+  guest_checkout: boolean;
   merchant_oid: string;
   amount_minor: number;
   currency_code: string;
@@ -33,7 +34,8 @@ async function selectPaymentOrderForUpdate(
   merchantOid: string,
 ): Promise<LockedPaymentOrderRow | null> {
   const rows = await db.$queryRaw<LockedPaymentOrderRow[]>`
-    SELECT id, user_id, merchant_oid, amount_minor, currency_code, status, created_at,
+    SELECT id, user_id, guest_email IS NOT NULL AS guest_checkout,
+           merchant_oid, amount_minor, currency_code, status, created_at,
            purpose, consent_version, distance_contract_accepted,
            digital_immediate_performance_accepted
     FROM payment_orders
@@ -46,6 +48,8 @@ async function selectPaymentOrderForUpdate(
 function toOrder(row: {
   id: string;
   userId: string | null;
+  guestCheckout?: boolean;
+  guestEmail?: string | null;
   merchantOid: string;
   amountMinor: number;
   currencyCode: string;
@@ -59,6 +63,7 @@ function toOrder(row: {
   return {
     id: row.id,
     userId: row.userId,
+    ...(row.guestCheckout || row.guestEmail ? { guestCheckout: true } : {}),
     merchantOid: row.merchantOid,
     amountMinor: row.amountMinor,
     currencyCode: parseCurrencyCode(row.currencyCode),
@@ -81,6 +86,7 @@ export function bindPaymentOrderStore(db: PaymentOrderWriteDb): PaymentOrderStor
       return toOrder({
         id: locked.id,
         userId: locked.user_id,
+        guestCheckout: locked.guest_checkout,
         merchantOid: locked.merchant_oid,
         amountMinor: locked.amount_minor,
         currencyCode: locked.currency_code,

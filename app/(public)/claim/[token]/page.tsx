@@ -3,14 +3,14 @@ import { ClaimOrderForm } from "@/components/auth/claim-order-form";
 import { Card } from "@/components/ui/card";
 import { LinkButton } from "@/components/ui/link-button";
 import { LegalBackToHome } from "@/components/legal/legal-back-to-home";
-import { pageMetadata } from "@/lib/copy/seo";
+import { unindexedPageMetadata } from "@/lib/copy/seo";
 import { isClaimTokenShaped, loadClaimOrder } from "@/lib/tezgah/guest-claim";
 
 /**
  * Faz 3 / §4.1 — `/claim/[token]` hesap sahiplenme sayfası.
  *
  * Misafir ödeme onaylandıktan sonra e-postadaki bağlantı buraya iner. Kullanıcı
- * şifresini belirler; hesap açılır, defter kaydı yazılır, Pro aboneliği etkinleşir.
+ * şifresini belirler veya mevcut hesabını doğrular; defter ve Pro erişimi tamamlanır.
  *
  * Dürüstlük: token tek kullanımlık ve sürelidir. Kullanılmış/süresi geçmiş token
  * "geçerli değil" der ve **hesap açmaz**. Ödeme onaylanmamışsa (PENDING) sayfa
@@ -18,12 +18,13 @@ import { isClaimTokenShaped, loadClaimOrder } from "@/lib/tezgah/guest-claim";
  *
  * `index: false`: bu sayfa kişisel bir bağdır; arama motoruna girmemeli.
  */
-export const metadata: Metadata = pageMetadata({
-  title: "Hesabını aç",
-  description: "Misafir ödemeni hesabına bağla ve Tezgâh Pro'yu aç.",
-  path: "/claim",
-  robots: { index: false, follow: false },
-});
+export const metadata: Metadata = {
+  ...unindexedPageMetadata({
+    title: "Siparişini hesabına bağla",
+    description: "Misafir ödemeni hesabına bağla ve Tezgâh Pro'yu aç.",
+  }),
+  referrer: "no-referrer",
+};
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
@@ -86,17 +87,17 @@ export default async function ClaimOrderPage({
       <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--safir-deep)]">
         Misafir ödeme
       </p>
-      <h1 className="text-3xl font-semibold tracking-tight">Hesabını aç</h1>
+      <h1 className="text-3xl font-semibold tracking-tight">Siparişini hesabına bağla</h1>
       <p className="text-sm leading-6 text-[var(--muted)]">
-        Ödemen alındı ve Tezgâh Pro erişimin hazır. Bir şifre belirle; hesabın açılsın,
-        bakiyen cüzdanına yazılsın ve doğrudan Tezgâh&apos;a geç.
+        Ödemen onaylandı. Yeni hesap için şifre belirle veya mevcut hesabının şifresini kullan.
+        Sipariş bağlanınca Tezgâh Pro erişimin açılır.
       </p>
       <Card>
         <ClaimOrderForm token={token} email={email} />
       </Card>
       <p className="text-xs leading-5 text-[var(--muted)]">
-        Bu bağlantı tek kullanımlıktır. Şifreni belirledikten sonra burada bir daha açılmaz;
-        girişini normal giriş ekranından yaparsın.
+        Bağlantı siparişi yalnız bir kez teslim eder. İşlem tamamlanmazsa aynı bağlantı ve
+        şifreyle tekrar dene. Başarılı olduktan sonra normal giriş ekranını kullanabilirsin.
       </p>
     </Shell>
   );

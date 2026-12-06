@@ -113,7 +113,7 @@ export async function POST(request: Request) {
     if (!parsed.success) {
       return jsonFail("Müşteri kartı geçersiz.", 400, requestId, request);
     }
-    return settleHttpIdempotency(
+    return await settleHttpIdempotency(
       {
         store: createPrismaHttpIdempotencyStore(),
         userId: session.id,

@@ -427,6 +427,9 @@ describe("UI tanığı — Native Dron mutlu yol zarf durumları", () => {
       expect(ready.lessons[0]?.body).toBe("Metin");
     }
     let academy = loggedIn();
+    expect(initialDronAppState.homeTab).toBe("career");
+    expect(visibleScreen(academy)).toBe("career");
+    academy = dronAppReducer(academy, { type: "HOME_TAB", tab: "academy" });
     expect(visibleScreen(academy)).toBe("academy");
     academy = dronAppReducer(academy, { type: "ACADEMY_SELECT_COURSE", courseId: "01_office_ai" });
     academy = dronAppReducer(academy, { type: "ACADEMY_CURRICULUM_OK", data: { player: {

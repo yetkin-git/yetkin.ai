@@ -32,7 +32,7 @@ describe("ana sayfa hibe hazırlığı bölümü (V1)", () => {
     expect(page).toContain("GrantEligibilityWidget");
     expect(page).not.toContain("/freelancer");
     expect(page).toContain("track.href");
-    expect(copy).toContain('href: "/career"');
+    expect(copy).toContain('"/career#yetkincv"');
     expect(page).not.toMatch(/4\.900|14\.900/u);
   });
 
@@ -56,6 +56,8 @@ describe("ana sayfa hibe hazırlığı bölümü (V1)", () => {
     expect(joined).not.toContain("Misafir ve üye günde 3");
     expect(joined).toContain("YetkinCV");
     expect(joined).toContain("KOSGEB");
+    expect(joined).toContain("Tam proje dosyası ayrı ve ücretlidir");
+    expect(joined).toContain("Başvurunun sonucuna kurum karar verir");
     expect(joined).not.toContain("online kurs");
     expect(joined).not.toContain("Hazırlanıyor");
     expect(joined).not.toContain("SHA-256");

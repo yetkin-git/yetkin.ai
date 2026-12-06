@@ -263,3 +263,41 @@ CREATE EVENT TRIGGER yetkin_auto_apply_rls_policies_on_create
 
 COMMENT ON FUNCTION public.yetkin_auto_apply_rls_policies() IS
   'Faz 1.1 — public CREATE TABLE sonrası owner SELECT veya kapsamsız deny SELECT.';
+
+-- Bakım fonksiyonları PostgREST'ten çağrılmaz. Yalnız migration rolü çalıştırır.
+-- yetkin_auth_user_id() politika ifadesidir; authenticated EXECUTE kalır.
+ALTER FUNCTION public.yetkin_rls_ownership_columns() SET search_path = pg_catalog, public;
+
+REVOKE ALL ON FUNCTION public.yetkin_apply_rls_owner_policies(text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.yetkin_apply_rls_unscoped_deny(text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.yetkin_seal_rls_policies_for_table(text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.yetkin_auto_apply_rls_policies() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.yetkin_rls_ownership_columns() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.yetkin_auth_user_id() FROM PUBLIC;
+
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION public.yetkin_apply_rls_owner_policies(text) FROM anon';
+    EXECUTE 'REVOKE ALL ON FUNCTION public.yetkin_apply_rls_unscoped_deny(text) FROM anon';
+    EXECUTE 'REVOKE ALL ON FUNCTION public.yetkin_seal_rls_policies_for_table(text) FROM anon';
+    EXECUTE 'REVOKE ALL ON FUNCTION public.yetkin_auto_apply_rls_policies() FROM anon';
+    EXECUTE 'REVOKE ALL ON FUNCTION public.yetkin_rls_ownership_columns() FROM anon';
+    EXECUTE 'REVOKE ALL ON FUNCTION public.yetkin_auth_user_id() FROM anon';
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION public.yetkin_apply_rls_owner_policies(text) FROM authenticated';
+    EXECUTE 'REVOKE ALL ON FUNCTION public.yetkin_apply_rls_unscoped_deny(text) FROM authenticated';
+    EXECUTE 'REVOKE ALL ON FUNCTION public.yetkin_seal_rls_policies_for_table(text) FROM authenticated';
+    EXECUTE 'REVOKE ALL ON FUNCTION public.yetkin_auto_apply_rls_policies() FROM authenticated';
+    EXECUTE 'REVOKE ALL ON FUNCTION public.yetkin_rls_ownership_columns() FROM authenticated';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.yetkin_auth_user_id() TO authenticated';
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.yetkin_apply_rls_owner_policies(text) TO service_role';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.yetkin_apply_rls_unscoped_deny(text) TO service_role';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.yetkin_seal_rls_policies_for_table(text) TO service_role';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.yetkin_rls_ownership_columns() TO service_role';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.yetkin_auth_user_id() TO service_role';
+  END IF;
+END $$;

@@ -44,50 +44,6 @@ function logProfileFailure(reason: string, errorName: string): void {
 }
 
 /**
- * Auth satırı silinmiş, public.users + TRY cüzdanı kalmış yetimleri temizler.
- * Defteri olan satıra dokunmaz — kayıt tetikleyicisi net kısıt basar.
- */
-export async function clearOrphanCitizenRows(email: string): Promise<CitizenProfileUpsertResult> {
-  const prisma = getPrisma();
-  try {
-    const authRows = await prisma.$queryRaw<{ id: string }[]>`
-      SELECT id::text AS id
-      FROM auth.users
-      WHERE lower(email) = lower(${email})
-    `;
-    const publicRows = await prisma.$queryRaw<{ id: string }[]>`
-      SELECT id
-      FROM public.users
-      WHERE lower(email) = lower(${email})
-    `;
-    const authIds = new Set(authRows.map((row) => row.id));
-    const orphans = publicRows.filter((row) => !authIds.has(row.id));
-    for (const orphan of orphans) {
-      const ledger = await prisma.$queryRaw<{ n: bigint }[]>`
-        SELECT count(*)::bigint AS n
-        FROM public.ledger_entries
-        WHERE user_id = ${orphan.id}
-      `;
-      if (Number(ledger[0]?.n ?? 0) > 0) {
-        logProfileFailure("orphan_has_ledger", "ledger_restrict");
-        return { ok: false, errorName: "ledger_restrict" };
-      }
-      await prisma.$executeRaw`
-        DELETE FROM public.wallets WHERE user_id = ${orphan.id}
-      `;
-      await prisma.$executeRaw`
-        DELETE FROM public.users WHERE id = ${orphan.id}
-      `;
-    }
-    return { ok: true };
-  } catch (error) {
-    const errorName = profileConstraintLabel(error);
-    logProfileFailure("orphan_clear_failed", errorName);
-    return { ok: false, errorName };
-  }
-}
-
-/**
  * Kayıt sonrası kullanıcı + TRY cüzdanı — INSERT değil UPSERT.
  * Cüzdan bakiyesi ON CONFLICT ile yazılmaz; yalnız satırın varlığı güvence.
  */

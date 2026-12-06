@@ -37,7 +37,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     if (!parsed.success) {
       return jsonFail("Faz kaydı geçersiz.", 400, requestId, request);
     }
-    return settleHttpIdempotency(
+    return await settleHttpIdempotency(
       {
         store: createPrismaHttpIdempotencyStore(),
         userId: session.id,

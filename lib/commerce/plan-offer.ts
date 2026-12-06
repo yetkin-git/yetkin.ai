@@ -3,6 +3,7 @@ import {
   COMMERCE_PLANS,
   commercePlanSpec,
   type CommercePlanCode,
+  type CommercePlanUnit,
 } from "@/lib/commerce/plan-gates";
 import { COMMERCE_MONTHLY_MODULE } from "@/lib/commerce/subscription";
 
@@ -15,9 +16,7 @@ import { COMMERCE_MONTHLY_MODULE } from "@/lib/commerce/subscription";
  * `plan-gates` açılış tutarına (`listPriceMinor`) düşer. İki yüzey farklı rakam uydurmaz.
  */
 
-export const COMMERCE_PLAN_UNITS = ["starter", "growth", "scale"] as const;
-
-export type CommercePlanUnit = (typeof COMMERCE_PLAN_UNITS)[number];
+export { COMMERCE_PLAN_UNITS, type CommercePlanUnit } from "@/lib/commerce/plan-gates";
 
 /**
  * Varsayılan katalog birimi.

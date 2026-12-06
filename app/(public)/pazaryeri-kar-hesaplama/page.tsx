@@ -1,4 +1,4 @@
-import type { Metadata, Route } from "next";
+import type { Metadata } from "next";
 import { JsonLd } from "@/components/seo/json-ld";
 import { MarketplaceProfitAuditForm } from "@/components/commerce/marketplace-profit-audit-form";
 import { PublicHero, TipPanel } from "@/components/ui/public-hero";
@@ -6,7 +6,6 @@ import { breadcrumbListJsonLd, jsonLdDocument } from "@/lib/copy/json-ld";
 import { PAGE_SEO, pageMetadata } from "@/lib/copy/seo";
 import { CONTRIBUTION_FORMULA_LINE } from "@/lib/commerce/marketplace-profit-audit";
 import { PUBLIC_SEN } from "@/lib/copy/sen-voice/public";
-import { buildCitizenRegisterHref } from "@/lib/kernel/auth/redirects";
 
 export const metadata: Metadata = pageMetadata({
   ...PAGE_SEO.pazaryeriKar,
@@ -14,8 +13,6 @@ export const metadata: Metadata = pageMetadata({
 });
 
 export default function PazaryeriKarHesaplamaPage() {
-  const registerHref = buildCitizenRegisterHref("/panel/e-ticaret") as Route;
-
   return (
     <main className="mx-auto w-full max-w-6xl bg-[radial-gradient(ellipse_at_top,rgba(37,99,235,0.08),transparent_46%)] px-6 pb-16 pt-10">
       <JsonLd
@@ -36,8 +33,7 @@ export default function PazaryeriKarHesaplamaPage() {
           />
           <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
             <MarketplaceProfitAuditForm
-              registerHref={registerHref}
-              commerceHref="/e-ticaret"
+              commerceHref="/e-ticaret#eticaret-planlar"
               saveLine={PUBLIC_SEN.eTicaret.profitAuditSave}
             />
           </section>

@@ -1,3 +1,4 @@
+import { requireProvisionedCitizen } from "@/lib/kernel/auth/require-provisioned-citizen";
 import { requireSuperAdmin } from "@/lib/kernel/auth/session";
 import { hashIdempotencyPayload, settleHttpIdempotency } from "@/lib/kernel/http/idempotency";
 import { createPrismaHttpIdempotencyStore } from "@/lib/kernel/http/prisma-idempotency-store";
@@ -24,7 +25,8 @@ export async function POST(request: Request) {
     if (!parsed.success) {
       return jsonFail("Çağrı alanları geçersiz.", 400, requestId, request);
     }
-    return settleHttpIdempotency(
+    await requireProvisionedCitizen(session);
+    return await settleHttpIdempotency(
       {
         store: createPrismaHttpIdempotencyStore(),
         userId: session.id,

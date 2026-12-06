@@ -471,6 +471,7 @@ describe("B3 radar taraması ve besleme ucu", () => {
     const deps = {
       requireSession: async () => ({ id: OWNER, email: "owner@example.com" }),
       idempotency: () => idempotency,
+      provisionCitizen: async (user: { id: string; email: string }) => user,
     };
     const body = {
       source: "MARKETPLACE_TREND",
@@ -523,6 +524,7 @@ describe("B3 radar taraması ve besleme ucu", () => {
       {
         requireSession: async () => ({ id: OWNER, email: "owner@example.com" }),
         idempotency: () => createMemoryHttpIdempotencyStore(),
+        provisionCitizen: async (user: { id: string; email: string }) => user,
       },
       new Request(`http://localhost/api/commerce/stores/${STORE}/radar/signals`, {
         method: "POST",

@@ -241,6 +241,7 @@ describe("Yetkin Commerce Aşama 1", () => {
       requireSession: async () => ({ id: OWNER, email: "owner@example.com" }),
       repository: () => repo,
       idempotency: () => idempotency,
+      provisionCitizen: async (user: { id: string; email: string }) => user,
     };
     const first = await postInventory(
       deps,

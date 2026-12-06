@@ -3,16 +3,14 @@ import { notFound } from "next/navigation";
 import { Card } from "@/components/ui/card";
 import { PageHeader, RoomFrame } from "@/components/ui/page-header";
 import { requirePageSession } from "@/lib/kernel/auth/session";
-import { pageMetadata } from "@/lib/copy/seo";
+import { unindexedPageMetadata } from "@/lib/copy/seo";
 import { loadOwnerApplicationProof } from "@/lib/sales/kurumsal-screening-load";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = pageMetadata({
+export const metadata: Metadata = unindexedPageMetadata({
   title: "Başvuru doğrulama özeti",
   description: "İlan sahibinin gördüğü ağırlıklı puan ve imza durumu.",
-  path: "/ilan",
-  robots: { index: false, follow: false },
 });
 
 export default async function KurumsalApplicationProofPage({

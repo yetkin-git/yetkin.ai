@@ -173,7 +173,7 @@ describe("PAKET 1 — aylık kredi havuzu (S-01 / §4.2)", () => {
     expect(workbench).toContain("tezgahToolQuotaLineForLane");
     expect(workbench).toContain("quota.guest");
     const page = readSrc("app/(public)/fiyatlandirma/page.tsx");
-    expect(page).toContain("30 günlük erişim paketi");
+    expect(page).toContain("30 günde ${TEZGAH_PRO_MONTHLY_CREDITS} üretim hakkı");
     expect(page).toContain("TEZGAH_PRO_MONTHLY_CREDITS");
     expect(page).toContain("FREE_QUOTA_PUBLIC_LINE");
     expect(readSrc("lib/copy/free-quota.ts")).toContain("TEZGAH_FREE_MONTHLY_CREDITS");
@@ -447,8 +447,8 @@ describe("PAKET 3 — misafir ödeme ve hesap sahiplenme (§4.1)", () => {
     expect(settle).toContain("notifyGuestClaimHook");
     expect(settle).toContain("awaitingClaim");
     const hook = readSrc("lib/tezgah/register-paytr-guest-claim-hook.ts");
-    expect(hook).toContain("issueClaimTokenForClearedGuestOrder");
-    expect(hook).toContain("deliverGuestClaimMail");
+    expect(hook).toContain("retryGuestClaimMail");
+    expect(readSrc("lib/tezgah/guest-claim-delivery.ts")).toContain("deliverGuestClaimMail");
     // Kanca defter yazmaz (defter claim anında yazılır).
     expect(hook).not.toContain("appendLedgerEntry");
     expect(readSrc("app/api/(kernel)/payments/register-paytr-valor-hooks.ts")).toContain(
@@ -464,23 +464,21 @@ describe("PAKET 3 — misafir ödeme ve hesap sahiplenme (§4.1)", () => {
     expect(route).toContain("HTTP_RATE_LIMITS.claimOrderIp");
     expect(route).toContain("CITIZEN_PASSWORD_MIN_LENGTH");
     expect(route).toContain('next: "/tezgah"');
-    // Sıra: token doğrula → signUp → bind (userId + defter + abonelik).
-    const loadAt = route.indexOf("await loadClaimOrder(token)");
-    const signUpAt = route.indexOf("supabase.auth.signUp");
+    // Sıra: token doğrula → Auth kimliğini doğrula → atomik teslim.
+    const loadAt = route.indexOf("await loadClaimOrder(token,");
+    const signInAt = route.indexOf("supabase.auth.signInWithPassword");
     const bindAt = route.indexOf("await bindGuestOrderToUser");
     expect(loadAt).toBeGreaterThan(-1);
-    expect(signUpAt).toBeGreaterThan(loadAt);
-    expect(bindAt).toBeGreaterThan(signUpAt);
-    // Defter CREDIT'i bağlamada yazılır; `wallet-top-up:{merchantOid}` anahtarı.
+    expect(signInAt).toBeGreaterThan(loadAt);
+    expect(bindAt).toBeGreaterThan(signInAt);
+    expect(route).not.toContain("provisionConfirmedAuthUser");
     const bind = readSrc("lib/tezgah/guest-claim-bind.ts");
     expect(bind).toContain("appendLedgerEntry");
-    expect(bind).toContain("walletTopUpLedgerIdempotencyKey");
-    expect(bind).toContain("ledgerDeliveredProductDebitLine");
+    expect(bind).toContain("ledgerCreditLineForOrder");
     expect(bind).toContain("$transaction");
-    expect(bind).toContain("fulfillTezgahOrder");
+    expect(bind).toContain("fulfillTezgahProInTransaction");
     expect(bind).toContain("claimTokenUsedAt");
-    // CAS: yalnız sahipsiz satır bağlanır (iki eşzamanlı claim tek kazanır).
-    expect(bind).toContain("where: { id: order.id, userId: null }");
+    expect(bind).toContain("FOR UPDATE");
   });
 
   it("`/claim/[token]` sayfası ve e-posta şablonu dürüst", () => {
@@ -488,7 +486,9 @@ describe("PAKET 3 — misafir ödeme ve hesap sahiplenme (§4.1)", () => {
     const page = readSrc("app/(public)/claim/[token]/page.tsx");
     expect(page).toContain("ClaimOrderForm");
     expect(page).toContain("loadClaimOrder");
-    expect(page).toContain("robots: { index: false, follow: false }");
+    expect(page).toContain("unindexedPageMetadata");
+    expect(page).not.toContain('path: "/claim"');
+    expect(readSrc("lib/copy/seo.ts")).toContain("index: false, follow: false");
     const form = readSrc("components/auth/claim-order-form.tsx");
     expect(form).toContain("CITIZEN_PASSWORD_MIN_LENGTH");
     expect(form).toContain('router.push("/tezgah")');

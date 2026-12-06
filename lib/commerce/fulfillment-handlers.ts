@@ -2,6 +2,7 @@
  * Sipariş masası HTTP kompozisyonu. Yazmalar Idempotency-Key ister.
  */
 
+import { requireProvisionedCitizen } from "@/lib/kernel/auth/require-provisioned-citizen";
 import {
   bulkPrepareLabels,
   listFulfillmentOrders,
@@ -46,7 +47,8 @@ async function withWrite(
     if (!body.ok) {
       return jsonFail(body.error, 400, requestId, request);
     }
-    return settleHttpIdempotency(
+    await (deps.provisionCitizen ?? requireProvisionedCitizen)(user);
+    return await settleHttpIdempotency(
       {
         store: deps.idempotency(),
         userId: user.id,

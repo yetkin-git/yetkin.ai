@@ -1,7 +1,11 @@
+import { Suspense } from "react";
 import { headers } from "next/headers";
 import { Ga4ConsentScripts } from "@/components/kernel/ga4-consent-scripts";
 import { type CookieConsentChoice } from "@/lib/kernel/telemetry/cookie-consent";
+import { isGa4PrivatePath } from "@/lib/kernel/telemetry/ga4-privacy";
 import { readGaMeasurementId } from "@/lib/kernel/telemetry/measurement-id";
+import { RAIL_PATHNAME_HEADER } from "@/lib/kernel/security/edge-guard";
+import { CANONICAL_SITE_ORIGIN } from "@/lib/copy/seo";
 
 /**
  * GA4 etiketi. Next 16.2 paketinde `next/third-parties/google` dışa aktarımı yok;
@@ -16,14 +20,6 @@ import { readGaMeasurementId } from "@/lib/kernel/telemetry/measurement-id";
  * `strict-dynamic` altında nonce'suz inline script engellenir, yani ölçüm
  * düşer — sayfa düşmez. Tercih bilinçli: analitik kaybı, 500'den ucuzdur.
  */
-async function readRequestNonce(): Promise<string | undefined> {
-  try {
-    return (await headers()).get("x-nonce") ?? undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 export async function Ga4Bootstrap({
   initialChoice = null,
 }: {
@@ -33,20 +29,33 @@ export async function Ga4Bootstrap({
   if (!gaId) {
     return null;
   }
-  const nonce = await readRequestNonce();
+  const requestHeaders = await headers();
+  const pathname = requestHeaders.get(RAIL_PATHNAME_HEADER);
+  if (pathname && isGa4PrivatePath(pathname)) return null;
+  const nonce = requestHeaders.get("x-nonce") ?? undefined;
+  const settings = {
+    send_page_view: false,
+    allow_google_signals: false,
+    allow_ad_personalization_signals: false,
+    page_title: "yetkin.ai",
+    page_location: CANONICAL_SITE_ORIGIN,
+    page_referrer: "",
+  };
   const config = [
     "window.dataLayer=window.dataLayer||[];",
     "function gtag(){window.dataLayer.push(arguments);}",
     "gtag('js',new Date());",
-    `gtag('config',${JSON.stringify(gaId)},${JSON.stringify({ send_page_view: false })});`,
+    `gtag('config',${JSON.stringify(gaId)},${JSON.stringify(settings)});`,
   ].join("");
 
   return (
-    <Ga4ConsentScripts
-      measurementId={gaId}
-      nonce={nonce}
-      config={config}
-      initialAllowed={initialChoice === "analytics"}
-    />
+    <Suspense fallback={null}>
+      <Ga4ConsentScripts
+        measurementId={gaId}
+        nonce={nonce}
+        config={config}
+        initialAllowed={initialChoice === "analytics"}
+      />
+    </Suspense>
   );
 }

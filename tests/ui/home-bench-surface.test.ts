@@ -30,7 +30,7 @@ describe("ana sayfa yedili tezgâh vitrini", () => {
       "Sektörel Dijital Dükkan",
       "Pazaryeri Ürün Listesi",
       "Reklam Metni Paketi",
-      "Hibe Proje Dosyası",
+      "Hibe ön uygunluk taraması",
     ]);
     expect(home.benchTitle).toBe("Yedi iş aracı, bugün kullanıma hazır");
     // Sayı iddiası kart sayısından türetilir: başlık ile vitrin eşleşir.
@@ -40,7 +40,7 @@ describe("ana sayfa yedili tezgâh vitrini", () => {
 
     let cursor = copySrc.indexOf("bench:");
     expect(cursor).toBeGreaterThan(-1);
-    for (const href of hrefs) {
+    for (const href of hrefs.slice(1)) {
       const at = copySrc.indexOf(href, cursor);
       expect(at).toBeGreaterThan(cursor);
       cursor = at + href.length;
@@ -64,8 +64,8 @@ describe("ana sayfa yedili tezgâh vitrini", () => {
 
     expect(home.chain).toHaveLength(5);
     expect(home.chainTitle).toBe("Üret → Sat → Finanse et → Kanıtla → Ekibini Kur");
-    expect(home.chain[0]).toMatchObject({ href: "/tezgah", title: "Üret" });
-    expect(page).toContain('href="/tezgah"');
+    expect(home.chain[0]).toMatchObject({ href: home.primaryHref, title: "Üret" });
+    expect(page).toContain("href={copy.primaryHref}");
     expect(page).toContain("copy.chain");
     expect(page).not.toContain("HomeOfferSection");
     expect(page).not.toContain("Hazırlanıyor");
@@ -85,8 +85,8 @@ describe("ana sayfa yedili tezgâh vitrini", () => {
     expect(home.bench.map((item) => item.href).join("\n")).not.toContain("/freelancer");
     expect(home.bench.map((item) => item.href).join("\n")).not.toContain("/career");
     expect(page).not.toContain("/freelancer");
-    expect(home.tracks.map((track) => track.href)).toEqual(["/tezgah", "/e-ticaret", "/hibe", "/kurumsal"]);
-    expect(home.chain.some((step) => step.href === "/career")).toBe(true);
+    expect(home.tracks.map((track) => track.href)).toEqual([home.primaryHref, "/e-ticaret", "/hibe#home-grant", "/kurumsal"]);
+    expect(home.chain.some((step) => step.href === "/career#yetkincv")).toBe(true);
     const lower = text.toLocaleLowerCase("tr");
     expect(lower).not.toMatch(/(?<!\p{L})siz\p{L}*/u);
   });

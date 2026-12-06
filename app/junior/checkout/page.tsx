@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { CheckoutForm } from "@/components/junior/checkout-form";
-import { JuniorCheckoutBeacon } from "@/components/junior/junior-ga4";
 import { JUNIOR_SEO_BRAND, pageMetadata } from "@/lib/copy/seo";
 import { LinkButton } from "@/components/ui/link-button";
 import { PageHeader, RoomFrame } from "@/components/ui/page-header";
@@ -96,9 +95,6 @@ export default async function JuniorCheckoutPage() {
           Mühürü tamamlanmamış seçmeli dersler Yakında olarak görünür ve paket içinde açılmaz.
         </p>
       </section>
-      {session && home && !active && checkoutOpen ? (
-        <JuniorCheckoutBeacon valueMinor={measured.valueMinor} currency={measured.currency} />
-      ) : null}
       {session && home ? (
         <CheckoutForm
           alreadyActive={active}

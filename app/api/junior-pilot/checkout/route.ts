@@ -1,3 +1,4 @@
+import { requireProvisionedCitizen } from "@/lib/kernel/auth/require-provisioned-citizen";
 import { requireSession } from "@/lib/kernel/auth/session";
 import { juniorVisibilityDenied } from "@/lib/junior/require-visibility";
 import { hashIdempotencyPayload, settleHttpIdempotency } from "@/lib/kernel/http/idempotency";
@@ -42,7 +43,8 @@ export async function POST(request: Request) {
       return locked;
     }
     const body: unknown = await request.json().catch(() => ({}));
-    return settleHttpIdempotency(
+    await requireProvisionedCitizen(user);
+    return await settleHttpIdempotency(
       {
         store: createPrismaHttpIdempotencyStore(),
         userId: user.id,

@@ -1,3 +1,4 @@
+import { requireProvisionedCitizen } from "@/lib/kernel/auth/require-provisioned-citizen";
 import { attachHibeApplicationAsCareerProof } from "@/lib/career/hibe-proof";
 import { createPrismaCareerPorts } from "@/lib/career/runtime";
 import { syncCareerVisaStamps } from "@/lib/career/engine";
@@ -39,7 +40,8 @@ export async function POST(request: Request) {
     }
     const applicationId = body.applicationId.trim();
     const ports = createPrismaCareerPorts();
-    return settleHttpIdempotency(
+    await requireProvisionedCitizen(user);
+    return await settleHttpIdempotency(
       {
         store: createPrismaHttpIdempotencyStore(),
         userId: user.id,

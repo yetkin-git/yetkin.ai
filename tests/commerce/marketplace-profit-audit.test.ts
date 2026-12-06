@@ -17,10 +17,9 @@ import {
   parseTlInput,
   suggestCommissionPercent,
 } from "@/lib/commerce/marketplace-profit-audit";
-import { TRIAL_RENEWAL_FLOOR_LINE } from "@/lib/pricing/trial-copy";
+import { TRIAL_HONESTY_LINE } from "@/lib/pricing/trial-copy";
 import { PAGE_SEO, sitemapRoutePolicy } from "@/lib/copy/seo";
 import { PUBLIC_SEN } from "@/lib/copy/sen-voice/public";
-import { buildCitizenRegisterHref } from "@/lib/kernel/auth/redirects";
 
 const ROOT = process.cwd();
 
@@ -181,25 +180,20 @@ describe("pazaryeri kâr sayfası keşfi", () => {
     const page = read("app/(public)/pazaryeri-kar-hesaplama/page.tsx");
     expect(page).toContain("pageMetadata");
     expect(page).toContain("PAGE_SEO.pazaryeriKar");
-    expect(page).toContain("buildCitizenRegisterHref");
-    expect(buildCitizenRegisterHref("/panel/e-ticaret")).toBe("/register?next=%2Fpanel%2Fe-ticaret");
-    expect(page).not.toContain('"/kayit"');
+    expect(page).toContain('commerceHref="/e-ticaret#eticaret-planlar"');
+    expect(page).not.toContain("buildCitizenRegisterHref");
 
-    const home = PUBLIC_SEN.home.tracks.find((track) => track.title === "Pazaryeri Kârımı Gör");
+    const home = PUBLIC_SEN.home.tracks.find((track) => track.href === "/e-ticaret");
     expect(home && "quickTry" in home ? home.quickTry.href : "").toBe(MARKETPLACE_PROFIT_PATH);
     expect(PUBLIC_SEN.home.resources.some((row) => row.href === MARKETPLACE_PROFIT_PATH)).toBe(true);
     expect(PUBLIC_SEN.eTicaret.profitAuditHref).toBe(MARKETPLACE_PROFIT_PATH);
-    expect(PUBLIC_SEN.eTicaret.profitAuditSave).toContain("30 gün ücretsiz");
+    expect(PUBLIC_SEN.eTicaret.profitAuditSave).toContain("e-ticaret lisanslarını karşılaştır");
     expect(words(PUBLIC_SEN.eTicaret.profitAuditSave)).toBeLessThanOrEqual(25);
-    expect(home && "trialNote" in home ? home.trialNote : "").toBe(TRIAL_RENEWAL_FLOOR_LINE);
-    expect(TRIAL_RENEWAL_FLOOR_LINE).toBe(
-      "İlk 30 gün ₺1,00 kart doğrulaması, sonrasında ₺1.990/aydan başlayan plan. Tek tıkla iptal.",
-    );
-    expect(words(TRIAL_RENEWAL_FLOOR_LINE.split(".")[0] ?? "")).toBeLessThanOrEqual(25);
+    expect(home && "trialNote" in home ? home.trialNote : "").toBe(TRIAL_HONESTY_LINE);
     expect(read("components/commerce/marketplace-profit-audit-form.tsx")).toContain("suggestCommissionPercent");
     expect(read("components/commerce/marketplace-profit-audit-form.tsx")).toContain("CONTRIBUTION_PROFIT_CTA");
-    expect(CONTRIBUTION_PROFIT_CTA).toBe("Mağazanı bağla, gerçek kârlılığını 30 gün ücretsiz izle");
-    expect(read("components/commerce/marketplace-profit-audit-form.tsx")).toContain("TRIAL_RENEWAL_FLOOR_LINE");
+    expect(CONTRIBUTION_PROFIT_CTA).toBe("E-ticaret planlarını incele");
+    expect(read("components/commerce/marketplace-profit-audit-form.tsx")).toContain("TRIAL_HEADLINE");
     expect(read("app/(public)/page.tsx")).toContain("trialNote");
     expect(CONTRIBUTION_PROFIT_NOTE).toContain("KDV");
     expect(words(CONTRIBUTION_PROFIT_NOTE)).toBeLessThanOrEqual(25);

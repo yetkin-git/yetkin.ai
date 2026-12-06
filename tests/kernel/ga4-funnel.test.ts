@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { buildEdgeCsp } from "@/lib/kernel/security/edge-guard";
+import { applyEdgeSecurityHeaders, buildEdgeCsp } from "@/lib/kernel/security/edge-guard";
 import { ga4ConnectSrcExtra, ga4ImgSrcExtra, ga4ScriptSrcExtra } from "@/lib/kernel/telemetry/csp";
-import { publicPageQuery, trackPageView, trackPurchase, trackViewItem } from "@/lib/kernel/telemetry/funnel";
+import { emitGa4Event, publicPageQuery, trackPageView, trackPurchase, trackViewItem } from "@/lib/kernel/telemetry/funnel";
 import { JUNIOR_YEARLY_GA_ITEM_ID } from "@/lib/kernel/telemetry/junior-item";
 import { pollJuniorPlanActive } from "@/lib/kernel/telemetry/junior-plan-poll";
 import { readGaMeasurementId } from "@/lib/kernel/telemetry/measurement-id";
@@ -85,7 +85,7 @@ describe("GA4 kenar CSP", () => {
     expect(readSrc("app/layout.tsx")).toContain("parseCookieConsent");
     expect(readSrc("components/kernel/ga4-bootstrap.tsx")).toContain("initialAllowed");
     expect(readSrc("components/kernel/ga4-bootstrap.tsx")).not.toContain("<Script");
-    expect(readSrc("components/kernel/ga4-consent-scripts.tsx")).toContain("if (!allowed)");
+    expect(readSrc("components/kernel/ga4-consent-scripts.tsx")).toContain("isGa4PrivatePath(pathname)");
     expect(COOKIE_CONSENT_COPY.accept).toBe("Analitik Çerezleri Kabul Et");
     expect(COOKIE_CONSENT_COPY.necessaryOnly).toBe("Sadece Zorunlu");
     expect(COOKIE_CONSENT_COPY.necessaryLegend).toBe("Zorunlu çerezler");
@@ -104,7 +104,7 @@ describe("GA4 kenar CSP", () => {
     expect(readSrc("components/kernel/ga4-route-page-view.tsx")).toContain("useSearchParams");
     expect(readSrc("components/kernel/ga4-route-page-view.tsx")).toContain("trackPageView");
     expect(readSrc("app/junior/page.tsx")).toContain("JuniorPackageViewItem");
-    expect(readSrc("app/junior/checkout/page.tsx")).toContain("JuniorCheckoutBeacon");
+    expect(readSrc("app/junior/checkout/page.tsx")).not.toContain("JuniorCheckoutBeacon");
     expect(readSrc("components/junior/checkout-form.tsx")).toContain("trackPurchase");
     expect(readSrc("lib/junior/price.ts")).toContain(`JUNIOR_YEARLY_CATALOG_ID = "${JUNIOR_YEARLY_GA_ITEM_ID}"`);
   });
@@ -118,6 +118,7 @@ describe("GA4 purchase — /cuzdan dönüşü davranış testi", () => {
    */
   function fakeWindow(pathname = "/cuzdan") {
     const gtag = vi.fn();
+    vi.stubGlobal("document", { cookie: "yetkin_cookie_consent=analytics", referrer: "" });
     const store = new Map<string, string>();
     const sessionStorageStub = {
       getItem: (key: string) => store.get(key) ?? null,
@@ -232,9 +233,10 @@ describe("GA4 huni olayı", () => {
 
   it("geçerli kimlikte view_item bir kez kuyruğa yazılır", () => {
     vi.stubEnv("NEXT_PUBLIC_GA_ID", "G-ABCDE123");
+    vi.stubGlobal("document", { cookie: "yetkin_cookie_consent=analytics", referrer: "" });
     const gtag = vi.fn();
     vi.stubGlobal("window", {
-      location: { pathname: "/academy/01_office_ai" },
+      location: { pathname: "/academy/01_office_ai", origin: "https://yetkin.ai" },
       dataLayer: [],
       gtag,
     });
@@ -263,13 +265,14 @@ describe("GA4 huni olayı", () => {
     expect(params.item_id).toBe("01_office_ai");
     expect(params.value_minor).toBe(89000);
     expect(params.value).toBe(890);
-    expect(params.page_path).toBe("/academy/01_office_ai");
+    expect(params.page_path).toBe("/academy/[slug]");
     expect(params.page_path).not.toContain("?");
     expect(params.items?.[0]?.price).toBe(890);
   });
 
   it("sayfa geçişi page_view basar; pasaport sorgusu düşer, kampanya kalır", () => {
     vi.stubEnv("NEXT_PUBLIC_GA_ID", "G-ABCDE123");
+    vi.stubGlobal("document", { cookie: "yetkin_cookie_consent=analytics", referrer: "" });
     const gtag = vi.fn();
     vi.stubGlobal("window", {
       location: { pathname: "/academy", origin: "https://yetkin.ai" },
@@ -289,9 +292,10 @@ describe("GA4 huni olayı", () => {
 
   it("cüzdan kapanışı ve PayTR dönüşü aynı purchase gtag çağrısıdır", () => {
     vi.stubEnv("NEXT_PUBLIC_GA_ID", "G-ABCDE123");
+    vi.stubGlobal("document", { cookie: "yetkin_cookie_consent=analytics", referrer: "" });
     const gtag = vi.fn();
     vi.stubGlobal("window", {
-      location: { pathname: "/academy/01_office_ai" },
+      location: { pathname: "/academy/01_office_ai", origin: "https://yetkin.ai" },
       dataLayer: [],
       gtag,
       dispatchEvent: () => true,
@@ -323,10 +327,11 @@ describe("GA4 huni olayı", () => {
 
   it("kayıt sign_up olayını gtag ile basar; dataLayer nesnesi itilmez", () => {
     vi.stubEnv("NEXT_PUBLIC_GA_ID", "G-ABCDE123");
+    vi.stubGlobal("document", { cookie: "yetkin_cookie_consent=analytics", referrer: "" });
     const gtag = vi.fn();
     const dataLayer: unknown[] = [];
     vi.stubGlobal("window", {
-      location: { pathname: "/register" },
+      location: { pathname: "/register", origin: "https://yetkin.ai" },
       dataLayer,
       gtag,
       dispatchEvent: () => true,
@@ -359,5 +364,74 @@ describe("GA4 huni olayı", () => {
       },
     });
     expect(opened).toBe(true);
+  });
+});
+
+describe("GA4 kişisel veri sınırı", () => {
+  const origin = "https://yetkin.ai";
+
+  it.each([
+    "/claim/order-secret",
+    "/ilan/ozel-ilan/aday/candidate-secret/",
+    "/ilan/ozel-ilan/%61day/candidate-secret",
+    "/sifre-yenile",
+    "/tetkik/report-secret",
+    "/auth/callback",
+  ])("rıza olsa da %s içinde GA4 olayını ve GA CSP kaynaklarını kapatır", (pathname) => {
+    vi.stubEnv("NEXT_PUBLIC_GA_ID", "G-ABCDE123");
+    vi.stubGlobal("document", { cookie: "yetkin_cookie_consent=analytics", referrer: "", title: "Aday Adı" });
+    const gtag = vi.fn();
+    vi.stubGlobal("window", { location: { pathname, origin }, gtag });
+    trackPageView(pathname, "utm_source=newsletter");
+    trackPageView("/"); // SPA'da eski bileşen URL değişiminden sonra çalışsa da göndermez.
+    trackViewItem({ itemId: "test" });
+    expect(gtag).not.toHaveBeenCalled();
+    const response = { headers: new Headers() };
+    applyEdgeSecurityHeaders(response, { nonce: "n", pathname });
+    expect(response.headers.get("content-security-policy")).not.toMatch(/googletagmanager|google-analytics/);
+    expect(response.headers.get("referrer-policy")).toBe("no-referrer");
+  });
+
+  it("dinamik yol ve başlık yerine şablonu kullanır; gizli referrer ve izinsiz sorgu çıkmaz", () => {
+    vi.stubEnv("NEXT_PUBLIC_GA_ID", "G-ABCDE123");
+    vi.stubGlobal("document", {
+      cookie: "yetkin_cookie_consent=analytics",
+      referrer: `${origin}/claim/private-token?utm_source=ads`,
+      title: "Aday Adı",
+    });
+    const gtag = vi.fn();
+    const pathname = "/ilan/aday-kisisel-veri";
+    vi.stubGlobal("window", { location: { pathname, origin }, gtag });
+    trackPageView(pathname, "utm_source=ads&email=a%40b.com&foo=secret&utm_term=a%40b.com");
+    emitGa4Event("custom", {
+      page_path: "/claim/private-token",
+      page_title: "Aday Adı",
+      page_referrer: "raw referrer",
+      page_location: `${origin}/claim/private-token`,
+    });
+    expect(gtag).toHaveBeenNthCalledWith(1, "event", "page_view", {
+      page_path: "/ilan/[slug]?utm_source=ads",
+      page_location: `${origin}/ilan/[slug]?utm_source=ads`,
+      page_referrer: "",
+      page_title: "yetkin.ai · /ilan/[slug]",
+    });
+    expect(gtag).toHaveBeenNthCalledWith(2, "event", "custom", {
+      page_path: "/ilan/[slug]",
+      page_location: `${origin}/ilan/[slug]`,
+      page_referrer: "",
+      page_title: "yetkin.ai · /ilan/[slug]",
+    });
+  });
+
+  it("rıza yokken kuyruğa yazmaz; begin_checkout rızalı tarayıcıdan bile atılmaz", () => {
+    vi.stubEnv("NEXT_PUBLIC_GA_ID", "G-ABCDE123");
+    const gtag = vi.fn();
+    const document = { cookie: "yetkin_cookie_consent=necessary", referrer: "" };
+    vi.stubGlobal("document", document);
+    vi.stubGlobal("window", { location: { pathname: "/fiyatlandirma", origin }, gtag });
+    trackPageView("/fiyatlandirma");
+    document.cookie = "yetkin_cookie_consent=analytics";
+    emitGa4Event("begin_checkout", {});
+    expect(gtag).not.toHaveBeenCalled();
   });
 });

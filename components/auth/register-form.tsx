@@ -8,17 +8,18 @@ import { IconCopy, IconKey } from "@/components/ui/icons";
 import { GoogleContinueButton } from "@/components/auth/google-continue-button";
 import { PasswordInput } from "@/components/auth/password-input";
 import { copyTextToClipboard } from "@/components/auth/copy-text";
-import {
-  AUTH_BROWSER_FETCH_TIMEOUT_MS,
-  describePublicSupabaseBrowserEnv,
-  SupabaseBrowserEnvError,
-} from "@/lib/kernel/auth/supabase-browser";
+import { AUTH_BROWSER_FETCH_TIMEOUT_MS } from "@/lib/kernel/auth/supabase-browser";
 import {
   AUTH_REGISTER_API_PATH,
   AUTH_RESEND_CONFIRMATION_API_PATH,
   readPostLoginPathFromSearch,
 } from "@/lib/kernel/auth/redirects";
-import { resolveSignupAuthError } from "@/lib/kernel/auth/signup-errors";
+import {
+  readAuthResponseData,
+  readAuthSupportReference,
+  readRegisterFailMessage,
+  resolveLoginAuthError,
+} from "@/lib/kernel/auth/safe-auth-errors";
 import { buildSignupAuthMetadata } from "@/lib/kernel/auth/signup-metadata";
 import {
   CITIZEN_PASSWORD_MIN_LENGTH,
@@ -27,88 +28,13 @@ import {
 import { AUTH_SEN } from "@/lib/copy/sen-voice/auth";
 import { emitSemConversion } from "@/lib/kernel/sem/conversion";
 
-const REGISTER_DEBUG = "[rail-register]";
-
-function traceRegister(label: string, extra?: unknown): void {
-  if (process.env.NODE_ENV === "production") {
-    return;
-  }
-  console.error(REGISTER_DEBUG, label, extra);
-}
-
-async function withWatchdog<T>(work: Promise<T>, ms: number, timeoutError: Error): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    return await Promise.race([
-      work,
-      new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(timeoutError), ms);
-      }),
-    ]);
-  } finally {
-    if (timer !== undefined) {
-      clearTimeout(timer);
-    }
-  }
-}
-
-function resolveSignUpFailure(caught: unknown, copy: typeof AUTH_SEN.register): string {
-  if (caught instanceof SupabaseBrowserEnvError) {
-    return caught.code === "missing" ? AUTH_SEN.login.envMissing : AUTH_SEN.login.timeout;
-  }
-  if (caught instanceof DOMException && (caught.name === "TimeoutError" || caught.name === "AbortError")) {
-    return AUTH_SEN.login.timeout;
-  }
-  if (caught instanceof Error) {
-    const message = caught.message.toLowerCase();
-    if (message.includes("yapılandırılmadı") || message.includes("required to create")) {
-      return AUTH_SEN.login.envMissing;
-    }
-    if (
-      message.includes("failed to fetch") ||
-      message.includes("network") ||
-      message.includes("abort") ||
-      message.includes("timeout") ||
-      message.includes("ulaşılamadı")
-    ) {
-      return AUTH_SEN.login.timeout;
-    }
-    return resolveSignupAuthError(caught.message, copy);
-  }
-  return copy.fail;
-}
-
-function readMail(body: unknown): "sent" | "failed" | "unconfigured" {
-  if (!body || typeof body !== "object" || !("data" in body) || !body.data || typeof body.data !== "object") {
-    return "unconfigured";
-  }
-  const data = body.data;
-  if ("mail" in data && (data.mail === "sent" || data.mail === "failed" || data.mail === "unconfigured")) {
-    return data.mail;
-  }
-  return "unconfigured";
-}
-
-function readSession(body: unknown): boolean {
-  if (!body || typeof body !== "object" || !("data" in body) || !body.data || typeof body.data !== "object") {
-    return false;
-  }
-  return "session" in body.data && body.data.session === true;
-}
-
-function readRegisterFailMessage(body: unknown, copy: typeof AUTH_SEN.register): string {
-  if (body && typeof body === "object" && "error" in body && typeof body.error === "string") {
-    return resolveSignupAuthError(body.error, copy);
-  }
-  return copy.fail;
-}
-
 export function RegisterForm({ nextPath }: { nextPath?: string }) {
   const copy = AUTH_SEN.register;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [revealed, setRevealed] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [supportReference, setSupportReference] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [copyNotice, setCopyNotice] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -145,6 +71,7 @@ export function RegisterForm({ nextPath }: { nextPath?: string }) {
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
+    setSupportReference(null);
     // H5: onay kutusu işaretlenmeden form gönderilemez. Sunucu da `false` görürse reddeder.
     if (!termsConfirmed) {
       setError(copy.termsRequired);
@@ -154,7 +81,6 @@ export function RegisterForm({ nextPath }: { nextPath?: string }) {
     setPending(true);
     setError(null);
     setMessage(null);
-    setCanResend(false);
     try {
       // Üç alan: e-posta, şifre, yaş beyanı. Ad soyad istemiyoruz; sicil adı
       // e-posta yerelinden türetilir. Kullanım/KVKK kabulü kayıt ekranındaki
@@ -165,51 +91,35 @@ export function RegisterForm({ nextPath }: { nextPath?: string }) {
         return;
       }
 
-      const envProbe = describePublicSupabaseBrowserEnv();
-      if (!envProbe.hasUrl || !envProbe.hasAnon) {
-        throw new SupabaseBrowserEnvError("missing", AUTH_SEN.login.envMissing);
-      }
-
-      const response = await withWatchdog(
-        fetch(AUTH_REGISTER_API_PATH, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            email,
-            password,
-            ageConfirmed,
-            // H5: kullanıcının işaretlediği gerçek değer. Sabit `true` yok.
-            termsConfirmed,
-          }),
+      const response = await fetch(AUTH_REGISTER_API_PATH, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        signal: AbortSignal.timeout(AUTH_BROWSER_FETCH_TIMEOUT_MS),
+        body: JSON.stringify({
+          email,
+          password,
+          ageConfirmed,
+          // H5: kullanıcının işaretlediği gerçek değer. Sabit `true` yok.
+          termsConfirmed,
         }),
-        AUTH_BROWSER_FETCH_TIMEOUT_MS,
-        new Error(AUTH_SEN.login.timeout),
-      );
+      });
       const body: unknown = await response.json().catch(() => null);
-      if (!response.ok || !body || typeof body !== "object" || !("ok" in body) || body.ok !== true) {
-        const next = readRegisterFailMessage(body, copy);
-        traceRegister("register:error", response.status);
-        setError(next);
-        setCanResend(true);
-        return;
-      }
-      const mail = readMail(body);
-      if (readSession(body)) {
+      const data = readAuthResponseData(body);
+      if (response.ok && data?.session === true) {
         emitSemConversion("register");
         window.location.assign(readPostLoginPathFromSearch(window.location.search, nextPath));
         return;
       }
-      if (mail === "sent") {
-        emitSemConversion("register");
+      if (response.ok && data?.pendingVerification === true) {
         setMessage(copy.pendingVerification);
         setCanResend(true);
         return;
       }
-      setCanResend(true);
-      setError(mail === "unconfigured" ? copy.mailUnconfigured : copy.mailFailed);
+      setError(readRegisterFailMessage(response.status, body));
+      if (response.status >= 500) setSupportReference(readAuthSupportReference(body));
     } catch (caught) {
-      traceRegister("caught", caught instanceof Error ? caught.name : "unknown");
-      setError(resolveSignUpFailure(caught, copy));
+      const failure = resolveLoginAuthError(caught instanceof Error ? caught : {});
+      setError(failure.reason === "timeout" ? failure.message : copy.fail);
     } finally {
       setPending(false);
     }
@@ -218,24 +128,23 @@ export function RegisterForm({ nextPath }: { nextPath?: string }) {
   async function onResend() {
     setResendPending(true);
     setError(null);
+    setSupportReference(null);
     setMessage(null);
     try {
       const response = await fetch(AUTH_RESEND_CONFIRMATION_API_PATH, {
         method: "POST",
         headers: { "content-type": "application/json" },
+        signal: AbortSignal.timeout(AUTH_BROWSER_FETCH_TIMEOUT_MS),
         body: JSON.stringify({ email }),
       });
       const body: unknown = await response.json().catch(() => null);
-      const mail = readMail(body);
-      if (mail === "sent") {
-        setMessage(copy.resendSent);
-        setCanResend(false);
+      if (response.ok && readAuthResponseData(body)?.requested === true) {
+        setMessage(copy.resendReceived);
         return;
       }
-      setCanResend(true);
-      setError(mail === "unconfigured" ? copy.mailUnconfigured : copy.mailFailed);
+      setError(response.status === 429 ? AUTH_SEN.retryLater : copy.mailFailed);
+      if (response.status >= 500) setSupportReference(readAuthSupportReference(body));
     } catch {
-      setCanResend(true);
       setError(copy.mailFailed);
     } finally {
       setResendPending(false);
@@ -254,7 +163,14 @@ export function RegisterForm({ nextPath }: { nextPath?: string }) {
           name="email"
           autoComplete="email"
           value={email}
-          onChange={(event) => setEmail(event.target.value)}
+          onChange={(event) => {
+            setEmail(event.target.value);
+            setError(null);
+            setSupportReference(null);
+            setCanResend(false);
+            setMessage(null);
+          }}
+          readOnly={pending || resendPending}
           required
         />
       </label>
@@ -351,6 +267,10 @@ export function RegisterForm({ nextPath }: { nextPath?: string }) {
             className="rounded-[var(--radius-card)] border border-[var(--rose)] bg-[var(--rose-soft)] px-3 py-2 text-sm text-[var(--rose)]"
           >
             {error}
+            {supportReference ? <p>{AUTH_SEN.supportReference} {supportReference}</p> : null}
+            {supportReference || error === copy.fail ? (
+              <p><Link href="/iletisim" className="underline">{AUTH_SEN.supportCta}</Link></p>
+            ) : null}
           </div>
         ) : null}
         {message ? (
@@ -359,7 +279,7 @@ export function RegisterForm({ nextPath }: { nextPath?: string }) {
           </p>
         ) : null}
         <Button type="submit" className="w-full" disabled={pending || resendPending}>
-          {pending ? copy.pending : copy.submit}
+          {pending ? copy.pending : canResend ? copy.retrySignup : copy.submit}
         </Button>
         {canResend ? (
           <Button

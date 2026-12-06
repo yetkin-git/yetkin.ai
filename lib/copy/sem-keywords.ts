@@ -100,7 +100,7 @@ export const HOME_LANDING_FAQ: readonly LandingFaqItem[] = [
   {
     question: "Hibe ve teşvik bulucu nasıl çalışır?",
     answer:
-      "Firma profilini girersin. Uygun KOSGEB, TÜBİTAK ve devlet desteklerini görürsün; proje özeti, bütçe ve iş paketini dosyaya dökersin.",
+      "Firma profilini gir, açık KOSGEB, TÜBİTAK ve diğer destek çağrılarıyla ön uyumunu ücretsiz tara. Tam proje dosyası ayrı ve ücretlidir. Başvurunun sonucuna kurum karar verir.",
   },
   {
     question: "YetkinCV ve İK eleme işverene ne gösterir?",

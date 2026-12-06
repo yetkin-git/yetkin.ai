@@ -11,7 +11,6 @@ import {
   GRANT_NACE_GROUPS,
   GRANT_PROVINCES,
 } from "@/lib/yetkinhibe/grant-brief-axes";
-import { buildCitizenRegisterHref } from "@/lib/kernel/auth/redirects";
 import { withRailApiVersion } from "@/lib/ui/rail-client-fetch";
 
 type MatchResult = {
@@ -31,7 +30,7 @@ const EMPTY_FIELDS_MESSAGE = "İş fikrini yaz, sektörü, ili ve ölçeği seç
  * Anonim hibe ön uygunluğu. Deterministik tezgâh eşlemesini çağırır.
  * Skor LLM’sizdir; alan koçluğu SmartTextarea ile ayrıdır. E-posta istemez.
  */
-export function GrantEligibilityWidget() {
+export function GrantEligibilityWidget({ dossierHref }: { dossierHref: Route }) {
   const [idea, setIdea] = useState("");
   const [provinceCode, setProvinceCode] = useState("");
   const [sectorCode, setSectorCode] = useState("");
@@ -97,10 +96,10 @@ export function GrantEligibilityWidget() {
         id="home-grant-heading"
         className="mt-1.5 text-xl font-semibold tracking-tight text-[var(--foreground)] sm:text-2xl"
       >
-        Hibe uygunluğunu ücretsiz gör
+        İşletmene uygun hibe çağrılarını kontrol et
       </h2>
       <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">
-        İş fikrini, sektörünü, ilini ve ölçeğini yaz; açık çağrılara göre ön uyumunu gör.
+        İş fikrini, sektörünü, ilini ve ölçeğini yaz; açık çağrılarla ön uyumunu gör. Tarama ücretsizdir ve hesap gerektirmez.
       </p>
       <form
         className="mt-4 grid gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4"
@@ -218,7 +217,7 @@ export function GrantEligibilityWidget() {
           disabled={pending}
           className="!bg-[var(--safir)] !text-white shadow-md hover:!bg-[var(--safir-deep)] disabled:opacity-70"
         >
-          {pending ? "Hesaplanıyor…" : "Hibe Uygunluğumu Hesapla (Ücretsiz)"}
+          {pending ? "Taranıyor…" : "Açık çağrıları ücretsiz tara"}
         </Button>
         {error ? <p className="text-sm text-[var(--rose)]">{error}</p> : null}
       </form>
@@ -232,11 +231,11 @@ export function GrantEligibilityWidget() {
             <p className="text-2xl font-semibold tabular-nums text-[var(--foreground)]" data-grant-constraint-label="">
               {result.constraintLabel}
             </p>
-          ) : (
+          ) : result.programLabel ? (
             <p className="text-sm font-semibold text-[var(--foreground)]" data-grant-constraint-none="">
-              Bu çağrı özel kısıt yazmıyor. Uygunluk yine kurumun kararıdır.
+              Bu çağrı için özel kısıt belirtilmemiş.
             </p>
-          )}
+          ) : null}
           {result.constraintLabels && result.constraintLabels.length > 0 ? (
             <ul className="mt-2 flex flex-wrap gap-1.5" data-grant-constraint-tags="">
               {result.constraintLabels.map((label) => (
@@ -252,22 +251,20 @@ export function GrantEligibilityWidget() {
           {typeof result.matchScorePct === "number" && result.matchScorePct < 100 ? (
             <p className="mt-2 text-xs text-[var(--muted)]">Ön uyum %{result.matchScorePct}.</p>
           ) : null}
-          <p className="mt-1 text-sm text-[var(--foreground)]">Ön uygunluk</p>
-          <p className="mt-3 text-sm text-[var(--foreground)]">Açık çağrı: {result.openCallCount}</p>
+          <p className="mt-2 text-sm text-[var(--foreground)]">
+            Bu sonuç bir ön değerlendirmedir. Başvurunun sonucuna ilgili kurum karar verir.
+          </p>
+          <p className="mt-3 text-sm text-[var(--foreground)]">Taranan açık çağrı: {result.openCallCount}</p>
           <p className="mt-1 text-sm text-[var(--foreground)]">{result.supportBand}</p>
           {result.programLabel ? (
             <p className="mt-1 text-sm text-[var(--muted)]">Yakın program: {result.programLabel}</p>
           ) : null}
           <div className="mt-4">
-            {/*
-              CRO: skoru gören ziyaretçi proje dosyası aşamasında kayıt olur.
-              Hedef `next=/hibe` ile korunur; çıplak `/login` duvarı yok.
-            */}
-            <LinkButton href={buildCitizenRegisterHref("/panel/hibe") as Route} variant="success" size="sm">
-              Proje dosyasını aç (ücretsiz kayıt)
+            <LinkButton href={dossierHref} variant="success" size="sm">
+              Ücretli proje dosyası seçeneklerini gör
             </LinkButton>
             <p className="mt-2 text-xs text-[var(--muted)]">
-              Kayıttan sonra proje dosyası ekranına dönersin.
+              Tam dosya için hesap ve tek seferlik ödeme gerekir.
             </p>
           </div>
         </div>

@@ -1,3 +1,4 @@
+import { DronBayrakları, DRON_KAYIT } from "../../../../lib/dronlar/kayit";
 import type {
   ClientJobBidView,
   FreelancerContractView,
@@ -100,7 +101,33 @@ import {
 } from "./present-wallet";
 
 export type DronPhase = "boot" | "login" | "ready" | "stale";
-export type DronHomeTab = "academy" | "jobs" | "bench";
+export type DronHomeTab = "academy" | "jobs" | "bench" | "career";
+export type CareerBootPhase = "idle" | "loading" | "ready" | "error";
+
+const NATIVE_TAB_BY_ROOM: Partial<Record<(typeof DRON_KAYIT)[number]["id"], DronHomeTab>> = {
+  academy: "academy",
+  freelancer: "jobs",
+  career: "career",
+};
+
+/**
+ * Açılış sekmesi sunucu sicilindeki ilk açık yetenektir.
+ * Cüzdan şeridi (dashboard) kabuktur. Hop'u olmayan oda (Tezgâh) web kararıdır.
+ * Akademi `kapali: true` iken seçilmez.
+ */
+export function defaultNativeHomeTab(): DronHomeTab {
+  for (const row of DRON_KAYIT) {
+    if (row.id === "dashboard" || row.hops.length === 0) {
+      continue;
+    }
+    const tab = NATIVE_TAB_BY_ROOM[row.id];
+    if (!tab || DronBayrakları.isKapali(row.id)) {
+      continue;
+    }
+    return tab;
+  }
+  return "career";
+}
 export type DronAcademySurface = "catalog" | "player" | "exam" | "certificate";
 
 export type DronAppState = {
@@ -112,6 +139,7 @@ export type DronAppState = {
   loginPending: boolean;
   loginError: string | null;
   homeTab: DronHomeTab;
+  careerBoot: CareerBootPhase;
   academySurface: DronAcademySurface;
   selectedCourseId: string | null;
   selectedCertificateHash: string | null;
@@ -144,6 +172,9 @@ export type DronAppEvent =
   | { type: "SESSION_OK"; user: RailV1SessionUser }
   | { type: "SESSION_FAIL"; error: unknown }
   | { type: "HOME_TAB"; tab: DronHomeTab }
+  | { type: "CAREER_BOOT_LOADING" }
+  | { type: "CAREER_BOOT_OK" }
+  | { type: "CAREER_BOOT_FAIL" }
   | { type: "ACADEMY_PULSE_LOADING" }
   | { type: "ACADEMY_PULSE_OK"; data: unknown }
   | { type: "ACADEMY_PULSE_FAIL"; error: unknown }
@@ -223,7 +254,8 @@ export const initialDronAppState: DronAppState = {
   loginPassword: "",
   loginPending: false,
   loginError: null,
-  homeTab: "academy",
+  homeTab: defaultNativeHomeTab(),
+  careerBoot: "idle",
   academySurface: "catalog",
   selectedCourseId: null,
   selectedCertificateHash: null,
@@ -254,7 +286,8 @@ function loginSurface(state: DronAppState, message: string | null): DronAppState
     loginError: message,
     loginPassword: "",
     selectedJob: null,
-    homeTab: "academy",
+    homeTab: defaultNativeHomeTab(),
+    careerBoot: "idle",
     academySurface: "catalog",
     selectedCourseId: null,
     selectedCertificateHash: null,
@@ -371,6 +404,12 @@ export function dronAppReducer(state: DronAppState, event: DronAppEvent): DronAp
       return applyGlobalOr(state, event.error, (next) =>
         loginSurface(next, classifyV1Failure(event.error).message),
       );
+    case "CAREER_BOOT_LOADING":
+      return { ...state, careerBoot: "loading" };
+    case "CAREER_BOOT_OK":
+      return { ...state, careerBoot: "ready" };
+    case "CAREER_BOOT_FAIL":
+      return { ...state, careerBoot: "error" };
     case "HOME_TAB":
       return {
         ...state,
@@ -744,7 +783,7 @@ export function dronAppReducer(state: DronAppState, event: DronAppEvent): DronAp
 
 export function visibleScreen(
   state: DronAppState,
-): "boot" | "login" | "stale" | "academy" | "player" | "exam" | "certificate" | "jobs" | "job" | "bench" {
+): "boot" | "login" | "stale" | "academy" | "player" | "exam" | "certificate" | "jobs" | "job" | "bench" | "career" {
   if (state.phase === "boot") {
     return "boot";
   }
@@ -771,6 +810,9 @@ export function visibleScreen(
   }
   if (state.homeTab === "bench") {
     return "bench";
+  }
+  if (state.homeTab === "career") {
+    return "career";
   }
   return "jobs";
 }

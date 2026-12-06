@@ -15,11 +15,17 @@ import {
 import { createPrismaCommerceRepository } from "@/lib/commerce/prisma-repository";
 import type { CommerceRepository } from "@/lib/commerce/repository";
 import {
+  commerceCheckoutOfferMatches,
+  type CommerceCheckoutExpectation,
+  type CommerceCheckoutOffer,
+} from "@/lib/commerce/subscription-checkout-contract";
+import {
   commerceLicenseMerchantOid,
   type CommerceSubscriptionStore,
 } from "@/lib/commerce/subscription";
 import {
   COMMERCE_TRIAL_KEY_REQUIRED_MESSAGE,
+  readCommerceTrialOffer,
   releaseCommerceTrialReservation,
   reserveCommerceTrial,
   sealCommerceTrialConsumption,
@@ -41,6 +47,7 @@ import { paytrUserFromBilling, type CheckoutBillingInfo } from "@/lib/kernel/ide
 import { readBillingInfo } from "@/lib/kernel/identity/billing-info-write";
 import { createPrismaBillingInfoStore } from "@/lib/kernel/identity/prisma-billing-info-store";
 import { getPrisma } from "@/lib/kernel/db";
+import { isPrismaUniqueViolation } from "@/lib/kernel/db-errors";
 import { toPositiveAmountMinor } from "@/lib/kernel/money/amount-minor";
 import { SETTLEMENT_CURRENCY } from "@/lib/kernel/money/currency";
 import { failPaymentOrder, type PaymentOrderSnapshot } from "@/lib/kernel/payments/clearing";
@@ -48,7 +55,6 @@ import { paytrPaymentProvider } from "@/lib/kernel/payments/paytr/adapter";
 import {
   assertPaytrLiveUserIp,
   buildPaytrMerchantBrowserReturnUrl,
-  isPaytrProductionSafetyError,
   resolvePaytrMerchantAppOrigin,
 } from "@/lib/kernel/payments/paytr/checkout";
 import { tryGetPaytrIframeUrl } from "@/lib/kernel/payments/paytr/iframe-embed";
@@ -57,14 +63,22 @@ import { createPrismaPriceCatalogStore } from "@/lib/kernel/pricing/prisma-catal
 import { logEvent } from "@/lib/kernel/observability/log";
 
 const PAYTR_MESSAGE = "Ödeme penceresi açılmadı. Bir süre sonra yeniden dene.";
+const CHANGED_OFFER_MESSAGE = "Ödeme teklifi değişti. Güncel tutarları incele ve yeniden onayla.";
+const HELD_TRIAL_MESSAGE = "Bu vergi kimliği için açık bir ödeme penceresi var. O pencereyi tamamla veya bir saat sonra yeniden dene.";
 
 export type CommerceSubscriptionPlaceResult =
   | { ok: true; kind: "iframe"; merchantOid: string; iframeUrl: string }
   | { ok: true; kind: "settled"; merchantOid: string; expiresAt: string | null }
-  | { ok: false; status: 400 | 404 | 409 | 422 | 503; error: string };
+  | { ok: false; status: 400 | 404 | 409 | 422 | 503; error: string; offer?: never; attemptClosed?: true }
+  | { ok: false; status: 409; error: string; offer: CommerceCheckoutOffer; attemptClosed?: never };
 
-function isUniqueViolation(error: unknown): boolean {
-  return typeof error === "object" && error !== null && "code" in error && (error as { code: unknown }).code === "P2002";
+function refreshedOffer(offer: CommerceCheckoutOffer): CommerceSubscriptionPlaceResult {
+  return {
+    ok: false,
+    status: 409,
+    error: offer.blockedReason === "held" ? HELD_TRIAL_MESSAGE : CHANGED_OFFER_MESSAGE,
+    offer,
+  };
 }
 
 function toSnapshot(order: {
@@ -140,9 +154,8 @@ async function rememberQuote(
 
 /**
  * Seçilen paketin `commerce/<plan>` tutarıyla PayTR siparişi açar.
- * Katalog satırı aktifse tutar satırdandır. Satır yoksa 422 yoktur:
- * açılış tutarı (`listPriceMinor`) ile aynı kaynak (`resolveCommercePlanOffer`) çekilir.
- * Eski `commerce/monthly` satırı yeni siparişte okunmaz.
+ * Güncel ilk ödeme, deneme ve yenileme koşulları müşterinin kabul ettiği
+ * teklifle eşleşmeden sipariş veya PayTR penceresi açılmaz.
  */
 export async function placeCommerceSubscriptionOrder(input: {
   commerce?: CommerceRepository;
@@ -153,6 +166,7 @@ export async function placeCommerceSubscriptionOrder(input: {
   idempotencyKey: string;
   userIp: string;
   consent: CheckoutAutoRenewalConsentEvidence;
+  expectation: CommerceCheckoutExpectation;
   /** `starter` | `growth` | `scale`. Boşsa en ucuz kademe (`starter`). */
   planCode?: CommercePlanUnit | null;
   billing?: CheckoutBillingInfo | null;
@@ -166,7 +180,8 @@ export async function placeCommerceSubscriptionOrder(input: {
     return { ok: false, status: 404, error: "Kayıt bulunamadı." };
   }
   const planUnit = commercePlanUnitOrDefault(input.planCode);
-  const offer = await resolveCommercePlanOffer(createPrismaPriceCatalogStore(), planUnit);
+  const catalog = createPrismaPriceCatalogStore();
+  const offer = await resolveCommercePlanOffer(catalog, planUnit);
   const catalogAmount = offer.amountMinor;
   const purpose = commerceLicensePurpose(planUnit);
   const merchantOid = commerceLicenseMerchantOid(store.id, input.idempotencyKey);
@@ -190,111 +205,66 @@ export async function placeCommerceSubscriptionOrder(input: {
     return { ok: false, status: 409, error: "Bu ödeme anahtarı başka bir pakete bağlı." };
   }
   if (order?.status === "FAILED") {
-    return { ok: false, status: 409, error: "Bu ödeme denemesi kapandı. Sayfayı yenileyip yeniden dene." };
+    return { ok: false, status: 409, error: "Bu ödeme denemesi kapandı. Güncel tutarı inceleyip yeniden dene.", attemptClosed: true };
+  }
+  if (order?.status === "PAID") {
+    return { ok: false, status: 409, error: "Bu ödeme işleniyor. Yeni ödeme açmadan önce durumunu kontrol et." };
   }
 
-  // Deneme kararı: sipariş önceden yazılmışsa tutarı ondan okunur; yeni siparişte hak
-  // yalnız rezervasyon başarılıysa açılır. Rezervasyon artık TTL'lidir ve hata yolunda
-  // serbest bırakılır; ödeme penceresini kapatan kullanıcı deneme hakkını yakmaz.
-  let trial = false;
-  let reservationKey: string | null = null;
-  if (order) {
-    trial = order.amountMinor === COMMERCE_TRIAL_VERIFY_MINOR;
-  } else if (!openSeat) {
-    if (!merchantKey) {
-      // Sessizce tam fiyat çekmek yerine açık hata: deneme VKN/TCKN ister.
-      return { ok: false, status: 422, error: COMMERCE_TRIAL_KEY_REQUIRED_MESSAGE };
-    }
-    const reservation = await reserveCommerceTrial(merchantKey, store.id, now);
-    if (reservation.ok) {
-      trial = true;
-      reservationKey = merchantKey;
-    } else if (reservation.kind === "no_key") {
-      return { ok: false, status: 422, error: COMMERCE_TRIAL_KEY_REQUIRED_MESSAGE };
-    } else if (reservation.kind === "held") {
-      return {
-        ok: false,
-        status: 409,
-        error: "Bu vergi kimliği için açık bir ödeme penceresi var. O pencereyi tamamla veya bir saat sonra yeniden dene.",
-      };
-    } else if (reservation.kind === "error") {
-      return { ok: false, status: 503, error: PAYTR_MESSAGE };
-    }
-    // `consumed`: deneme hakkı gerçekten tüketilmiş; katalog tutarından devam edilir.
-  }
-  const amountMinor = order ? order.amountMinor : trial ? COMMERCE_TRIAL_VERIFY_MINOR : catalogAmount;
-  if (order && order.amountMinor !== amountMinor) {
-    return { ok: false, status: 409, error: "Aynı ödeme anahtarı farklı tutarla kullanılamaz." };
-  }
+  const existingTrial = order?.amountMinor === COMMERCE_TRIAL_VERIFY_MINOR;
   if (order?.status === "CLEARED") {
-    // Tüketim mührü idempotent: webhook kaçmış olsa da hak kalıcı kalır.
-    if (trial) {
+    if (order.amountMinor !== input.expectation.expectedInitialAmountMinor || existingTrial !== input.expectation.expectedTrial) {
+      return { ok: false, status: 409, error: "Bu ödeme anahtarı başka bir teklife bağlı." };
+    }
+    if (existingTrial) {
       await sealCommerceTrialConsumption(merchantKey, store.id);
     }
     const fulfilled = await fulfillCommerceLicenseFromClearedOrder(
       commerce,
       subscriptions,
-      createPrismaPriceCatalogStore(),
+      catalog,
       toSnapshot({ ...order, status: "CLEARED", currencyCode: "TRY" }),
       createPrismaLedgerStore(),
       now,
     );
     return { ok: true, kind: "settled", merchantOid, expiresAt: fulfilled.expiresAt };
   }
-  await rememberQuote(subscriptions, {
+
+  const trialStatus = await readCommerceTrialOffer({
+    billing,
     storeId: store.id,
-    ownerUserId: store.ownerUserId,
-    listPriceMinor: catalogAmount,
-    trialPending: trial,
+    openSeat,
     now,
-    consentedAt: input.consent.autoRenewalConsentAt,
+    ownedCheckout: existingTrial ? merchantOid : undefined,
   });
-  const renewalStamp = resolveAutoRenewalConsentStamp(null, input.consent.autoRenewalConsentAt);
-  if (!order) {
-    try {
-      order = await prisma.paymentOrder.create({
-        data: {
-          userId: input.userId,
-          provider: "paytr",
-          merchantOid,
-          purpose,
-          orderPurpose: classifyPaymentOrderPurpose(COMMERCE_LICENSE_ORDER_PURPOSE) ?? PAYMENT_ORDER_PURPOSE.COMMERCE_LICENSE,
-          amountMinor,
-          currencyCode: SETTLEMENT_CURRENCY,
-          status: "PENDING",
-          consentVersion: input.consent.consentVersion,
-          distanceContractAccepted: input.consent.distanceContractAccepted,
-          digitalImmediatePerformanceAccepted: input.consent.digitalImmediatePerformanceAccepted,
-          autoRenewalAccepted: renewalStamp.autoRenewalAccepted,
-          autoRenewalConsentAt: renewalStamp.autoRenewalConsentAt,
-        },
-      });
-    } catch (error) {
-      if (!isUniqueViolation(error)) {
-        await releaseCommerceTrialReservation(reservationKey, store.id, "order_create_failed");
-        return { ok: false, status: 503, error: PAYTR_MESSAGE };
-      }
-      order = await prisma.paymentOrder.findUnique({ where: { merchantOid } });
-    }
+  const trial = trialStatus.eligible;
+  const currentOffer: CommerceCheckoutOffer = {
+    planCode: planUnit,
+    initialAmountMinor: trial ? trialStatus.verifyAmountMinor : catalogAmount,
+    trial,
+    renewalAmountMinor: catalogAmount,
+    blockedReason: offer.catalogActive ? trialStatus.blockedReason : "catalog_closed",
+  };
+  if (trialStatus.blockedReason === "no_key") {
+    if (input.expectation.expectedTrial) return refreshedOffer(currentOffer);
+    return { ok: false, status: 422, error: COMMERCE_TRIAL_KEY_REQUIRED_MESSAGE };
   }
-  if (!order) {
-    await releaseCommerceTrialReservation(reservationKey, store.id, "order_missing");
+  if (trialStatus.blockedReason === "unknown") {
     return { ok: false, status: 503, error: PAYTR_MESSAGE };
   }
-  if (order.autoRenewalConsentAt == null) {
-    const existingStamp = resolveAutoRenewalConsentStamp(order, input.consent.autoRenewalConsentAt);
-    order = await prisma.paymentOrder.update({
-      where: { id: order.id },
-      data: {
-        autoRenewalAccepted: existingStamp.autoRenewalAccepted,
-        autoRenewalConsentAt: existingStamp.autoRenewalConsentAt,
-      },
-    });
+  if (currentOffer.blockedReason === "held" || currentOffer.blockedReason === "catalog_closed" ||
+      !commerceCheckoutOfferMatches(currentOffer, input.expectation)) {
+    return refreshedOffer(currentOffer);
   }
+  const amountMinor = currentOffer.initialAmountMinor;
+  if (order && (order.amountMinor !== amountMinor || existingTrial !== trial ||
+      (trial && seated?.trialPending && seated.listPriceMinor !== currentOffer.renewalAmountMinor))) {
+    return refreshedOffer(currentOffer);
+  }
+
   try {
     assertPaytrLiveUserIp(input.userIp, "commerce.subscription");
   } catch {
-    await releaseCommerceTrialReservation(reservationKey, store.id, "user_ip_rejected");
     return { ok: false, status: 400, error: "Ödeme adresi doğrulanamadı." };
   }
   const paytrUser = paytrUserFromBilling(billing);
@@ -304,13 +274,80 @@ export async function placeCommerceSubscriptionOrder(input: {
     "e-ticaret",
     merchantOid,
   );
+  // The read-only offer matched. Acquire the trial only now, and treat another
+  // checkout winning between the read and reserve as a new offer, never as paid.
+  const reservation = trial ? await reserveCommerceTrial(merchantKey, store.id, merchantOid, now, order != null) : null;
+  if (reservation && !reservation.ok) {
+    if (reservation.kind === "held" || reservation.kind === "consumed") {
+      return refreshedOffer({
+        ...currentOffer,
+        trial: false,
+        initialAmountMinor: catalogAmount,
+        blockedReason: reservation.kind,
+      });
+    }
+    return reservation.kind === "no_key"
+      ? { ok: false, status: 422, error: COMMERCE_TRIAL_KEY_REQUIRED_MESSAGE }
+      : { ok: false, status: 503, error: PAYTR_MESSAGE };
+  }
+
+  let failureReason: string | null = "order_create_failed";
+  let createdOrder = false;
   try {
+    const renewalStamp = resolveAutoRenewalConsentStamp(order, input.consent.autoRenewalConsentAt);
+    if (!order) {
+      try {
+        order = await prisma.paymentOrder.create({
+          data: {
+            userId: input.userId,
+            provider: "paytr",
+            merchantOid,
+            purpose,
+            orderPurpose: classifyPaymentOrderPurpose(COMMERCE_LICENSE_ORDER_PURPOSE) ?? PAYMENT_ORDER_PURPOSE.COMMERCE_LICENSE,
+            amountMinor,
+            currencyCode: SETTLEMENT_CURRENCY,
+            status: "PENDING",
+            consentVersion: input.consent.consentVersion,
+            distanceContractAccepted: input.consent.distanceContractAccepted,
+            digitalImmediatePerformanceAccepted: input.consent.digitalImmediatePerformanceAccepted,
+            autoRenewalAccepted: renewalStamp.autoRenewalAccepted,
+            autoRenewalConsentAt: renewalStamp.autoRenewalConsentAt,
+          },
+        });
+        createdOrder = true;
+      } catch (error) {
+        if (isPrismaUniqueViolation(error)) {
+          // A concurrent request owns the order. Do not retry PayTR or mutate
+          // its quote/consent using this request's values.
+          return { ok: false, status: 409, error: "Aynı ödeme anahtarı işleniyor." };
+        }
+        throw error;
+      }
+    } else if (order.autoRenewalConsentAt == null) {
+      await prisma.paymentOrder.update({
+        where: { id: order.id },
+        data: {
+          autoRenewalAccepted: renewalStamp.autoRenewalAccepted,
+          autoRenewalConsentAt: renewalStamp.autoRenewalConsentAt,
+        },
+      });
+    }
+    failureReason = "checkout_threw";
+    await rememberQuote(subscriptions, {
+      storeId: store.id,
+      ownerUserId: store.ownerUserId,
+      listPriceMinor: catalogAmount,
+      trialPending: trial,
+      now,
+      consentedAt: input.consent.autoRenewalConsentAt,
+    });
     const checkout = await paytrPaymentProvider.beginCheckout({
       merchantOid,
       userIp: input.userIp,
       email: input.email,
       paymentAmountMinor: amountMinor,
       currencyCode: SETTLEMENT_CURRENCY,
+      analytics: { itemId: `commerce:${planUnit}`, audience: "member", trial },
       merchantOkUrl: returnUrl,
       merchantFailUrl: returnUrl,
       userBasket: [{
@@ -324,16 +361,15 @@ export async function placeCommerceSubscriptionOrder(input: {
       storeCard: trial,
     });
     if (!checkout.ok || checkout.mockCheckout) {
-      await failPaymentOrder(createPrismaPaymentOrderStore(), merchantOid).catch(() => undefined);
-      await releaseCommerceTrialReservation(reservationKey, store.id, "iframe_not_opened");
+      failureReason = "iframe_not_opened";
       return { ok: false, status: 503, error: PAYTR_MESSAGE };
     }
     const iframeUrl = tryGetPaytrIframeUrl(checkout.token) ?? tryGetPaytrIframeUrl(checkout.iframeUrl ?? "");
     if (!iframeUrl) {
-      await failPaymentOrder(createPrismaPaymentOrderStore(), merchantOid).catch(() => undefined);
-      await releaseCommerceTrialReservation(reservationKey, store.id, "iframe_url_missing");
+      failureReason = "iframe_url_missing";
       return { ok: false, status: 503, error: PAYTR_MESSAGE };
     }
+    failureReason = null;
     logEvent({
       level: "info",
       event: "commerce.subscription.pending",
@@ -343,13 +379,18 @@ export async function placeCommerceSubscriptionOrder(input: {
       purpose,
     });
     return { ok: true, kind: "iframe", merchantOid, iframeUrl };
-  } catch (error) {
-    await failPaymentOrder(createPrismaPaymentOrderStore(), merchantOid).catch(() => undefined);
-    await releaseCommerceTrialReservation(reservationKey, store.id, "checkout_threw");
-    if (isPaytrProductionSafetyError(error)) {
-      return { ok: false, status: 503, error: PAYTR_MESSAGE };
-    }
+  } catch {
     return { ok: false, status: 503, error: PAYTR_MESSAGE };
+  } finally {
+    if (failureReason) {
+      try {
+        if (createdOrder) await failPaymentOrder(createPrismaPaymentOrderStore(), merchantOid);
+      } catch {
+        // A failed order update must not prevent release of the acquired lease.
+      } finally {
+        await releaseCommerceTrialReservation(reservation?.lease ?? null, failureReason);
+      }
+    }
   }
 }
 

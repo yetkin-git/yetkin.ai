@@ -177,6 +177,15 @@ export const RAIL_IS_COPY = {
     title: "Yansıtma bekleniyor",
     body: "Tezgâh (açık işler / işlerim) bu kapalı testte yayında değil. İnceleme yüzeyi Akademi halkasıdır: giriş, cüzdan, satın alma, ders, sınav, mühürlü sertifika.",
   },
+  career: {
+    tab: "Kariyer",
+    title: "Kariyer",
+    boot: "Açık yetenek Kariyer. Akademi odası sunucuda kapalı; nabız ve vize bu odadan okunur.",
+    loading: "Kariyer yükleniyor.",
+    error: "Kariyer okunamadı.",
+    ready: "Kariyer nabzı ve vizeler hazır.",
+    testID: "dron-career-boot",
+  },
   academy: {
     tab: "Akademi",
     title: "Eğitimler",

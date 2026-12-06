@@ -199,6 +199,7 @@ export async function placeSingleCatalogPurchase(
       email: input.email,
       paymentAmountMinor: amountMinor,
       currencyCode: SETTLEMENT_CURRENCY,
+      analytics: { itemId: `${input.moduleKey}:${input.unitKey}`, audience: "member" },
       merchantOkUrl: returnUrl,
       merchantFailUrl: returnUrl,
       userBasket: [

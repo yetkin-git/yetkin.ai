@@ -6,8 +6,8 @@ import type { PaymentOrderSnapshot } from "@/lib/kernel/payments/clearing";
  * Kernel `lib/tezgah`'ı import etmez; token üretimi ve e-posta dikeyin işidir.
  * Kayıt `registerPaytrValorLicenseHooks` ile webhook, Inngest, cron ve ops CLI'dadır.
  *
- * Kanca **yalnız** `userId === null` ve `status === "CLEARED"` iken çağrılır.
- * Dekontu sahibine ulaştırmak için token üretir ve postalar; defter yazmaz
+ * Kanca CLEARED misafir siparişinde (eski kısmi bağlanmalar dahil) posta dener.
+ * Defter yazmaz
  * (defter `/api/auth/claim-order` içinde, sahiplik bağlanınca yazılır).
  */
 export type GuestClaimHook = (order: PaymentOrderSnapshot) => Promise<void>;

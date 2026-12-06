@@ -1,96 +1,58 @@
 import { AUTH_SEN } from "@/lib/copy/sen-voice/auth";
+import { classifyAuthConnectionError, type AuthErrorLike } from "@/lib/kernel/auth/safe-auth-errors";
 
-export type SignupErrorCopy = typeof AUTH_SEN.register;
+type SignupIssue = "duplicate" | "delivery" | "email_throttle" | "weak_password" |
+  "invalid_email" | "unavailable" | "rate_limit" | "timeout" | "database" | "unknown";
 
-export function isSignupDuplicateMessage(message: string): boolean {
-  const normalized = message.toLowerCase();
-  return (
-    normalized.includes("already registered") ||
-    normalized.includes("user already") ||
-    normalized.includes("already been registered") ||
-    normalized.includes("zaten kayıtlı")
-  );
+/** Unrecognized provider text is never used as copy or as a log label. */
+export function classifySignupAuthError(error: AuthErrorLike): SignupIssue {
+  switch (error.code) {
+    case "user_already_exists":
+    case "email_exists":
+      return "duplicate";
+    case "error_sending_email":
+    case "email_address_not_authorized":
+    case "hook_timeout":
+    case "hook_timeout_after_retry":
+    case "hook_payload_invalid_content_type":
+    case "hook_payload_over_size_limit":
+    case "hook_cannot_connect":
+      return "delivery";
+    case "over_email_send_rate_limit":
+      return "email_throttle";
+    case "weak_password":
+      return "weak_password";
+    case "email_address_invalid":
+      return "invalid_email";
+    case "signup_disabled":
+    case "email_provider_disabled":
+      return "unavailable";
+  }
+  // GoTrue versions use unexpected_failure for confirmation delivery errors.
+  switch (error.message?.trim().toLowerCase()) {
+    case "user already registered":
+      return "duplicate";
+    case "error sending confirmation email":
+    case "error sending email":
+    case "error_sending_email":
+      return "delivery";
+    case "database error saving new user":
+    case "database error creating user":
+      return "database";
+  }
+  if (error.name === "AuthWeakPasswordError") {
+    return "weak_password";
+  }
+  return classifyAuthConnectionError(error);
 }
 
-export function isSignupConfirmationEmailFailure(message: string): boolean {
-  const normalized = message.toLowerCase();
-  return (
-    normalized.includes("confirmation email") ||
-    normalized.includes("error sending confirmation") ||
-    normalized.includes("error_sending_email") ||
-    (normalized.includes("smtp") && normalized.includes("email"))
-  );
-}
-
-export function isSignupDatabaseTriggerFailure(message: string): boolean {
-  const normalized = message.toLowerCase();
-  return (
-    normalized.includes("database error saving new user") ||
-    normalized.includes("handle_new_user") ||
-    normalized.includes("age_confirmed_at") ||
-    normalized.includes("terms_accepted_at") ||
-    normalized.includes("users_email_key") ||
-    normalized.includes("wallets_user_id_currency_code")
-  );
-}
-
-/** Günlük `errorName` — SQL metni değil, kısa etiket. */
-export function classifySignupAuthError(message: string): string {
-  const trimmed = message.trim();
-  if (!trimmed) {
-    return "auth";
+export function resolveSignupAuthError(issue: Exclude<SignupIssue, "duplicate" | "delivery" | "email_throttle">) {
+  switch (issue) {
+    case "weak_password": return { status: 400, error: AUTH_SEN.register.weakPassword } as const;
+    case "invalid_email": return { status: 400, error: AUTH_SEN.register.invalidEmail } as const;
+    case "rate_limit": return { status: 429, error: AUTH_SEN.retryLater } as const;
+    case "timeout": return { status: 503, error: AUTH_SEN.login.timeout } as const;
+    case "unavailable": return { status: 503, error: AUTH_SEN.register.unavailable } as const;
+    default: return { status: 503, error: AUTH_SEN.register.fail } as const;
   }
-  if (isSignupDuplicateMessage(trimmed)) {
-    return "duplicate";
-  }
-  if (isSignupConfirmationEmailFailure(trimmed)) {
-    return "smtp";
-  }
-  if (isSignupDatabaseTriggerFailure(trimmed)) {
-    if (trimmed.toLowerCase().includes("users_email_key")) {
-      return "users_email_unique";
-    }
-    if (trimmed.toLowerCase().includes("wallets_user_id_currency_code")) {
-      return "wallets_unique";
-    }
-    return "database_trigger";
-  }
-  const normalized = trimmed.toLowerCase();
-  if (
-    normalized.includes("failed to fetch") ||
-    normalized.includes("network") ||
-    normalized.includes("timeout")
-  ) {
-    return "timeout";
-  }
-  return "auth";
-}
-
-/** Auth `signUp` / kayıt API hatasını vatandaşa açık metne çevirir; İngilizce mesaj yutulmaz. */
-export function resolveSignupAuthError(
-  message: string,
-  copy: SignupErrorCopy = AUTH_SEN.register,
-): string {
-  const trimmed = message.trim();
-  if (!trimmed) {
-    return copy.fail;
-  }
-  if (isSignupDuplicateMessage(trimmed)) {
-    return copy.duplicate;
-  }
-  if (isSignupConfirmationEmailFailure(trimmed)) {
-    return copy.confirmEmail;
-  }
-  if (isSignupDatabaseTriggerFailure(trimmed)) {
-    return copy.database;
-  }
-  const normalized = trimmed.toLowerCase();
-  if (
-    normalized.includes("failed to fetch") ||
-    normalized.includes("network") ||
-    normalized.includes("timeout")
-  ) {
-    return AUTH_SEN.login.timeout;
-  }
-  return trimmed;
 }

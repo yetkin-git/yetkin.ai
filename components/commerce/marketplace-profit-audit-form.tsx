@@ -17,7 +17,7 @@ import {
   suggestCommissionPercent,
   type MarketplaceProfitAuditOk,
 } from "@/lib/commerce/marketplace-profit-audit";
-import { TRIAL_RENEWAL_FLOOR_LINE } from "@/lib/pricing/trial-copy";
+import { TRIAL_HEADLINE } from "@/lib/pricing/trial-copy";
 
 const INITIAL_MARKETPLACE = MARKETPLACES[0].id;
 const INITIAL_CATEGORY = "genel";
@@ -26,11 +26,9 @@ const FIELD =
   "grid gap-1.5 text-sm font-medium text-slate-800";
 
 export function MarketplaceProfitAuditForm({
-  registerHref,
   commerceHref,
   saveLine,
 }: {
-  registerHref: Route;
   commerceHref: Route;
   saveLine: string;
 }) {
@@ -221,14 +219,6 @@ export function MarketplaceProfitAuditForm({
               </dt>
               <dd className="mt-1 text-lg font-semibold text-slate-950">{output.audit.netAmountLabel}</dd>
               <p className="mt-2 text-sm leading-6 text-slate-600">{CONTRIBUTION_PROFIT_NOTE}</p>
-              <div className="mt-3">
-                <LinkButton href={registerHref} size="lg">
-                  {CONTRIBUTION_PROFIT_CTA}
-                </LinkButton>
-              </div>
-              <p className="mt-3 text-sm leading-6 text-slate-600" data-trial-renewal-floor="">
-                {TRIAL_RENEWAL_FLOOR_LINE}
-              </p>
             </div>
             <div className="rounded-xl bg-slate-50 px-4 py-3">
               <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
@@ -267,15 +257,12 @@ export function MarketplaceProfitAuditForm({
           <aside className="rounded-2xl bg-slate-950 px-5 py-5 text-white">
             <p className="text-base font-semibold leading-7">{saveLine}</p>
             <div className="mt-4 flex flex-wrap gap-3">
-              <LinkButton href={registerHref} size="lg">
-                30 gün ücretsiz dene
+              <LinkButton href={commerceHref} size="lg">
+                {CONTRIBUTION_PROFIT_CTA}
               </LinkButton>
-              <p className="basis-full text-sm leading-6 text-slate-200" data-trial-renewal-floor="">
-                {TRIAL_RENEWAL_FLOOR_LINE}
+              <p className="basis-full text-sm leading-6 text-slate-200">
+                Denemeye uygunsan: {TRIAL_HEADLINE}. Sonrasında onayladığın aylık ücret geçerli.
               </p>
-              <LinkButton href={commerceHref} variant="outline" size="lg" className="!bg-white">
-                Mağaza panelini gör
-              </LinkButton>
             </div>
           </aside>
         </div>

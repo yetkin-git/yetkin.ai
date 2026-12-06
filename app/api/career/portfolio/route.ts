@@ -1,3 +1,4 @@
+import { requireProvisionedCitizen } from "@/lib/kernel/auth/require-provisioned-citizen";
 import { attachTezgahOutputToPortfolio, setTezgahPortfolioBodyPublic } from "@/lib/career/tezgah-portfolio";
 import { requireSession } from "@/lib/kernel/auth/session";
 import { jsonFail, jsonFromUnknown, jsonOk } from "@/lib/kernel/http/json";
@@ -85,7 +86,8 @@ export async function POST(request: Request) {
       return jsonFail("Çıktı bulunamadı.", 404, requestId, request);
     }
     const ports = createPrismaCareerPorts();
-    return settleHttpIdempotency(
+    await requireProvisionedCitizen(user);
+    return await settleHttpIdempotency(
       {
         store: createPrismaHttpIdempotencyStore(),
         userId: user.id,

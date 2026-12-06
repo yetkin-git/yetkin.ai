@@ -324,6 +324,29 @@ export function isPaytrWebhookRequestIpAllowed(
   return forwardedChainMatchesOfficialCidr(request.headers);
 }
 
+/**
+ * İki bildirim adresi (kanonik webhook ve panel alias) aynı IP kararını kullanır.
+ * Boş liste: HMAC-only, IP 403 basmaz.
+ * Dolu liste: trusted-proxy kaynak IP veya resmi CIDR zinciri geçmezse red.
+ */
+export type PaytrWebhookIpDecision =
+  | { allow: true; mode: "hmac-only" | "allowlist" }
+  | { allow: false; mode: "allowlist"; reason: "ip_not_allowed" };
+
+export function decidePaytrWebhookIp(
+  request: Request,
+  allowlist: string[] = resolvePaytrWebhookIpAllowlist(),
+  env: NodeJS.ProcessEnv = process.env,
+): PaytrWebhookIpDecision {
+  if (allowlist.length === 0) {
+    return { allow: true, mode: "hmac-only" };
+  }
+  if (isPaytrWebhookRequestIpAllowed(request, allowlist, env)) {
+    return { allow: true, mode: "allowlist" };
+  }
+  return { allow: false, mode: "allowlist", reason: "ip_not_allowed" };
+}
+
 export function verifyPaytrWebhookHash(payload: PaytrWebhookPayload): boolean {
   assertPaytrProductionSafety("verifyPaytrWebhookHash");
   const credentials = requirePaytrCheckoutCredentials("verifyPaytrWebhookHash");

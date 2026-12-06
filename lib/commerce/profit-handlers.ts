@@ -2,6 +2,7 @@
  * Kâr motorları HTTP kompozisyonu — thin route.ts dosyaları burayı çağırır.
  */
 
+import { requireProvisionedCitizen } from "@/lib/kernel/auth/require-provisioned-citizen";
 import type { SessionUser } from "@/lib/kernel/auth/ids";
 import { hashIdempotencyPayload, settleHttpIdempotency, type HttpIdempotencyStore } from "@/lib/kernel/http/idempotency";
 import { jsonFail, jsonFromUnknown, jsonOk } from "@/lib/kernel/http/json";
@@ -17,6 +18,8 @@ import type { CommerceResult } from "@/lib/commerce/types";
 export type ProfitHandlerDeps = {
   requireSession: (request?: Request) => Promise<SessionUser>;
   idempotency: () => HttpIdempotencyStore;
+  /** Bellek testleri canlı `public.users` onarımını taşımaz. */
+  provisionCitizen?: (user: SessionUser) => Promise<SessionUser>;
 };
 
 async function readBody(request: Request): Promise<{ ok: true; value: unknown } | { ok: false; error: string }> {
@@ -69,7 +72,8 @@ async function withPost(
     if (!body.ok) {
       return jsonFail(body.error, 400, requestId, request);
     }
-    return settleHttpIdempotency(
+    await (deps.provisionCitizen ?? requireProvisionedCitizen)(user);
+    return await settleHttpIdempotency(
       {
         store: deps.idempotency(),
         userId: user.id,
@@ -140,7 +144,8 @@ export function deleteBundle(deps: ProfitHandlerDeps, request: Request, storeId:
       if (!idempotency.ok) {
         return idempotency.response;
       }
-      return settleHttpIdempotency(
+      await (deps.provisionCitizen ?? requireProvisionedCitizen)(user);
+      return await settleHttpIdempotency(
         {
           store: deps.idempotency(),
           userId: user.id,

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { Route } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { SEN_VOICE } from "@/lib/copy/sen-voice";
 import { PAGE_SEO, pageMetadata } from "@/lib/copy/seo";
 import { Card } from "@/components/ui/card";
@@ -12,8 +13,6 @@ import { HOME_LANDING_FAQ } from "@/lib/copy/sem-keywords";
 import { GrantEligibilityWidget } from "@/components/hibe/grant-eligibility-widget";
 import { HomeSocialProofStrip } from "@/components/public/home-social-proof-strip";
 import { buildHomeProofLines, loadHomeSocialProof } from "@/lib/pricing/home-social-proof";
-import { buildCitizenRegisterHref } from "@/lib/kernel/auth/redirects";
-import { isProtectedCitizenPath } from "@/lib/kernel/security/edge-guard";
 
 /**
  * Marka iniş katmanı — kök adres (`/`).
@@ -22,28 +21,21 @@ import { isProtectedCitizenPath } from "@/lib/kernel/security/edge-guard";
  * M-03: üst menü `app/(public)/layout.tsx` → `PublicTopBar` bileşenindedir.
  * Bu sayfa kendi header öğesini **basmaz**; iki menü üst üste binmez.
  *
- * CRO (SEO Tedavi P0): ana sayfa bağları artık giriş duvarına çarpmaz.
- * Korumalı hedefler (`/panel/e-ticaret`, `/hibe`) oturumsuz ziyaretçiye ham adresle
- * verilmez; `next` parametreli kayıt yoluna çevrilir (`buildCitizenRegisterHref`,
- * açık yön allowlist'i aynı fonksiyonda) veya sayfa içi çapaya indirilir.
+ * Ürün keşfi kamu vitrinlerine gider. Hesap gereken adımlar ürün yüzeyinde açıklanır.
  */
 export const metadata: Metadata = pageMetadata({
   ...PAGE_SEO.home,
   robots: { index: true, follow: true },
 });
 
-/** Korumalı iç hedef → `next` taşıyan kayıt yolu. Açık yön allowlist'i çağrıda uygulanır. */
-function homeCtaHref(href: string): string {
-  if (!href.startsWith("/")) {
-    return href;
-  }
-  return isProtectedCitizenPath(href) ? buildCitizenRegisterHref(href) : href;
+/** Sayaçlar kahramanın TTFB'sine girmez; alt şerit kendi sınırında akar. */
+async function HomeSocialProofSlot() {
+  const proofLines = buildHomeProofLines(await loadHomeSocialProof());
+  return <HomeSocialProofStrip lines={proofLines} />;
 }
 
-export default async function PublicHomePage() {
+export default function PublicHomePage() {
   const copy = SEN_VOICE.public.home;
-  // Sosyal kanıt gerçek veriden gelir. DB yoksa veya eşik dolmazsa şerit hiç basılmaz.
-  const proofLines = buildHomeProofLines(await loadHomeSocialProof());
   return (
     <main className="relative flex min-h-dvh flex-col overflow-x-hidden bg-gradient-to-b from-slate-50 via-blue-50/40 to-white">
       <div
@@ -52,40 +44,28 @@ export default async function PublicHomePage() {
       />
       <JsonLd data={jsonLdDocument([faqPageJsonLd(HOME_LANDING_FAQ)])} />
       <div className="relative mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col px-6 pb-12 pt-4">
-        <div className="grid shrink-0 items-start gap-6 lg:grid-cols-2">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--safir-deep)]">
-              {copy.badge}
+        <div className="shrink-0">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--safir-deep)]">
+            {copy.badge}
+          </p>
+          <h1 className="mt-2 text-pretty text-3xl font-semibold tracking-tight sm:text-4xl lg:text-5xl">
+            {copy.title}
+          </h1>
+          <p className="mt-3 max-w-xl text-base leading-7 text-[var(--muted)]">{copy.description}</p>
+          <div className="mt-4">
+            <LinkButton href={copy.primaryHref} size="lg" variant="success" aria-describedby="home-production-quota">
+              {copy.primaryCta}
+            </LinkButton>
+            <p id="home-production-quota" className="mt-2 text-sm leading-6 text-[var(--muted)]">
+              {copy.primaryQuota}
             </p>
-            <h1 className="mt-2 text-pretty text-3xl font-semibold tracking-tight sm:text-4xl lg:text-5xl">
-              {copy.title}
-            </h1>
-            <p className="mt-3 max-w-xl text-base leading-7 text-[var(--muted)]">{copy.description}</p>
-            <div className="mt-4 flex flex-wrap items-center gap-4">
-              <LinkButton href="/tezgah" size="lg" variant="success">
-                {copy.primaryCta}
-              </LinkButton>
-              <Link
-                href="/fiyatlandirma"
-                className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--safir-deep)] underline-offset-4 hover:underline"
-              >
-                {copy.secondaryCta}
-              </Link>
-              <Link
-                href="/rehber"
-                className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--foreground)] underline-offset-4 hover:underline"
-              >
-                Nasıl Çalışır? (Süreç Şeması)
-              </Link>
-            </div>
+            <Link
+              href="/fiyatlandirma"
+              className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--safir-deep)] underline-offset-4 hover:underline"
+            >
+              {copy.secondaryCta}
+            </Link>
           </div>
-          <Card variant="ink" title={copy.trustTitle} eyebrow={copy.trustEyebrow} bodyClassName="text-white/70">
-            <ul className="space-y-2 text-sm">
-              {copy.trust.map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
-          </Card>
         </div>
         <section className="relative mt-8 min-h-0" aria-labelledby="home-tracks-heading" data-home-tasks="">
           <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">
@@ -105,18 +85,18 @@ export default async function PublicHomePage() {
                     {track.note}
                   </p>
                   <h3 className="mt-2 text-base font-semibold text-[var(--foreground)]">
-                    <Link href={homeCtaHref(track.href) as Route} className="hover:underline">
+                    <Link href={track.href} className="hover:underline">
                       {track.title}
                     </Link>
                   </h3>
                   <p className="mt-2 flex-1 text-sm leading-6 text-[var(--muted)]">{track.body}</p>
                   <div className="mt-4">
-                    <LinkButton href={homeCtaHref(track.href) as Route} size="sm" variant="outline">
+                    <LinkButton href={track.href} size="sm" variant="outline">
                       {track.cta}
                     </LinkButton>
                   </div>
                   {"trialNote" in track && track.trialNote ? (
-                    <p className="mt-3 text-xs leading-5 text-[var(--muted)]" data-trial-renewal-floor="">
+                    <p className="mt-3 text-xs leading-5 text-[var(--muted)]">
                       {track.trialNote}
                     </p>
                   ) : null}
@@ -156,7 +136,7 @@ export default async function PublicHomePage() {
                   <p className="mt-2 text-sm leading-6 text-[var(--muted)]">{step.body}</p>
                   {"href" in step ? (
                     <Link
-                      href={homeCtaHref(step.href) as Route}
+                      href={step.href}
                       className="mt-3 inline-flex text-sm font-semibold text-[var(--safir-deep)] hover:underline"
                     >
                       {"cta" in step && step.cta ? step.cta : copy.tezgahCta}
@@ -187,7 +167,7 @@ export default async function PublicHomePage() {
                 <li key={item.href}>
                   <Card variant="default" className="flex h-full flex-col p-5">
                     <h3 className="text-base font-semibold text-[var(--foreground)]">
-                      <Link href={homeCtaHref(item.href) as Route} className="hover:underline">
+                      <Link href={item.href} className="hover:underline">
                         {item.title}
                       </Link>
                     </h3>
@@ -200,10 +180,19 @@ export default async function PublicHomePage() {
         </section>
         <div className="relative mt-0 w-full rounded-[var(--radius-card)] bg-gradient-to-b from-indigo-50 via-white to-white px-6 py-2">
           <div className="mx-auto w-full max-w-6xl">
-            <GrantEligibilityWidget />
+            <GrantEligibilityWidget dossierHref={SEN_VOICE.public.hibe.dossierVitrineHref} />
           </div>
         </div>
-        <HomeSocialProofStrip lines={proofLines} />
+        <Suspense fallback={null}>
+          <HomeSocialProofSlot />
+        </Suspense>
+        <Card variant="ink" title={copy.trustTitle} eyebrow={copy.trustEyebrow} className="mt-8" bodyClassName="text-white/70">
+          <ul className="space-y-2 text-sm">
+            {copy.trust.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </Card>
         <section className="relative mt-10 min-h-0" aria-labelledby="home-resources-heading" data-home-resources="">
           <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">
             {copy.resourcesKicker}

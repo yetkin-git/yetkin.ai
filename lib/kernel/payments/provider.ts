@@ -1,5 +1,6 @@
 import type { AmountMinor } from "@/lib/kernel/money/amount-minor";
 import type { CurrencyCode } from "@/lib/kernel/money/currency";
+import type { CheckoutAnalyticsItem } from "@/lib/kernel/telemetry/checkout-start";
 
 /** PSP rolü — satıcı adı adaptör klasöründedir (`payments/paytr`). */
 export type PaymentProviderId = "merchant";
@@ -22,6 +23,8 @@ export type BeginCheckoutInput = {
   userName?: string;
   userPhone?: string;
   userAddress?: string;
+  /** Sunucunun belirlediği ürün/niyet; ödeme sağlayıcısına aktarılmaz. */
+  analytics?: CheckoutAnalyticsItem;
   /** PayTR kart saklama. Hash'e girmez; yalnız deneme doğrulamasında açılır. */
   storeCard?: boolean;
 };

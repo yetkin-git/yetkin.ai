@@ -61,6 +61,13 @@ export const HTTP_RATE_LIMITS = {
    * tek kalkanının tek IP'den tüketilmesi engellenir.
    */
   tezgahGenerateUser: { keyPrefix: "tezgah-generate-user", limit: 30, windowMs: TEN_MINUTES_MS },
+  /**
+   * Misafir üretim — cihaz çerezinden bağımsız günlük IP tavanı.
+   * Cihaz kovası (`guest:` + IP + çerez) çerez döndürülerek aşılır.
+   * 24/gün paylaşılan çıkışa (ev, ofis, CGNAT) birkaç cihaz bırakır;
+   * sayaç `resolveRateLimitPort` ile üretimde Redis/KV, laboratuvarda süreç belleğidir.
+   */
+  tezgahGuestIpDay: { keyPrefix: "tezgah-guest-ip-day", limit: 24, windowMs: ONE_DAY_MS },
   /** Misafir checkout — kart denemesi patlamasını keser. E-posta tekilliği handler'da. */
   guestCheckoutIp: { keyPrefix: "guest-checkout-ip", limit: 5, windowMs: TEN_MINUTES_MS },
   /** `/claim/[token]` şifre belirleme — kaba kuvvet ve token denemesi. */

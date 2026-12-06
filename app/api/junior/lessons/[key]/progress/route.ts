@@ -1,3 +1,4 @@
+import { requireProvisionedCitizen } from "@/lib/kernel/auth/require-provisioned-citizen";
 import { requireSession } from "@/lib/kernel/auth/session";
 import { juniorVisibilityDenied } from "@/lib/junior/require-visibility";
 import { hashIdempotencyPayload, settleHttpIdempotency } from "@/lib/kernel/http/idempotency";
@@ -34,7 +35,8 @@ export async function POST(
     if (!parsed.success) {
       return jsonFail("İlerleme kaydı okunamadı.", 400, requestId, request);
     }
-    return settleHttpIdempotency(
+    await requireProvisionedCitizen(user);
+    return await settleHttpIdempotency(
       {
         store: createPrismaHttpIdempotencyStore(),
         userId: user.id,

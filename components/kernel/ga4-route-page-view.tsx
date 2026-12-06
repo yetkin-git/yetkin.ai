@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { trackPageView } from "@/lib/kernel/telemetry/funnel";
+import { isGa4PrivatePath } from "@/lib/kernel/telemetry/ga4-privacy";
 
 /**
  * App Router istemci geçişi. `useSearchParams` kökte `Suspense` ister.
@@ -14,7 +15,7 @@ export function Ga4RoutePageView() {
   const search = searchParams.toString();
 
   useEffect(() => {
-    if (!pathname) {
+    if (!pathname || isGa4PrivatePath(pathname)) {
       return;
     }
     trackPageView(pathname, search);

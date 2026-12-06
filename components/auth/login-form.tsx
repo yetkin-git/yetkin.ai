@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,9 +9,8 @@ import { PasswordInput } from "@/components/auth/password-input";
 import {
   AUTH_BROWSER_FETCH_TIMEOUT_MS,
   createSupabaseBrowserClient,
-  describePublicSupabaseBrowserEnv,
-  SupabaseBrowserEnvError,
 } from "@/lib/kernel/auth/supabase-browser";
+import { readAuthResponseData, resolveLoginAuthError } from "@/lib/kernel/auth/safe-auth-errors";
 import { PASSWORD_RESET_PATH } from "@/lib/kernel/auth/password";
 import {
   AUTH_RESEND_CONFIRMATION_API_PATH,
@@ -19,94 +18,22 @@ import {
 } from "@/lib/kernel/auth/redirects";
 import { AUTH_SEN } from "@/lib/copy/sen-voice/auth";
 
-const LOGIN_DEBUG = "[rail-login]";
-
-/**
- * H6: hata ayıklama izi yalnız üretim dışında basılır. Eski hâlde koşulsuz
- * `console.log/error` Supabase host adını ve hata metnini tarayıcı konsoluna
- * yazıyordu. `register-form.tsx` ile aynı desen.
- */
-function traceDebug(label: string, extra?: unknown): void {
-  if (process.env.NODE_ENV !== "production") {
-    console.log(LOGIN_DEBUG, label, extra);
-  }
-}
-
-/** Gerçek hata izi: yalnız üretim dışında. */
-function traceError(label: string, ...extra: unknown[]): void {
-  if (process.env.NODE_ENV !== "production") {
-    console.error(LOGIN_DEBUG, label, ...extra);
-  }
-}
-
-async function withWatchdog<T>(work: Promise<T>, ms: number, timeoutError: Error): Promise<T> {
+async function waitForSignIn<T>(work: Promise<T>): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
       work,
       new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(timeoutError), ms);
+        timer = setTimeout(() => reject(new DOMException("", "TimeoutError")), AUTH_BROWSER_FETCH_TIMEOUT_MS);
       }),
     ]);
   } finally {
-    if (timer !== undefined) {
-      clearTimeout(timer);
-    }
+    clearTimeout(timer);
   }
 }
 
-function resolveLoginFailure(caught: unknown, copy: typeof AUTH_SEN.login): string {
-  if (caught instanceof SupabaseBrowserEnvError) {
-    return caught.code === "missing" ? copy.envMissing : copy.timeout;
-  }
-  if (caught instanceof DOMException && (caught.name === "TimeoutError" || caught.name === "AbortError")) {
-    return copy.timeout;
-  }
-  if (caught instanceof Error) {
-    const message = caught.message.toLowerCase();
-    if (message.includes("yapılandırılmadı") || message.includes("required to create")) {
-      return copy.envMissing;
-    }
-    if (
-      message.includes("failed to fetch") ||
-      message.includes("network") ||
-      message.includes("abort") ||
-      message.includes("timeout") ||
-      message.includes("ulaşılamadı")
-    ) {
-      return copy.timeout;
-    }
-    return caught.message.trim() || copy.fail;
-  }
-  return copy.fail;
-}
-
-function readMail(body: unknown): "sent" | "failed" | "unconfigured" {
-  if (!body || typeof body !== "object" || !("data" in body) || !body.data || typeof body.data !== "object") {
-    return "unconfigured";
-  }
-  const data = body.data;
-  if ("mail" in data && (data.mail === "sent" || data.mail === "failed" || data.mail === "unconfigured")) {
-    return data.mail;
-  }
-  return "unconfigured";
-}
-
-function resolveSignInMessage(message: string, copy: typeof AUTH_SEN.login): string {
-  const normalized = message.toLowerCase();
-  if (normalized.includes("invalid login") || normalized.includes("invalid_credentials")) {
-    return copy.invalid;
-  }
-  if (normalized.includes("email not confirmed") || normalized.includes("email_not_confirmed")) {
-    return copy.unconfirmed;
-  }
-  if (normalized.includes("failed to fetch") || normalized.includes("fetch") || normalized.includes("network")) {
-    return copy.timeout;
-  }
-  return message.trim() || copy.fail;
-}
-
-export function LoginForm({ nextPath }: { nextPath?: string }) {  const [copy, setCopy] = useState(AUTH_SEN.login);
+export function LoginForm({ nextPath }: { nextPath?: string }) {
+  const copy = AUTH_SEN.login;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -115,54 +42,30 @@ export function LoginForm({ nextPath }: { nextPath?: string }) {  const [copy, s
   const [pending, setPending] = useState(false);
   const [resendPending, setResendPending] = useState(false);
 
-  useEffect(() => {
-    setCopy(AUTH_SEN.login);
-  }, []);
-
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
-    traceDebug("submit:start");
     setPending(true);
     setError(null);
     setNotice(null);
     setNeedsConfirm(false);
     try {
-      const envProbe = describePublicSupabaseBrowserEnv();
-      traceDebug("env:probe", envProbe);
-      if (!envProbe.hasUrl || !envProbe.hasAnon) {
-        throw new SupabaseBrowserEnvError("missing", copy.envMissing);
-      }
-
-      traceDebug("client:create");
       const supabase = createSupabaseBrowserClient();
-      traceDebug("client:ready", { host: envProbe.host });
-
-      traceDebug("signIn:request");
-      const { error: signError } = await withWatchdog(
-        supabase.auth.signInWithPassword({ email, password }),
-        AUTH_BROWSER_FETCH_TIMEOUT_MS,
-        new Error(copy.timeout),
-      );
-      traceDebug("signIn:result", {
-        hasError: Boolean(signError),
-        name: signError?.name ?? null,
-        status: signError?.status ?? null,
-      });
+      const { data, error: signError } = await waitForSignIn(supabase.auth.signInWithPassword({ email, password }));
       if (signError) {
-        const next = resolveSignInMessage(signError.message, copy);
-        traceError("signIn:error", signError.name, signError.message);
-        setError(next);
-        setNeedsConfirm(next === copy.unconfirmed);
+        const failure = resolveLoginAuthError(signError);
+        setError(failure.message);
+        setNeedsConfirm(failure.needsConfirm);
         return;
       }
-      traceDebug("signIn:ok → next");
+      if (!data.session) {
+        setError(copy.fail);
+        return;
+      }
       window.location.assign(readPostLoginPathFromSearch(window.location.search, nextPath));
     } catch (caught) {
-      traceError("caught", caught);
-      setError(resolveLoginFailure(caught, copy));
+      setError(resolveLoginAuthError(caught instanceof Error ? caught : {}).message);
     } finally {
       setPending(false);
-      traceDebug("submit:finally pending=false");
     }
   }
 
@@ -173,16 +76,16 @@ export function LoginForm({ nextPath }: { nextPath?: string }) {  const [copy, s
       const response = await fetch(AUTH_RESEND_CONFIRMATION_API_PATH, {
         method: "POST",
         headers: { "content-type": "application/json" },
+        signal: AbortSignal.timeout(AUTH_BROWSER_FETCH_TIMEOUT_MS),
         body: JSON.stringify({ email }),
       });
       const body: unknown = await response.json().catch(() => null);
-      const mail = readMail(body);
-      if (mail === "sent") {
+      if (response.ok && readAuthResponseData(body)?.requested === true) {
         setError(null);
-        setNotice(AUTH_SEN.register.resendSent);
+        setNotice(AUTH_SEN.register.resendReceived);
         return;
       }
-      setError(mail === "unconfigured" ? AUTH_SEN.register.mailUnconfigured : AUTH_SEN.register.mailFailed);
+      setError(response.status === 429 ? AUTH_SEN.retryLater : AUTH_SEN.register.mailFailed);
     } catch {
       setError(AUTH_SEN.register.mailFailed);
     } finally {
@@ -206,7 +109,13 @@ export function LoginForm({ nextPath }: { nextPath?: string }) {  const [copy, s
           name="email"
           autoComplete="email"
           value={email}
-          onChange={(event) => setEmail(event.target.value)}
+          onChange={(event) => {
+            setEmail(event.target.value);
+            setError(null);
+            setNeedsConfirm(false);
+            setNotice(null);
+          }}
+          readOnly={pending || resendPending}
           required
           suppressHydrationWarning={true}
         />
@@ -246,6 +155,9 @@ export function LoginForm({ nextPath }: { nextPath?: string }) {  const [copy, s
           className="mt-2 shrink-0 rounded-[var(--radius-card)] border border-[var(--rose)] bg-[var(--rose-soft)] px-3 py-2 text-sm text-[var(--rose)]"
         >
           {error}
+          {error === copy.fail ? (
+            <p><Link href="/iletisim" className="underline">{AUTH_SEN.supportCta}</Link></p>
+          ) : null}
         </div>
       ) : null}
       {notice ? (

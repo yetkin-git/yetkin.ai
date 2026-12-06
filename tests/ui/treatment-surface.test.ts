@@ -161,7 +161,7 @@ describe("4.4 — dönüşüm hunisi olayları bağlı", () => {
       "tezgah_first_output",
       "tezgah_quota_wall",
       "pricing_view",
-      "checkout_start",
+      "pricing_cta_click",
     ]) {
       expect(conversion, event).toContain(event);
     }
@@ -169,8 +169,9 @@ describe("4.4 — dönüşüm hunisi olayları bağlı", () => {
     expect(readSrc("lib/tezgah/engine.ts")).toContain("firstOutput");
     expect(readSrc("components/tezgah/workbench.tsx")).toContain('emitSemConversion("tezgahFirstOutput"');
     expect(readSrc("components/tezgah/workbench.tsx")).toContain('emitSemConversion("tezgahQuotaWall"');
-    expect(readSrc("components/pricing/pricing-checkout-tracker.tsx")).toContain('emitSemConversion("checkoutStart"');
+    expect(readSrc("components/pricing/pricing-checkout-tracker.tsx")).toContain('emitSemConversion("pricingCtaClick"');
     expect(readSrc("components/pricing/pricing-checkout-tracker.tsx")).toContain('emitSemConversion("pricingView"');
+    expect(readSrc("app/(public)/fiyatlandirma/page.tsx")).toContain("data-pricing-intent");
   });
 });
 

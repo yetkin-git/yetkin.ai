@@ -88,7 +88,7 @@ export const CONTRIBUTION_MARGIN_LABEL = "Tahmini katkı marjı" as const;
 export const CONTRIBUTION_PROFIT_NOTE =
   "KDV, iade ve reklam gideri mağaza panelinde otomatik hesaplanır." as const;
 export const CONTRIBUTION_PROFIT_CTA =
-  "Mağazanı bağla, gerçek kârlılığını 30 gün ücretsiz izle" as const;
+  "E-ticaret planlarını incele" as const;
 export const CONTRIBUTION_FORMULA_LINE =
   "Tahmini katkı kârı; satıştan komisyon, alış maliyeti ve kargo düşünce kalır." as const;
 

@@ -200,6 +200,7 @@ export async function placeTezgahGuestCheckout(
       email,
       paymentAmountMinor: amountMinor,
       currencyCode: SETTLEMENT_CURRENCY,
+      analytics: { itemId: "tezgah:pro", audience: "guest" },
       merchantOkUrl: returnUrl,
       merchantFailUrl: returnUrl,
       userBasket: [

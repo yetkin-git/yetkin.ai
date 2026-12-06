@@ -1,3 +1,4 @@
+import { requireProvisionedCitizen } from "@/lib/kernel/auth/require-provisioned-citizen";
 import { requireSession } from "@/lib/kernel/auth/session";
 import { isSuperAdminActor } from "@/lib/kernel/auth/super-admin";
 import { DATABASE_BUSY_ERROR, isPrismaUnavailableError } from "@/lib/kernel/db-errors";
@@ -46,6 +47,7 @@ export async function POST(request: Request) {
     if (isSuperAdminActor(user) && ports.freelancer.ensureUser) {
       await ports.freelancer.ensureUser({ id: user.id, email: user.email });
     }
+    await requireProvisionedCitizen(user);
     return await settleHttpIdempotency(
       {
         store: createPrismaHttpIdempotencyStore(),

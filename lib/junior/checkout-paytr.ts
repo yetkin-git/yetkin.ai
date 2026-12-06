@@ -7,6 +7,7 @@ import {
   type JuniorCheckoutPlaceResult,
 } from "@/lib/junior/checkout";
 import { JUNIOR_PAYTR_BASKET_NAME } from "@/lib/junior/paytr";
+import { JUNIOR_YEARLY_GA_ITEM_ID } from "@/lib/kernel/telemetry/junior-item";
 import {
   fulfillJuniorLicenseFromClearedOrder,
   JUNIOR_LICENSE_ORDER_PURPOSE,
@@ -190,6 +191,7 @@ export async function placeJuniorPaytrOrder(
       email: draft.email,
       paymentAmountMinor: draft.amountMinor,
       currencyCode: SETTLEMENT_CURRENCY,
+      analytics: { itemId: JUNIOR_YEARLY_GA_ITEM_ID, audience: "member" },
       merchantOkUrl: returnUrl,
       merchantFailUrl: returnUrl,
       userBasket: [

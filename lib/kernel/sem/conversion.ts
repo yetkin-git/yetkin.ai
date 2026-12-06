@@ -11,7 +11,7 @@
  * | `tezgah_first_output` | `lib/tezgah/engine.ts` (ilk kalıcı çıktı)      | Aktivasyon |
  * | `tezgah_quota_wall`   | `components/tezgah/workbench.tsx` (kota duvarı)| Duvar→ödeme |
  * | `pricing_view`        | `components/pricing/pricing-checkout-tracker`  | Fiyat niyeti |
- * | `checkout_start`      | aynı bileşen (kart CTA tıklaması)             | Ödeme başlangıcı |
+ * | `pricing_cta_click`   | aynı bileşen (kart CTA tıklaması)             | Sonraki adım niyeti |
  */
 
 import { emitGa4Event, trackPurchase } from "@/lib/kernel/telemetry/funnel";
@@ -29,8 +29,8 @@ export const SEM_CONVERSION_NAMES = {
   tezgahQuotaWall: "tezgah_quota_wall",
   /** Fiyat sayfası görüntülendi. */
   pricingView: "pricing_view",
-  /** Fiyat kartındaki satın alma CTA'sına tıklandı. */
-  checkoutStart: "checkout_start",
+  /** Fiyat kartındaki CTA'ya tıklandı; kasa başlatıldığı anlamına gelmez. */
+  pricingCtaClick: "pricing_cta_click",
 } as const;
 
 export type SemConversionName = keyof typeof SEM_CONVERSION_NAMES;

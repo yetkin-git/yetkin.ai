@@ -1,3 +1,4 @@
+import { requireProvisionedCitizen } from "@/lib/kernel/auth/require-provisioned-citizen";
 import { requireSession } from "@/lib/kernel/auth/session";
 import { jsonFail, jsonFromUnknown } from "@/lib/kernel/http/json";
 import { isV1JsonRequest } from "@/lib/kernel/http/api-v1";
@@ -199,7 +200,8 @@ export async function POST(request: Request) {
       return jsonFail(PAYMENTS_UNCONFIGURED_ERROR, 503, requestId, request);
     }
 
-    return settleHttpIdempotency(
+    await requireProvisionedCitizen(user);
+    return await settleHttpIdempotency(
       {
         store: createPrismaHttpIdempotencyStore(),
         userId: user.id,
@@ -333,6 +335,7 @@ export async function POST(request: Request) {
             email: user.email,
             paymentAmountMinor: amountMinor,
             currencyCode: SETTLEMENT_CURRENCY,
+            analytics: { itemId: courseSlug ? `academy:${courseSlug}` : "wallet-top-up", audience: "member" },
             merchantOkUrl: merchantReturnUrl,
             merchantFailUrl,
             userBasket: [

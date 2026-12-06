@@ -51,9 +51,3 @@ export function readAuthMailTransport(
     : trim(env, "NOTICE_SMTP_PASS");
   return { kind: "smtp", host, port, user, pass, from };
 }
-
-export function isAuthEmailHookConfigured(
-  env: Record<string, string | undefined> = process.env,
-): boolean {
-  return trim(env, "AUTH_EMAIL_HOOK_SECRET").length > 0;
-}

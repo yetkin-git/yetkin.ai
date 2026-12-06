@@ -31,6 +31,9 @@ const harness = vi.hoisted(() => {
   };
 });
 
+vi.mock("@/lib/kernel/auth/require-provisioned-citizen", () => ({
+  requireProvisionedCitizen: async <T>(user: T) => user,
+}));
 vi.mock("@/lib/kernel/http/prisma-idempotency-store", () => ({
   createPrismaHttpIdempotencyStore: () => {
     if (!harness.idempotency) {

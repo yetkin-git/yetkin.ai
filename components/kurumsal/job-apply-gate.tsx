@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import type { YetkinCvPublicQuestion } from "@/lib/career/yetkincv-options";
 import { AUTH_SEN } from "@/lib/copy/sen-voice/auth";
 import { AUTH_RESEND_CONFIRMATION_API_PATH } from "@/lib/kernel/auth/redirects";
+import { readAuthResponseData } from "@/lib/kernel/auth/safe-auth-errors";
 import { parseRailClientJson } from "@/lib/ui/parse-rail-json";
 
 const EMAIL_CONFIRM_REQUIRED = "Başvurmadan önce e-posta adresini doğrula.";
@@ -82,15 +83,11 @@ export function KurumsalJobApplyGate({
         body: JSON.stringify({ email: candidateEmail }),
       });
       const body: unknown = await response.json().catch(() => null);
-      const mail =
-        body && typeof body === "object" && "data" in body
-          ? (body as { data?: { mail?: unknown } }).data?.mail
-          : null;
-      if (mail === "sent") {
-        setNotice(AUTH_SEN.register.resendSent);
+      if (response.ok && readAuthResponseData(body)?.requested === true) {
+        setNotice(AUTH_SEN.register.resendReceived);
         return;
       }
-      setError(mail === "unconfigured" ? AUTH_SEN.register.mailUnconfigured : AUTH_SEN.register.mailFailed);
+      setError(response.status === 429 ? AUTH_SEN.retryLater : AUTH_SEN.register.mailFailed);
     } catch {
       setError(AUTH_SEN.register.mailFailed);
     } finally {

@@ -45,6 +45,7 @@ export default function App() {
   const homeReady =
     screen === "jobs" ||
     screen === "bench" ||
+    screen === "career" ||
     screen === "academy" ||
     screen === "player" ||
     screen === "exam" ||
@@ -149,6 +150,20 @@ export default function App() {
                   onPress={() => app.dispatch({ type: "HOME_TAB", tab: "bench" })}
                   tone={state.homeTab === "bench" ? "accent" : "muted"}
                 />
+              </View>
+            ) : null}
+            {screen === "career" ? (
+              <View testID={RAIL_IS_COPY.career.testID}>
+                <Text style={styles.brand}>{RAIL_IS_COPY.career.title}</Text>
+                <Text style={styles.muted}>
+                  {state.careerBoot === "loading"
+                    ? RAIL_IS_COPY.career.loading
+                    : state.careerBoot === "error"
+                      ? RAIL_IS_COPY.career.error
+                      : state.careerBoot === "ready"
+                        ? RAIL_IS_COPY.career.ready
+                        : RAIL_IS_COPY.career.boot}
+                </Text>
               </View>
             ) : null}
             {tezgahLocked ? <Phase2LockScreen /> : null}

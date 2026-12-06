@@ -1,19 +1,18 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { CITIZEN_PASSWORD_MIN_LENGTH } from "@/lib/kernel/auth/password";
+import { CITIZEN_PASSWORD_MIN_LENGTH, PASSWORD_RESET_PATH } from "@/lib/kernel/auth/password";
 import { withRailApiVersion } from "@/lib/ui/rail-client-fetch";
 
 /**
  * Faz 3 / §4.1 — `/claim/[token]` şifre belirleme formu.
  *
- * Kullanıcı şifresini burada belirler; hesap **şimdi** açılır (ödeme zaten onaylı).
- * Başarıda doğrudan `/tezgah`'a gidilir. Çift tıklama engellenir; sunucu aynı
- * token'ı ikinci kez kabul etmez.
+ * Tezgâh'a yalnız sipariş teslimi sunucuda doğrulanınca geçilir.
  */
 export function ClaimOrderForm({ token, email }: { token: string; email: string }) {
   const router = useRouter();
@@ -44,9 +43,11 @@ export function ClaimOrderForm({ token, email }: { token: string; email: string 
       const body = (await response.json().catch(() => null)) as {
         ok?: boolean;
         error?: string;
+        data?: { deliveryVerified?: boolean; proActivated?: boolean; walletCredited?: boolean };
       } | null;
-      if (!response.ok || body?.ok === false) {
-        setError(typeof body?.error === "string" ? body.error : "Hesap açılamadı.");
+      if (!response.ok || body?.ok !== true || body.data?.deliveryVerified !== true ||
+          body.data.proActivated !== true || body.data.walletCredited !== true) {
+        setError(typeof body?.error === "string" ? body.error : "Erişim doğrulanamadı. Aynı bağlantıyla tekrar dene.");
         return;
       }
       router.push("/tezgah");
@@ -83,7 +84,7 @@ export function ClaimOrderForm({ token, email }: { token: string; email: string 
           required
         />
         <span className="mt-1 block text-[11px] font-normal text-[var(--muted)]">
-          En az {CITIZEN_PASSWORD_MIN_LENGTH} karakter. Bu şifreyle sonraki girişlerini yaparsın.
+          En az {CITIZEN_PASSWORD_MIN_LENGTH} karakter. Bu e-postayla hesabın varsa mevcut şifreni kullan.
         </span>
       </Label>
       <Label>
@@ -100,10 +101,13 @@ export function ClaimOrderForm({ token, email }: { token: string; email: string 
       {confirm.length > 0 && !matches ? (
         <p className="text-sm text-[var(--rose)]">Şifreler eşleşmiyor.</p>
       ) : null}
-      {error ? <p className="text-sm text-[var(--rose)]">{error}</p> : null}
+      {error ? <p role="alert" className="text-sm text-[var(--rose)]">{error}</p> : null}
       <Button type="submit" disabled={!ready}>
-        {pending ? "Hesap açılıyor" : "Hesabımı aç ve Tezgâh'a geç"}
+        {pending ? "Sipariş bağlanıyor" : "Siparişimi bağla ve Tezgâh'a geç"}
       </Button>
+      <Link href={PASSWORD_RESET_PATH} className="block text-xs underline">
+        Mevcut hesabımın şifresini unuttum
+      </Link>
     </form>
   );
 }

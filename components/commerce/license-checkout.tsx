@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { commerceMutate } from "@/components/commerce/api";
 import { PaytrCheckoutIframe } from "@/components/kernel/paytr-checkout-iframe";
@@ -15,6 +15,12 @@ import {
 import { readPaytrIframeSrcFromCheckout } from "@/lib/kernel/payments/paytr/iframe-embed";
 import { formatMinor } from "@/lib/kernel/money/format";
 import { COMMERCE_TRIAL_VERIFY_MINOR } from "@/lib/commerce/subscription-lifecycle";
+import {
+  COMMERCE_CHECKOUT_ATTEMPT_HEADER,
+  commerceCheckoutExpectation,
+  readRefreshedCommerceOffer,
+  type CommerceCheckoutOffer,
+} from "@/lib/commerce/subscription-checkout-contract";
 import {
   TRIAL_BADGE,
   TRIAL_CANCEL_LINE,
@@ -65,35 +71,63 @@ export function LicenseCheckout({
    * ödeme başlamaz. Bu state H1 regresyonunun tek kalkanıdır.
    */
   const [selected, setSelected] = useState<"starter" | "growth" | "scale" | null>(planCode ?? null);
-  const [distanceAccepted, setDistanceAccepted] = useState(false);
-  const [digitalAccepted, setDigitalAccepted] = useState(false);
-  /** Otomatik yenileme onayı; önceden işaretli gelmez ve paket değişince sıfırlanır (tutar metne bağlıdır). */
-  const [autoRenewalAccepted, setAutoRenewalAccepted] = useState(false);
+  const [consent, setConsent] = useState<{ offerKey: string; distance?: boolean; digital?: boolean; renewal?: boolean } | null>(null);
+  const [refreshedOffer, setRefreshedOffer] = useState<CommerceCheckoutOffer | null>(null);
+  const attempt = useRef<{ offerKey: string; key: string } | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [iframeUrl, setIframeUrl] = useState<string | null>(null);
   const [settled, setSettled] = useState("");
   const [cancelNote, setCancelNote] = useState("");
-  const catalogOpen = amountLabel != null;
   const planChosen = selected != null;
 
   const trialing = license.status === "TRIALING" && license.phase === "open";
   const activePaid = license.status === "ACTIVE" && license.phase === "open";
-  const trialOffer = license.trialEligible && !trialing && !activePaid;
-  const verifyAmountLabel = formatMinor(COMMERCE_TRIAL_VERIFY_MINOR, "TRY");
-  const selectedOption = planOptions.find((option) => option.unit === selected) ?? null;
-  /** Lisans yenilemelidir: seçili paketin canlı katalog tutarı, deneme sonrası yenileme tutarıdır. */
-  const renewalAmountMinor =
-    selectedOption?.live && selectedOption.amountMinor != null ? selectedOption.amountMinor : null;
+  const displayOptions = planOptions.map((option) => {
+    if (refreshedOffer?.planCode !== option.unit) return option;
+    const live = refreshedOffer.blockedReason !== "catalog_closed";
+    return { ...option, live, amountMinor: live ? refreshedOffer.renewalAmountMinor : null };
+  });
+  const selectedOption = displayOptions.find((option) => option.unit === selected) ?? null;
+  const catalogOpen = selectedOption?.live ?? (amountLabel != null);
+  const trialBlockedReason = refreshedOffer && refreshedOffer.blockedReason !== "catalog_closed"
+    ? refreshedOffer.blockedReason
+    : license.trialBlockedReason;
+  const trialOffer = (refreshedOffer?.blockedReason !== "catalog_closed" ? refreshedOffer?.trial : undefined)
+    ?? (license.trialEligible && !trialing && !activePaid);
+  const refreshedSelection = refreshedOffer?.planCode === selected ? refreshedOffer : null;
+  const verifyAmountMinor = refreshedSelection?.trial ? refreshedSelection.initialAmountMinor : COMMERCE_TRIAL_VERIFY_MINOR;
+  const verifyAmountLabel = formatMinor(verifyAmountMinor, "TRY");
+  const renewalAmountMinor = selectedOption?.live ? selectedOption.amountMinor : null;
+  const offer = selected != null && renewalAmountMinor != null && !(
+    trialBlockedReason === "held" || trialBlockedReason === "no_key" || trialBlockedReason === "unknown"
+  ) ? {
+    planCode: selected,
+    initialAmountMinor: refreshedSelection?.initialAmountMinor ?? (trialOffer ? verifyAmountMinor : renewalAmountMinor),
+    trial: trialOffer,
+    renewalAmountMinor,
+    blockedReason: trialBlockedReason,
+  } : null;
+  const offerKey = JSON.stringify(offer);
+  const currentConsent = consent?.offerKey === offerKey ? consent : null;
+  function updateConsent(field: "distance" | "digital" | "renewal", accepted: boolean) {
+    setConsent((previous) => ({
+      ...(previous?.offerKey === offerKey ? previous : null),
+      offerKey,
+      [field]: accepted,
+    }));
+  }
 
   const ready =
     catalogOpen &&
     planChosen &&
     license.billingReady &&
-    distanceAccepted &&
-    digitalAccepted &&
-    renewalAmountMinor != null &&
-    autoRenewalAccepted &&
+    offer != null &&
+    currentConsent?.distance &&
+    currentConsent.digital &&
+    currentConsent.renewal &&
+    !iframeUrl &&
+    !settled &&
     !pending;
 
   /** Buton metni: deneme → yenileme → ilk lisans. Paket seçilmeden basılmaz. */
@@ -108,8 +142,11 @@ export function LicenseCheckout({
           : copy.pay;
 
   async function pay() {
-    if (!ready || selected == null) {
+    if (!ready || !offer) {
       return;
+    }
+    if (attempt.current?.offerKey !== offerKey) {
+      attempt.current = { offerKey, key: crypto.randomUUID() };
     }
     setPending(true);
     setError("");
@@ -120,13 +157,25 @@ export function LicenseCheckout({
       "POST",
       {
         ...CHECKOUT_AUTO_RENEWAL_CONSENT_PAYLOAD,
-        planCode: selected,
+        planCode: offer.planCode,
+        ...commerceCheckoutExpectation(offer),
       },
-      true,
+      attempt.current.key,
     );
     setPending(false);
     if (!result.ok) {
-      setError(result.error === copy.windowFailed ? copy.windowFailed : result.error);
+      const updated = result.status === 409 && result.headers ? readRefreshedCommerceOffer(result.headers) : null;
+      if (updated?.planCode === offer.planCode) {
+        setRefreshedOffer(updated);
+        setConsent(null);
+        attempt.current = null;
+      } else if (
+        result.headers?.get(COMMERCE_CHECKOUT_ATTEMPT_HEADER) === "closed" ||
+        (result.status !== undefined && result.status !== 409 && result.status >= 400 && result.status < 500)
+      ) {
+        attempt.current = null;
+      }
+      setError(result.error);
       return;
     }
     if (result.data.kind === "settled") {
@@ -151,7 +200,7 @@ export function LicenseCheckout({
         </h3>
         <p className="mt-1 text-sm leading-6 text-[var(--muted)]">{copy.licensePlanPickerLead}</p>
         <ul className="mt-3 grid gap-3 sm:grid-cols-3">
-          {planOptions.map((option) => {
+          {displayOptions.map((option) => {
             const isSelected = option.unit === selected;
             const amountText = option.live && option.amountMinor != null
               ? formatMinor(option.amountMinor, "TRY")
@@ -160,9 +209,13 @@ export function LicenseCheckout({
               <li key={option.unit} className="min-w-0">
                 <button
                   type="button"
+                  disabled={pending || iframeUrl != null}
                   onClick={() => {
+                    if (selected === option.unit) return;
                     setSelected(option.unit);
-                    setAutoRenewalAccepted(false);
+                    setConsent(null);
+                    setError("");
+                    attempt.current = null;
                   }}
                   aria-pressed={isSelected}
                   data-license-plan-option={option.unit}
@@ -231,11 +284,9 @@ export function LicenseCheckout({
                 {copy.trialRenewalLabel}
               </dt>
               <dd className="mt-1 text-2xl font-bold tabular-nums text-[var(--foreground)]">
-                {selectedOption?.live && selectedOption.amountMinor != null
-                  ? `${formatMinor(selectedOption.amountMinor, "TRY")} / Ay`
-                  : amountLabel
-                    ? `${amountLabel} / Ay`
-                    : copy.catalogClosed}
+                {renewalAmountMinor != null
+                  ? `${formatMinor(renewalAmountMinor, "TRY")} / Ay`
+                  : planChosen ? copy.catalogClosed : copy.licenseChoosePlanCta}
               </dd>
             </div>
           </dl>
@@ -264,18 +315,20 @@ export function LicenseCheckout({
 
       {/* Deneme kapalıysa gerekçesi görünür; sessiz tam fiyat yok. */}
       {!trialOffer && !trialing && !activePaid ? (
-        license.trialBlockedReason === "no_key" ? (
+        trialBlockedReason === "no_key" ? (
           <p className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm leading-6 text-amber-950" data-license-trial-blocked="no_key">
             {copy.billingMissingTrial}
           </p>
-        ) : license.trialBlockedReason === "consumed" ? (
+        ) : trialBlockedReason === "consumed" ? (
           <p className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-2 text-sm leading-6" data-license-trial-blocked="consumed">
             Bu vergi kimliğiyle ücretsiz deneme daha önce kullanıldı. Lisans listedeki aylık tutarla açılır.
           </p>
-        ) : license.trialBlockedReason === "held" ? (
+        ) : trialBlockedReason === "held" ? (
           <p className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-2 text-sm leading-6" data-license-trial-blocked="held">
             Bu vergi kimliği için açık bir ödeme penceresi var. Pencereyi tamamla veya bir saat sonra yeniden dene.
           </p>
+        ) : trialBlockedReason === "unknown" ? (
+          <p className="text-sm" data-license-trial-blocked="unknown">Deneme uygunluğu doğrulanamadı. Teklifi yeniden kontrol et.</p>
         ) : null
       ) : null}
 
@@ -284,16 +337,12 @@ export function LicenseCheckout({
           {copy.expires}: {expiresLabel}
         </p>
       ) : null}
-      {catalogOpen || selectedOption != null ? (
+      {planChosen ? (
         <p className="text-sm">
-          {copy.amount}: {selectedOption?.live && selectedOption.amountMinor != null
-            ? formatMinor(selectedOption.amountMinor, "TRY")
-            : amountLabel ?? copy.catalogClosed}
-          <span className="ml-1 text-xs text-[var(--muted)]">/ Ay</span>
+          {copy.amount}: {renewalAmountMinor != null ? formatMinor(renewalAmountMinor, "TRY") : copy.catalogClosed}
+          {renewalAmountMinor != null ? <span className="ml-1 text-xs text-[var(--muted)]">/ Ay</span> : null}
         </p>
-      ) : (
-        <p className="text-sm text-[var(--muted)]">{copy.catalogClosed}</p>
-      )}
+      ) : null}
       {license.billingReady ? null : (
         <div className="grid gap-2">
           <p className="text-sm">{copy.billingMissing}</p>
@@ -302,24 +351,30 @@ export function LicenseCheckout({
           </LinkButton>
         </div>
       )}
-      <CheckoutConsentFields
-        distanceAccepted={distanceAccepted}
-        digitalAccepted={digitalAccepted}
-        onDistanceChange={setDistanceAccepted}
-        onDigitalChange={setDigitalAccepted}
-        autoRenewal={
-          renewalAmountMinor != null
-            ? {
-                accepted: autoRenewalAccepted,
-                onChange: setAutoRenewalAccepted,
-                amountLabel: formatMinor(renewalAmountMinor, "TRY"),
-                periodLabel: "aylık",
-              }
-            : null
-        }
-      />
-      {error ? <p className="text-sm text-[var(--rose)]">{error}</p> : null}
+      {offer ? <CheckoutConsentFields
+        distanceAccepted={currentConsent?.distance === true}
+        digitalAccepted={currentConsent?.digital === true}
+        onDistanceChange={(accepted) => updateConsent("distance", accepted)}
+        onDigitalChange={(accepted) => updateConsent("digital", accepted)}
+        autoRenewal={{
+          accepted: currentConsent?.renewal === true,
+          onChange: (accepted) => updateConsent("renewal", accepted),
+          amountLabel: formatMinor(offer.renewalAmountMinor, "TRY"),
+          periodLabel: "aylık",
+        }}
+      /> : null}
+      {error ? <p role="alert" className="text-sm text-[var(--rose)]">{error}</p> : null}
       {settled ? <p className="text-sm text-[var(--emerald)]">{settled}</p> : null}
+      {offer ? (
+        <p data-license-initial-amount="" className="text-sm font-semibold">
+          Bugün çekilecek tutar: {formatMinor(offer.initialAmountMinor, "TRY")}
+        </p>
+      ) : null}
+      {offer?.trial ? (
+        <p className="text-xs text-[var(--muted)]">
+          Kart doğrulama bedeli cüzdan bakiyesine eklenmez. {TRIAL_CANCEL_LINE}
+        </p>
+      ) : null}
       <div className="flex flex-wrap gap-2">
         {/*
           Paket seçilmeden buton `disabled` kalır ve bir kere daha seçim ister.
@@ -334,9 +389,9 @@ export function LicenseCheckout({
         >
           {submitLabel}
         </Button>
-        {error ? (
-          <Button type="button" variant="outline" onClick={() => void pay()} disabled={!ready}>
-            {copy.retry}
+        {trialBlockedReason === "held" || trialBlockedReason === "unknown" || refreshedSelection?.blockedReason === "catalog_closed" ? (
+          <Button type="button" variant="outline" onClick={() => window.location.reload()} disabled={pending}>
+            Güncel teklifi kontrol et
           </Button>
         ) : null}
       </div>
@@ -369,8 +424,12 @@ export function LicenseCheckout({
           src={iframeUrl}
           title={copy.iframeTitle}
           onReturn={(event) => {
-            if (!event.ok || !event.merchantOid) {
-              return;
+            if (!event.ok) {
+              setIframeUrl(null);
+              setConsent(null);
+              setRefreshedOffer(null);
+              attempt.current = null;
+              setError("Ödeme tamamlanmadı. Yeniden denemeden önce güncel teklifi incele.");
             }
             router.refresh();
           }}

@@ -6,7 +6,9 @@ import { PageHeader } from "@/components/ui/page-header";
 import { faqPageJsonLd, jsonLdDocument, pricingProductJsonLd } from "@/lib/copy/json-ld";
 import { PUBLIC_GRANT_PROGRAM_LIST } from "@/lib/copy/grant-programs";
 import { PAGE_SEO, pageMetadata } from "@/lib/copy/seo";
-import { buildCitizenRegisterHref } from "@/lib/kernel/auth/redirects";
+import { PUBLIC_SEN } from "@/lib/copy/sen-voice/public";
+import { buildCitizenLoginHref, buildCitizenRegisterHref } from "@/lib/kernel/auth/redirects";
+import { getSession } from "@/lib/kernel/auth/session";
 import { loadPublicPricingVitrine } from "@/lib/pricing/public-vitrine";
 
 export const metadata: Metadata = pageMetadata({
@@ -15,17 +17,18 @@ export const metadata: Metadata = pageMetadata({
 });
 
 export const dynamic = "force-dynamic";
+const COPY = PUBLIC_SEN.hibe;
 
 const FAQ = [
   {
-    question: "YetkinHibe resmî başvuru penceresi midir?",
+    question: "Hibe başvurusu nereden yapılır?",
     answer:
-      "Başvuruyu kurumun kendi sistemi alır. Biz uygunluk skorunu ve proje dosyasını hazırlarız.",
+      "YetkinHibe açık çağrılarla ön uyumu gösterir. Başvuruyu kurumun kendi sisteminde yaparsın; sonucuna kurum karar verir.",
   },
   {
     question: "Tam proje dosyasının fiyatı nereden gelir?",
     answer:
-      "Fiyat ödeme ekranında canlı listeden görünür. Satın alma kokpitte tamamlanır.",
+      "Ön uygunluk taraması ücretsizdir. Tam proje dosyası ayrı bir üründür; satış açıksa tutarı bu sayfada görür, panelde tek seferlik ödeme yaparsın.",
   },
 ] as const;
 
@@ -42,8 +45,8 @@ function priceMajorOf(amountMinor: number | null): string | null {
 export default async function HibeVitrinePage() {
   let priceLabel: string | null = null;
   let productNode = null;
-  try {
-    const vitrine = await loadPublicPricingVitrine();
+  const [session, vitrine] = await Promise.all([getSession(), loadPublicPricingVitrine().catch(() => null)]);
+  if (vitrine?.grantDossier.honesty === "live") {
     priceLabel = vitrine.grantDossier.priceLabel;
     /**
      * H7: katalogda canlı fiyat varsa `Product`/`Offer` şeması basılır. Tek
@@ -58,9 +61,6 @@ export default async function HibeVitrinePage() {
       path: PAGE_SEO.hibe.path,
       monthly: false,
     });
-  } catch {
-    priceLabel = null;
-    productNode = null;
   }
 
   return (
@@ -68,20 +68,31 @@ export default async function HibeVitrinePage() {
       <JsonLd data={jsonLdDocument([...(productNode ? [productNode] : []), faqPageJsonLd(FAQ)])} />
       <PageHeader
         eyebrow="YetkinHibe"
-        title="Hibe uygunluğunu gör, proje dosyasını hazırla"
-        description={`${PUBLIC_GRANT_PROGRAM_LIST} çağrıları firma profiline göre eşleşir. Skor, açık çağrılardan hesaplanır. Uygunluk skorunu ve proje dosyasını hazırlarız.`}
+        title="İşletmen için açık hibe çağrılarını tara"
+        description={`${PUBLIC_GRANT_PROGRAM_LIST} çağrılarıyla ön uyumunu hesap açmadan kontrol et. Ön tarama ücretsizdir; nihai kararı ilgili kurum verir.`}
       />
-      <GrantEligibilityWidget />
-      <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+      <GrantEligibilityWidget dossierHref={`#${COPY.dossierSectionId}`} />
+      <section id={COPY.dossierSectionId} className="scroll-mt-24 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
         <h2 className="text-lg font-semibold">Tam proje dosyası</h2>
         <p className="mt-2 text-sm leading-6">
           {priceLabel
-            ? `Fiyat ${priceLabel}. Ödeme PayTR ile kokpitte açılır.`
-            : "Fiyat şu an yüklenemedi. Lütfen tekrar dene."}
+            ? `Tam dosya ön taramadan ayrıdır. Tek seferlik ücret: ${priceLabel}. Dosyayı panelde hazırlarsın.`
+            : "Tam dosya için şu an bir fiyat gösterilemiyor. Ücretsiz ön taramayı kullanmaya devam edebilirsin."}
         </p>
-        <div className="mt-4">
-          <LinkButton href={buildCitizenRegisterHref("/panel/hibe") as Route}>Kokpite geç</LinkButton>
-        </div>
+        {priceLabel ? (
+          <div className="mt-4 flex flex-wrap gap-2">
+            {session ? (
+              <LinkButton href={COPY.dossierPanelHref}>{COPY.memberCta}</LinkButton>
+            ) : (
+              <>
+                <LinkButton href={buildCitizenRegisterHref(COPY.dossierPanelHref) as Route}>{COPY.registerCta}</LinkButton>
+                <LinkButton href={buildCitizenLoginHref(COPY.dossierPanelHref) as Route} variant="outline">
+                  {COPY.loginCta}
+                </LinkButton>
+              </>
+            )}
+          </div>
+        ) : null}
       </section>
       <section>
         <h2 className="text-lg font-semibold">Sık sorulanlar</h2>

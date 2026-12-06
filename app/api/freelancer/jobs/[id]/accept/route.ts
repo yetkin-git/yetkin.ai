@@ -1,3 +1,4 @@
+import { requireProvisionedCitizen } from "@/lib/kernel/auth/require-provisioned-citizen";
 import { requireSession } from "@/lib/kernel/auth/session";
 import { jsonFail, jsonFromUnknown } from "@/lib/kernel/http/json";
 import { resolveRequestId } from "@/lib/kernel/http/request-id";
@@ -38,6 +39,7 @@ export async function POST(
       return jsonFail(RAIL_V1_ACCEPT_FIELDS_INVALID, 400, requestId, request);
     }
 
+    await requireProvisionedCitizen(user);
     return await settleHttpIdempotency(
       {
         store: createPrismaHttpIdempotencyStore(),

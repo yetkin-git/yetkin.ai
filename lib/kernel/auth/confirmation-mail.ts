@@ -2,13 +2,10 @@ import "server-only";
 
 import { YETKIN_BRAND } from "@/lib/copy/brand";
 import {
-  isAuthEmailHookConfigured,
   readAuthMailTransport,
   type AuthMailStatus,
   type AuthMailTransport,
 } from "@/lib/kernel/auth/auth-mail-config";
-import { buildSignupConfirmationEmail } from "@/lib/kernel/auth/confirmation-template";
-import { getPrisma } from "@/lib/kernel/db";
 import { sendNoticeSmtp } from "@/lib/kernel/notice/smtp";
 import { logEvent } from "@/lib/kernel/observability/log";
 
@@ -129,91 +126,4 @@ export function logConfirmationMail(input: {
     errorName: input.errorName,
     status: input.status === "sent" ? 200 : 503,
   });
-}
-
-async function readConfirmationToken(email: string): Promise<string | null> {
-  const prisma = getPrisma();
-  const rows = await prisma.$queryRaw<{ confirmation_token: string | null }[]>`
-    SELECT confirmation_token
-    FROM auth.users
-    WHERE lower(email) = lower(${email})
-      AND email_confirmed_at IS NULL
-    LIMIT 1
-  `;
-  const token = rows[0]?.confirmation_token?.trim() ?? "";
-  return token || null;
-}
-
-/**
- * Kayıt sonrası doğrulama postası.
- * Kanca sırrı dolu ve signUp kabul edildiyse ikinci posta basılmaz (kanca gönderdi).
- * Aksi halde auth.users tokenı ile SMTP / Resend gönderir.
- */
-export async function deliverSignupConfirmationMail(input: {
-  email: string;
-  emailRedirectTo: string;
-  signupAccepted: boolean;
-  requestId?: string;
-  route?: string;
-  env?: Record<string, string | undefined>;
-}): Promise<AuthMailStatus> {
-  const env = input.env ?? process.env;
-  if (input.signupAccepted && isAuthEmailHookConfigured(env)) {
-    logConfirmationMail({
-      status: "sent",
-      requestId: input.requestId,
-      route: input.route,
-      reason: "hook",
-    });
-    return "sent";
-  }
-  if (!readAuthMailTransport(env)) {
-    logConfirmationMail({
-      status: "unconfigured",
-      requestId: input.requestId,
-      route: input.route,
-      reason: "mail_unconfigured",
-    });
-    return "unconfigured";
-  }
-  try {
-    const token = await readConfirmationToken(input.email);
-    const supabaseUrl = env.NEXT_PUBLIC_SUPABASE_URL ?? "";
-    const confirmUrl = token
-      ? buildSignupVerifyUrl({ supabaseUrl, tokenHash: token, redirectTo: input.emailRedirectTo })
-      : null;
-    if (!confirmUrl) {
-      logConfirmationMail({
-        status: "failed",
-        requestId: input.requestId,
-        route: input.route,
-        reason: "no_token",
-      });
-      return "failed";
-    }
-    const letter = buildSignupConfirmationEmail(confirmUrl);
-    const status = await sendAuthHtmlMail({ to: input.email, ...letter, env });
-    logConfirmationMail({
-      status,
-      requestId: input.requestId,
-      route: input.route,
-      reason: status === "sent" ? "app" : "mail_unconfigured",
-    });
-    return status;
-  } catch (error) {
-    const raw = error instanceof Error ? error.message : "";
-    const errorName = /^(resend_\d+|smtp_[\w]+|AbortError|TimeoutError)$/.test(raw)
-      ? raw
-      : error instanceof Error
-        ? error.name || "Error"
-        : "Error";
-    logConfirmationMail({
-      status: "failed",
-      requestId: input.requestId,
-      route: input.route,
-      reason: "send_failed",
-      errorName,
-    });
-    return "failed";
-  }
 }

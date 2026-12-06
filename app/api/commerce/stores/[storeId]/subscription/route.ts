@@ -1,9 +1,15 @@
+import { requireProvisionedCitizen } from "@/lib/kernel/auth/require-provisioned-citizen";
 import { cancelCommerceSubscriptionAtPeriodEnd } from "@/lib/commerce/subscription-cancel";
 import {
   parseCommerceSubscriptionConsent,
   parseCommerceSubscriptionPlan,
   placeCommerceSubscriptionOrder,
 } from "@/lib/commerce/subscription-checkout";
+import {
+  COMMERCE_CHECKOUT_ATTEMPT_HEADER,
+  COMMERCE_CHECKOUT_OFFER_HEADER,
+  commerceCheckoutExpectationSchema,
+} from "@/lib/commerce/subscription-checkout-contract";
 import {
   CHECKOUT_AUTO_RENEWAL_CONSENT_REQUIRED,
   toAutoRenewalConsentEvidence,
@@ -41,8 +47,13 @@ export async function POST(request: Request, context: { params: Promise<{ storeI
     if (!consent) {
       return jsonFail(CHECKOUT_AUTO_RENEWAL_CONSENT_REQUIRED, 422, requestId, request);
     }
+    const expectation = commerceCheckoutExpectationSchema.safeParse(body);
+    if (!expectation.success) {
+      return jsonFail("Ödeme teklifini ve yenileme tutarını onaylamak için sayfayı yenile.", 422, requestId, request);
+    }
     const renewalEvidence = toAutoRenewalConsentEvidence(consent, new Date());
-    return settleHttpIdempotency(
+    await requireProvisionedCitizen(user);
+    return await settleHttpIdempotency(
       {
         store: createPrismaHttpIdempotencyStore(),
         userId: user.id,
@@ -60,10 +71,20 @@ export async function POST(request: Request, context: { params: Promise<{ storeI
           idempotencyKey: idempotency.key,
           userIp: resolvePaytrCheckoutUserIp(request.headers),
           consent: renewalEvidence,
+          expectation: expectation.data,
           planCode: parseCommerceSubscriptionPlan(body),
         });
         if (!result.ok) {
-          return { status: result.status, body: { error: result.error } };
+          const failureHeaders: Record<string, string> | undefined = result.offer
+            ? { [COMMERCE_CHECKOUT_OFFER_HEADER]: JSON.stringify(result.offer) }
+            : result.attemptClosed
+              ? { [COMMERCE_CHECKOUT_ATTEMPT_HEADER]: "closed" }
+              : undefined;
+          return {
+            status: result.status,
+            body: { error: result.error },
+            failureHeaders,
+          };
         }
         if (result.kind === "settled") {
           return { status: 200, body: { kind: "settled", merchantOid: result.merchantOid, expiresAt: result.expiresAt } };

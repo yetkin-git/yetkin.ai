@@ -10,9 +10,8 @@ import { logEvent } from "@/lib/kernel/observability/log";
 /**
  * Faz 3 / §4.1 — misafir ödeme sonrası **hesap aktivasyon bağlantısı**.
  *
- * Dürüstlük: para alındı, hesap **henüz yok**. Posta bunu açıkça söyler ve tek
- * kullanımlık `/claim/[token]` bağını verir. Bağlantı 14 gün geçerlidir; süresi
- * dolarsa kullanıcı aynı e-postayla giriş yapıp destek üzerinden açabilir.
+ * Ödeme alındı fakat erişim henüz teslim edilmedi. Bağlantı üretiminden
+ * itibaren 14 gün geçerlidir; süresi dolarsa destek yeni bağlantı gönderebilir.
  *
  * SMTP yapılandırılmamışsa **dürüst atlanır** (`skipped`): nakit ve sipariş durmaz,
  * ancak "posta gitti" denmez. Operatör `tezgah.guest.claim_mail_skipped` görür.
@@ -40,16 +39,16 @@ export function buildGuestClaimMail(
 ): { subject: string; text: string; html: string } {
   const url = buildGuestClaimUrl(payload.claimToken, origin);
   const amount = formatMinor(payload.amountMinor, "TRY");
-  const subject = `${YETKIN_BRAND} — Tezgâh Pro hesabını aç`;
+  const subject = `${YETKIN_BRAND} — Tezgâh Pro siparişini bağla`;
   const text = [
-    "Ödemen alındı. Tezgâh Pro erişimin hazır.",
+    "Ödemen alındı. Tezgâh Pro erişimini açmak için siparişini hesabına bağla.",
     "",
     `Tutar: ${amount}`,
     "",
-    "Hesabını açmak ve aboneliğini başlatmak için tek kullanımlık bağlantı:",
+    "Tek kullanımlık bağlantı:",
     url,
     "",
-    "Bağlantı 14 gün geçerlidir ve yalnız bir kez kullanılır.",
+    "Bağlantının geçerlilik süresi oluşturulduğu andan itibaren 14 gündür.",
     "Bu satın alımı sen yapmadıysan iletiyi yok say; kart iaden için destekle görüş.",
     "",
     `Destek: ${LEGAL_SUPPORT_EMAIL}`,
@@ -60,10 +59,10 @@ export function buildGuestClaimMail(
 <body style="margin:0;padding:24px;background:#f4f7fb;font-family:Georgia,serif;color:#142033;">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #d5deea;border-radius:12px;">
     <tr><td style="padding:28px 28px 8px;font-size:13px;letter-spacing:0.04em;color:#1d4f91;">${YETKIN_BRAND}</td></tr>
-    <tr><td style="padding:8px 28px 0;font-size:22px;line-height:1.3;">Ödemen alındı, hesabın hazır</td></tr>
-    <tr><td style="padding:16px 28px 0;font-size:16px;line-height:1.5;">Tutar: <strong>${amount}</strong>. Tezgâh Pro erişimini açmak için tek kullanımlık bağlantına tıkla. Bağlantı 14 gün geçerlidir.</td></tr>
+    <tr><td style="padding:8px 28px 0;font-size:22px;line-height:1.3;">Ödemen alındı</td></tr>
+    <tr><td style="padding:16px 28px 0;font-size:16px;line-height:1.5;">Tutar: <strong>${amount}</strong>. Tezgâh Pro erişimini açmak için siparişini hesabına bağla. Bağlantının geçerlilik süresi oluşturulduğu andan itibaren 14 gündür.</td></tr>
     <tr><td style="padding:24px 28px;">
-      <a href="${url}" style="display:inline-block;background:#1d4f91;color:#ffffff;text-decoration:none;padding:12px 18px;border-radius:8px;font-size:16px;">Hesabımı aç</a>
+      <a href="${url}" style="display:inline-block;background:#1d4f91;color:#ffffff;text-decoration:none;padding:12px 18px;border-radius:8px;font-size:16px;">Siparişimi bağla</a>
     </td></tr>
     <tr><td style="padding:0 28px 8px;font-size:13px;line-height:1.5;color:#3d4d63;">Bu satın alımı sen yapmadıysan iletiyi yok say; kart iaden için destekle görüş.</td></tr>
     <tr><td style="padding:0 28px 28px;font-size:12px;line-height:1.5;color:#5c6b80;">Destek: ${LEGAL_SUPPORT_EMAIL}</td></tr>
@@ -87,7 +86,7 @@ export async function deliverGuestClaimMail(
       merchantOid: payload.merchantOid,
       amountMinor: payload.amountMinor,
       reason: "smtp_unconfigured",
-      applied: true,
+      applied: false,
     });
     return "skipped";
   }

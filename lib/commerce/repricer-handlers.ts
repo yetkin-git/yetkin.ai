@@ -2,6 +2,7 @@
  * Rekabet masası ve CSV alışverişi — ince route dosyaları burayı çağırır.
  */
 
+import { requireProvisionedCitizen } from "@/lib/kernel/auth/require-provisioned-citizen";
 import { exportStoreEconomicsCsv, importStoreEconomicsCsv } from "@/lib/commerce/economics-transfer";
 import { ingestCompetitorQuotes, listRepricerDesk, saveChannelPriceRule } from "@/lib/commerce/repricer-service";
 import type { ProfitHandlerDeps } from "@/lib/commerce/profit-handlers";
@@ -41,7 +42,8 @@ async function withPost(
     if (!body.ok) {
       return jsonFail(body.error, 400, requestId, request);
     }
-    return settleHttpIdempotency(
+    await (deps.provisionCitizen ?? requireProvisionedCitizen)(user);
+    return await settleHttpIdempotency(
       {
         store: deps.idempotency(),
         userId: user.id,

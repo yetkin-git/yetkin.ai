@@ -251,6 +251,11 @@ model PaymentOrder {
   claimToken                            String?            @unique @map("claim_token") @db.VarChar(64)
   claimTokenExpiresAt                   DateTime?          @map("claim_token_expires_at")
   claimTokenUsedAt                      DateTime?          @map("claim_token_used_at")
+  /// New claims set this in the same transaction as the ledger and entitlement.
+  claimDeliveredAt                      DateTime?          @map("claim_delivered_at")
+  /// SMTP acceptance and the in-flight delivery lease are independent of redemption.
+  claimMailSentAt                       DateTime?          @map("claim_mail_sent_at")
+  claimMailLeaseUntil                   DateTime?          @map("claim_mail_lease_until")
   /// Misafir fatura künyesi (JSON). Claim anında `user_billing_info` satırına dönüşür.
   guestBillingJson                      String?            @map("guest_billing_json") @db.Text
   createdAt                             DateTime           @default(now()) @map("created_at")

@@ -38,6 +38,8 @@ export type PaymentOrderSnapshot = {
    * durum yazar, CREDIT'i claim anına bırakır.
    */
   userId: string | null;
+  /** Guest checkout remains identifiable after ownership is attached, without exposing email. */
+  guestCheckout?: boolean;
   merchantOid: string;
   amountMinor: number;
   currencyCode: CurrencyCode;

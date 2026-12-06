@@ -11,6 +11,7 @@
 import { academyCourseOffersFreePreview } from "@/lib/kernel/catalog-ids/free-preview";
 import { canEnterJunior } from "@/lib/kernel/security/junior-gate";
 import { ga4ConnectSrcExtra, ga4ImgSrcExtra, ga4ScriptSrcExtra } from "@/lib/kernel/telemetry/csp";
+import { isGa4PrivatePath } from "@/lib/kernel/telemetry/ga4-privacy";
 import { readMediaPublicBaseUrl } from "@/lib/media/public-url";
 import { isFrozenShellPagePath } from "../compliance/circuit-breakers";
 import {
@@ -355,9 +356,10 @@ export function buildEdgeCsp(
   const scriptEval = isDev ? " 'unsafe-eval'" : "";
   const upgrade = env.NODE_ENV === "production" ? "; upgrade-insecure-requests" : "";
   const cdn = mediaCdnCspOrigin(env);
-  const gaScript = ga4ScriptSrcExtra(env);
-  const gaConnect = ga4ConnectSrcExtra(env);
-  const gaImg = ga4ImgSrcExtra(env);
+  const omitGa = pathname != null && isGa4PrivatePath(pathname);
+  const gaScript = omitGa ? "" : ga4ScriptSrcExtra(env);
+  const gaConnect = omitGa ? "" : ga4ConnectSrcExtra(env);
+  const gaImg = omitGa ? "" : ga4ImgSrcExtra(env);
   const imgSrc = cdn
     ? `img-src 'self' data: blob: ${cdn} ${EDGE_CSP_R2_MEDIA_ORIGIN}${gaImg}`
     : `img-src 'self' data: blob: ${EDGE_CSP_R2_MEDIA_ORIGIN}${gaImg}`;
@@ -401,6 +403,9 @@ export function applyEdgeSecurityHeaders(
   response.headers.set("Content-Security-Policy", buildEdgeCsp(input.nonce, env, input.pathname));
   for (const [key, value] of edgeSecurityHeaderEntriesForPath(input.pathname)) {
     response.headers.set(key, value);
+  }
+  if (input.pathname && isGa4PrivatePath(input.pathname)) {
+    response.headers.set("Referrer-Policy", "no-referrer");
   }
   if (env.NODE_ENV === "production") {
     response.headers.set("Strict-Transport-Security", EDGE_HSTS_VALUE);

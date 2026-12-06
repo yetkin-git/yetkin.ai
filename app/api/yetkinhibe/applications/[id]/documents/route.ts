@@ -60,7 +60,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     if (!parsed.success) {
       return jsonFail("Evrak kaydı geçersiz.", 400, requestId, request);
     }
-    return settleHttpIdempotency(
+    return await settleHttpIdempotency(
       {
         store: createPrismaHttpIdempotencyStore(),
         userId: opened.session.id,
@@ -94,7 +94,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     if (!parsed.success) {
       return jsonFail("Evrak güncellemesi geçersiz.", 400, requestId, request);
     }
-    return settleHttpIdempotency(
+    return await settleHttpIdempotency(
       {
         store: createPrismaHttpIdempotencyStore(),
         userId: opened.session.id,

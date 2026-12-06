@@ -65,7 +65,7 @@ const FILE_RULES: FileRule[] = [
       { needle: "settlePaytrWebhookFailure", label: "fail settle çağrısı" },
       { needle: "anomaly_unacked", label: "persist fail 500" },
       { needle: "resolvePaytrWebhookIpAllowlist", label: "IP allowlist çözümü" },
-      { needle: "isPaytrWebhookRequestIpAllowed", label: "IP allowlist" },
+      { needle: "decidePaytrWebhookIp", label: "IP allowlist kararı" },
       { needle: "verifyWebhook", label: "HMAC handler" },
       { needle: "invalid_signature", label: "imza 403" },
       { needle: "? 403 : 400", label: "imza durumu" },

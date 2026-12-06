@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createHash } from "node:crypto";
+import type { Prisma } from "@/generated/prisma/client";
 import {
   classifyExistingPaidCommand,
   type PaidCommandRecord,
@@ -8,7 +9,7 @@ import {
 } from "@/lib/kernel/ai/paid-command";
 import { getPrisma } from "@/lib/kernel/db";
 import { appendLedgerEntry } from "@/lib/kernel/ledger/engine";
-import { createPrismaLedgerStore } from "@/lib/kernel/ledger/prisma-store";
+import { bindLedgerStore, createPrismaLedgerStore } from "@/lib/kernel/ledger/prisma-store";
 import { toAmountMinor, toPositiveAmountMinor } from "@/lib/kernel/money/amount-minor";
 import { SETTLEMENT_CURRENCY } from "@/lib/kernel/money/currency";
 import { isInsufficientBalanceError } from "@/lib/kernel/money/insufficient-balance";
@@ -482,6 +483,60 @@ function readOidList(raw: string): string[] {
   }
 }
 
+/** Caller holds the TRY wallet lock, including for different orders of the same user. */
+export async function fulfillTezgahProInTransaction(
+  tx: Prisma.TransactionClient,
+  input: { userId: string; merchantOid: string; amountMinor: number; now: Date },
+): Promise<{ applied: boolean; reason: "already_settled" | "extended" }> {
+  const { userId, merchantOid, amountMinor, now } = input;
+  const ledger = bindLedgerStore(tx);
+  const existing = await tx.tezgahSubscription.findUnique({ where: { userId } });
+  const applied = readOidList(existing?.appliedMerchantOids ?? "");
+  const idempotencyKey = tezgahProDebitIdempotencyKey(merchantOid);
+  const debit = await ledger.findByIdempotencyKey(idempotencyKey);
+  if (debit && (
+    debit.userId !== userId || debit.direction !== "DEBIT" || debit.currencyCode !== "TRY" ||
+    debit.amountMinor !== amountMinor || debit.purpose !== TEZGAH_PRO_DEBIT_PURPOSE
+  )) {
+    throw new Error("Tezgâh Pro defter kaydı siparişle eşleşmiyor.");
+  }
+  if (!debit) {
+    await appendLedgerEntry(ledger, {
+      userId,
+      currencyCode: "TRY",
+      amountMinor: toPositiveAmountMinor(amountMinor),
+      direction: "DEBIT",
+      label: "Tezgâh Pro",
+      purpose: TEZGAH_PRO_DEBIT_PURPOSE,
+      idempotencyKey,
+    });
+  }
+  if (applied.includes(merchantOid)) {
+    return { applied: false, reason: "already_settled" };
+  }
+  const expiresAt = tezgahProExpiry(existing?.status === "ACTIVE" ? existing.expiresAt : null, now);
+  await tx.tezgahSubscription.upsert({
+    where: { userId },
+    create: {
+      userId,
+      status: "ACTIVE",
+      listPriceMinor: amountMinor,
+      expiresAt,
+      appliedMerchantOids: JSON.stringify([merchantOid]),
+      createdAt: now,
+      updatedAt: now,
+    },
+    update: {
+      status: "ACTIVE",
+      listPriceMinor: amountMinor,
+      expiresAt,
+      appliedMerchantOids: JSON.stringify([...applied, merchantOid]),
+      updatedAt: now,
+    },
+  });
+  return { applied: true, reason: "extended" };
+}
+
 export async function fulfillTezgahOrder(input: {
   userId: string;
   merchantOid: string;
@@ -503,21 +558,10 @@ export async function fulfillTezgahOrder(input: {
     if (catalog == null || catalog !== input.amountMinor) {
       return { applied: false, reason: "catalog" };
     }
-    const prisma = getPrisma();
-    const existing = await prisma.tezgahSubscription.findUnique({ where: { userId: input.userId } });
-    const applied = readOidList(existing?.appliedMerchantOids ?? "");
-    if (applied.includes(input.merchantOid)) {
-      return { applied: false, reason: "already_settled" };
-    }
     try {
-      await appendLedgerEntry(createPrismaLedgerStore(), {
-        userId: input.userId,
-        currencyCode: "TRY",
-        amountMinor: toPositiveAmountMinor(input.amountMinor),
-        direction: "DEBIT",
-        label: "Tezgâh Pro",
-        purpose: TEZGAH_PRO_DEBIT_PURPOSE,
-        idempotencyKey: tezgahProDebitIdempotencyKey(input.merchantOid),
+      return await getPrisma().$transaction(async (tx) => {
+        await bindLedgerStore(tx).lockWallet(input.userId, "TRY");
+        return fulfillTezgahProInTransaction(tx, { ...input, now });
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : "";
@@ -526,27 +570,6 @@ export async function fulfillTezgahOrder(input: {
       }
       throw error;
     }
-    const expiresAt = tezgahProExpiry(existing?.status === "ACTIVE" ? existing.expiresAt : null, now);
-    await prisma.tezgahSubscription.upsert({
-      where: { userId: input.userId },
-      create: {
-        userId: input.userId,
-        status: "ACTIVE",
-        listPriceMinor: input.amountMinor,
-        expiresAt,
-        appliedMerchantOids: JSON.stringify([input.merchantOid]),
-        createdAt: now,
-        updatedAt: now,
-      },
-      update: {
-        status: "ACTIVE",
-        listPriceMinor: input.amountMinor,
-        expiresAt,
-        appliedMerchantOids: JSON.stringify([...applied, input.merchantOid]),
-        updatedAt: now,
-      },
-    });
-    return { applied: true, reason: "extended" };
   }
   if (
     input.purpose === PAYMENT_ORDER_PURPOSE.GRANT_DOSSIER ||
