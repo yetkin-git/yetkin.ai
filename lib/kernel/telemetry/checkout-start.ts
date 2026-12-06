@@ -2,15 +2,12 @@ import "server-only";
 
 import { cookies, headers } from "next/headers";
 import { after } from "next/server";
+import type { CheckoutAnalyticsItem } from "@/lib/kernel/telemetry/checkout-analytics-item";
 import { COOKIE_CONSENT_COOKIE, parseCookieConsent } from "@/lib/kernel/telemetry/cookie-consent";
 import { isGa4PrivatePath } from "@/lib/kernel/telemetry/ga4-privacy";
 import { readGaMeasurementId } from "@/lib/kernel/telemetry/measurement-id";
 
-export type CheckoutAnalyticsItem = {
-  itemId: string;
-  audience: "guest" | "member";
-  trial?: boolean;
-};
+export type { CheckoutAnalyticsItem };
 
 type CheckoutStart = CheckoutAnalyticsItem & {
   merchantOid: string;
@@ -29,6 +26,8 @@ function gaSessionId(raw: string | undefined): number | undefined {
 
 /** `begin_checkout` yalnız canlı PSP bir oturum döndürdüğünde planlanır. */
 export function scheduleCheckoutStart(checkout: CheckoutStart): void {
+  // Yalnız sunucu: tarayıcıda hiçbir koşulda çalışmaz.
+  if (typeof window !== "undefined") return;
   const measurementId = readGaMeasurementId();
   const secret = process.env.GA4_CHECKOUT_API_SECRET?.trim();
   if (!measurementId || !secret || !/^[a-z0-9][a-z0-9:_-]{0,79}$/u.test(checkout.itemId)) return;

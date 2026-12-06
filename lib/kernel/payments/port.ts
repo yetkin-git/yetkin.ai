@@ -12,7 +12,7 @@ import type { PaymentProvider } from "@/lib/kernel/payments/provider";
  * `unconfigured` liveness/readiness 503 sebebi değildir.
  * Tahsilat uçları dürüst kapalıdır; sahte CREDIT yazılmaz.
  */
-export const PAYMENTS_UNCONFIGURED_ERROR = "Ödeme henüz bağlanmadı" as const;
+export { PAYMENTS_UNCONFIGURED_ERROR } from "@/lib/kernel/payments/payments-unconfigured";
 
 export type PaymentsPortStatus = "configured" | "unconfigured";
 

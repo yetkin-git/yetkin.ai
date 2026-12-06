@@ -1,6 +1,6 @@
 import type { AmountMinor } from "@/lib/kernel/money/amount-minor";
 import type { CurrencyCode } from "@/lib/kernel/money/currency";
-import type { CheckoutAnalyticsItem } from "@/lib/kernel/telemetry/checkout-start";
+import type { CheckoutAnalyticsItem } from "@/lib/kernel/telemetry/checkout-analytics-item";
 
 /** PSP rolü — satıcı adı adaptör klasöründedir (`payments/paytr`). */
 export type PaymentProviderId = "merchant";
