@@ -1,7 +1,14 @@
 import Link from "next/link";
 import { BrandIcon } from "@/components/ui/brand-icon";
+import { IconHome } from "@/components/ui/icons";
 import { HomeAccountNav } from "@/components/public/home-account-nav";
+import { SurfaceModeMarker } from "@/components/shell/surface-mode-marker";
 import { YETKIN_BRAND } from "@/lib/copy/brand";
+import {
+  ON_PANEL_NAV_LABEL,
+  REHBER_NAV_LABEL,
+  TEZGAH_NAV_LABEL,
+} from "@/lib/copy/platform-discovery";
 
 /**
  * Kamu sayfalarının ortak üst menüsü (M-03).
@@ -13,21 +20,24 @@ import { YETKIN_BRAND } from "@/lib/copy/brand";
  * deseni **ortak** hâle getirir, böylece çift header doğmaz.
  *
  * Tasarım kararları:
- * - `sticky` değil `relative`: sabit footer zaten var; ikinci sabit katman
- *   mobilde içeriği yer. Menü sayfayla birlikte kayar, arama motoru için normal akış.
+ * - `sticky top-0 z-40`: menü kaydırmada ekranın üstünde kalır. `fixed` değil — akıştan
+ *   çıkmaz, içeriğe ek üst boşluk gerekmez. Opak `--surface` zemin + alt kenarlık
+ *   içerik altından okunabilirliği korur; dar ekranda `flex-wrap` ile taşma olmaz.
  * - `min-h-11` dokunma hedefi — mevcut ana sayfa bağlarıyla aynı erişilebilirlik.
  * - Hesap aksiyonları (`Giriş Yap` / `Ücretsiz Başla`) `HomeAccountNav`'dan gelir:
  *   `getSession()` Suspense içinde okunur, HTML kabuğu bloklanmaz.
- * - Etiketler tek yerde: bu dosya kopya metni taşımaz, `SEN_VOICE` okur.
+ * - "Ön Panel" (`/`) marka bloğunun yanında ayrı, görünür bir bağdır: "Ön Panel mi Anasayfa mı?"
+ *   tereddüdü olmasın. Anasayfa (`/dashboard`) yalnız `HomeAccountNav` içindeki "Anasayfaya geç"tir.
+ * - Etiketler `lib/copy/platform-discovery.ts` sabitlerinden okunur; rota yolları değişmez.
  */
 
 export const PUBLIC_TOP_BAR_PATHS = [
   { href: "/e-ticaret", label: "E-Ticaret" },
   { href: "/hibe", label: "YetkinHibe" },
-  { href: "/tezgah", label: "Tezgâh" },
-  { href: "/fiyatlandirma", label: "Fiyatlandırma" },
+  { href: "/tezgah", label: TEZGAH_NAV_LABEL },
+  { href: "/career", label: "Kariyer" },
   { href: "/kurumsal", label: "Kurumsal" },
-  { href: "/rehber", label: "Rehber" },
+  { href: "/rehber", label: REHBER_NAV_LABEL },
 ] as const;
 
 const linkClassName =
@@ -37,7 +47,7 @@ export function PublicTopBar() {
   return (
     <header
       data-public-top-bar=""
-      className="relative z-10 flex shrink-0 flex-wrap items-center gap-1.5 px-6 pt-4"
+      className="sticky top-0 z-40 flex w-full max-w-full shrink-0 flex-wrap items-center gap-x-1.5 gap-y-1 border-b border-[var(--border)] bg-[var(--surface)] px-4 py-2 backdrop-blur supports-[backdrop-filter]:bg-[color-mix(in_srgb,var(--surface)_85%,transparent)] sm:px-6"
     >
       <Link
         href="/"
@@ -49,6 +59,14 @@ export function PublicTopBar() {
           {YETKIN_BRAND}
         </span>
       </Link>
+      <Link
+        href="/"
+        data-public-home-link=""
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[var(--border)] px-2.5 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
+      >
+        <IconHome className="h-4 w-4" aria-hidden />
+        {ON_PANEL_NAV_LABEL}
+      </Link>
       <nav aria-label="Kamu menüsü" className="flex flex-wrap items-center gap-0.5">
         {PUBLIC_TOP_BAR_PATHS.map((item) => (
           <Link key={item.href} href={item.href} className={linkClassName}>
@@ -57,6 +75,7 @@ export function PublicTopBar() {
         ))}
       </nav>
       <HomeAccountNav />
+      <SurfaceModeMarker mode="vitrin" />
     </header>
   );
 }

@@ -74,7 +74,7 @@ const TEZGAH_TOOLS: readonly TezgahTool[] = [
   },
   {
     id: "dukkan",
-    label: "Sektörel Dijital Dükkan",
+    label: "Web Site Oluşturucu",
     href: "/tezgah?tool=dukkan",
     hints: ["dükkan", "dukkan", "vitrin", "kendi iş"],
   },

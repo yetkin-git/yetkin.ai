@@ -624,7 +624,15 @@ const NAMED_ROUTES: readonly WebBffRouteRecord[] = [
     "/api/tezgah/dukkan/generate",
     "product-write",
     true,
-    "Sektörel dijital dükkan. Misafir günde 3, ücretsiz üye ayda 30. Şablon basar, skor kodda. Cüzdan yazılmaz. v1 hop satırı yoktur.",
+    "Web Site Oluşturucu (Basit / Standart / Pro). Şablon basar, ortak kota düşmez, skor kodda. Cüzdan yazılmaz. v1 hop satırı yoktur.",
+  ),
+  ...verbs(
+    "product-tezgah-mobil",
+    ["POST"],
+    "/api/tezgah/mobil/generate",
+    "product-write",
+    true,
+    "Mobil Vitrin (PWA) Oluşturucu. Şablon basar (html, manifest.json, simgeler), ortak kota düşmez. Cüzdan yazılmaz. v1 hop satırı yoktur.",
   ),
   ...verbs(
     "product-tezgah-reklam",

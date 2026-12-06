@@ -15,7 +15,7 @@ import { getSession } from "@/lib/kernel/auth/session";
 import { isProtectedCitizenPath } from "@/lib/kernel/security/edge-guard";
 import { loadPublicPricingVitrine, type PublicVitrineItem } from "@/lib/pricing/public-vitrine";
 import { FREE_QUOTA_PUBLIC_LINE } from "@/lib/copy/free-quota";
-import { TRIAL_CARD_MICRO, YETKINCV_SCORE_MICRO } from "@/lib/pricing/trial-copy";
+import { TRIAL_CARD_MICRO, TRIAL_PLAN_NOTE, YETKINCV_SCORE_MICRO } from "@/lib/pricing/trial-copy";
 import { TEZGAH_CREDIT_PACK_SIZE, TEZGAH_PRO_MONTHLY_CREDITS } from "@/lib/tezgah/catalog";
 
 export const metadata: Metadata = pageMetadata(PAGE_SEO.pricing);
@@ -131,14 +131,11 @@ function vitrineHref(href: string): Route {
   return (isProtectedCitizenPath(href) ? buildCitizenRegisterHref(href) : href) as Route;
 }
 
-function PriceMark({ item, featured }: { item: PublicVitrineItem; featured?: boolean }) {
+function PriceMark({ item }: { item: PublicVitrineItem }) {
   const planned = item.honesty === "planned";
   return (
     <p
-      className={cn(
-        "text-3xl font-semibold tracking-tight",
-        featured ? "text-white" : "text-[var(--foreground)]",
-      )}
+      className="text-3xl font-semibold tracking-tight text-[var(--foreground)]"
       data-price-honesty={item.honesty}
     >
       {planned ? item.statusLabel : item.priceLabel}
@@ -146,34 +143,14 @@ function PriceMark({ item, featured }: { item: PublicVitrineItem; featured?: boo
   );
 }
 
-function DecisionFacts({
-  id,
-  lines,
-  featured,
-  trialId,
-}: {
-  id: string;
-  lines: readonly string[];
-  featured?: boolean;
-  trialId?: string;
-}) {
+function DecisionFacts({ id, lines }: { id: string; lines: readonly string[] }) {
   return (
     <ul
-      className={cn(
-        "mt-3 grid gap-1 rounded-xl px-3 py-2.5",
-        featured ? "bg-white/10" : "bg-slate-50 ring-1 ring-[var(--border)]",
-      )}
+      className="mt-3 grid gap-1 rounded-xl bg-slate-50 px-3 py-2.5 ring-1 ring-[var(--border)]"
       data-pricing-decision={id}
     >
-      {lines.map((line, index) => (
-        <li
-          key={line}
-          className={cn(
-            "text-sm font-medium leading-6",
-            featured ? "text-white" : "text-[var(--foreground)]",
-          )}
-          {...(trialId && index === 0 ? { "data-vitrine-trial-headline": trialId } : {})}
-        >
+      {lines.map((line) => (
+        <li key={line} className="text-sm font-medium leading-6 text-[var(--foreground)]">
           {line}
         </li>
       ))}
@@ -181,13 +158,13 @@ function DecisionFacts({
   );
 }
 
-function FeatureList({ lines, featured }: { lines: readonly string[]; featured?: boolean }) {
+function FeatureList({ lines, className }: { lines: readonly string[]; className?: string }) {
   return (
-    <ul className="mt-4 grid flex-1 gap-2">
+    <ul className={cn("grid content-start gap-2", className)}>
       {lines.map((line) => (
         <li key={line} className="flex items-start gap-2 text-sm leading-6">
-          <IconCheck className={cn("mt-1 h-4 w-4 shrink-0", featured ? "text-emerald-300" : "text-emerald-500")} />
-          <span className={featured ? "text-slate-100" : "text-[var(--foreground)]"}>{line}</span>
+          <IconCheck className="mt-1 h-4 w-4 shrink-0 text-emerald-500" />
+          <span className="text-[var(--foreground)]">{line}</span>
         </li>
       ))}
     </ul>
@@ -207,108 +184,164 @@ function pricingCtaIntent(id: string): string {
   }
 }
 
-function VitrineCard({ item, cta }: { item: PublicVitrineItem; cta: string }) {
+function itemLines(item: PublicVitrineItem): readonly string[] {
+  return item.lines && item.lines.length > 0 ? item.lines : featureLines(item.summary);
+}
+
+/**
+ * Aylık e-ticaret planı. `/e-ticaret` kartlarıyla aynı sade düzen: başlık, fiyat,
+ * madde listesi, CTA. Masaüstünde dört kart aynı altı satırı paylaşır (subgrid):
+ * başlık, fiyat, yenileme, liste, deneme notu ve buton yatayda hizalı kalır.
+ * Deneme ve iptal tek satır (`TRIAL_PLAN_NOTE`); "otomatik yenilenir" kartta bir kez.
+ */
+const PLAN_ROWS = "md:row-span-6 md:grid md:grid-rows-subgrid md:gap-y-0";
+
+function PlanCard({ item, cta }: { item: PublicVitrineItem; cta: string }) {
   const planned = item.honesty === "planned";
   const featured = item.id === FEATURED_VITRINE_ID;
+  return (
+    <article
+      data-vitrine-item={item.id}
+      className={cn(
+        "flex flex-col rounded-[var(--radius-card)] bg-[var(--surface)] p-6 shadow-sm",
+        PLAN_ROWS,
+        featured
+          ? "border border-blue-500 ring-2 ring-blue-500/30"
+          : "border border-[color-mix(in_srgb,var(--foreground)_10%,transparent)]",
+      )}
+    >
+      <header className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">
+            {item.code}
+          </p>
+          <h4 className="text-lg font-semibold tracking-tight text-[var(--foreground)]">{item.title}</h4>
+        </div>
+        {featured ? <Badge tone="safir">Önerilen</Badge> : null}
+      </header>
+      <div className="mt-4">
+        <PriceMark item={item} />
+      </div>
+      <p className="mt-1 min-h-6 text-sm text-[var(--muted)]">
+        {planned ? null : (item.trial?.renewalLabel ?? item.statusLabel)}
+      </p>
+      <FeatureList lines={itemLines(item)} className="mt-4" />
+      {item.trial ? (
+        <p
+          className="mt-4 text-xs font-medium leading-5 text-[var(--emerald)]"
+          data-vitrine-trial-headline={item.id}
+        >
+          {TRIAL_PLAN_NOTE}
+        </p>
+      ) : (
+        <span aria-hidden />
+      )}
+      {item.href ? (
+        <div className="mt-4">
+          <LinkButton
+            href={vitrineHref(item.href)}
+            size="md"
+            variant={planned ? "outline" : "primary"}
+            data-pricing-cta={item.id}
+            data-pricing-intent={pricingCtaIntent(item.id)}
+            className="!w-full"
+          >
+            {planned ? "Talebi bırak" : cta}
+          </LinkButton>
+        </div>
+      ) : (
+        <span aria-hidden />
+      )}
+    </article>
+  );
+}
+
+function VitrineCard({ item, cta }: { item: PublicVitrineItem; cta: string }) {
+  const planned = item.honesty === "planned";
   const grant = item.id === "tezgah:grant-dossier";
   return (
     <article
       data-vitrine-item={item.id}
       className={cn(
-        "relative flex h-full flex-col rounded-[var(--radius-card)] p-5",
-        featured
-          ? "bg-gradient-to-br from-slate-900 via-blue-950 to-indigo-950 text-white shadow-xl ring-2 ring-blue-500"
-          : grant
-            ? "border border-emerald-300 bg-gradient-to-br from-emerald-50 via-white to-amber-50 shadow-sm ring-2 ring-emerald-500/40"
-            : "border border-[var(--border)] bg-[var(--surface)] shadow-sm",
+        "flex h-full flex-col rounded-[var(--radius-card)] p-6",
+        grant
+          ? "border border-emerald-300 bg-gradient-to-br from-emerald-50 via-white to-amber-50 shadow-sm ring-2 ring-emerald-500/40"
+          : "border border-[var(--border)] bg-[var(--surface)] shadow-sm",
       )}
     >
-      {featured ? (
-        <span className="absolute -top-3 left-5 rounded-full bg-blue-500 px-3 py-1 text-[11px] font-bold tracking-wide text-white shadow-md">
-          KOBİ&apos;ler İçin Önerilen
-        </span>
-      ) : null}
       <div className="flex items-start justify-between gap-3">
-        <p
-          className={cn(
-            "text-[11px] font-semibold uppercase tracking-[0.16em]",
-            featured ? "text-blue-200" : "text-[var(--muted)]",
-          )}
-        >
-          {item.code}
-        </p>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">{item.code}</p>
         <Badge tone={planned ? "amber" : "emerald"}>{planned ? item.statusLabel : "Açık"}</Badge>
       </div>
-      <h3 className={cn("mt-3 text-lg font-semibold tracking-tight", featured ? "text-white" : "text-[var(--foreground)]")}>
-        {item.title}
-      </h3>
-      {item.facts && item.facts.length > 0 ? (
-        <DecisionFacts
-          id={item.id}
-          lines={item.facts}
-          featured={featured}
-          trialId={item.trial ? item.id : undefined}
-        />
-      ) : null}
+      <h4 className="mt-3 text-lg font-semibold tracking-tight text-[var(--foreground)]">{item.title}</h4>
       <div className="mt-4">
-        {item.trial && !item.facts?.length ? (
-          <>
-            {/* Deneme teklifi önce: müşteri bugün ne ödeyeceğini bilir. */}
-            <p
-              className={cn(
-                "inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold tracking-wide",
-                featured ? "bg-emerald-400/20 text-emerald-200" : "bg-emerald-100 text-emerald-800",
-              )}
-              data-vitrine-trial-headline={item.id}
-            >
-              {item.trial.headline}
-            </p>
-            <p className={cn("mt-2 text-sm font-medium", featured ? "text-blue-100" : "text-[var(--muted)]")}>
-              {item.trial.verifyLabel}
-            </p>
-          </>
-        ) : null}
-        <PriceMark item={item} featured={featured} />
-        {planned ? null : (
-          <p className={cn("mt-1 text-sm font-medium", featured ? "text-blue-100" : "text-[var(--muted)]")}>
-            {item.trial?.renewalLabel ?? item.statusLabel}
-          </p>
-        )}
-        {item.trial && !item.facts?.length ? (
-          <p className={cn("mt-1 text-sm", featured ? "text-emerald-200" : "text-[var(--emerald)]")}>
-            {item.trial.cancelLine}
-          </p>
-        ) : null}
+        <PriceMark item={item} />
+        {planned ? null : <p className="mt-1 text-sm font-medium text-[var(--muted)]">{item.statusLabel}</p>}
         {item.id === "career:yetkincv-exam" ? (
-          <p
-            className={cn("mt-2 text-xs font-medium", featured ? "text-blue-100" : "text-[var(--muted)]")}
-            data-vitrine-score-note={item.id}
-          >
+          <p className="mt-2 text-xs font-medium text-[var(--muted)]" data-vitrine-score-note={item.id}>
             {YETKINCV_SCORE_MICRO}
           </p>
         ) : null}
       </div>
-      <FeatureList
-        lines={item.lines && item.lines.length > 0 ? item.lines : featureLines(item.summary)}
-        featured={featured}
-      />
+      {item.facts && item.facts.length > 0 ? <DecisionFacts id={item.id} lines={item.facts} /> : null}
+      <FeatureList lines={itemLines(item)} className="mt-4 flex-1" />
       {item.href ? (
         <div className="mt-5">
           <LinkButton
             href={vitrineHref(item.href)}
             size="md"
-            variant={featured ? "secondary" : planned ? "outline" : "primary"}
+            variant={planned ? "outline" : "primary"}
             data-pricing-cta={item.id}
             data-pricing-intent={pricingCtaIntent(item.id)}
-            className={
-              featured
-                ? "!h-auto !min-h-10 !w-full !whitespace-normal !bg-white !px-3 !py-2.5 !text-center !leading-snug !text-slate-950 shadow-md hover:!bg-blue-50"
-                : "!w-full"
-            }
+            className="!w-full"
           >
             {planned ? "Talebi bırak" : cta}
           </LinkButton>
         </div>
+      ) : null}
+    </article>
+  );
+}
+
+/** Tek seferlik kredi paketi: abonelik sütunlarından ayrı, tam genişlikte yatay blok. */
+function CreditPackBlock({ item, cta }: { item: PublicVitrineItem; cta: string }) {
+  const planned = item.honesty === "planned";
+  return (
+    <article
+      data-vitrine-item={item.id}
+      className="grid gap-6 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-6 shadow-sm md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(12rem,16rem)] md:items-center"
+    >
+      <div>
+        <div className="flex items-center gap-3">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">{item.code}</p>
+          <Badge tone={planned ? "amber" : "emerald"}>{planned ? item.statusLabel : "Tek seferlik"}</Badge>
+        </div>
+        <h4 className="mt-2 text-lg font-semibold tracking-tight text-[var(--foreground)]">{item.title}</h4>
+        <div className="mt-3">
+          <PriceMark item={item} />
+        </div>
+        {item.facts && item.facts.length > 0 ? (
+          <ul className="mt-3 grid gap-1" data-pricing-decision={item.id}>
+            {item.facts.map((line) => (
+              <li key={line} className="text-sm leading-6 text-[var(--muted)]">
+                {line}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+      <FeatureList lines={itemLines(item)} />
+      {item.href ? (
+        <LinkButton
+          href={vitrineHref(item.href)}
+          size="md"
+          variant={planned ? "outline" : "primary"}
+          data-pricing-cta={item.id}
+          data-pricing-intent={pricingCtaIntent(item.id)}
+          className="!w-full"
+        >
+          {planned ? "Talebi bırak" : cta}
+        </LinkButton>
       ) : null}
     </article>
   );
@@ -408,21 +441,33 @@ export default async function PricingPage() {
         <h2 id="pricing-packages-heading" className="text-xl font-semibold tracking-tight">
           Paketler
         </h2>
-        <ul className="mt-4 grid items-stretch gap-6 md:grid-cols-2">
+
+        <h3 className="mt-4 text-base font-semibold tracking-tight">Aylık e-ticaret lisansı</h3>
+        <ul className="mt-3 grid items-stretch gap-x-6 gap-y-6 md:grid-cols-3">
+          {vitrine.commercePlans.map((plan) => (
+            <li key={plan.id} className="contents">
+              <PlanCard item={plan} cta="Seçili e-ticaret planını incele" />
+            </li>
+          ))}
+        </ul>
+        <p className="mt-4 text-[11px] leading-5 text-[var(--muted)]" data-pricing-micro="grid">
+          {TRIAL_CARD_MICRO}
+        </p>
+
+        <h3 className="mt-10 text-base font-semibold tracking-tight">Tek seferlik üretim kredisi</h3>
+        <p className="mt-1 text-sm text-[var(--muted)]">Abonelik değildir; yenilenmez.</p>
+        <div className="mt-3">
+          <CreditPackBlock item={creditPack} cta={session ? "Tezgâh’a git" : "Üretim kredisi için hesap aç"} />
+        </div>
+
+        <h3 className="mt-10 text-base font-semibold tracking-tight">Ücretsiz başlangıç ve diğer paketler</h3>
+        <ul className="mt-3 grid items-stretch gap-6 md:grid-cols-2 lg:grid-cols-3">
           <li>
             <VitrineCard item={vitrine.freeStart} cta="Ürün açıklaması oluştur" />
           </li>
           <li>
             <VitrineCard item={tezgahPro} cta={session ? "Tezgâh’a git" : "Misafir Pro ödeme formunu gör"} />
           </li>
-          <li>
-            <VitrineCard item={creditPack} cta={session ? "Tezgâh’a git" : "Üretim kredisi için hesap aç"} />
-          </li>
-          {vitrine.commercePlans.map((plan) => (
-            <li key={plan.id} className={plan.id === FEATURED_VITRINE_ID ? "pt-3" : undefined}>
-              <VitrineCard item={plan} cta="Seçili e-ticaret planını incele" />
-            </li>
-          ))}
           <li>
             <VitrineCard item={vitrine.grantDossier} cta="Ücretli proje dosyası seçeneklerini gör" />
           </li>
@@ -433,9 +478,6 @@ export default async function PricingPage() {
             <VitrineCard item={vitrine.kurumsal} cta="Kurumsal teklife git" />
           </li>
         </ul>
-        <p className="mt-4 text-[11px] leading-5 text-[var(--muted)]" data-pricing-micro="grid">
-          {TRIAL_CARD_MICRO}
-        </p>
       </section>
 
       <section className="mt-12" aria-labelledby="guest-checkout-heading" data-pricing-guest="">

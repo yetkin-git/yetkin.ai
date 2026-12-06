@@ -125,7 +125,7 @@ describe("public purchase next steps", () => {
   it("uses active catalog price, distinguishes credit from Pro, and does not imply immediate checkout", async () => {
     const vitrine = await loadPublicPricingVitrine();
     const creditPack = vitrine.tezgahCreditPack;
-    const target = PUBLIC_SEN.home.primaryHref;
+    const target = PUBLIC_SEN.home.productDescriptionHref;
     expect(creditPack).toMatchObject({
       amountMinor: 12_340,
       title: `${TEZGAH_CREDIT_PACK_SIZE} üretim kredisi`,
@@ -152,6 +152,24 @@ describe("public purchase next steps", () => {
     expect(member).toContain(`href="${target}"`);
     expect(member).toContain("Tezgâh’a git");
     expect(member).not.toContain("Üretim kredisi için hesap aç");
+  });
+
+  it("renders monthly plans as three aligned columns with one trial note and a separate credit block", async () => {
+    const html = renderToStaticMarkup(await PricingPage());
+    const cards = [...html.matchAll(/<article data-vitrine-item="commerce:[a-z]+"[\s\S]*?<\/article>/gu)].map(
+      (match) => match[0],
+    );
+    expect(cards).toHaveLength(3);
+    for (const card of cards) {
+      expect(card).not.toContain("data-pricing-decision");
+      expect(card.match(/otomatik yenilenir/gu)).toHaveLength(1);
+      expect(card.match(/data-vitrine-trial-headline/gu)).toHaveLength(1);
+      expect(card).toContain("data-pricing-cta");
+    }
+    const plansGrid = html.match(/<ul class="[^"]*md:grid-cols-3">[\s\S]*?<\/ul><p[^>]*data-pricing-micro="grid"/u)?.[0];
+    expect(plansGrid).toBeDefined();
+    expect(plansGrid).not.toContain("tezgah:credit-pack");
+    expect(html.indexOf("tezgah:credit-pack")).toBeGreaterThan(html.indexOf('data-pricing-micro="grid"'));
   });
 
   it.each([null, 12_341])("does not offer missing or invalid credit prices (%s)", async (amount) => {

@@ -158,6 +158,7 @@ describe("PAKET 1 — aylık kredi havuzu (S-01 / §4.2)", () => {
       "app/api/tezgah/generate/route.ts",
       "app/api/tezgah/grant/generate/route.ts",
       "app/api/tezgah/dukkan/generate/route.ts",
+      "app/api/tezgah/mobil/generate/route.ts",
       "app/api/tezgah/reklam/generate/route.ts",
       "app/api/tezgah/pazaryeri/generate/route.ts",
       "app/api/tezgah/tetkik/generate/route.ts",

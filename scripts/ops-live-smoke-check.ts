@@ -8,11 +8,13 @@
  * Kontroller:
  *   GET /            → 200
  *   GET /tezgah      → 200, oturum duvarına yönlenmez
- *   GET /claim/test-token → 200, Referrer-Policy: no-referrer, GA4 betiği ve CSP kaynağı yok
+ *   GET /claim/test-token → 404 (veya 200), Referrer-Policy: no-referrer, GA4 betiği ve CSP kaynağı yok
  */
 
 const DEFAULT_BASE = "https://yetkin.ai";
 const TIMEOUT_MS = 20_000;
+/** Geçersiz test belirteci için beklenen durumlar: 404 (bulunamadı) veya 200. */
+const CLAIM_EXPECTED_STATUSES: readonly number[] = [200, 404];
 
 type Check = { name: string; ok: boolean; detail: string };
 
@@ -76,11 +78,12 @@ async function checkClaim(base: string): Promise<Check> {
   const response = await request(`${base}/claim/test-token`, "manual");
   const referrer = header(response, "referrer-policy").toLowerCase();
   const csp = header(response, "content-security-policy");
-  const body = response.status === 200 ? await response.text() : "";
+  const statusOk = CLAIM_EXPECTED_STATUSES.includes(response.status);
+  const body = statusOk ? await response.text() : "";
   const isolated = referrer === "no-referrer" && !hasGaSurface(csp) && !hasGaSurface(body);
-  const ok = response.status === 200 && isolated;
+  const ok = statusOk && isolated;
   const gaps: string[] = [];
-  if (response.status !== 200) gaps.push(`status=${response.status}`);
+  if (!statusOk) gaps.push(`status=${response.status}`);
   if (referrer !== "no-referrer") gaps.push(`referrer-policy=${referrer || "(yok)"}`);
   if (hasGaSurface(csp)) gaps.push("csp içinde GA kaynağı");
   if (hasGaSurface(body)) gaps.push("gövde içinde GA betiği");
@@ -88,7 +91,7 @@ async function checkClaim(base: string): Promise<Check> {
     name: "claim GA izolasyonu",
     ok,
     detail: gaps.length === 0
-      ? "GET /claim/test-token → 200, no-referrer, GA yüzeyi yok"
+      ? `GET /claim/test-token → ${response.status}, no-referrer, GA yüzeyi yok`
       : `GET /claim/test-token → ${gaps.join("; ")}`,
   };
 }

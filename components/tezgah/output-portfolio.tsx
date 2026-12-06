@@ -407,6 +407,8 @@ function ArchiveItemActions({ item }: { item: TezgahHistoryItem }) {
 
   const isProposal = item.toolKey === "proposal";
   const isDukkan = item.toolKey === "dukkan";
+  /** Mobil vitrin (PWA) arşivi de tek dosyalık html'dir; zip ve manifest üretim anında iner. */
+  const isMobil = item.toolKey === "mobil";
   const isReklam = item.toolKey === "reklam";
   const isPazaryeri = item.toolKey === "pazaryeri";
   const isStudioPhoto = item.toolKey === "studio-photo";
@@ -430,7 +432,7 @@ function ArchiveItemActions({ item }: { item: TezgahHistoryItem }) {
         <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => void copyArchive()}>
           {copied ? "Kopyalandı" : "Kopyala"}
         </Button>
-        {isDukkan ? (
+        {isDukkan || isMobil ? (
           <Button
             type="button"
             size="sm"

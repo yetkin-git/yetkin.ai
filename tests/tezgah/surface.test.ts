@@ -11,7 +11,7 @@ import { findPublishedHopId } from "@/lib/kernel/http/api-route-census";
 import { WEB_ONLY_WRITE_ROUTES } from "@/lib/kernel/http/web-only-write-routes";
 import { isLlmMutationPath } from "@/lib/kernel/security/http-rate-limit";
 import { ROUTE_AUTH_MAP } from "@/lib/kernel/security/route-auth-map";
-import { ECOMMERCE_CATEGORY_CHIPS, TEZGAH_TOOLS, tezgahQuotaLine } from "@/lib/tezgah/catalog";
+import { ECOMMERCE_CATEGORY_CHIPS, TEZGAH_TOOLS, tezgahQuotaLine, tezgahToolHref } from "@/lib/tezgah/catalog";
 import { DUKKAN_FILENAME } from "@/lib/tezgah/dukkan/copy";
 
 const ROOT = process.cwd();
@@ -40,10 +40,19 @@ describe("Tezgâh kamu yüzeyi", () => {
     expect(hibeSlot).toBeGreaterThan(dashboardSlot);
     expect(tezgahSlot).toBeGreaterThan(hibeSlot);
     const page = readSrc("app/(public)/page.tsx");
-    expect(page).toContain('href="/tezgah"');
+    // Ana sayfa rotayı düz metin olarak yazmaz; kopya sabitinden (`track.href`) alır.
+    expect(page).toContain("href={track.href}");
+    expect(page).not.toContain('href="/tezgah"');
     expect(page).toContain("copy.tezgahCta");
     expect(SEN_VOICE.public.home.tezgahCta).toBe("Tezgâhı Aç");
-    expect(SEN_VOICE.public.home.chain[0]).toMatchObject({ href: "/tezgah" });
+    // Hero Web Site Analizi, çift kilitli tek hatta (`/tezgah?tool=tetkik`) gider; ikincil eylem
+    // Web Site Oluşturucu masasını açar; genel Tezgâh girişi `tezgahHubHref`'te durur.
+    expect(SEN_VOICE.public.home.primaryHref).toBe("/tezgah?tool=tetkik");
+    expect(SEN_VOICE.public.home.buildHref).toBe("/tezgah?tool=dukkan");
+    expect(SEN_VOICE.public.home.tezgahHubHref).toBe("/tezgah");
+    expect(SEN_VOICE.public.home.tracks[0].href).toBe("/tezgah?tool=ecommerce");
+    expect(SEN_VOICE.public.home.tracks[0].href).not.toBe(SEN_VOICE.public.home.primaryHref);
+    expect(SEN_VOICE.public.home.chain[0].href).toMatch(/^\/tezgah(\?|$)/);
   });
 
   it("site haritası ve meta tezgâhı indeksler", () => {
@@ -168,6 +177,7 @@ describe("Tezgâh kamu yüzeyi", () => {
       "grant",
       "tetkik",
       "dukkan",
+      "mobil",
       "reklam",
       "pazaryeri",
       "studio-photo",
@@ -301,22 +311,43 @@ describe("Tezgâh kamu yüzeyi", () => {
     );
   });
 
-  it("beşinci sekme sektörel dijital dükkandır; html iner, önizleme betik çalıştırmaz", () => {
+  it("beşinci sekme web site oluşturucudur; seviye seçilir, html/zip iner, önizleme betik çalıştırmaz", () => {
     const dukkan = TEZGAH_TOOLS.find((tool) => tool.id === "dukkan");
-    expect(dukkan?.label).toBe("Sektörel Dijital Dükkan");
+    expect(dukkan?.label).toBe("Web Site Oluşturucu");
+    expect(dukkan?.label).not.toContain("Dükkan");
+    expect(dukkan?.blurb).toContain("Tek tıkla");
+    expect(dukkan?.blurb).toContain("kurumsal");
+    expect(dukkan?.blurb).toContain("önizle");
+    expect(dukkan?.blurb).toContain("HTML/ZIP");
+    expect(dukkan?.blurb).toContain("Basit önizleme ücretsiz");
+    expect(dukkan?.blurb).toContain("satın almayla");
+    expect(dukkan?.blurb).not.toMatch(/\bPro\b/);
     expect(dukkan?.cta).toEqual({ href: "/panel/e-ticaret", label: "E-Ticaret Mağazası Aç" });
-    expect(dukkan?.fileStem).toBe("dijital-dukkan");
+    expect(dukkan?.fileStem).toBe("web-site");
+    expect(tezgahToolHref("dukkan")).toBe("/tezgah?tool=dukkan");
     expect(dukkan?.fields.map((field) => field.name)).toEqual([
       "businessName",
       "sector",
+      "level",
       "place",
       "whatsapp",
       "services",
       "packages",
       "hours",
       "faq",
+      "reviews",
       "tone",
     ]);
+    const level = dukkan?.fields.find((field) => field.name === "level");
+    expect(level?.label).toBe("Site Seviyesi");
+    expect(level?.kind).toBe("select");
+    expect(level?.optional).toBeUndefined();
+    expect(level?.options).toEqual([
+      { value: "basit", label: "Basit — Tek sayfa iletişim & WhatsApp vitrini" },
+      { value: "standart", label: "Standart — Paket/fiyat kartları, müşteri yorumları & SSS" },
+      { value: "kurumsal", label: "Kurumsal — Çok bölümlü kurumsal yapı, SEO meta & Schema hazır paket" },
+    ]);
+    expect(dukkan?.fields.find((field) => field.name === "reviews")?.optional).toBe(true);
     expect(dukkan?.fields.find((field) => field.name === "sector")?.options?.map((option) => option.label)).toEqual([
       "E-Ticaret / Butik",
       "Klinik / Sağlık",
@@ -340,10 +371,14 @@ describe("Tezgâh kamu yüzeyi", () => {
     ]);
     const workbench = readSrc("components/tezgah/workbench.tsx");
     expect(workbench).toContain("/api/tezgah/dukkan/generate");
-    expect(workbench).toContain("Dükkanı Üret");
+    expect(workbench).toContain("Web Sitesini Üret");
+    expect(workbench).not.toContain("Dükkanı Üret");
     const preview = readSrc("components/tezgah/dukkan-preview.tsx");
-    expect(DUKKAN_FILENAME).toBe("dijital-dukkan.html");
+    expect(preview).toContain("data-dukkan-level");
+    expect(preview).toContain("Site seviyesi");
+    expect(DUKKAN_FILENAME).toBe("web-site.html");
     expect(preview).toContain("downloadHtml(DUKKAN_FILENAME, html)");
+    expect(preview).toContain("data-dukkan-unlock");
     expect(preview).toContain("anchor.download = filename");
     expect(preview).toContain("allow-popups allow-popups-to-escape-sandbox allow-forms");
     expect(preview).not.toContain("allow-scripts");
@@ -352,6 +387,19 @@ describe("Tezgâh kamu yüzeyi", () => {
     expect(preview).toContain("data-dukkan-reklam-handoff");
     expect(preview).not.toContain("Öz-skor");
     expect(preview).not.toContain("100 / 100");
+  });
+
+  it("sekizinci istasyon mobil vitrindir (PWA); katalogda, masada ve vitrinde aynı kimlikle durur", () => {
+    const mobil = TEZGAH_TOOLS.find((tool) => tool.id === "mobil");
+    expect(mobil?.label).toBe("Mobil Vitrin (PWA) Oluşturucu");
+    expect(mobil?.cta).toBeNull();
+    expect(SEN_VOICE.public.home.bench.find((item) => item.id === "mobil")).toMatchObject({
+      title: "Mobil Vitrin (PWA) Oluşturucu",
+      href: "/tezgah?tool=mobil",
+    });
+    expect(SEN_VOICE.public.home.bench.at(-1)?.id).toBe("mobil");
+    expect(readSrc("components/tezgah/workbench.tsx")).toContain("/api/tezgah/mobil/generate");
+    expect(readSrc("components/tezgah/mobil-preview.tsx")).toContain("data-mobil-phone");
   });
 
   it("altıncı sekme reklam paketidir; markdown iner, amaç çağrısı katalogda kilitlidir", () => {

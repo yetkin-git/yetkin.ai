@@ -1,22 +1,23 @@
 import { YETKIN_BRAND } from "@/lib/copy/brand";
-import { FREE_QUOTA_PUBLIC_LINE } from "@/lib/copy/free-quota";
+import { ANASAYFA_ENTER_CTA } from "@/lib/copy/platform-discovery";
 import { TRIAL_HONESTY_LINE } from "@/lib/pricing/trial-copy";
 
 /**
  * Ana sayfa tezgâh araç kimlikleri — sayı iddiasının tek kaynağı.
  *
  * Tespit §1.2c: başlık "Sekiz araç" diyordu, sayfa yedi kart basıyordu, katalog
- * on araç tanımlıyordu. Sayı artık diziden türetilir; kart eklenirse buraya da
+ * on araç tanımlıyordu. Sayı artık diziden türetilir (şimdi sekiz istasyon, 4×2 ızgara); kart eklenirse buraya da
  * kimlik eklenir ve başlık kendiliğinden uyar (`tests/ui/home-bench-surface`).
  */
 const HOME_BENCH_TOOL_IDS = [
-  "ecommerce",
-  "proposal",
   "tetkik",
   "dukkan",
+  "ecommerce",
+  "proposal",
   "pazaryeri",
   "reklam",
   "grant",
+  "mobil",
 ] as const;
 
 const BENCH_COUNT = HOME_BENCH_TOOL_IDS.length;
@@ -32,7 +33,11 @@ const BENCH_COUNT_WORD = TR_BENCH_COUNT_WORDS[BENCH_COUNT] ?? String(BENCH_COUNT
 const PROFIT_AUDIT_HREF = "/pazaryeri-kar-hesaplama" as const;
 const PROFIT_AUDIT_LINK_LABEL =
   "Kayıt olmadan hemen dene: Ücretsiz Pazaryeri Kâr Hesaplama" as const;
+const TEZGAH_HUB_HREF = "/tezgah" as const;
 const PRODUCT_DESCRIPTION_HREF = "/tezgah?tool=ecommerce" as const;
+/** Çift kilitli hat: hesap başına ömür boyu 1 + alan adı başına 1 kez ücretsiz analiz. */
+const WEB_ANALYSIS_HREF = "/tezgah?tool=tetkik" as const;
+const WEB_BUILDER_HREF = "/tezgah?tool=dukkan" as const;
 const YETKINCV_EXAM_HREF = "/career#yetkincv" as const;
 const HIBE_DOSSIER_SECTION_ID = "hibe-proje-dosyasi" as const;
 
@@ -51,21 +56,36 @@ export const PUBLIC_SEN = {
     // P1-08: KOBİ ve e-ticaret satıcısı kitlesine netleştirildi (başlık + şerit ≤60 karakter kuralı korunur).
     title: "KOBİ ve e-ticaret için akıllı iş araçları",
     description:
-      "Ürün bilgilerini yaz; mağazan için düzenleyebileceğin bir başlık ve açıklama taslağı al.",
+      "Web siteni analiz et, tek tıkla kurumsal siteni oluştur ya da ürün ve teklif metinlerini kayıt olmadan hazırla.",
     /** Kapalı Akademi yüzeyi hâlâ bu anahtarı okur; ana sayfa kullanmaz. */
     academyCta: "Hibe Masası",
     /** Kök iniş — zincir / tezgâh bağlantısı. */
     tezgahCta: "Tezgâhı Aç",
-    /** Kök iniş — birincil eylem: kayıtsız tezgâh. */
-    primaryHref: PRODUCT_DESCRIPTION_HREF,
-    primaryCta: "Ürün açıklaması oluştur",
-    primaryQuota: `Kayıt veya ödeme gerekmez. ${FREE_QUOTA_PUBLIC_LINE}.`,
-    /** Kök iniş — ikincil eylem: fiyatlandırma. */
-    secondaryCta: "Paketleri İncele",
+    /**
+     * Kök iniş — vitrin odağı: iki amiral gemisi araç.
+     * Birincil (yeşil) eylem Web Site Analizi'ni doğrudan çift kilitli Tezgâh hattında açar
+     * (`/tezgah?tool=tetkik`: hesap başına ömür boyu 1 + alan adı başına 1 kez ücretsiz);
+     * ikincil eylem Web Site Oluşturucu masasını açar. Genel Tezgâh girişi `tezgahHubHref`.
+     * Ürün açıklaması kısayolu `productDescriptionHref` + 1. hızlı giriş kartıdır.
+     */
+    primaryHref: WEB_ANALYSIS_HREF,
+    primaryCta: "Web Siteni Ücretsiz Analiz Et",
+    buildHref: WEB_BUILDER_HREF,
+    buildCta: "Web Sitesi Oluştur",
+    /** Hero sağ vitrin kartı ("Web Yıldızları"): rozet + her aksiyon için tek satırlık açıklama. */
+    showcaseBadge: "Web Yıldızları",
+    showcaseKicker: "Öne çıkan araçlar",
+    primaryHint: "SEO, hız ve dönüşüm karnesi.",
+    buildHint: "Basit, Standart, Kurumsal hazır site.",
+    tezgahHubHref: TEZGAH_HUB_HREF,
+    /** Tezgâh hattının ilk iki istasyonuna basılan vitrin rozeti. */
+    benchFeaturedLabel: "Öne Çıkan",
+    /** E-ticaret ürün açıklaması kısayolu — vitrin, zincir ve 1. kart bunu kullanır. */
+    productDescriptionHref: PRODUCT_DESCRIPTION_HREF,
     freeLessonCta: "Ücretsiz Dersi İzle",
     loginCta: "Giriş Yap",
     registerCta: "Kayıt Ol",
-    cockpitCta: "Panele geç",
+    cockpitCta: ANASAYFA_ENTER_CTA,
     trustEyebrow: `Neden ${YETKIN_BRAND}?`,
     trustTitle: "Güven taahhüdü",
     trust: [
@@ -77,6 +97,21 @@ export const PUBLIC_SEN = {
     benchKicker: "Tezgâh araçları",
     benchTitle: `${BENCH_COUNT_WORD} iş aracı, bugün kullanıma hazır`,
     bench: [
+      // Vitrin odağı: ilk iki istasyon (`featured`) amiral gemisi araçlardır.
+      {
+        id: "tetkik",
+        title: "Web Site Analizi",
+        body: "Sitenin SEO, ikna ve dönüşüm karnesini çıkar; eksikleri çözümüyle gör.",
+        href: "/tezgah?tool=tetkik",
+        featured: true,
+      },
+      {
+        id: "dukkan",
+        title: "Web Site Oluşturucu",
+        body: "Tek tıkla kurumsal veya vitrin sitesi kur; Basit, Standart ya da Kurumsal seç. Basit önizleme ücretsiz, indirme hak veya kredi ister.",
+        href: WEB_BUILDER_HREF,
+        featured: true,
+      },
       {
         id: "ecommerce",
         title: "E-Ticaret Ürün Kartı",
@@ -89,18 +124,6 @@ export const PUBLIC_SEN = {
         title: "Müşteri Teklif Yazıcı",
         body: "İhtiyaç metninden kapsam ve teslim adımlarını teklif taslağına dökersin.",
         href: "/tezgah?tool=proposal",
-      },
-      {
-        id: "tetkik",
-        title: "Web Site Analizi",
-        body: "Sitenin SEO, ikna ve dönüşüm karnesini çıkar; eksikleri çözümüyle gör.",
-        href: "/tezgah?tool=tetkik",
-      },
-      {
-        id: "dukkan",
-        title: "Sektörel Dijital Dükkan",
-        body: "Sektöre göre tek sayfalık site kurar, önizler ve html olarak indirirsin.",
-        href: "/tezgah?tool=dukkan",
       },
       {
         id: "pazaryeri",
@@ -120,6 +143,12 @@ export const PUBLIC_SEN = {
         body: "Açık çağrılarla ön uyumu kayıt olmadan kontrol et. Tam proje dosyası ayrı ve ücretlidir.",
         href: "#home-grant",
       },
+      {
+        id: "mobil",
+        title: "Mobil Vitrin (PWA) Oluşturucu",
+        body: "Alt menülü, tek tıkla WhatsApp ve arama aksiyonlu, ana ekrana eklenebilir mobil vitrin kur; telefon önizlemesini ücretsiz gör; ZIP indirmek hak veya kredi ister.",
+        href: "/tezgah?tool=mobil",
+      },
     ],
     chainKicker: "Beş halka",
     chainTitle: "Üret → Sat → Finanse et → Kanıtla → Ekibini Kur",
@@ -127,9 +156,9 @@ export const PUBLIC_SEN = {
       {
         step: "1",
         title: "Üret",
-        body: "Ürün kartı, teklif ve ürün metnini kayıt olmadan çıkarırsın.",
+        body: "Teklif ve ürün metnini kayıt olmadan çıkarırsın; görseli sonra eklersin.",
         href: PRODUCT_DESCRIPTION_HREF,
-        cta: "Ürün açıklamasını hazırla",
+        cta: "Ücretsiz dene",
       },
       {
         step: "2",
@@ -166,9 +195,9 @@ export const PUBLIC_SEN = {
       {
         title: "Ürünümü Satışa Hazırla",
         note: "Kayıtsız dene",
-        body: "Ürün kartı, teklif ve reklam metni üretirsin.",
+        body: "Ürün açıklaması ve reklam metni tek formdan çıkar.",
         href: PRODUCT_DESCRIPTION_HREF,
-        cta: "Ürün açıklamasını hazırla",
+        cta: "Açıklamayı oluştur",
       },
       {
         title: "Pazaryerlerimi yönet",
@@ -205,37 +234,53 @@ export const PUBLIC_SEN = {
      * satır çıksa da bağlar durur.
      */
     resourcesKicker: "Kaynaklar",
-    resourcesTitle: "Kaynaklar ve ücretsiz araçlar",
-    resourcesLead: "Kayıt istemeyen keşif yüzeyleri. Hepsi ücretsiz, hepsi tek tıkla açılır.",
+    resourcesTitle: "Platform Rehberi ve Açık Araçlar",
+    resourcesLead:
+      "Açık araçlar kayıt istemeden çalışır. Sözlük, rehber ve vitrin ise platformu tanıtan bilgi içeriğidir; iş aracı değildir.",
+    resourceGroups: {
+      tool: {
+        title: "Açık araçlar",
+        note: "Girdini verirsin, sonucu kayıt olmadan görürsün.",
+      },
+      platform: {
+        title: "Platform rehberi",
+        note: "Platformu ve ticaret dilini tanıtan bilgi içeriği.",
+      },
+    },
     resources: [
       {
         title: "Sözlük",
         body: "Dijital ticaret ve iş araçlarının 30 terimi, her biri Tezgâh uygulama örneğiyle.",
         href: "/sozluk",
+        kind: "platform",
         cta: "Sözlüğü aç",
       },
       {
         title: "Web Site Analizi",
         body: "Sitenin SEO, ikna ve dönüşüm karnesini ölç; eksikleri hazır çözümlerle gör.",
         href: "/tetkik",
+        kind: "tool",
         cta: "Analizi aç",
       },
       {
         title: "Rehber",
         body: "Adım adım uygulama rehberleri: ürün açıklaması, içerik planı, teklif akışı.",
         href: "/rehber",
+        kind: "platform",
         cta: "Rehbere git",
       },
       {
         title: "Yetenek Vitrini",
         body: "Sınavı geçen yeteneklerin doğrulanmış profilleri.",
         href: "/career/vitrin",
+        kind: "platform",
         cta: "Vitrini aç",
       },
       {
         title: "Pazaryeri Kâr Hesaplama",
         body: "Satış fiyatı, maliyet, kargo ve komisyondan tahmini katkı kârını ve başabaş fiyatını kayıt olmadan görürsün.",
         href: PROFIT_AUDIT_HREF,
+        kind: "tool",
         cta: "Kârı hesapla",
       },
     ],

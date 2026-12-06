@@ -7,8 +7,9 @@ import { usePathname } from "next/navigation";
 import { JuniorLessonHeaderNav } from "@/components/junior/lesson-header-nav";
 import { HeaderBreadcrumb } from "@/components/shell/header-breadcrumb";
 import { NavHistoryControls } from "@/components/shell/nav-history-controls";
-import { IconMenu } from "@/components/ui/icons";
+import { IconHome, IconMenu } from "@/components/ui/icons";
 import { cn } from "@/components/ui/cn";
+import { ON_PANEL_NAV_LABEL, REHBER_NAV_LABEL } from "@/lib/copy/platform-discovery";
 import { juniorLessonKeyFromPath } from "@/lib/junior/lesson-index";
 import { isAcademyPlayPath } from "@/lib/ui/sidebar-layout";
 
@@ -64,11 +65,20 @@ export function HeaderBar({
           data-shell-header-actions=""
         >
           {lessonKey ? <JuniorLessonHeaderNav lessonKey={lessonKey} /> : <NavHistoryControls />}
+          {/* Emniyet sübabı: Anasayfa, modül ve ders sayfalarında tek tıkla kamu Ön Panel'e dönüş. */}
+          <Link
+            href="/"
+            data-shell-home-link=""
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
+          >
+            <IconHome className="h-4 w-4" aria-hidden />
+            {ON_PANEL_NAV_LABEL}
+          </Link>
           <Link
             href="/rehber"
             className="inline-flex min-h-11 items-center rounded-xl px-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
           >
-            Nasıl Çalışır?
+            {REHBER_NAV_LABEL}
           </Link>
           <Link
             href="/career/vitrin"

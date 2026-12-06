@@ -28,7 +28,7 @@ const SEN_SURFACES = [
 describe("Dashboard vatandaş yüzeyi ve SEN aksı", () => {
   it("/dashboard siz kaçakları taşımaz; SEN_VOICE bağlar", () => {
     expect(SEN_VOICE.dashboard.title).toBe("Hoş Geldin");
-    expect(SEN_VOICE.dashboard.overviewTitle).toBe("Genel Bakış");
+    expect(SEN_VOICE.dashboard.overviewTitle).toBe("Anasayfa");
     expect(SEN_VOICE.dashboard.description).toBe(
       "Eğitimlerin, kanıtlanmış uzmanlıkların ve çalışma süreçlerin tek bir güvenli panelde.",
     );
@@ -106,7 +106,7 @@ describe("Dashboard vatandaş yüzeyi ve SEN aksı", () => {
   });
 
   it("karşılama oturuma göre kişiselleşir; isimsiz oturumda Hoş Geldin kalır", () => {
-    expect(SEN_VOICE.dashboard.welcomeTitle({ signedIn: false })).toBe("Genel Bakış");
+    expect(SEN_VOICE.dashboard.welcomeTitle({ signedIn: false })).toBe("Anasayfa");
     expect(SEN_VOICE.dashboard.welcomeTitle({ signedIn: true, displayName: null })).toBe(
       "Hoş Geldin",
     );
@@ -178,9 +178,9 @@ describe("Dashboard vatandaş yüzeyi ve SEN aksı", () => {
     expect(widget).toContain("invisible");
   });
 
-  it("sol menü etiketi Ana Panel'dir; kaldığın yer yoktur", () => {
+  it("sol menü etiketi Anasayfa'dır; kaldığın yer yoktur", () => {
     const dashboard = VERTICAL_ROOMS.find((room) => room.id === "dashboard");
-    expect(dashboard?.label).toBe("Ana Panel");
+    expect(dashboard?.label).toBe("Anasayfa");
     expect(dashboard?.blurb).toBe("Özet ve ilerleme");
     expect(dashboard?.blurb).not.toContain("Kaldığın yer");
     expect(readSrc("lib/kernel/modules.ts")).not.toContain("Kaldığın yer");

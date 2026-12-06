@@ -10,7 +10,14 @@ import {
   resolvePostLoginPath,
 } from "@/lib/kernel/auth/redirects";
 import { isProtectedCitizenPath } from "@/lib/kernel/security/edge-guard";
-import { FREE_QUOTA_PUBLIC_LINE } from "@/lib/copy/free-quota";
+import { FREE_QUOTA_PUBLIC_LINE, WEB_STARS_RULE_LINE } from "@/lib/copy/free-quota";
+import {
+  ANASAYFA_ENTER_CTA,
+  ANASAYFA_NAV_LABEL,
+  ON_PANEL_NAV_LABEL,
+  REHBER_NAV_LABEL,
+  TEZGAH_NAV_LABEL,
+} from "@/lib/copy/platform-discovery";
 import { resolveTezgahDeskTool } from "@/lib/tezgah/catalog";
 
 const ROOT = process.cwd();
@@ -20,21 +27,55 @@ function readSrc(relative: string): string {
 }
 
 describe("ana sayfa Hero CTA oturum yüzeyi", () => {
-  it("misafire birincil Tezgâh CTA + ikincil fiyat linki, oturumluya Panele geç basar", () => {
+  it("hero iki amiral gemisi aracı öne çıkarır (Web Site Analizi + Oluşturucu; hero'da fiyat linki yok), oturumluya Anasayfaya geç basar", () => {
     const page = readSrc("app/(public)/page.tsx");
     const copy = SEN_VOICE.public.home;
-    expect(copy.primaryCta).toBe("Ürün açıklaması oluştur");
-    const toolUrl = new URL(copy.primaryHref, "https://yetkin.ai");
+    // Hero = Web Site Analizi (yeşil birincil) + Web Site Oluşturucu (ikincil); 1. hızlı giriş kartı = e-ticaret kısayolu.
+    expect(copy.primaryCta).toBe("Web Siteni Ücretsiz Analiz Et");
+    // Çift kilitli tek hat: hesap başına ömür boyu 1 analiz + alan adı başına 1 kez.
+    expect(copy.primaryHref).toBe("/tezgah?tool=tetkik");
+    expect(copy.buildCta).toBe("Web Sitesi Oluştur");
+    expect(copy.buildHref).toBe("/tezgah?tool=dukkan");
+    expect(copy.tezgahHubHref).toBe("/tezgah");
+    expect(page).toContain("href={copy.buildHref}");
+    expect(page).toContain("{copy.buildCta}");
+    expect(page).toContain('data-home-hero-actions=""');
+    // Vitrin kartı Wix paleti: birincil Wix Mavisi, ikincil Wix Yeşili (kartın açık zemini korunur).
+    expect(page).toMatch(/href=\{copy\.primaryHref\} size="lg" variant="wixBlue"/);
+    expect(page).toMatch(/href=\{copy\.buildHref\} size="lg" variant="wixGreen"/);
+    const button = readSrc("components/ui/button.tsx");
+    expect(button).toContain('"bg-[#162D98] hover:bg-[#11237A] text-white border-transparent shadow-sm');
+    expect(button).toContain('"bg-[#00573F] hover:bg-[#004632] text-white border-transparent shadow-sm');
+    const analysisUrl = new URL(copy.primaryHref, "https://yetkin.ai");
+    expect(analysisUrl.pathname).toBe("/tezgah");
+    expect(resolveTezgahDeskTool(analysisUrl.searchParams.get("tool"))).toBe("tetkik");
+    const buildUrl = new URL(copy.buildHref, "https://yetkin.ai");
+    expect(buildUrl.pathname).toBe("/tezgah");
+    expect(resolveTezgahDeskTool(buildUrl.searchParams.get("tool"))).toBe("dukkan");
+    const toolUrl = new URL(copy.productDescriptionHref, "https://yetkin.ai");
     expect(toolUrl.pathname).toBe("/tezgah");
     expect(resolveTezgahDeskTool(toolUrl.searchParams.get("tool"))).toBe("ecommerce");
-    expect(copy.primaryQuota).toContain("Kayıt veya ödeme gerekmez");
-    expect(copy.primaryQuota).toContain(FREE_QUOTA_PUBLIC_LINE);
-    expect(copy.secondaryCta).toBe("Paketleri İncele");
+    expect(copy.primaryHref).not.toBe(copy.tracks[0].href);
+    expect(copy.tracks[0].href).toBe(copy.productDescriptionHref);
+    expect(copy.tracks[0].title).toBe("Ürünümü Satışa Hazırla");
+    expect(copy.primaryCta).not.toBe(copy.tracks[0].cta);
+    // Vitrin kartının altında açıklama bloğu / ayırıcı çizgi yok (kart sıkı); kural metni sabitte kalır.
+    expect(copy).not.toHaveProperty("primaryQuota");
+    expect(page).not.toContain("copy.primaryQuota");
+    expect(page).not.toContain("home-production-quota");
+    expect(page).not.toContain("border-t border-emerald-100");
+    expect(WEB_STARS_RULE_LINE).toBe(
+      "Web site analizi hesap ve alan adı başına 1 kez ücretsizdir. Basit site önizlemesi ücretsizdir; Standart ve Kurumsal paketler satın almayla açılır.",
+    );
+    expect(WEB_STARS_RULE_LINE).not.toContain(FREE_QUOTA_PUBLIC_LINE);
+    expect(WEB_STARS_RULE_LINE).not.toContain("Kayıt veya ödeme gerekmez");
+    expect(copy).not.toHaveProperty("secondaryCta");
     expect(copy.tezgahCta).toBe("Tezgâhı Aç");
     expect(copy.freeLessonCta).toBe("Ücretsiz Dersi İzle");
     expect(copy.loginCta).toBe("Giriş Yap");
     expect(copy.registerCta).toBe("Kayıt Ol");
-    expect(copy.cockpitCta).toBe("Panele geç");
+    expect(copy.cockpitCta).toBe("Anasayfaya geç");
+    expect(ANASAYFA_ENTER_CTA).toBe("Anasayfaya geç");
     const nav = readSrc("components/public/home-account-nav.tsx");
     // M-03: üst menü ortak bileşende; ana sayfa `HomeAccountNav`'ı doğrudan basmaz.
     const topBar = readSrc("components/public/public-top-bar.tsx");
@@ -44,27 +85,44 @@ describe("ana sayfa Hero CTA oturum yüzeyi", () => {
     expect(nav).toContain("getSession");
     expect(nav).toContain("Suspense");
     expect(page).toContain("copy.primaryCta");
-    expect(page).toContain("copy.secondaryCta");
+    expect(page).not.toContain("copy.secondaryCta");
     expect(page).not.toContain("copy.academyCta");
     expect(nav).toContain("copy.loginCta");
     expect(nav).toContain("copy.registerCta");
     expect(nav).toContain("copy.cockpitCta");
     expect(page).toContain("href={copy.primaryHref}");
-    expect(page).toContain('aria-describedby="home-production-quota"');
-    expect(page).toContain('href="/fiyatlandirma"');
+    expect(page).not.toContain("aria-describedby");
+    // Hero'da ikincil "Paketleri İncele" bağı yok; Fiyatlandırma yalnız alt bilgide (footer).
+    expect(page).not.toContain('href="/fiyatlandirma"');
+    expect(page).not.toContain("Paketleri İncele");
     // M-03: üst menü artık ortak bileşende. Ana sayfa kendi `<header>`'ını basmaz,
     // böylece çift header doğmaz; bağlar `PublicTopBar`'dan gelir.
     expect(page).not.toContain("<header");
     // Bağlar `PUBLIC_TOP_BAR_PATHS` sicilinden gelir (tek liste, kopya metin yok).
     expect(topBar).toContain('href: "/e-ticaret", label: "E-Ticaret"');
     expect(topBar).toContain('href: "/hibe", label: "YetkinHibe"');
-    expect(topBar).toContain('href: "/tezgah", label: "Tezgâh"');
-    expect(topBar).toContain('href: "/fiyatlandirma", label: "Fiyatlandırma"');
+    // Tezgâh dış etiketi tek kelime, yalın.
+    expect(TEZGAH_NAV_LABEL).toBe("Tezgâh");
+    expect(topBar).toContain('href: "/tezgah", label: TEZGAH_NAV_LABEL');
+    // Kariyer sol panelde olduğu gibi kamu menüsünde de görünür.
+    expect(topBar).toContain('href: "/career", label: "Kariyer"');
+    // Ön Panel emniyet sübabı: marka bloğunun yanında ayrı, görünür `/` bağı.
+    // `/dashboard` etiketi "Anasayfa"dır; `/` ile karışmaz.
+    expect(ON_PANEL_NAV_LABEL).toBe("Ön Panel");
+    expect(ANASAYFA_NAV_LABEL).toBe("Anasayfa");
+    expect(topBar).toContain("data-public-home-link");
+    expect(topBar).toContain("{ON_PANEL_NAV_LABEL}");
+    expect(topBar).not.toContain("{ANASAYFA_NAV_LABEL}");
+    expect(topBar).toContain('href="/"');
+    // Fiyatlandırma üst menüde yok: her modül fiyatını kendi sayfasında sunar.
+    expect(topBar).not.toContain('"/fiyatlandirma"');
     expect(topBar).toContain('href: "/kurumsal", label: "Kurumsal"');
-    expect(topBar).toContain('href: "/rehber", label: "Rehber"');
+    // Rehber dış etiketi tek kelime, yalın.
+    expect(REHBER_NAV_LABEL).toBe("Rehber");
+    expect(topBar).toContain('href: "/rehber", label: REHBER_NAV_LABEL');
     expect(readSrc("app/(public)/layout.tsx")).toContain("PublicTopBar");
     expect(page).toContain("{copy.primaryCta}");
-    expect(page).toContain("{copy.secondaryCta}");
+    expect(page).not.toContain("{copy.secondaryCta}");
     expect(page).toContain("track.href");
     expect(page).toContain("track.cta");
     expect(page).not.toContain("E-Ticaret İşletim Sistemi");
@@ -80,6 +138,7 @@ describe("ana sayfa Hero CTA oturum yüzeyi", () => {
     expect(page).not.toContain("enterCta");
     expect(page).not.toContain("Anasayfaya gir");
     expect(page).not.toContain("Anasayfaya geç");
+    expect(page).not.toContain("Panele geç");
     expect(page).not.toContain("VERTICAL_ROOMS");
     expect(page).not.toContain("ROOM_ICONS");
     expect(page).toContain("copy.chain");
@@ -176,7 +235,9 @@ describe("ana sayfa Hero CTA oturum yüzeyi", () => {
     expect(page).not.toContain("lg:overflow-hidden");
     expect(page).not.toContain("versionBadge");
     expect(page).not.toContain("v1.0.0 Beta");
-    expect(page).not.toContain("hover:-translate-y");
+    // Kartlar bütünüyle tıklanabilir (stretched link); hover'da hafif yükselme bilinçli.
+    expect(page).toContain("CLICKABLE_CARD_CLASS");
+    expect(page).toContain("after:absolute after:inset-0");
     expect(page).toContain("pt-4");
     // M-03: marka ve hesap nav'ı ortak üst menüde; ana sayfa kendi header'ını basmaz.
     const topBar = readSrc("components/public/public-top-bar.tsx");

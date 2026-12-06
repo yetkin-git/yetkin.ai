@@ -1,7 +1,13 @@
 import { z } from "zod";
 import {
+  DUKKAN_DEFAULT_LEVEL,
+  DUKKAN_DELIVERY_MODES,
+  DUKKAN_LEGACY_LEVEL_ALIASES,
+  DUKKAN_LEVELS,
   DUKKAN_SECTORS,
   DUKKAN_TONES,
+  type DukkanDeliveryMode,
+  type DukkanLevelId,
   type DukkanSectorId,
   type DukkanToneId,
 } from "@/lib/tezgah/dukkan/copy";
@@ -19,11 +25,21 @@ function enumIds<T extends string>(ids: readonly T[]): [T, ...T[]] {
 
 const sectorIds = enumIds(DUKKAN_SECTORS.map((sector) => sector.id));
 const toneIds = enumIds(DUKKAN_TONES.map((tone) => tone.id));
+const levelIds = enumIds(DUKKAN_LEVELS.map((level) => level.id));
 
 export const dukkanGenerateRequestSchema = z
   .strictObject({
     businessName: shortText,
     sector: z.enum(sectorIds),
+    level: z.preprocess(
+      (value) => (typeof value === "string" ? (DUKKAN_LEGACY_LEVEL_ALIASES[value] ?? value) : value),
+      z.enum(levelIds).optional().default(DUKKAN_DEFAULT_LEVEL),
+    ),
+    /**
+     * `preview`: canlı önizleme (Basit seviyede ücretsiz, filigranlı). `download`: tam HTML/ZIP.
+     * Standart ve Kurumsal seviyede ayrım yoktur; satın alma doğrulanınca tam teslimat döner.
+     */
+    delivery: z.enum(DUKKAN_DELIVERY_MODES).optional().default("preview"),
     place: shortText,
     whatsapp: z.string().trim().min(10).max(32),
     services: z.string().trim().min(2).max(450),
@@ -31,6 +47,7 @@ export const dukkanGenerateRequestSchema = z
     packages: optionalWindow,
     hours: z.string().trim().max(120).optional().default(""),
     faq: optionalWindow,
+    reviews: optionalWindow,
   })
   .superRefine((value, ctx) => {
     if (!normalizeDukkanWhatsapp(value.whatsapp)) {
@@ -48,9 +65,15 @@ export const dukkanGenerateRequestSchema = z
     if (value.faq.trim() && !parseDukkanFaq(value.faq)) {
       ctx.addIssue({ code: "custom", path: ["faq"], message: "sss" });
     }
+    if (value.reviews.trim() && !parseDukkanReviews(value.reviews)) {
+      ctx.addIssue({ code: "custom", path: ["reviews"], message: "yorum" });
+    }
   });
 
-export type DukkanGenerateRequest = z.infer<typeof dukkanGenerateRequestSchema>;
+/** `delivery` verilmezse `preview` sayılır; çağıranlar yalnızca indirme isterken yazar. */
+export type DukkanGenerateRequest = Omit<z.infer<typeof dukkanGenerateRequestSchema>, "delivery"> & {
+  delivery?: DukkanDeliveryMode;
+};
 
 export type DukkanPackage = {
   name: string;
@@ -63,9 +86,15 @@ export type DukkanFaqItem = {
   answer: string;
 };
 
+export type DukkanReview = {
+  author: string;
+  text: string;
+};
+
 export type DukkanDraft = {
   businessName: string;
   sector: DukkanSectorId;
+  level: DukkanLevelId;
   place: string;
   whatsapp: string;
   services: string[];
@@ -73,6 +102,7 @@ export type DukkanDraft = {
   packages: DukkanPackage[];
   hours: string | null;
   faq: DukkanFaqItem[];
+  reviews: DukkanReview[];
 };
 
 /** `05xx`, `5xx` ve `90…` biçimleri `90` + 10 haneli cep numarasına iner. */
@@ -186,12 +216,47 @@ export function parseDukkanFaq(raw: string): DukkanFaqItem[] | null {
   return items;
 }
 
+/**
+ * İsteğe bağlı müşteri yorumları. Satır: `İsim | Yorum`. En çok 4 satır. Boş girdi `[]`.
+ * Yorumu işletme sahibi yazar; araç yorum uydurmaz.
+ */
+export function parseDukkanReviews(raw: string): DukkanReview[] | null {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return [];
+  }
+  const lines = trimmed
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
+  if (lines.length > 4) {
+    return null;
+  }
+  const items: DukkanReview[] = [];
+  for (const line of lines) {
+    const parts = line.split("|").map((part) => part.trim());
+    if (parts.length !== 2) {
+      return null;
+    }
+    const [author, text] = parts;
+    if (!author || !text) {
+      return null;
+    }
+    if (author.length < 2 || author.length > 40 || text.length < 2 || text.length > 200) {
+      return null;
+    }
+    items.push({ author, text });
+  }
+  return items;
+}
+
 export function readDukkanDraft(input: DukkanGenerateRequest): DukkanDraft | null {
   const whatsapp = normalizeDukkanWhatsapp(input.whatsapp);
   const services = parseDukkanServices(input.services);
   const packages = parseDukkanPackages(input.packages ?? "");
   const faq = parseDukkanFaq(input.faq ?? "");
-  if (!whatsapp || !services || !packages || !faq) {
+  const reviews = parseDukkanReviews(input.reviews ?? "");
+  if (!whatsapp || !services || !packages || !faq || !reviews) {
     return null;
   }
   const hoursRaw = (input.hours ?? "").trim();
@@ -201,6 +266,7 @@ export function readDukkanDraft(input: DukkanGenerateRequest): DukkanDraft | nul
   return {
     businessName: input.businessName.trim(),
     sector: input.sector,
+    level: input.level ?? DUKKAN_DEFAULT_LEVEL,
     place: input.place.trim(),
     whatsapp,
     services,
@@ -208,5 +274,6 @@ export function readDukkanDraft(input: DukkanGenerateRequest): DukkanDraft | nul
     packages,
     hours: hoursRaw.length >= 2 ? hoursRaw : null,
     faq,
+    reviews,
   };
 }

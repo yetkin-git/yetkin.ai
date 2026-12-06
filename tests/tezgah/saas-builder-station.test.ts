@@ -215,7 +215,7 @@ describe("Masa 8 — saas-builder istasyonu (68 → 89+)", () => {
     expect(preview).toContain("data-saas-bridges");
     expect(preview).toContain("data-saas-dukkan-handoff");
     expect(preview).toContain("data-saas-ecommerce");
-    expect(preview).toContain("Dijital Dükkan Vitrinine Geç (dukkan)");
+    expect(preview).toContain("Web Site Oluşturucuya Geç (dukkan)");
     expect(preview).toContain("E-Ticaret Mağaza Kokpitini Aç");
     expect(preview).toContain("data-saas-code-tabs");
     expect(preview).toContain("data-saas-tab-html");

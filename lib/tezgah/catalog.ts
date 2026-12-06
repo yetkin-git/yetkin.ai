@@ -10,7 +10,8 @@ import {
   GRANT_PROVINCES,
   GRANT_RD_LEVELS,
 } from "@/lib/yetkinhibe/grant-brief-axes";
-import { DUKKAN_SECTORS, DUKKAN_TONES } from "@/lib/tezgah/dukkan/copy";
+import { DUKKAN_LEVELS, DUKKAN_SECTORS, DUKKAN_TONES, DUKKAN_TOOL_LABEL } from "@/lib/tezgah/dukkan/copy";
+import { MOBIL_TOOL_LABEL } from "@/lib/tezgah/mobil/copy";
 import { PAZARYERI_MARKETS } from "@/lib/tezgah/pazaryeri/copy";
 import {
   SAAS_PLATFORMS,
@@ -98,14 +99,41 @@ export const TEZGAH_CATALOG_CLOSED_MESSAGE =
 export const TEZGAH_PRO_QUOTA_MESSAGE =
   "30 günlük paketin üretim hakkı doldu. Paket kendiliğinden yenilenmez; acele işin varsa tekil üretim kredisi kullanabilirsin.";
 
+/**
+ * Web Site Analizi çift kilit: hesap başına ömür boyu 1 ücretsiz analiz + alan adı
+ * başına 1 kez ücretsiz analiz. Çıkış yolu yalnız tekil üretim kredisidir; Tezgâh Pro
+ * paketi analizde ek hak vermez, bu yüzden hiçbir kapanış metni "Pro pakete geç" demez.
+ */
 export const TEZGAH_TETKIK_GUEST_QUOTA_MESSAGE =
-  "Ücretsiz web site analizi hakkın kullanıldı. Giriş yapıp 30 günlük erişim paketi veya üretim kredisi ile yeni analiz al.";
+  "Ücretsiz web site analizi hakkın (hesap başına ömür boyu 1) kullanıldı. Giriş yapıp tekil üretim kredisiyle yeni analiz alabilirsin.";
 
 export const TEZGAH_TETKIK_MEMBER_QUOTA_MESSAGE =
-  "Ücretsiz web site analizi hakkın (ömür boyu 1) kullanıldı.";
+  "Ücretsiz web site analizi hakkın (hesap başına ömür boyu 1) kullanıldı.";
+
+/** Kredi satışı açıkken üye kapanış metni. "Aylık" havuz dili taşımaz. */
+export const TEZGAH_TETKIK_MEMBER_PAID_MESSAGE =
+  "Ücretsiz web site analizi hakkın (hesap başına ömür boyu 1) kullanıldı. Yeni analiz için tekil üretim kredisiyle devam edebilirsin.";
 
 export const TEZGAH_TETKIK_DOMAIN_CLAIMED_MESSAGE =
-  "Bu web sitesi için ücretsiz analiz hakkı daha önce kullanıldı. Yeni veya tekrar analiz için Pro pakete geç veya kredi kullan.";
+  "Bu alan adı için ücretsiz analiz hakkı daha önce kullanıldı (alan adı başına 1 kez). Yeni analiz için hesabınla tekil üretim kredisiyle devam edebilirsin.";
+
+/** `/tetkik` kamu hattı kredi kullanmaz; hak bittiyse analiz Tezgâh'ta tekil krediyle sürer. */
+export const TEZGAH_TETKIK_PUBLIC_CREDIT_MESSAGE =
+  "Ücretsiz web site analizi hakkın bitti. Tekil üretim kredisiyle analize Tezgâh'ta devam edebilirsin.";
+
+/**
+ * Şablon araçları (Web Site Oluşturucu `dukkan`, Mobil Vitrin `mobil`) ticari kuralı:
+ * - Basit seviye ve Mobil Vitrin: üretim ve canlı önizleme ücretsizdir; tam HTML/ZIP indirmesi
+ *   sunucuda hak/kredi kapısından geçer.
+ * - Standart ve Kurumsal seviye: üretim ve önizleme dahil satın alma doğrulaması ister.
+ */
+export const TEZGAH_TEMPLATE_QUOTA_LINE = "Önizleme ücretsiz · indirme 1 hak/kredi" as const;
+
+export const TEZGAH_TEMPLATE_PAID_LEVEL_MESSAGE =
+  "Standart ve Kurumsal web sitesi satın almayla açılır: 30 günlük Tezgâh Pro erişimi veya tekil üretim kredisi gerekir. Basit seviyede önizleme ücretsizdir.";
+
+export const TEZGAH_TEMPLATE_DOWNLOAD_NOTE =
+  "Önizleme ücretsizdir. HTML ve ZIP dosyalarını indirmek 1 üretim hakkı veya kredisi harcar.";
 
 export const TEZGAH_CREDIT_PACK_SIZE = 10;
 
@@ -126,6 +154,7 @@ export const TEZGAH_TOOL_POOL: Record<TezgahToolId, TezgahToolPool> = {
   grant: "lite",
   ecommerce: "lite",
   dukkan: "free_template",
+  mobil: "free_template",
   "studio-photo": "lite",
   "technical-drawing": "local",
   "saas-builder": "local",
@@ -157,6 +186,7 @@ export const TEZGAH_DESK_TOOL_IDS = [
   "proposal",
   "tetkik",
   "dukkan",
+  "mobil",
   "reklam",
   "pazaryeri",
   "studio-photo",
@@ -394,9 +424,93 @@ export const TEZGAH_TOOLS: readonly TezgahTool[] = [
   },
   {
     id: "dukkan",
-    label: "Sektörel Dijital Dükkan",
-    blurb: "12 sektöre göre tek sayfalık vitrin. Paket kartı ve SSS isteğe bağlı; html ve zip iner.",
-    fileStem: "dijital-dukkan",
+    label: DUKKAN_TOOL_LABEL,
+    blurb:
+      "Tek tıkla kurumsal veya vitrin web sitesi kurar. Seviyeni seç (Basit, Standart, Kurumsal). Basit önizleme ücretsizdir; HTML/ZIP indirmek hak veya kredi harcar. Standart ve Kurumsal satın almayla açılır.",
+    fileStem: "web-site",
+    fields: [
+      {
+        name: "businessName",
+        label: "İşletme adı",
+        placeholder: "Karaoğlu Fırın",
+        kind: "text",
+      },
+      {
+        name: "sector",
+        label: "Sektör",
+        placeholder: "Sektör seç",
+        kind: "select",
+        options: DUKKAN_SECTORS.map((sector) => ({ value: sector.id, label: sector.label })),
+      },
+      {
+        name: "level",
+        label: "Site Seviyesi",
+        placeholder: "Seviye seç",
+        kind: "select",
+        options: DUKKAN_LEVELS.map((level) => ({ value: level.id, label: `${level.label} — ${level.summary}` })),
+      },
+      {
+        name: "place",
+        label: "Şehir / ilçe",
+        placeholder: "Kadıköy, İstanbul",
+        kind: "text",
+      },
+      {
+        name: "whatsapp",
+        label: "WhatsApp",
+        placeholder: "0532 000 00 00",
+        kind: "text",
+      },
+      {
+        name: "services",
+        label: "Hizmetler",
+        placeholder: "Taze ekmek\nPoğaça\nSimit",
+        kind: "textarea",
+      },
+      {
+        name: "packages",
+        label: "Vitrin paketleri (isteğe bağlı · Standart ve Pro)",
+        placeholder: "Sabah Paketi | Poğaça + çay | 120 TL\nÖğle Menü | Çorba + ana yemek | 280 TL",
+        kind: "textarea",
+        optional: true,
+      },
+      {
+        name: "hours",
+        label: "Çalışma saatleri (isteğe bağlı)",
+        placeholder: "Hafta içi 08:00–20:00",
+        kind: "text",
+        optional: true,
+      },
+      {
+        name: "faq",
+        label: "Kısa SSS (isteğe bağlı · Standart ve Pro)",
+        placeholder: "Teslimat var mı? | Aynı gün mahalle içi.\nPark yeri? | Cadde üzerinde.",
+        kind: "textarea",
+        optional: true,
+      },
+      {
+        name: "reviews",
+        label: "Müşteri yorumları (isteğe bağlı · Standart ve Pro)",
+        placeholder: "Ayşe K. | Poğaçalar sıcacık geldi.\nMehmet T. | Sabah siparişi hep zamanında.",
+        kind: "textarea",
+        optional: true,
+      },
+      {
+        name: "tone",
+        label: "Ton",
+        placeholder: "Ton seç",
+        kind: "select",
+        options: DUKKAN_TONES.map((tone) => ({ value: tone.id, label: tone.label })),
+      },
+    ],
+    cta: { href: "/panel/e-ticaret", label: "E-Ticaret Mağazası Aç" },
+  },
+  {
+    id: "mobil",
+    label: MOBIL_TOOL_LABEL,
+    blurb:
+      "İşletme bilgilerinden alt navigasyon çubuklu, tek tıkla WhatsApp ve arama aksiyonlu, ana ekrana eklenebilir mobil vitrin. Telefon önizlemesi ücretsizdir; manifest.json, HTML ve ZIP paketini indirmek hak veya kredi harcar.",
+    fileStem: "mobil-vitrin",
     fields: [
       {
         name: "businessName",
@@ -430,24 +544,10 @@ export const TEZGAH_TOOLS: readonly TezgahTool[] = [
         kind: "textarea",
       },
       {
-        name: "packages",
-        label: "Vitrin paketleri (isteğe bağlı)",
-        placeholder: "Sabah Paketi | Poğaça + çay | 120 TL\nÖğle Menü | Çorba + ana yemek | 280 TL",
-        kind: "textarea",
-        optional: true,
-      },
-      {
         name: "hours",
         label: "Çalışma saatleri (isteğe bağlı)",
         placeholder: "Hafta içi 08:00–20:00",
         kind: "text",
-        optional: true,
-      },
-      {
-        name: "faq",
-        label: "Kısa SSS (isteğe bağlı)",
-        placeholder: "Teslimat var mı? | Aynı gün mahalle içi.\nPark yeri? | Cadde üzerinde.",
-        kind: "textarea",
         optional: true,
       },
       {
@@ -458,7 +558,7 @@ export const TEZGAH_TOOLS: readonly TezgahTool[] = [
         options: DUKKAN_TONES.map((tone) => ({ value: tone.id, label: tone.label })),
       },
     ],
-    cta: { href: "/panel/e-ticaret", label: "E-Ticaret Mağazası Aç" },
+    cta: null,
   },
   {
     id: "reklam",
@@ -804,12 +904,16 @@ export function tezgahPoolQuotaLine(
   limit: number,
   guest = false,
 ): string {
+  if (pool === "free_template") {
+    // Şablon araçlarında önizleme ücretsizdir; "Sınırsız" denmez, indirme hak/kredi harcar.
+    return TEZGAH_TEMPLATE_QUOTA_LINE;
+  }
   if (isTezgahQuotaExemptPool(pool)) {
     return TEZGAH_UNLIMITED_QUOTA_LINE;
   }
   if (pool === "tetkik") {
     if (remaining <= 0) {
-      return "0 / 1 — Pro veya Kredi gerekli";
+      return "0 / 1 — tekil kredi gerekli";
     }
     return `Kalan ücretsiz analiz hakkın: ${remaining} / ${limit}`;
   }
@@ -829,7 +933,7 @@ export function tezgahPoolQuotaLineForLane(
 ): string {
   if (lane === "pro" && !isTezgahQuotaExemptPool(pool)) {
     if (pool === "tetkik") {
-      return `Pro — ömür boyu analiz hakkı · kalan ${remaining}`;
+      return `Ömür boyu analiz hakkı · kalan ${remaining}`;
     }
     return tezgahProQuotaLine(remaining, limit);
   }
@@ -866,6 +970,7 @@ const TEZGAH_SEAL_PATHS: Record<TezgahToolId, typeof TEZGAH_SEAL_HREF> = {
   grant: TEZGAH_SEAL_HREF,
   tetkik: TEZGAH_SEAL_HREF,
   dukkan: TEZGAH_SEAL_HREF,
+  mobil: TEZGAH_SEAL_HREF,
   reklam: TEZGAH_SEAL_HREF,
   pazaryeri: TEZGAH_SEAL_HREF,
   "studio-photo": TEZGAH_SEAL_HREF,

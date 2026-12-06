@@ -553,7 +553,7 @@ export function ProStudioPreview({
         {dukkanHref ? (
           <div className="mt-4 flex flex-wrap gap-2 print:hidden" data-saas-bridges="">
             <LinkButton href={dukkanHref as Route} variant="outline" data-saas-dukkan-handoff="">
-              Dijital Dükkan Vitrinine Geç (dukkan)
+              Web Site Oluşturucuya Geç (dukkan)
             </LinkButton>
             <LinkButton
               href={saasBuilderEcommerceHref(signedIn)}

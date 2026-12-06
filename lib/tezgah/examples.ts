@@ -19,6 +19,15 @@ export const TEZGAH_EXAMPLES: Record<TezgahDeskToolId, Record<string, string>> =
   dukkan: {
     businessName: "Karaoğlu Fırın",
     sector: "restoran",
+    level: "standart",
+    place: "Kadıköy, İstanbul",
+    whatsapp: "05320000000",
+    services: "Taze ekmek\nPoğaça\nSimit",
+    tone: "sicak",
+  },
+  mobil: {
+    businessName: "Karaoğlu Fırın",
+    sector: "restoran",
     place: "Kadıköy, İstanbul",
     whatsapp: "05320000000",
     services: "Taze ekmek\nPoğaça\nSimit",

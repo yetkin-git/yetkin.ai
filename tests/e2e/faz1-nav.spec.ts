@@ -11,18 +11,34 @@ test.describe("Faz 1 kamu navigasyonu", () => {
         name: "KOBİ ve e-ticaret için akıllı iş araçları",
       }),
     ).toBeVisible();
-    await expect(page.getByRole("link", { name: "Ürün açıklaması oluştur" })).toHaveAttribute(
+    await expect(page.getByRole("link", { name: "Web Siteni Ücretsiz Analiz Et" })).toHaveAttribute(
+      "href",
+      "/tetkik",
+    );
+    await expect(page.getByRole("link", { name: "Web Sitesi Oluştur", exact: true })).toHaveAttribute(
+      "href",
+      "/tezgah?tool=dukkan",
+    );
+    await expect(page.getByRole("link", { name: "Açıklamayı oluştur" })).toHaveAttribute(
       "href",
       "/tezgah?tool=ecommerce",
     );
-    await expect(page.locator("#home-production-quota")).toContainText("Kayıt veya ödeme gerekmez");
-    await expect(page.getByRole("link", { name: "Paketleri İncele" })).toHaveAttribute(
-      "href",
-      "/fiyatlandirma",
-    );
+    await expect(page.locator("#home-production-quota")).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Paketleri İncele" })).toHaveCount(0);
+    await expect(
+      page.getByRole("contentinfo").getByRole("link", { name: "Fiyatlandırma" }),
+    ).toHaveAttribute("href", "/fiyatlandirma");
     await expect(page.getByRole("link", { name: "Tezgâh", exact: true })).toHaveAttribute(
       "href",
       "/tezgah",
+    );
+    await expect(page.getByRole("link", { name: "Ön Panel", exact: true }).first()).toHaveAttribute(
+      "href",
+      "/",
+    );
+    await expect(page.getByRole("link", { name: "Kariyer", exact: true }).first()).toHaveAttribute(
+      "href",
+      "/career",
     );
     await expect(page.getByRole("link", { name: "Fiyatlar" }).first()).toHaveAttribute(
       "href",
@@ -32,7 +48,7 @@ test.describe("Faz 1 kamu navigasyonu", () => {
       "href",
       "/kurumsal",
     );
-    await expect(page.getByRole("link", { name: "Nasıl Çalışır?" }).first()).toHaveAttribute(
+    await expect(page.getByRole("link", { name: "Rehber", exact: true }).first()).toHaveAttribute(
       "href",
       "/rehber",
     );
@@ -43,7 +59,7 @@ test.describe("Faz 1 kamu navigasyonu", () => {
     await expect(page.getByRole("link", { name: "Anasayfaya geç" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Anasayfaya gir" })).toHaveCount(0);
     await expect(
-      page.getByText("Ürün bilgilerini yaz; mağazan için düzenleyebileceğin bir başlık ve açıklama taslağı al."),
+      page.getByText("Web siteni analiz et, tek tıkla kurumsal siteni oluştur ya da ürün ve teklif metinlerini kayıt olmadan hazırla."),
     ).toBeVisible();
     await expect(page.getByRole("link", { name: "Ücretsiz sınavı incele" })).toHaveAttribute("href", "/career#yetkincv");
     await expect(page.getByRole("link", { name: "Taramayı aç" })).toBeVisible();

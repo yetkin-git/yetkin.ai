@@ -9,6 +9,7 @@ import { LinkButton } from "@/components/ui/link-button";
 import { PublicHero } from "@/components/ui/public-hero";
 import { getSession } from "@/lib/kernel/auth/session";
 import { PUBLIC_GUIDES, guidePath } from "@/lib/copy/guides";
+import { REHBER_NAV_LABEL } from "@/lib/copy/platform-discovery";
 import { PUBLIC_SEN } from "@/lib/copy/sen-voice/public";
 import { breadcrumbListJsonLd, faqPageJsonLd, jsonLdDocument } from "@/lib/copy/json-ld";
 import { GUIDE_FAQ, PAGE_SEO, pageMetadata } from "@/lib/copy/seo";
@@ -67,7 +68,7 @@ export default async function GuidePage({
       />
 
       <PublicHero
-        eyebrow="Rehber · İş akışı"
+        eyebrow={REHBER_NAV_LABEL}
         title="Hangi modülü kuruyorsun? Adım adım gör."
         description="Beş aktif modülün uçtan uca kurulum akışı: Üret → Sat → Finanse et → Kanıtla → Ekibini Kur. Her adımda süre, girdi, çıktı ve pratik ipucu. Önce akışı gör, sonra hesabını aç."
       >

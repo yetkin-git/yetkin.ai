@@ -10,8 +10,8 @@ import { LegalSiteFooter } from "@/components/legal/legal-site-footer";
  * (`/fiyatlandirma`, `/kurumsal`, `/rehber`, `/legal`, `/iletisim`, `/hakkimizda`,
  * `/sozluk`, `/tetkik`, `/career/vitrin`) da aynı navigasyonu görür.
  *
- * Üst menü `sticky` değildir; alt bilgi de akış düzenindedir (sabit katman yoktur).
- * Menü ve alt bilgi sayfayla birlikte kayar, içerik arama motoru için normal akışta kalır.
+ * Üst menü `sticky top-0 z-40`'tır (kaydırmada üstte kalır); alt bilgi akış düzenindedir
+ * (sabit katman yoktur), içerik arama motoru için normal akışta kalır.
  */
 export default function PublicLayout({ children }: { children: ReactNode }) {
   return (

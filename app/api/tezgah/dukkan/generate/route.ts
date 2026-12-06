@@ -12,9 +12,11 @@ import { clipFormSnapshot } from "@/lib/tezgah/form-snapshot";
 import { dukkanGenerateRequestSchema } from "@/lib/tezgah/dukkan/schema";
 
 /**
- * Sektörel dijital dükkan. Kenar `public`; günlük hak handler'dadır.
+ * Web Site Oluşturucu (Basit / Standart / Kurumsal). Araç kimliği geriye dönük uyum için `dukkan` kalır.
+ * Kenar `public`; hak/kredi kapısı motordadır (`generateDukkanPage`):
+ * Basit önizleme ücretsiz, Basit indirme hak/kredi ister, Standart ve Kurumsal satın alma ister.
  * Yol `/generate` ile bittiği için kenar ayrıca `llmIp` patlama kalkanını uygular.
- * Sayfa şablondan basılır. Cüzdan yazılmaz.
+ * Sayfa şablondan basılır. Arşiv ve cüzdan yalnız tam teslimatta (`delivery: "full"`) yazılır.
  */
 export const auth = "public" as const;
 
@@ -47,17 +49,23 @@ export async function POST(request: Request) {
     if (!result.ok) {
       return jsonFail(result.error, result.status, requestId, request);
     }
-    const outputId = await recordSignedTezgahOutput({
-      userId: actor.userId,
-      guest: actor.guest,
-      toolKey: "dukkan",
-      title: parsed.data.businessName,
-      inputSummary: clipFormSnapshot(parsed.data),
-      outputContent: result.html,
-    });
+    const outputId =
+      result.delivery === "full" && result.html
+        ? await recordSignedTezgahOutput({
+            userId: actor.userId,
+            guest: actor.guest,
+            toolKey: "dukkan",
+            title: parsed.data.businessName,
+            inputSummary: clipFormSnapshot(parsed.data),
+            outputContent: result.html,
+          })
+        : null;
     return jsonOk(
       {
         tool: result.tool,
+        level: result.level,
+        delivery: result.delivery,
+        previewHtml: result.previewHtml,
         html: result.html,
         guide: result.guide,
         zipBase64: result.zipBase64,
@@ -65,6 +73,7 @@ export async function POST(request: Request) {
         seals: result.seals,
         filename: result.filename,
         zipFilename: result.zipFilename,
+        lane: result.lane,
         remaining: result.remaining,
         limit: result.limit,
         guest: result.guest,

@@ -27,6 +27,7 @@ describe("Faz 2 performans — workbench kod bölme", () => {
 
     const heavy = [
       { name: "DukkanPreview", module: "@/components/tezgah/dukkan-preview" },
+      { name: "MobilPreview", module: "@/components/tezgah/mobil-preview" },
       { name: "PazaryeriPreview", module: "@/components/tezgah/pazaryeri-preview" },
       { name: "ProStudioPreview", module: "@/components/tezgah/pro-studio-preview" },
       { name: "TetkikReportView", module: "@/components/tezgah/tetkik-report" },
@@ -49,8 +50,8 @@ describe("Faz 2 performans — workbench kod bölme", () => {
     // Her dinamik yükleme bir iskelet taşır (boş kutu / CLS yok).
     const dynamicCalls = workbench.match(/dynamic\(/g) ?? [];
     const loadingHints = workbench.match(/loading: \(\) =>/g) ?? [];
-    expect(dynamicCalls.length).toBe(5);
-    expect(loadingHints.length).toBe(5);
+    expect(dynamicCalls.length).toBe(6);
+    expect(loadingHints.length).toBe(6);
     expect(workbench).toContain("TezgahSurfaceSkeleton");
   });
 

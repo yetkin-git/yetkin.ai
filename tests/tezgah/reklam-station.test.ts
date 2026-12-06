@@ -191,7 +191,7 @@ describe("reklam istasyonu — A/B matris, kalkan, CSV, köprü", () => {
     expect(preview).toContain("Meta Ads CSV İndir");
     expect(preview).toContain("Word (.docx) İndir");
     expect(preview).toContain("PDF İndir");
-    expect(preview).toContain("Bu Kampanya İçin Dijital Dükkan Kur");
+    expect(preview).toContain("Bu Kampanya İçin Web Sitesi Kur");
     expect(preview).toContain("Reklam Görseli Hazırla");
     expect(preview).toContain("data-reklam-dukkan-handoff");
     expect(preview).toContain("data-reklam-studio-handoff");

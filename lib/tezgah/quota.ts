@@ -16,6 +16,7 @@ import {
   TEZGAH_TETKIK_DATE_KEY,
   TEZGAH_TETKIK_GUEST_QUOTA_MESSAGE,
   TEZGAH_TETKIK_LIFETIME_LIMIT,
+  TEZGAH_TETKIK_MEMBER_PAID_MESSAGE,
   TEZGAH_TETKIK_MEMBER_QUOTA_MESSAGE,
   type TezgahPoolKey,
 } from "@/lib/tezgah/catalog";
@@ -81,7 +82,7 @@ export type TezgahQuotaSnapshot = {
   commandKey: string | null;
   hold: TezgahCreditHold | null;
   error: string | null;
-  status: 400 | 429 | null;
+  status: 400 | 402 | 429 | null;
   /** Bu ay devreden kredi. `limit` bunu içerir; `rollover` ayrıştırır (UI dili için). */
   rollover?: number;
   /** Periyot anahtarı: üyede `YYYY-MM`, misafirde `YYYY-MM-DD`, tetkikte `lifetime`. */
@@ -494,7 +495,8 @@ function closedMessage(
     if (guest) {
       return TEZGAH_TETKIK_GUEST_QUOTA_MESSAGE;
     }
-    return paywall ? TEZGAH_MEMBER_PAID_MESSAGE : TEZGAH_TETKIK_MEMBER_QUOTA_MESSAGE;
+    // Analiz hakkı aylık değil ömür boyudur; "aylık havuz" ve "Pro pakete geç" dili basılmaz.
+    return paywall ? TEZGAH_TETKIK_MEMBER_PAID_MESSAGE : TEZGAH_TETKIK_MEMBER_QUOTA_MESSAGE;
   }
   if (guest) {
     return TEZGAH_GUEST_QUOTA_MESSAGE;
@@ -519,7 +521,7 @@ function snapshot(input: {
   commandKey?: string | null;
   hold?: TezgahCreditHold | null;
   error?: string | null;
-  status?: 400 | 429 | null;
+  status?: 400 | 402 | 429 | null;
   rollover?: number;
   periodKey?: string;
 }): TezgahQuotaSnapshot {
@@ -1029,6 +1031,85 @@ export async function consumeTezgahQuota(
     hold: hold.hold,
     rollover,
     periodKey,
+  });
+}
+
+/**
+ * Yalnız **satın alınmış** hat: Tezgâh Pro penceresi veya tekil üretim kredisi.
+ *
+ * Ücretsiz havuz (misafir günlük, üye aylık) bu çağrıda **hiçbir zaman** okunmaz veya düşülmez;
+ * ücretsiz hakkın varlığı kapıyı açmaz. Web Site Oluşturucu'nun Standart ve Kurumsal seviyeleri
+ * bu kapıdan geçer. Misafir (oturumsuz) her zaman kapalıdır: kredi ve Pro hesaba bağlıdır.
+ *
+ * Pro penceresi tükendiyse `consumeTezgahQuota`'nın kredi yedeği ve Pro cümlesi aynen çalışır.
+ * `closedError`, satın alma gerektiğini söyleyen ürün cümlesidir (kapı kapalıysa o basılır).
+ */
+export async function consumeTezgahPaidOnlySlot(
+  actorId: string,
+  guest: boolean,
+  now = new Date(),
+  command: TezgahQuotaCommand | null = null,
+  poolKey: TezgahPoolKey = "lite",
+  closedError = "Bu üretim satın almayla açılır.",
+): Promise<TezgahQuotaSnapshot> {
+  const closed = (
+    error: string,
+    status: 400 | 402 | 429,
+    extra: { remaining?: number; paywall?: boolean } = {},
+  ): TezgahQuotaSnapshot =>
+    snapshot({
+      allowed: false,
+      remaining: extra.remaining ?? 0,
+      limit: 0,
+      used: 0,
+      guest,
+      lane: "closed",
+      poolKey,
+      paywall: extra.paywall ?? true,
+      error,
+      status,
+    });
+  if (guest) {
+    return closed(closedError, 402);
+  }
+  if (await readTezgahProActive(actorId, now)) {
+    // Pro penceresi kendi satırında sayılır; ücretsiz ay satırına yazılmaz.
+    const slot = await consumeTezgahQuota(actorId, false, now, command, poolKey);
+    if (slot.allowed || slot.status === 400) {
+      return slot;
+    }
+    // Pro tavanı doldu ve kredi de yok: satın alma cümlesi ürün dilinde.
+    return closed(slot.error ?? closedError, 402, { paywall: slot.paywall });
+  }
+  const credit = await readTezgahCreditRemaining(actorId);
+  const pack = await readTezgahPackAmount();
+  if (!credit || credit.remaining <= 0 || credit.unitMinor <= 0 || pack == null) {
+    return closed(closedError, 402, { paywall: pack != null });
+  }
+  if (!command) {
+    return closed("Ücretli üretim Idempotency-Key ister.", 400, { remaining: credit.remaining });
+  }
+  const hold = await beginTezgahCreditHold({
+    userId: actorId,
+    commandKey: command.key,
+    requestHash: command.requestHash,
+    unitMinor: credit.unitMinor,
+    now,
+  });
+  if (!hold.ok) {
+    return closed(hold.error, hold.status);
+  }
+  return snapshot({
+    allowed: true,
+    remaining: Math.max(0, credit.remaining - 1),
+    limit: credit.remaining,
+    used: 0,
+    guest: false,
+    lane: "credit",
+    poolKey,
+    commandKey: command.key,
+    hold: hold.hold,
+    paywall: true,
   });
 }
 

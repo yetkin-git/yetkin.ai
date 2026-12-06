@@ -173,6 +173,7 @@ export const ROUTE_AUTH_MAP = {
   "/api/tezgah/grant/generate": "public",
   "/api/tezgah/grant/match": "public",
   "/api/tezgah/guest-checkout": "public",
+  "/api/tezgah/mobil/generate": "public",
   "/api/tezgah/offers": "public",
   "/api/tezgah/outputs": "session",
   "/api/tezgah/outputs/[id]": "session",

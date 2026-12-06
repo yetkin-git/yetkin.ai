@@ -7,6 +7,7 @@ import { parseHomepageHtml } from "@/lib/tezgah/tetkik/parse-html";
 const BASE: DukkanGenerateRequest = {
   businessName: "Karaoğlu Fırın",
   sector: "restoran",
+  level: "standart",
   place: "Kadıköy",
   whatsapp: "0532 111 22 33",
   services: "Taze ekmek\nPoğaça\nSimit",
@@ -14,6 +15,7 @@ const BASE: DukkanGenerateRequest = {
   packages: "",
   hours: "",
   faq: "",
+  reviews: "",
 };
 
 function draft(overrides: Partial<DukkanGenerateRequest> = {}): DukkanDraft {

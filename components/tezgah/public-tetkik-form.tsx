@@ -6,6 +6,7 @@ import type { Route } from "next";
 import { Button } from "@/components/ui/button";
 import { IconArrow, IconSearch } from "@/components/ui/icons";
 import { INPUT_SURFACE_CLASS } from "@/components/ui/input";
+import { TETKIK_FREE_RULE_LINE } from "@/lib/copy/free-quota";
 import { withRailApiVersion } from "@/lib/ui/rail-client-fetch";
 
 const CRITERIA = [
@@ -96,7 +97,14 @@ export function PublicTetkikForm() {
         Sitenin SEO uyumunu, ikna gücünü ve satışa dönüşüm performansını analiz eder; eksikleri hazır
         çözümlerle sunar.
       </p>
-      {error ? <p className="text-sm text-[var(--rose)]">{error}</p> : null}
+      <p className="text-xs leading-5 text-slate-500" data-tetkik-free-rule="">
+        {TETKIK_FREE_RULE_LINE}
+      </p>
+      {error ? (
+        <p className="text-sm text-[var(--rose)]" role="alert">
+          {error}
+        </p>
+      ) : null}
     </form>
   );
 }

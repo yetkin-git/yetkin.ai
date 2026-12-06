@@ -156,7 +156,7 @@ describe("korumalı yazma yolları", () => {
 });
 
 describe("kenar kararları", () => {
-  it("müze yolunu 404, /kayit yolunu 308 yapar; kök marka iniş sayfasıdır; panel Genel Bakış'tır", () => {
+  it("müze yolunu 404, /kayit yolunu 308 yapar; kök marka iniş sayfasıdır; /dashboard Anasayfa'dır", () => {
     expect(decideEdgeAction("/yetkin.ai", false)).toEqual({ kind: "museum-404" });
     expect(decideEdgeAction("/kayit/", false)).toEqual({ kind: "kayit-308" });
     // P1 tedavi: kök 308 kilidi kalktı; `/` markayı anlatan indeksli iniş sayfasıdır.
@@ -164,8 +164,8 @@ describe("kenar kararları", () => {
     expect(decideEdgeAction("/", true)).toEqual({ kind: "next" });
     expect(decideEdgeAction("/academy", false)).toEqual({ kind: "frozen-410" });
     expect(decideEdgeAction("/dashboard", false)).toEqual({ kind: "next" });
-    expect(VERTICAL_ROOMS.find((room) => room.id === "dashboard")?.label).toBe("Ana Panel");
-    expect(VERTICAL_ROOMS.find((room) => room.id === "dashboard")?.label).not.toBe("Anasayfa");
+    expect(VERTICAL_ROOMS.find((room) => room.id === "dashboard")?.label).toBe("Anasayfa");
+    expect(VERTICAL_ROOMS.find((room) => room.id === "dashboard")?.label).not.toBe("Ana Panel");
   });
 
   it("oturumsuz korumalı yolu /login 307 yapar; oturum ipucu varsa geçirir", () => {

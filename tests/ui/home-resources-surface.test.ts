@@ -42,6 +42,18 @@ describe("Faz 2 SEO — yetim sayfa kapanışı ve sitemap kapsamı", () => {
     expect(page).toContain("{resource.cta}");
     expect(page).toContain("href={resource.href as Route}");
 
+    // Dürüst ayrım: açık araçlar ile platform tanıtım içeriği ayrı gruplarda basılır.
+    expect(page).toContain("data-home-resources-group");
+    expect(page).toContain("copy.resourceGroups[kind]");
+    expect(page).toContain("resource.kind === kind");
+
+    // Tam kart tıklanabilirliği: kart sınıfı + stretched link; ayrı alt buton yok.
+    const section = page.slice(page.indexOf("data-home-resources="), page.indexOf("<LandingFaq"));
+    expect(section).toContain("CLICKABLE_CARD_CLASS");
+    expect(section).toContain("STRETCHED_LINK_CLASS");
+    expect(section).not.toContain("<LinkButton");
+    expect(section).not.toContain("hover:underline");
+
     // Bölüm footer değildir: yasal bağ listesini okumaz.
     expect(page).not.toContain("LEGAL_FOOTER_LINKS");
     expect(page).not.toContain("LegalSiteFooter");
@@ -58,6 +70,20 @@ describe("Faz 2 SEO — yetim sayfa kapanışı ve sitemap kapsamı", () => {
       expect(row.body.length).toBeGreaterThan(20);
       expect(row.cta.length).toBeGreaterThan(0);
     }
+
+    // Başlık ve açıklama platform içeriğini "ücretsiz araç" diye sunmaz.
+    expect(copy.resourcesTitle).toBe("Platform Rehberi ve Açık Araçlar");
+    expect(copy.resourcesTitle).not.toMatch(/ücretsiz/i);
+    expect(copy.resourcesLead).not.toMatch(/hepsi ücretsiz/i);
+
+    // Yalnız işlevsel araçlar "tool"; sözlük/rehber/vitrin "platform".
+    expect(Object.fromEntries(copy.resources.map((row) => [row.href, row.kind]))).toEqual({
+      "/sozluk": "platform",
+      "/tetkik": "tool",
+      "/rehber": "platform",
+      "/career/vitrin": "platform",
+      "/pazaryeri-kar-hesaplama": "tool",
+    });
 
     // Hiçbiri korumalı ya da kapalı bir odaya gitmez.
     for (const href of hrefs) {

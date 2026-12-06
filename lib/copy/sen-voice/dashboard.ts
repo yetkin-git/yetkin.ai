@@ -1,10 +1,11 @@
 import { YETKIN_BRAND } from "@/lib/copy/brand";
 import { MEMBER_QUOTA_EMPTY_LINE } from "@/lib/copy/free-quota";
+import { ANASAYFA_NAV_LABEL } from "@/lib/copy/platform-discovery";
 
 /** Rail SEN aksı — Dashboard kokpiti. Müze sen-voice kopyalanmaz. */
 
 const WELCOME_TITLE = "Hoş Geldin";
-const OVERVIEW_TITLE = "Genel Bakış";
+const OVERVIEW_TITLE = ANASAYFA_NAV_LABEL;
 
 function greetingGivenName(displayName: string | null | undefined): string | null {
   const trimmed = displayName?.trim();
@@ -31,7 +32,7 @@ export function dashboardWelcomeTitle(input: {
 }
 
 export const DASHBOARD_SEN = {
-  eyebrow: "Genel Bakış",
+  eyebrow: ANASAYFA_NAV_LABEL,
   title: WELCOME_TITLE,
   overviewTitle: OVERVIEW_TITLE,
   welcomeTitle: dashboardWelcomeTitle,

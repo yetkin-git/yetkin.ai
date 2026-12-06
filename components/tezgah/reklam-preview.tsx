@@ -156,7 +156,7 @@ export function ReklamPreview({
         </div>
         <div className="mt-5 flex flex-wrap gap-2 border-t border-[var(--border)] pt-4 print:hidden" data-reklam-bridges="">
           <LinkButton href={dukkanHref} variant="success" size="sm" data-reklam-dukkan-handoff="">
-            Bu Kampanya İçin Dijital Dükkan Kur
+            Bu Kampanya İçin Web Sitesi Kur
           </LinkButton>
           <LinkButton href={studioHref as Route} variant="outline" size="sm" data-reklam-studio-handoff="">
             Reklam Görseli Hazırla (studio-photo)

@@ -5,6 +5,7 @@ import {
   TEZGAH_PRO_MONTHLY_CREDITS,
   TEZGAH_PRO_QUOTA_MESSAGE,
   TEZGAH_TETKIK_DATE_KEY,
+  TEZGAH_TEMPLATE_QUOTA_LINE,
   TEZGAH_TETKIK_GUEST_QUOTA_MESSAGE,
   tezgahPoolQuotaLine,
   tezgahPoolQuotaLineForLane,
@@ -205,10 +206,11 @@ describe("tezgâh tetkik ömür boyu kota", () => {
 
   it("rozet metinleri kredi dilini basar", () => {
     expect(tezgahPoolQuotaLine("tetkik", 1, 1)).toBe("Kalan ücretsiz analiz hakkın: 1 / 1");
-    expect(tezgahPoolQuotaLine("tetkik", 0, 1)).toBe("0 / 1 — Pro veya Kredi gerekli");
+    expect(tezgahPoolQuotaLine("tetkik", 0, 1)).toBe("0 / 1 — tekil kredi gerekli");
     expect(tezgahPoolQuotaLine("lite", 27, 30)).toBe("Kalan üretim hakkı: 27 / 30");
     expect(tezgahPoolQuotaLine("lite", 2, 3, true)).toBe("Bugünkü ücretsiz hakkın: 2 / 3");
-    expect(tezgahToolQuotaLine("dukkan", 1, 1)).toBe("Sınırsız — hak düşmez");
+    expect(tezgahToolQuotaLine("dukkan", 1, 1)).toBe(TEZGAH_TEMPLATE_QUOTA_LINE);
+    expect(TEZGAH_TEMPLATE_QUOTA_LINE).toBe("Önizleme ücretsiz · indirme 1 hak/kredi");
     expect(tezgahToolQuotaLine("studio-photo", 27, 30)).toBe("Kalan üretim hakkı: 27 / 30");
   });
 
@@ -222,11 +224,9 @@ describe("tezgâh tetkik ömür boyu kota", () => {
     expect(
       tezgahToolQuotaLineForLane("proposal", 500, TEZGAH_PRO_MONTHLY_CREDITS, "pro"),
     ).not.toContain("ücretsiz");
-    expect(tezgahPoolQuotaLineForLane("tetkik", 0, 1, "pro")).toContain("ömür boyu");
+    expect(tezgahPoolQuotaLineForLane("tetkik", 0, 1, "pro")).toContain("Ömür boyu");
     expect(tezgahPoolQuotaLineForLane("lite", 27, 30)).toBe("Kalan üretim hakkı: 27 / 30");
-    expect(tezgahPoolQuotaLineForLane("free_template", 1, 1, "pro")).toBe(
-      "Sınırsız — hak düşmez",
-    );
+    expect(tezgahPoolQuotaLineForLane("free_template", 1, 1, "pro")).toBe(TEZGAH_TEMPLATE_QUOTA_LINE);
   });
 
   it("Pro aktifken aylık sayacı gerçekten düşer ve tavanda durur", async () => {

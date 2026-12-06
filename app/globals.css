@@ -705,6 +705,7 @@ textarea::placeholder {
  */
 @media print {
   [data-shell-header],
+  [data-public-top-bar],
   [data-shell-drawer],
   [data-sidebar-collapsed],
   [data-assistant-fab],

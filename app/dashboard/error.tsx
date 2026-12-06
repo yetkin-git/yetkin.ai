@@ -14,10 +14,10 @@ export default function DashboardError({
     <RoomErrorView
       error={error}
       retry={retry}
-      eyebrow="Genel Bakış"
+      eyebrow="Anasayfa"
       description={PUBLIC_SEN.error.rooms.dashboard}
       backHref="/dashboard"
-      backLabel="Genel Bakışa dön"
+      backLabel="Anasayfaya dön"
     />
   );
 }

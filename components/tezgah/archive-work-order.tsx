@@ -114,7 +114,7 @@ export function ArchiveWorkOrder({
           </LinkButton>
         </>
       ) : null}
-      {toolId === "dukkan" || toolId === "saas-builder" ? (
+      {toolId === "dukkan" || toolId === "mobil" || toolId === "saas-builder" ? (
         <LinkButton
           href={toolId === "dukkan" ? dukkanEcommerceHref(signedIn) : saasBuilderEcommerceHref(signedIn)}
           size="sm"
@@ -123,7 +123,7 @@ export function ArchiveWorkOrder({
           E-Ticaret mağazasını aç
         </LinkButton>
       ) : null}
-      {toolId === "dukkan" || toolId === "studio-photo" || toolId === "pazaryeri" || toolId === "tetkik" ? (
+      {toolId === "dukkan" || toolId === "mobil" || toolId === "studio-photo" || toolId === "pazaryeri" || toolId === "tetkik" ? (
         <LinkButton href={bench("reklam")} size="sm" variant="outline">
           Reklam metnine aktar
         </LinkButton>
@@ -135,7 +135,7 @@ export function ArchiveWorkOrder({
       ) : null}
       {toolId === "reklam" || toolId === "saas-builder" || toolId === "tetkik" ? (
         <LinkButton href={bench("dukkan")} size="sm" variant="outline">
-          Dijital dükkana aktar
+          Web site oluşturucuya aktar
         </LinkButton>
       ) : null}
       {toolId === "studio-photo" || toolId === "technical-drawing" ? (

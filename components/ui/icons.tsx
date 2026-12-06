@@ -157,6 +157,15 @@ export function IconMegaphone(props: IconProps) {
   );
 }
 
+export function IconSmartphone(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <rect x="7" y="2.5" width="10" height="19" rx="2" />
+      <path d="M11 18.5h2" />
+    </Svg>
+  );
+}
+
 export function IconUser(props: IconProps) {
   return (
     <Svg {...props}>

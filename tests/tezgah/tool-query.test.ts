@@ -12,13 +12,14 @@ import {
 } from "@/lib/tezgah/catalog";
 
 describe("tezgâh araç sorgusu", () => {
-  it("on kimliği kabul eder ve href biçimini kilitler", () => {
+  it("on bir kimliği kabul eder ve href biçimini kilitler", () => {
     expect(TEZGAH_TOOL_IDS).toEqual([
       "ecommerce",
       "proposal",
       "grant",
       "tetkik",
       "dukkan",
+      "mobil",
       "reklam",
       "pazaryeri",
       "studio-photo",
@@ -55,6 +56,7 @@ describe("tezgâh araç sorgusu", () => {
       "proposal",
       "tetkik",
       "dukkan",
+      "mobil",
       "reklam",
       "pazaryeri",
       "studio-photo",

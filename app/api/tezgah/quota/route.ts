@@ -59,7 +59,9 @@ export async function GET(request: Request) {
           lane: "free",
           paywall: false,
           poolKey: pool === "free_template" ? "free_template" : "local",
-          unlimited: true,
+          // Yalnız istemci araçları sınırsızdır. Şablon araçlarında önizleme ücretsizdir ama
+          // indirme hak/kredi düşer; sayaç değil, `line` gerçek kuralı söyler.
+          unlimited: pool === "local",
           tool: toolId,
           line,
         },

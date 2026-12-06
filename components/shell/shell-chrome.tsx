@@ -10,6 +10,7 @@ import {
 } from "@/components/shell/desktop-sidebar";
 import { SidebarNav } from "@/components/shell/sidebar-nav";
 import { HeaderBar } from "@/components/shell/header-bar";
+import { SurfaceModeMarker } from "@/components/shell/surface-mode-marker";
 import { BreadcrumbOverrideProvider } from "@/components/shell/header-breadcrumb";
 import { RoomScope } from "@/components/theme/room-scope";
 import { ActionBridgeProvider } from "@/components/ui/action-bridge";
@@ -52,6 +53,7 @@ export function ShellChrome({
 
   return (
     <SidebarLayoutProvider>
+      <SurfaceModeMarker mode="panel" />
       <DesktopSidebar showAdmin={showAdmin} showJunior={showJunior} />
 
       <div

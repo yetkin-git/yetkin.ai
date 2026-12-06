@@ -38,7 +38,7 @@ export const DRON_KAYIT = [
   {
     id: "dashboard",
     path: "/dashboard",
-    label: "Ana Panel",
+    label: "Anasayfa",
     blurb: "Özet ve ilerleme",
     hops: ["wallet-strip"],
     sahipEkip: "gövde",

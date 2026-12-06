@@ -1,21 +1,29 @@
-import { beforeEach, describe, expect, it } from "vitest";
-import { TEZGAH_FAIL_MESSAGE } from "@/lib/tezgah/catalog";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+  TEZGAH_FAIL_MESSAGE,
+  TEZGAH_GUEST_QUOTA_MESSAGE,
+  TEZGAH_TEMPLATE_PAID_LEVEL_MESSAGE,
+} from "@/lib/tezgah/catalog";
 import { DUKKAN_FILENAME, DUKKAN_ZIP_FILENAME } from "@/lib/tezgah/dukkan/copy";
 import { generateDukkanPage } from "@/lib/tezgah/dukkan/engine";
 import { buildDukkanPack, renderDukkanHtml } from "@/lib/tezgah/dukkan/render";
 import {
+  dukkanGenerateRequestSchema,
   normalizeDukkanWhatsapp,
   parseDukkanServices,
   readDukkanDraft,
   type DukkanGenerateRequest,
 } from "@/lib/tezgah/dukkan/schema";
+import { resetTezgahEntitlementReadersForTests, setTezgahEntitlementReadersForTests } from "@/lib/tezgah/paid-lane";
 import { peekTezgahQuota, resetTezgahQuotaForTests } from "@/lib/tezgah/quota";
+import { isMarkedTemplatePreview } from "@/lib/tezgah/template-preview";
 
 const NOW = new Date("2026-11-14T12:00:00+03:00");
 
 const REQUEST: DukkanGenerateRequest = {
   businessName: "Karaoğlu Fırın",
   sector: "restoran",
+  level: "basit",
   place: "Kadıköy",
   whatsapp: "5321112233",
   services: "Taze ekmek\nPoğaça\nSimit",
@@ -23,11 +31,17 @@ const REQUEST: DukkanGenerateRequest = {
   packages: "",
   hours: "",
   faq: "",
+  reviews: "",
 };
 
-describe("dijital dükkan motoru", () => {
+const DOWNLOAD: DukkanGenerateRequest = { ...REQUEST, delivery: "download" };
+
+describe("web site oluşturucu motoru — ticari kapı", () => {
   beforeEach(() => {
     resetTezgahQuotaForTests();
+  });
+  afterEach(() => {
+    resetTezgahEntitlementReadersForTests();
   });
 
   it("üç numara biçimini 90… yapar; sabit hat ve eksik hizmeti reddeder", () => {
@@ -39,8 +53,18 @@ describe("dijital dükkan motoru", () => {
     expect(parseDukkanServices("Ekmek\nPoğaça")).toBeNull();
   });
 
-  it("kota düşürmez; bozuk mühür üretimi reddeder", async () => {
-    const actorId = "guest:dukkan-engine";
+  it("eski istemcinin `pro` seviyesi `kurumsal` olur; delivery varsayılanı önizlemedir", () => {
+    const legacy = dukkanGenerateRequestSchema.safeParse({ ...REQUEST, level: "pro", delivery: undefined });
+    expect(legacy.success).toBe(true);
+    if (legacy.success) {
+      expect(legacy.data.level).toBe("kurumsal");
+      expect(legacy.data.delivery).toBe("preview");
+    }
+    expect(dukkanGenerateRequestSchema.safeParse({ ...REQUEST, delivery: "zip" }).success).toBe(false);
+  });
+
+  it("Basit önizleme ücretsizdir: hak düşmez, temiz HTML/ZIP verilmez, önizleme filigranlıdır", async () => {
+    const actorId = "guest:dukkan-preview";
     for (let index = 0; index < 5; index += 1) {
       const page = await generateDukkanPage(
         { actorId, guest: true, request: REQUEST },
@@ -50,23 +74,151 @@ describe("dijital dükkan motoru", () => {
       if (!page.ok) {
         return;
       }
+      expect(page.delivery).toBe("preview");
+      expect(page.lane).toBe("preview");
+      expect(page.html).toBeNull();
+      expect(page.zipBase64).toBeNull();
+      expect(page.guide).toBeNull();
       expect(page.seals.every((seal) => seal.passed)).toBe(true);
       expect(page.filename).toBe(DUKKAN_FILENAME);
       expect(page.zipFilename).toBe(DUKKAN_ZIP_FILENAME);
-      expect(page.zipBase64.length).toBeGreaterThan(20);
-      expect(page.remaining).toBe(1);
-      expect(page.limit).toBe(1);
-      expect(page.html).toContain("https://wa.me/905321112233");
-      expect(page.html).not.toMatch(/100\s*\/\s*100/);
+      expect(isMarkedTemplatePreview(page.previewHtml)).toBe(true);
+      expect(page.previewHtml).toContain("https://wa.me/905321112233");
+      expect(page.previewHtml).not.toMatch(/100\s*\/\s*100/);
+      // Sahte "1/1" sayacı yok: gerçek ortak havuz okunur (misafir günlük 3).
+      expect(page.remaining).toBe(3);
     }
-    expect(await peekTezgahQuota(actorId, true, NOW, "lite")).toMatchObject({
-      remaining: 3,
-      used: 0,
-    });
+    expect(await peekTezgahQuota(actorId, true, NOW, "lite")).toMatchObject({ remaining: 3, used: 0 });
+  });
 
+  it("Basit indirme sunucuda hak düşer; hak bitince tam çıktı verilmez", async () => {
+    const actorId = "guest:dukkan-download";
+    for (let index = 0; index < 3; index += 1) {
+      const page = await generateDukkanPage(
+        { actorId, guest: true, request: DOWNLOAD },
+        { now: () => NOW },
+      );
+      expect(page.ok).toBe(true);
+      if (!page.ok) {
+        return;
+      }
+      expect(page.delivery).toBe("full");
+      expect(page.lane).toBe("free");
+      expect(page.html).toContain("https://wa.me/905321112233");
+      expect(page.zipBase64?.length ?? 0).toBeGreaterThan(20);
+      expect(page.guide).toContain("Yayınlama Rehberi");
+      expect(isMarkedTemplatePreview(page.html ?? "")).toBe(false);
+      expect(page.remaining).toBe(2 - index);
+    }
+    const blocked = await generateDukkanPage(
+      { actorId, guest: true, request: DOWNLOAD },
+      { now: () => NOW },
+    );
+    expect(blocked).toMatchObject({
+      ok: false,
+      status: 429,
+      error: TEZGAH_GUEST_QUOTA_MESSAGE,
+      remaining: 0,
+    });
+    if (!blocked.ok) {
+      expect((blocked as Record<string, unknown>).html).toBeUndefined();
+    }
+    // Hak bitse de ücretsiz önizleme sürer.
+    const preview = await generateDukkanPage(
+      { actorId, guest: true, request: REQUEST },
+      { now: () => NOW },
+    );
+    expect(preview).toMatchObject({ ok: true, delivery: "preview" });
+  });
+
+  it("Basit indirme aynı Idempotency-Key ile iki kez sayılmaz", async () => {
+    const actorId = "user-dukkan-idem";
+    const key = "11111111-1111-4111-8111-111111111111";
+    const first = await generateDukkanPage(
+      { actorId, guest: false, request: DOWNLOAD, commandKey: key },
+      { now: () => NOW },
+    );
+    const replay = await generateDukkanPage(
+      { actorId, guest: false, request: DOWNLOAD, commandKey: key },
+      { now: () => NOW },
+    );
+    expect(first.ok && replay.ok).toBe(true);
+    expect(await peekTezgahQuota(actorId, false, NOW, "lite")).toMatchObject({ used: 1 });
+  });
+
+  it("Standart ve Kurumsal: misafir satın alma olmadan üretemez, önizleme dahil kapalıdır", async () => {
+    for (const level of ["standart", "kurumsal"] as const) {
+      for (const delivery of ["preview", "download"] as const) {
+        const result = await generateDukkanPage(
+          { actorId: "guest:dukkan-paid", guest: true, request: { ...REQUEST, level, delivery } },
+          { now: () => NOW },
+        );
+        expect(result).toMatchObject({
+          ok: false,
+          status: 402,
+          error: TEZGAH_TEMPLATE_PAID_LEVEL_MESSAGE,
+        });
+      }
+    }
+    expect(await peekTezgahQuota("guest:dukkan-paid", true, NOW, "lite")).toMatchObject({ used: 0 });
+  });
+
+  it("Standart ve Kurumsal: ücretsiz üye hakkı kapıyı açmaz ve ücretsiz havuzdan düşmez", async () => {
+    const actorId = "user-dukkan-free-member";
+    for (const level of ["standart", "kurumsal"] as const) {
+      const result = await generateDukkanPage(
+        { actorId, guest: false, request: { ...REQUEST, level }, commandKey: "22222222-2222-4222-8222-222222222222" },
+        { now: () => NOW },
+      );
+      expect(result).toMatchObject({ ok: false, status: 402, error: TEZGAH_TEMPLATE_PAID_LEVEL_MESSAGE });
+    }
+    expect(await peekTezgahQuota(actorId, false, NOW, "lite")).toMatchObject({ used: 0, remaining: 30 });
+  });
+
+  it("Standart ve Kurumsal: Pro penceresi doğrulanınca tam teslimat verir ve Pro satırından düşer", async () => {
+    const actorId = "user-dukkan-pro";
+    setTezgahEntitlementReadersForTests({ proActive: async () => true });
+    for (const level of ["standart", "kurumsal"] as const) {
+      const result = await generateDukkanPage(
+        { actorId, guest: false, request: { ...REQUEST, level } },
+        { now: () => NOW },
+      );
+      expect(result.ok).toBe(true);
+      if (!result.ok) {
+        return;
+      }
+      expect(result.delivery).toBe("full");
+      expect(result.lane).toBe("pro");
+      expect(result.level).toBe(level);
+      expect(result.html).toBeTruthy();
+      expect(result.zipBase64).toBeTruthy();
+    }
+    // Pro satırı iki hak yedi; ücretsiz ay satırı dokunulmaz.
+    const peek = await peekTezgahQuota(actorId, false, NOW, "lite");
+    expect(peek.lane).toBe("pro");
+    expect(peek.used).toBe(2);
+    resetTezgahEntitlementReadersForTests();
+    expect(await peekTezgahQuota(actorId, false, NOW, "lite")).toMatchObject({ lane: "free", used: 0 });
+  });
+
+  it("Standart: kredi hattı Idempotency-Key ister; anahtarsız istek reddedilir", async () => {
+    const actorId = "user-dukkan-credit";
+    setTezgahEntitlementReadersForTests({
+      credits: async () => ({ remaining: 5, unitMinor: 1_000 }),
+      catalogAmount: async () => 10_000,
+    });
+    const result = await generateDukkanPage(
+      { actorId, guest: false, request: { ...REQUEST, level: "standart" } },
+      { now: () => NOW },
+    );
+    expect(result).toMatchObject({ ok: false, status: 400 });
+    expect(await peekTezgahQuota(actorId, false, NOW, "lite")).toMatchObject({ used: 0 });
+  });
+
+  it("bozuk mühür üretimi reddeder; hak düşmez", async () => {
     const fresh = "guest:dukkan-refund";
     const broken = await generateDukkanPage(
-      { actorId: fresh, guest: true, request: REQUEST },
+      { actorId: fresh, guest: true, request: DOWNLOAD },
       {
         now: () => NOW,
         renderPack: () => ({
@@ -77,7 +229,7 @@ describe("dijital dükkan motoru", () => {
         }),
       },
     );
-    expect(broken).toMatchObject({ ok: false, status: 503, error: TEZGAH_FAIL_MESSAGE, remaining: 1 });
+    expect(broken).toMatchObject({ ok: false, status: 503, error: TEZGAH_FAIL_MESSAGE, remaining: 3 });
 
     const built = readDukkanDraft(REQUEST);
     expect(built).not.toBeNull();
@@ -86,7 +238,7 @@ describe("dijital dükkan motoru", () => {
     }
     const clean = renderDukkanHtml(built);
     const poisoned = await generateDukkanPage(
-      { actorId: fresh, guest: true, request: REQUEST },
+      { actorId: fresh, guest: true, request: DOWNLOAD },
       {
         now: () => NOW,
         renderPack: () => ({
@@ -97,10 +249,10 @@ describe("dijital dükkan motoru", () => {
         }),
       },
     );
-    expect(poisoned).toMatchObject({ ok: false, status: 503, error: TEZGAH_FAIL_MESSAGE, remaining: 1 });
+    expect(poisoned).toMatchObject({ ok: false, status: 503, error: TEZGAH_FAIL_MESSAGE, remaining: 3 });
 
     const oversized = await generateDukkanPage(
-      { actorId: fresh, guest: true, request: REQUEST },
+      { actorId: fresh, guest: true, request: DOWNLOAD },
       {
         now: () => NOW,
         renderPack: () => ({
@@ -111,10 +263,10 @@ describe("dijital dükkan motoru", () => {
         }),
       },
     );
-    expect(oversized).toMatchObject({ ok: false, status: 503, remaining: 1 });
+    expect(oversized).toMatchObject({ ok: false, status: 503, remaining: 3 });
 
     const thrown = await generateDukkanPage(
-      { actorId: fresh, guest: true, request: REQUEST },
+      { actorId: fresh, guest: true, request: DOWNLOAD },
       {
         now: () => NOW,
         renderPack: () => {
@@ -122,37 +274,23 @@ describe("dijital dükkan motoru", () => {
         },
       },
     );
-    expect(thrown).toMatchObject({ ok: false, status: 503, remaining: 1 });
+    expect(thrown).toMatchObject({ ok: false, status: 503, remaining: 3 });
 
     const invalid = await generateDukkanPage(
-      { actorId: fresh, guest: true, request: { ...REQUEST, whatsapp: "0212 000 00 00" } },
+      { actorId: fresh, guest: true, request: { ...DOWNLOAD, whatsapp: "0212 000 00 00" } },
       { now: () => NOW },
     );
-    expect(invalid).toMatchObject({ ok: false, status: 400, remaining: 1 });
+    expect(invalid).toMatchObject({ ok: false, status: 400, remaining: 3 });
+    expect(await peekTezgahQuota(fresh, true, NOW, "lite")).toMatchObject({ used: 0 });
 
     const again = await generateDukkanPage(
-      { actorId: fresh, guest: true, request: REQUEST },
+      { actorId: fresh, guest: true, request: DOWNLOAD },
       { now: () => NOW },
     );
     expect(again.ok).toBe(true);
     if (again.ok) {
-      expect(again.remaining).toBe(1);
+      expect(again.remaining).toBe(2);
       expect(buildDukkanPack(built).zip.length).toBeGreaterThan(100);
-    }
-  });
-
-  it("üye için de sınırsız şablon basımı yapar", async () => {
-    const actorId = "user-dukkan";
-    for (let index = 0; index < 4; index += 1) {
-      const result = await generateDukkanPage(
-        { actorId, guest: false, request: REQUEST },
-        { now: () => NOW },
-      );
-      expect(result.ok).toBe(true);
-      if (result.ok) {
-        expect(result.remaining).toBe(1);
-        expect(result.limit).toBe(1);
-      }
     }
   });
 });

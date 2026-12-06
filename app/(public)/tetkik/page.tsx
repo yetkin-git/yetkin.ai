@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PublicTetkikForm } from "@/components/tezgah/public-tetkik-form";
 import { PublicHero, TipPanel } from "@/components/ui/public-hero";
+import { TETKIK_FREE_RULE_LINE } from "@/lib/copy/free-quota";
 import { PAGE_SEO, pageMetadata } from "@/lib/copy/seo";
 
 export const metadata: Metadata = pageMetadata({
@@ -25,13 +26,13 @@ export default function TetkikPage() {
         <TipPanel title="Karnede ne görürsün">
           <ul className="grid gap-3">
             <li className="rounded-xl bg-blue-50 px-3 py-2 text-blue-800">
-              Genel sağlık puanı ve SEO / ikna / dönüşüm / güven alt skorları
+              Genel sağlık puanı ve ölçülen SEO / ikna / dönüşüm kontrol listesi
             </li>
             <li className="rounded-xl bg-emerald-50 px-3 py-2 text-emerald-800">
               Öncelikli bulgular ve doğrudan uygulanabilir çözümler
             </li>
             <li className="rounded-xl bg-amber-50 px-3 py-2 text-amber-800">
-              Zayıf başlık veya CTA için eski → yeni metin önerileri
+              {TETKIK_FREE_RULE_LINE}
             </li>
           </ul>
         </TipPanel>

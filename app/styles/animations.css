@@ -39,6 +39,37 @@
   }
 }
 
+/* Ana sayfa "Beş Halka" bağlantı çizgisi: ince safir ışık darbesi (soldan sağa / yukarıdan aşağı). */
+@keyframes chain-flow-x {
+  0% {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  15%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(300%);
+    opacity: 0;
+  }
+}
+
+@keyframes chain-flow-y {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  15%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(300%);
+    opacity: 0;
+  }
+}
+
 @keyframes junior-card-shake {
   0%,
   100% {

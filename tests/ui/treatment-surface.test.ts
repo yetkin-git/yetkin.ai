@@ -295,9 +295,11 @@ describe("M-03 — kamu üst menüsü ortak bileşende", () => {
     expect(topBar).toContain("PUBLIC_TOP_BAR_PATHS");
     expect(topBar).toContain("HomeAccountNav");
     expect(topBar).toContain("BrandIcon");
-    for (const href of ["/tezgah", "/fiyatlandirma", "/kurumsal", "/rehber"]) {
+    for (const href of ["/tezgah", "/career", "/kurumsal", "/rehber"]) {
       expect(topBar, href).toContain(`"${href}"`);
     }
+    // Fiyatlandırma üst menüde yok; sayfa doğrudan URL ile erişilebilir kalır.
+    expect(topBar).not.toContain('"/fiyatlandirma"');
   });
 });
 

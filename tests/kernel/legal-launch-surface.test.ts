@@ -434,7 +434,7 @@ describe("lansman hukuk yüzeyi (O13)", () => {
       "/sozluk",
     ]);
     expect(PLATFORM_DISCOVERY_LINKS.map((link) => link.label)).toEqual([
-      "Nasıl Çalışır?",
+      "Rehber",
       "Fiyatlandırma",
       "Ücretsiz Site Tetkiki",
       "Sözlük",

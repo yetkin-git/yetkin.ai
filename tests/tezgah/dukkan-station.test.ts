@@ -3,8 +3,15 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { dukkanEcommerceHref, dukkanReklamHandoffHref } from "@/lib/tezgah/dukkan/bridges";
 import {
+  DUKKAN_DEFAULT_LEVEL,
   DUKKAN_FILENAME,
+  DUKKAN_FREE_LEVEL_ID,
+  DUKKAN_LEVELS,
+  isDukkanPaidLevel,
   DUKKAN_PUBLISH_GUIDE_FILENAME,
+  DUKKAN_ROBOTS_FILENAME,
+  DUKKAN_SCHEMA_FILENAME,
+  DUKKAN_TOOL_LABEL,
   DUKKAN_SECTORS,
   DUKKAN_STRUCTURAL_SEALS,
   DUKKAN_ZIP_FILENAME,
@@ -16,12 +23,17 @@ import {
   renderDukkanHtml,
 } from "@/lib/tezgah/dukkan/render";
 import {
+  dukkanGenerateRequestSchema,
   parseDukkanFaq,
   parseDukkanPackages,
+  parseDukkanReviews,
   readDukkanDraft,
   type DukkanGenerateRequest,
 } from "@/lib/tezgah/dukkan/schema";
-import { crc32 } from "@/lib/tezgah/pro/zip";
+import { resetTezgahEntitlementReadersForTests, setTezgahEntitlementReadersForTests } from "@/lib/tezgah/paid-lane";
+import { crc32, readStoreZipEntries } from "@/lib/tezgah/pro/zip";
+import { resetTezgahQuotaForTests } from "@/lib/tezgah/quota";
+import { parseHomepageHtml } from "@/lib/tezgah/tetkik/parse-html";
 
 const ROOT = process.cwd();
 
@@ -32,6 +44,7 @@ function readSrc(relative: string): string {
 const BASE: DukkanGenerateRequest = {
   businessName: "Karaoğlu Fırın",
   sector: "restoran",
+  level: "standart",
   place: "Kadıköy",
   whatsapp: "0532 111 22 33",
   services: "Taze ekmek\nPoğaça\nSimit",
@@ -39,6 +52,7 @@ const BASE: DukkanGenerateRequest = {
   packages: "Sabah Paketi | Poğaça + çay | 120 TL\nÖğle Menü | Çorba + ana yemek | 280 TL",
   hours: "Hafta içi 08:00–20:00",
   faq: "Teslimat var mı? | Aynı gün mahalle içi.\nPark yeri? | Cadde üzerinde.",
+  reviews: "Ayşe K. | Poğaçalar sıcacık geldi.\nMehmet T. | Sabah siparişi hep zamanında.",
 };
 
 describe("Masa 3 — dukkan istasyonu (72 → 88+)", () => {
@@ -55,7 +69,7 @@ describe("Masa 3 — dukkan istasyonu (72 → 88+)", () => {
       const result = await generateDukkanPage({
         actorId: `guest:dukkan-station-${sector.id}`,
         guest: true,
-        request: { ...BASE, sector: sector.id, packages: "", hours: "", faq: "" },
+        request: { ...BASE, level: "basit", delivery: "download", sector: sector.id, packages: "", hours: "", faq: "" },
       });
       expect(result.ok, sector.id).toBe(true);
       if (!result.ok) {
@@ -144,14 +158,14 @@ describe("Masa 3 — dukkan istasyonu (72 → 88+)", () => {
     expect(dukkanEcommerceHref(false)).toContain("/register?next=");
 
     const preview = readSrc("components/tezgah/dukkan-preview.tsx");
-    expect(preview).toContain("Bu Dükkan İçin Reklam Paketi Oluştur");
+    expect(preview).toContain("Bu Site İçin Reklam Paketi Oluştur");
     expect(preview).toContain("E-Ticaret Mağazası Aç");
     expect(preview).toContain("data-dukkan-reklam-handoff");
     expect(preview).toContain("dukkanReklamHandoffHref");
     expect(preview).toContain("DUKKAN_FILENAME");
     expect(preview).toContain("DUKKAN_ZIP_FILENAME");
-    expect(DUKKAN_FILENAME).toBe("dijital-dukkan.html");
-    expect(DUKKAN_ZIP_FILENAME).toBe("dijital-dukkan.zip");
+    expect(DUKKAN_FILENAME).toBe("web-site.html");
+    expect(DUKKAN_ZIP_FILENAME).toBe("web-site.zip");
 
     const portfolio = readSrc("components/tezgah/output-portfolio.tsx");
     expect(portfolio).toContain('toolKey === "dukkan"');
@@ -165,5 +179,191 @@ describe("Masa 3 — dukkan istasyonu (72 → 88+)", () => {
     expect(route).toContain("outputContent: result.html");
     expect(route).toContain("seals");
     expect(route).toContain("zipBase64");
+  });
+});
+
+function levelHtml(level: "basit" | "standart" | "kurumsal", overrides: Partial<DukkanGenerateRequest> = {}): string {
+  const draft = readDukkanDraft({ ...BASE, level, ...overrides });
+  expect(draft).not.toBeNull();
+  if (!draft) {
+    throw new Error("örnek site okunamadı");
+  }
+  const html = renderDukkanHtml(draft);
+  expect(inspectDukkanDelivery(html, level).ok, level).toBe(true);
+  return html;
+}
+
+describe("Web Site Oluşturucu — Basit / Standart / Kurumsal", () => {
+  it("araç adı ve seviye sözlüğü kilitlidir; seviye adı Pro değil Kurumsal'dır", () => {
+    expect(DUKKAN_TOOL_LABEL).toBe("Web Site Oluşturucu");
+    expect(DUKKAN_LEVELS.map((level) => [level.id, level.label, level.summary])).toEqual([
+      ["basit", "Basit", "Tek sayfa iletişim & WhatsApp vitrini"],
+      ["standart", "Standart", "Paket/fiyat kartları, müşteri yorumları & SSS"],
+      ["kurumsal", "Kurumsal", "Çok bölümlü kurumsal yapı, SEO meta & Schema hazır paket"],
+    ]);
+    // "Pro" yalnız Tezgâh'ın 30 günlük paketidir; site seviyesi etiketinde geçmez.
+    expect(DUKKAN_LEVELS.some((level) => /\bpro\b/i.test(`${level.id} ${level.label}`))).toBe(false);
+    expect(DUKKAN_DEFAULT_LEVEL).toBe("standart");
+    const { level: _level, ...legacy } = BASE;
+    void _level;
+    const parsed = dukkanGenerateRequestSchema.parse(legacy);
+    expect(parsed.level).toBe("standart");
+    expect(parsed.delivery).toBe("preview");
+    expect(dukkanGenerateRequestSchema.safeParse({ ...BASE, level: "kurumsal" }).success).toBe(true);
+    // Eski istemcilerin `pro` değeri sözleşmeyi bozmaz; Kurumsal'a eşlenir.
+    expect(dukkanGenerateRequestSchema.parse({ ...BASE, level: "pro" }).level).toBe("kurumsal");
+    expect(dukkanGenerateRequestSchema.safeParse({ ...BASE, level: "premium" }).success).toBe(false);
+  });
+
+  it("seviye kapısı: yalnız Basit ücretsiz önizlemeli; Standart ve Kurumsal satın alma ister", () => {
+    expect(DUKKAN_FREE_LEVEL_ID).toBe("basit");
+    expect(DUKKAN_LEVELS.map((level) => [level.id, isDukkanPaidLevel(level.id)])).toEqual([
+      ["basit", false],
+      ["standart", true],
+      ["kurumsal", true],
+    ]);
+  });
+
+  it("Basit: tek sayfa iletişim vitrini; paket, yorum, SSS ve Schema yoktur", () => {
+    const html = levelHtml("basit");
+    expect(html).toContain("Hizmetler");
+    expect(html).toContain("https://wa.me/905321112233");
+    expect(html).toContain("tel:+905321112233");
+    expect(html).not.toContain("Vitrin paketleri");
+    expect(html).not.toContain("Müşteri yorumları");
+    expect(html).not.toContain("Sık sorulanlar");
+    expect(html).not.toContain("application/ld+json");
+    expect(html).not.toContain("og:title");
+    expect(html).not.toMatch(/<script/i);
+  });
+
+  it("Standart: paket kartları, müşteri yorumları ve SSS bölümleri; yorum uydurulmaz", () => {
+    const html = levelHtml("standart");
+    expect(html).toContain("Vitrin paketleri");
+    expect(html).toContain("Sabah Paketi");
+    expect(html).toContain("Müşteri yorumları");
+    expect(html).toContain("Ayşe K.");
+    expect(html).toContain("Sık sorulanlar");
+    expect(html).not.toContain("application/ld+json");
+    expect(html).not.toMatch(/<script/i);
+
+    // Girdi yoksa paket ve SSS hizmet/saat/bölgeden türer; fiyat ve yorum uydurulmaz.
+    const bare = levelHtml("standart", { packages: "", faq: "", reviews: "", hours: "" });
+    expect(bare).toContain("Taze ekmek");
+    expect(bare).toContain("Fiyat için yaz");
+    expect(bare).toContain("Hizmet bölgesi: Kadıköy.");
+    expect(bare).toContain("Müşteri yorumları burada yayınlanır.");
+    expect(bare).toContain("Yorum yaz (WhatsApp)");
+    expect(bare).not.toMatch(/\d+\s*TL/);
+    expect(bare).not.toContain("Ayşe K.");
+    expect(parseDukkanReviews("")).toEqual([]);
+    expect(parseDukkanReviews("Ayşe | Güzel")).toEqual([{ author: "Ayşe", text: "Güzel" }]);
+    expect(parseDukkanReviews("tek parça")).toBeNull();
+    expect(parseDukkanReviews(Array.from({ length: 5 }, () => "Ali | Çok iyi").join("\n"))).toBeNull();
+  });
+
+  it("Kurumsal: çok bölümlü yapı, üst menü, SEO meta ve Schema (JSON-LD) bir arada gelir", () => {
+    const html = levelHtml("kurumsal");
+    for (const anchor of ["hakkimizda", "hizmetler", "surec", "paketler", "yorumlar", "sss", "iletisim"]) {
+      expect(html, anchor).toContain(`id="${anchor}"`);
+      expect(html, anchor).toContain(`href="#${anchor}"`);
+    }
+    expect(html).toContain("Nasıl çalışırız?");
+    expect(html).toContain('<meta name="robots" content="index, follow">');
+    expect(html).toContain('property="og:title"');
+    expect(html).toContain('property="og:description"');
+    expect(html).toContain('name="twitter:card"');
+    expect(html).toContain('<script type="application/ld+json">');
+
+    const parsed = parseHomepageHtml(html);
+    expect(parsed.openGraph).toBe(true);
+    expect(parsed.headingLevels[0]).toBe(1);
+    expect(parsed.headingLevels.filter((level) => level === 1)).toHaveLength(1);
+    expect(parsed.headingLevels.slice(1).every((level) => level === 2)).toBe(true);
+
+    const block = /<script type="application\/ld\+json">([^<]*)<\/script>/.exec(html);
+    expect(block).not.toBeNull();
+    const schema = JSON.parse(block?.[1] ?? "{}") as { "@graph": { "@type": string }[] };
+    expect(schema["@graph"].map((node) => node["@type"])).toEqual(["LocalBusiness", "FAQPage"]);
+    // Betik bloğu dışında çalışan betik yoktur.
+    expect(html.replace(/<script type="application\/ld\+json">[^<]*<\/script>/, "")).not.toMatch(/<script/i);
+  });
+
+  it("Kurumsal Schema bloğu enjeksiyonu taşımaz; mühür geçer", () => {
+    const html = levelHtml("kurumsal", {
+      businessName: `Acme </script><script>alert(1)</script>`,
+      place: "javascript:alert(1)",
+      faq: `Soru onerror=x | Cevap </script><script>evil()</script> javascript:alert(2)`,
+      reviews: "Ali | <img src=x onerror=alert(1)>",
+    });
+    const stripped = html.replace(/<script type="application\/ld\+json">[^<]*<\/script>/, "");
+    expect(stripped).not.toMatch(/<script/i);
+    expect(html).not.toMatch(/javascript\s*:/i);
+    expect(stripped).not.toMatch(/<[^>]*\son[a-z0-9]+\s*=/i);
+    expect(html).not.toMatch(/<img\b/i);
+  });
+
+  it("Kurumsal zip: index.html, rehber, robots.txt ve Schema kopyası; diğer seviyelerde yalnız ikisi", () => {
+    for (const level of ["basit", "standart", "kurumsal"] as const) {
+      const draft = readDukkanDraft({ ...BASE, level });
+      expect(draft).not.toBeNull();
+      if (!draft) {
+        return;
+      }
+      const names = readStoreZipEntries(buildDukkanPack(draft).zip).map((entry) => entry.name);
+      if (level === "kurumsal") {
+        expect(names).toEqual(["index.html", DUKKAN_PUBLISH_GUIDE_FILENAME, DUKKAN_ROBOTS_FILENAME, DUKKAN_SCHEMA_FILENAME]);
+        const pack = buildDukkanPack(draft);
+        expect(pack.guide).toContain("canonical");
+        expect(pack.guide).toContain("Schema");
+      } else {
+        expect(names).toEqual(["index.html", DUKKAN_PUBLISH_GUIDE_FILENAME]);
+      }
+    }
+  });
+
+  it("motor seviyeyi geri verir; üç seviyenin mührü de geçer (ücretli seviyeler Pro penceresiyle)", async () => {
+    resetTezgahQuotaForTests();
+    setTezgahEntitlementReadersForTests({ proActive: async () => true });
+    try {
+      for (const level of ["basit", "standart", "kurumsal"] as const) {
+        const result = await generateDukkanPage({
+          actorId: `user-dukkan-level-${level}`,
+          guest: false,
+          request: dukkanGenerateRequestSchema.parse({ ...BASE, level, delivery: "download" }),
+        });
+        expect(result.ok, level).toBe(true);
+        if (result.ok) {
+          expect(result.level).toBe(level);
+          expect(result.delivery).toBe("full");
+          expect(result.seals.every((seal) => seal.passed)).toBe(true);
+        }
+      }
+    } finally {
+      resetTezgahEntitlementReadersForTests();
+    }
+    // Kurumsal seviyede Schema'sı kopmuş sayfa reddedilir.
+    const draft = readDukkanDraft({ ...BASE, level: "kurumsal" });
+    expect(draft).not.toBeNull();
+    if (!draft) {
+      return;
+    }
+    const noSchema = renderDukkanHtml(draft).replace(/<script type="application\/ld\+json">[^<]*<\/script>/, "");
+    expect(inspectDukkanDelivery(noSchema, "kurumsal").ok).toBe(false);
+    expect(inspectDukkanDelivery(noSchema, "standart").ok).toBe(true);
+  });
+
+  it("sunucu kapısı: önizleme ücretsiz, indirme ve ücretli seviye hak/kredi doğrulaması ister", () => {
+    const engine = readSrc("lib/tezgah/dukkan/engine.ts");
+    expect(engine).toContain("isDukkanPaidLevel");
+    expect(engine).toContain("openTemplateGate");
+    expect(engine).toContain("markTemplatePreview");
+    expect(engine).not.toMatch(/remaining:\s*1,\s*limit:\s*1/);
+    const route = readSrc("app/api/tezgah/dukkan/generate/route.ts");
+    // Arşiv yalnız tam teslimatta yazılır; önizleme arşive temiz HTML sızdırmaz.
+    expect(route).toContain('result.delivery === "full"');
+    const gate = readSrc("lib/tezgah/template-gate.ts");
+    expect(gate).toContain("consumeTezgahPaidOnlySlot");
+    expect(gate).toContain("consumeTezgahQuota");
   });
 });

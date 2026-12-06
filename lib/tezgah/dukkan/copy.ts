@@ -3,9 +3,62 @@
  * Klinik kopyası randevu, saat ve hizmet adıyla sınırlıdır.
  */
 
-export const DUKKAN_FILENAME = "dijital-dukkan.html" as const;
-export const DUKKAN_ZIP_FILENAME = "dijital-dukkan.zip" as const;
+/**
+ * Web Site Oluşturucu (`tool=dukkan`). Araç kimliği ve adres parametresi geriye dönük
+ * uyumluluk için `dukkan` kalır; kullanıcıya görünen ad "Web Site Oluşturucu"dur.
+ */
+export const DUKKAN_TOOL_LABEL = "Web Site Oluşturucu" as const;
+export const DUKKAN_FILENAME = "web-site.html" as const;
+export const DUKKAN_ZIP_FILENAME = "web-site.zip" as const;
 export const DUKKAN_PUBLISH_GUIDE_FILENAME = "YAYINLAMA_REHBERI.md" as const;
+export const DUKKAN_ROBOTS_FILENAME = "robots.txt" as const;
+export const DUKKAN_SCHEMA_FILENAME = "schema.jsonld" as const;
+
+/**
+ * Site seviyesi. Seviye çıktının zenginliğini belirler; renk ve cümle yine mühürlüdür.
+ * `basit`: tek sayfa iletişim vitrini. `standart`: paket, yorum ve SSS bölümleri.
+ * `kurumsal`: çok bölümlü kurumsal yapı, SEO meta ve Schema (JSON-LD) paketi.
+ *
+ * Ad "Kurumsal"dır; "Pro" değildir. "Pro" Tezgâh'ın 30 günlük erişim paketinin adıdır
+ * ve site seviyesiyle ilgisi yoktur (terim çakışması bilinçli olarak kaldırıldı).
+ */
+export const DUKKAN_LEVELS = [
+  { id: "basit", label: "Basit", summary: "Tek sayfa iletişim & WhatsApp vitrini" },
+  { id: "standart", label: "Standart", summary: "Paket/fiyat kartları, müşteri yorumları & SSS" },
+  { id: "kurumsal", label: "Kurumsal", summary: "Çok bölümlü kurumsal yapı, SEO meta & Schema hazır paket" },
+] as const;
+
+/**
+ * Ticari kapı. `basit`: üretim ve canlı önizleme ücretsiz; HTML/ZIP indirmesi sunucuda hak/kredi ister.
+ * `standart` ve `kurumsal`: üretim ve önizleme dahil her şey satın alma (Tezgâh Pro penceresi veya
+ * tekil üretim kredisi) doğrulaması ister; ücretsiz havuzdan düşmez.
+ */
+export const DUKKAN_FREE_LEVEL_ID = "basit" as const;
+
+export function isDukkanPaidLevel(id: DukkanLevelId): boolean {
+  return id !== DUKKAN_FREE_LEVEL_ID;
+}
+
+/** Teslimat kipi. Önizleme filigranlıdır; indirme tam HTML/ZIP'tir ve hak/kredi kapısından geçer. */
+export const DUKKAN_DELIVERY_MODES = ["preview", "download"] as const;
+export type DukkanDeliveryMode = (typeof DUKKAN_DELIVERY_MODES)[number];
+
+/** Eski istemciler `pro` gönderir; ad değişti, sözleşme bozulmaz. */
+export const DUKKAN_LEGACY_LEVEL_ALIASES: Readonly<Record<string, DukkanLevelId>> = { pro: "kurumsal" };
+
+export type DukkanLevelId = (typeof DUKKAN_LEVELS)[number]["id"];
+export type DukkanLevel = (typeof DUKKAN_LEVELS)[number];
+
+/** Eski istekler (seviyesiz) paket ve SSS taşıyordu; varsayılan bu yüzden `standart`. */
+export const DUKKAN_DEFAULT_LEVEL: DukkanLevelId = "standart";
+
+export function dukkanLevelById(id: DukkanLevelId): DukkanLevel {
+  const level = DUKKAN_LEVELS.find((item) => item.id === id);
+  if (!level) {
+    throw new Error("Dükkan seviyesi yok.");
+  }
+  return level;
+}
 
 export const DUKKAN_CTA_LABEL = {
   siparis: "Sipariş ver",

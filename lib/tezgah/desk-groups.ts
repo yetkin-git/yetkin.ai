@@ -1,7 +1,7 @@
 import { TEZGAH_DESK_DEFAULT, type TezgahDeskToolId } from "@/lib/tezgah/catalog";
 
 /**
- * İlk ekran sırası. Dokuz araç üç iş grubunda durur;
+ * İlk ekran sırası. On araç üç iş grubunda durur;
  * varsayılan araç "Buradan başla" işaretini taşır.
  */
 export const TEZGAH_DESK_GROUPS: readonly {
@@ -10,7 +10,7 @@ export const TEZGAH_DESK_GROUPS: readonly {
   tools: readonly TezgahDeskToolId[];
 }[] = [
   { id: "sales", label: "Satış & Teklif", tools: ["proposal", "ecommerce"] },
-  { id: "web", label: "Web & Görsel", tools: ["dukkan", "studio-photo", "tetkik"] },
+  { id: "web", label: "Web & Görsel", tools: ["dukkan", "mobil", "studio-photo", "tetkik"] },
   {
     id: "catalog",
     label: "Liste ve web aracı",

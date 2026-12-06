@@ -23,8 +23,8 @@ const quotaDown = {
 };
 
 describe("komuta merkezi projeksiyonu", () => {
-  it("katalog on araçtır; üye aylık kredisi 30'dur", () => {
-    expect(TEZGAH_TOOLS).toHaveLength(10);
+  it("katalog on bir araçtır; üye aylık kredisi 30'dur", () => {
+    expect(TEZGAH_TOOLS).toHaveLength(11);
     expect(TEZGAH_FREE_MONTHLY_CREDITS).toBe(30);
   });
 
@@ -41,7 +41,7 @@ describe("komuta merkezi projeksiyonu", () => {
     expect(tezgah.href).toBe("/tezgah");
     expect(tezgah.stats[0]?.label).toBe("Bu ayki kredi");
     expect(tezgah.stats[0]?.value).toBe("—");
-    expect(tezgah.detail).toBe("10 araç hazır");
+    expect(tezgah.detail).toBe("11 araç hazır");
 
     expect(commerce.cta).toBe("Kokpiti Aç");
     expect(commerce.href).toBe("/panel/e-ticaret");
@@ -100,7 +100,7 @@ describe("komuta merkezi projeksiyonu", () => {
     expect(`${tezgah.stats[0]?.label} (${tezgah.stats[0]?.value})`).toBe(
       "Bu ayki kredi (2/3)",
     );
-    expect(tezgah.detail).toBe("10 araç hazır");
+    expect(tezgah.detail).toBe("11 araç hazır");
 
     expect(commerce.stats[0]?.value).toBe("0");
     expect(commerce.detail).toBe("Henüz mağaza açılmadı");

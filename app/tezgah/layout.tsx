@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { LegalColophonStrip } from "@/components/legal/legal-colophon-strip";
-import { AppShell } from "@/components/shell/app-shell";
+import { SurfaceShell } from "@/components/shell/surface-shell";
 
 /**
  * Tezgâh kabuğu.
@@ -13,11 +13,11 @@ import { AppShell } from "@/components/shell/app-shell";
  */
 export default function TezgahLayout({ children }: { children: ReactNode }) {
   return (
-    <AppShell>
+    <SurfaceShell>
       {children}
       <div className="print:hidden">
         <LegalColophonStrip compact />
       </div>
-    </AppShell>
+    </SurfaceShell>
   );
 }

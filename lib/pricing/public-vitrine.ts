@@ -173,7 +173,7 @@ export async function loadPublicPricingVitrine(): Promise<PublicPricingVitrine> 
       `${TEZGAH_CREDIT_PACK_SIZE} ücretli üretim kredisi`,
       "Tek seferlik ödeme. Otomatik yenileme yok.",
     ],
-    href: PUBLIC_SEN.home.primaryHref,
+    href: PUBLIC_SEN.home.productDescriptionHref,
     entry: creditPackEntry,
   });
   const planOffers = [starterOffer, growthOffer, scaleOffer];
@@ -230,7 +230,7 @@ export async function loadPublicPricingVitrine(): Promise<PublicPricingVitrine> 
         // CRO: katalogda karşılığı olmayan seviye testi vaadi yerine gerçek ürün.
         "YetkinCV & Yetkinlik Pasaportu",
       ],
-      href: PUBLIC_SEN.home.primaryHref,
+      href: PUBLIC_SEN.home.productDescriptionHref,
       honesty: "live",
       amountMinor: ZERO,
       priceLabel: formatMinorCompact(ZERO, SETTLEMENT_CURRENCY),
@@ -245,7 +245,8 @@ export async function loadPublicPricingVitrine(): Promise<PublicPricingVitrine> 
         lines: [
           `30 günlük pencerede ${TEZGAH_PRO_MONTHLY_CREDITS} üretim hakkı`,
           "Ücretsiz ay içi kullanım bu paketten düşülmez",
-          "Word, PDF ve zip indirmeleri Tezgâh'ta hesap açmadan da açıktır",
+          "Standart ve Kurumsal web siteleri bu paketle (veya tekil üretim kredisiyle) açılır",
+          "Word ve PDF indirmeleri hesap açmadan da açıktır; site ve mobil vitrin HTML/ZIP indirmesi üretim hakkı veya kredi harcar",
           "Tek seferlik ödeme · 30 gün · aylık otomatik yenileme yok",
         ],
         href: TEZGAH_PATH,

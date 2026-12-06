@@ -22,6 +22,7 @@ import {
   IconMegaphone,
   IconPulse,
   IconSearch,
+  IconSmartphone,
   IconStore,
 } from "@/components/ui/icons";
 import { Input, INPUT_SURFACE_CLASS, selectValueTypoClass } from "@/components/ui/input";
@@ -37,8 +38,15 @@ import {
 } from "@/components/tezgah/output-portfolio";
 import { EcommerceDraftTransfer } from "@/components/tezgah/ecommerce-draft-transfer";
 import { TezgahSurfaceSkeleton } from "@/components/tezgah/surface-skeleton";
-import { DUKKAN_FILENAME, DUKKAN_ZIP_FILENAME, type DukkanSectorId } from "@/lib/tezgah/dukkan/copy";
+import {
+  DUKKAN_FILENAME,
+  DUKKAN_ZIP_FILENAME,
+  type DukkanLevelId,
+  type DukkanSectorId,
+} from "@/lib/tezgah/dukkan/copy";
 import type { DukkanSealResult } from "@/lib/tezgah/dukkan/render";
+import { MOBIL_FILENAME, MOBIL_ZIP_FILENAME } from "@/lib/tezgah/mobil/copy";
+import type { MobilSealResult } from "@/lib/tezgah/mobil/render";
 import { PAZARYERI_FILENAME } from "@/lib/tezgah/pazaryeri/copy";
 import {
   REKLAM_FILE_STEM,
@@ -64,8 +72,11 @@ import {
   TEZGAH_GUEST_QUOTA_MESSAGE,
   TEZGAH_MEMBER_PAID_MESSAGE,
   TEZGAH_MEMBER_QUOTA_MESSAGE,
+  TEZGAH_TEMPLATE_PAID_LEVEL_MESSAGE,
+  TEZGAH_TEMPLATE_QUOTA_LINE,
   TEZGAH_TETKIK_DOMAIN_CLAIMED_MESSAGE,
   TEZGAH_TETKIK_GUEST_QUOTA_MESSAGE,
+  TEZGAH_TETKIK_MEMBER_PAID_MESSAGE,
   TEZGAH_TETKIK_MEMBER_QUOTA_MESSAGE,
   isProStudioTool,
   isTezgahDeskTool,
@@ -106,15 +117,38 @@ type QuotaBody = {
 
 type TetkikPayload = TetkikReport & QuotaBody;
 
+/**
+ * Şablon araçları iki teslimat verir. `preview`: yalnız filigranlı `previewHtml` (tam HTML/ZIP
+ * sunucuda tutulur). `full`: hak/kredi kapısı geçildi; HTML ve ZIP gövdede gelir.
+ */
 type DukkanPayload = QuotaBody & {
   tool: "dukkan";
-  html: string;
-  guide: string;
-  zipBase64: string;
+  level?: DukkanLevelId;
+  delivery: "preview" | "full";
+  previewHtml: string;
+  html: string | null;
+  guide: string | null;
+  zipBase64: string | null;
   seals: DukkanSealResult[];
   filename: typeof DUKKAN_FILENAME;
   zipFilename: typeof DUKKAN_ZIP_FILENAME;
 };
+
+type MobilPayload = QuotaBody & {
+  tool: "mobil";
+  delivery: "preview" | "full";
+  previewHtml: string;
+  html: string | null;
+  manifest: string | null;
+  guide: string | null;
+  zipBase64: string | null;
+  seals: MobilSealResult[];
+  filename: typeof MOBIL_FILENAME;
+  zipFilename: typeof MOBIL_ZIP_FILENAME;
+};
+
+/** Önizleme sonrası tam indirme için aynı form gövdesi sunucuya `delivery: "download"` ile yeniden gider. */
+type ShopRequest = Record<string, string>;
 
 type ReklamPayload = QuotaBody & {
   tool: "reklam";
@@ -169,6 +203,11 @@ const DukkanPreview = dynamic(
   { ssr: false, loading: () => SURFACE_LOADING },
 );
 
+const MobilPreview = dynamic(
+  () => import("@/components/tezgah/mobil-preview").then((mod) => mod.MobilPreview),
+  { ssr: false, loading: () => SURFACE_LOADING },
+);
+
 const PazaryeriPreview = dynamic(
   () => import("@/components/tezgah/pazaryeri-preview").then((mod) => mod.PazaryeriPreview),
   { ssr: false, loading: () => SURFACE_LOADING },
@@ -198,6 +237,8 @@ function toolMark(id: TezgahToolId): { Icon: (props: { className?: string }) => 
       return { Icon: IconSearch, chip: "bg-slate-100 text-slate-700" };
     case "dukkan":
       return { Icon: IconBuilding, chip: "bg-amber-50 text-amber-700" };
+    case "mobil":
+      return { Icon: IconSmartphone, chip: "bg-teal-50 text-teal-700" };
     case "reklam":
       return { Icon: IconMegaphone, chip: "bg-rose-50 text-rose-700" };
     case "pazaryeri":
@@ -259,6 +300,28 @@ function fieldReady(field: TezgahField, values: Record<string, string>): boolean
     return lines.every((line) => {
       const parts = line.split("|").map((part) => part.trim());
       return parts.length === 2 && parts.every((part) => part.length >= 2 && part.length <= 200);
+    });
+  }
+  if (field.name === "reviews") {
+    if (!value) {
+      return true;
+    }
+    const lines = value
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line.length > 0);
+    if (lines.length > 4) {
+      return false;
+    }
+    return lines.every((line) => {
+      const parts = line.split("|").map((part) => part.trim());
+      return (
+        parts.length === 2 &&
+        parts[0]!.length >= 2 &&
+        parts[0]!.length <= 40 &&
+        parts[1]!.length >= 2 &&
+        parts[1]!.length <= 200
+      );
     });
   }
   if (field.name === "hours") {
@@ -475,6 +538,30 @@ function isPazaryeriPayload(data: unknown): data is PazaryeriPayload {
   );
 }
 
+/** Önizlemede tam çıktı alanları `null` olmalıdır; tam teslimatta hepsi dolu olmalıdır. */
+function isTemplateDelivery(
+  delivery: unknown,
+  previewHtml: unknown,
+  html: unknown,
+  zipBase64: unknown,
+  guide: unknown,
+): boolean {
+  if (typeof previewHtml !== "string" || previewHtml.length === 0) {
+    return false;
+  }
+  if (delivery === "preview") {
+    return html === null && zipBase64 === null && guide === null;
+  }
+  return (
+    delivery === "full" &&
+    typeof html === "string" &&
+    html.length > 0 &&
+    typeof guide === "string" &&
+    typeof zipBase64 === "string" &&
+    zipBase64.length > 0
+  );
+}
+
 function isDukkanPayload(data: unknown): data is DukkanPayload {
   if (!data || typeof data !== "object") {
     return false;
@@ -482,11 +569,7 @@ function isDukkanPayload(data: unknown): data is DukkanPayload {
   const row = data as Partial<DukkanPayload>;
   return (
     row.tool === "dukkan" &&
-    typeof row.html === "string" &&
-    row.html.length > 0 &&
-    typeof row.guide === "string" &&
-    typeof row.zipBase64 === "string" &&
-    row.zipBase64.length > 0 &&
+    isTemplateDelivery(row.delivery, row.previewHtml, row.html, row.zipBase64, row.guide) &&
     Array.isArray(row.seals) &&
     row.seals.length > 0 &&
     row.seals.every(
@@ -499,6 +582,34 @@ function isDukkanPayload(data: unknown): data is DukkanPayload {
     ) &&
     row.filename === DUKKAN_FILENAME &&
     row.zipFilename === DUKKAN_ZIP_FILENAME &&
+    typeof row.remaining === "number" &&
+    typeof row.limit === "number"
+  );
+}
+
+function isMobilPayload(data: unknown): data is MobilPayload {
+  if (!data || typeof data !== "object") {
+    return false;
+  }
+  const row = data as Partial<MobilPayload>;
+  return (
+    row.tool === "mobil" &&
+    isTemplateDelivery(row.delivery, row.previewHtml, row.html, row.zipBase64, row.guide) &&
+    (row.delivery === "preview"
+      ? row.manifest === null
+      : typeof row.manifest === "string" && row.manifest.length > 0) &&
+    Array.isArray(row.seals) &&
+    row.seals.length > 0 &&
+    row.seals.every(
+      (seal) =>
+        seal &&
+        typeof seal === "object" &&
+        typeof (seal as MobilSealResult).id === "string" &&
+        typeof (seal as MobilSealResult).label === "string" &&
+        (seal as MobilSealResult).passed === true,
+    ) &&
+    row.filename === MOBIL_FILENAME &&
+    row.zipFilename === MOBIL_ZIP_FILENAME &&
     typeof row.remaining === "number" &&
     typeof row.limit === "number"
   );
@@ -622,13 +733,30 @@ export function TezgahWorkbench({
   const [markdown, setMarkdown] = useState("");
   const [report, setReport] = useState<TetkikReport | null>(null);
   const [shop, setShop] = useState<{
-    html: string;
+    previewHtml: string;
+    html: string | null;
     seals: DukkanSealResult[];
-    zipBase64: string;
+    zipBase64: string | null;
     zipFilename: string;
+    level: DukkanLevelId;
+    request: ShopRequest;
     businessName: string;
     sector: DukkanSectorId;
     place: string;
+    services: string[];
+  } | null>(null);
+  const [mobilShop, setMobilShop] = useState<{
+    previewHtml: string;
+    html: string | null;
+    manifest: string | null;
+    seals: MobilSealResult[];
+    zipBase64: string | null;
+    zipFilename: string;
+    request: ShopRequest;
+    businessName: string;
+    sector: DukkanSectorId;
+    place: string;
+    whatsapp: string;
     services: string[];
   } | null>(null);
   const [catalog, setCatalog] = useState<CatalogPreview | null>(null);
@@ -810,6 +938,7 @@ export function TezgahWorkbench({
     setMarkdown("");
     setReport(null);
     setShop(null);
+    setMobilShop(null);
     setCatalog(null);
     setReklamFiles(null);
     setPro(null);
@@ -910,9 +1039,12 @@ export function TezgahWorkbench({
   }, [resetDeliverable, router, toolId, toolParam]);
 
   const quotaExemptPreview = isTezgahQuotaExemptPool(tezgahPoolForTool(toolId));
+  /** Standart/Kurumsal satın almayla açılır; ücretsiz hak duvarı değil, satın alma yönlendirmesidir. */
+  const paidLevelWall = error === TEZGAH_TEMPLATE_PAID_LEVEL_MESSAGE;
   const showGuestCard =
     error === TEZGAH_GUEST_QUOTA_MESSAGE ||
     error === TEZGAH_TETKIK_GUEST_QUOTA_MESSAGE ||
+    (paidLevelWall && !signedIn) ||
     (error === TEZGAH_TETKIK_DOMAIN_CLAIMED_MESSAGE && quota?.guest === true) ||
     (quota?.guest === true && !quotaExemptPreview && quota.remaining <= 0);
   const showMemberCard =
@@ -920,6 +1052,8 @@ export function TezgahWorkbench({
     (error === TEZGAH_MEMBER_QUOTA_MESSAGE ||
       error === TEZGAH_MEMBER_PAID_MESSAGE ||
       error === TEZGAH_CATALOG_CLOSED_MESSAGE ||
+      paidLevelWall ||
+      error === TEZGAH_TETKIK_MEMBER_PAID_MESSAGE ||
       error === TEZGAH_TETKIK_MEMBER_QUOTA_MESSAGE ||
       error === TEZGAH_TETKIK_DOMAIN_CLAIMED_MESSAGE ||
       (quota?.guest === false &&
@@ -955,6 +1089,7 @@ export function TezgahWorkbench({
   const active = tool;
   const tetkik = active.id === "tetkik";
   const dukkan = active.id === "dukkan";
+  const mobil = active.id === "mobil";
   const reklam = active.id === "reklam";
   const pazaryeri = active.id === "pazaryeri";
 
@@ -962,6 +1097,9 @@ export function TezgahWorkbench({
   const proStudio = isProStudioTool(active.id);
   const studioPhoto = active.id === "studio-photo";
   const quotaExempt = isTezgahQuotaExemptPool(tezgahPoolForTool(active.id));
+  /** Standart ve Kurumsal seviye satın alma ister; Basit önizleme ücretsizdir. */
+  const dukkanLevelValue = (values.level ?? "").trim();
+  const dukkanPaidLevel = dukkan && dukkanLevelValue !== "" && dukkanLevelValue !== "basit";
   const blocked = quota != null && !quota.unlimited && quota.remaining <= 0;
   const quotaBlocked = blocked && !quotaExempt;
 
@@ -987,6 +1125,76 @@ export function TezgahWorkbench({
         inputSummary: row.inputSummary,
       })),
     );
+  }
+
+  /**
+   * Basit web sitesi ve Mobil Vitrin: önizleme ücretsizdir. Tam HTML/ZIP için aynı form gövdesi
+   * `delivery: "download"` ile sunucuya yeniden gider; hak veya kredi orada düşer.
+   * Başarıdan sonra çıktı bellekte durur; aynı dosyayı yeniden indirmek yeni hak harcamaz.
+   */
+  async function requestTemplateDownload() {
+    const source = dukkan ? shop?.request : mobil ? mobilShop?.request : null;
+    if (!source || pending) {
+      return;
+    }
+    setPending(true);
+    setError("");
+    try {
+      const request: ShopRequest = { ...source, delivery: "download" };
+      const response = await fetch(
+        dukkan ? "/api/tezgah/dukkan/generate" : "/api/tezgah/mobil/generate",
+        withRailApiVersion({
+          method: "POST",
+          headers: productionHeaders(request),
+          body: JSON.stringify(request),
+        }),
+      );
+      const body = (await response.json()) as { ok?: boolean; error?: string; data?: unknown };
+      const data = body.data;
+      if (!response.ok || body.ok === false) {
+        setError(typeof body.error === "string" ? body.error : "İndirme hazırlanamadı.");
+        return;
+      }
+      if (dukkan && isDukkanPayload(data) && data.delivery === "full") {
+        setShop((current) =>
+          current
+            ? { ...current, previewHtml: data.previewHtml, html: data.html, zipBase64: data.zipBase64 }
+            : current,
+        );
+        setOutputId(readOutputId(data));
+        setQuota({ remaining: data.remaining, limit: data.limit, guest: data.guest === true });
+        if (data.html) {
+          keepGuestOutput(source.businessName || "Web sitesi", data.html);
+        }
+        rotateProductionKey();
+        return;
+      }
+      if (mobil && isMobilPayload(data) && data.delivery === "full") {
+        setMobilShop((current) =>
+          current
+            ? {
+                ...current,
+                previewHtml: data.previewHtml,
+                html: data.html,
+                manifest: data.manifest,
+                zipBase64: data.zipBase64,
+              }
+            : current,
+        );
+        setOutputId(readOutputId(data));
+        setQuota({ remaining: data.remaining, limit: data.limit, guest: data.guest === true });
+        if (data.html) {
+          keepGuestOutput(source.businessName || "Mobil vitrin", data.html);
+        }
+        rotateProductionKey();
+        return;
+      }
+      setError("İndirme hazırlanamadı.");
+    } catch {
+      setError("İndirme hazırlanamadı. Bağlantını kontrol edip yeniden dene.");
+    } finally {
+      setPending(false);
+    }
   }
 
   async function onSubmit(event: FormEvent) {
@@ -1159,6 +1367,7 @@ export function TezgahWorkbench({
         const payload = {
           businessName: (values.businessName ?? "").trim(),
           sector: (values.sector ?? "").trim(),
+          level: (values.level ?? "").trim(),
           place: (values.place ?? "").trim(),
           whatsapp: (values.whatsapp ?? "").trim(),
           services: (values.services ?? "").trim(),
@@ -1166,13 +1375,20 @@ export function TezgahWorkbench({
           packages: (values.packages ?? "").trim(),
           hours: (values.hours ?? "").trim(),
           faq: (values.faq ?? "").trim(),
+          reviews: (values.reviews ?? "").trim(),
+        };
+        // Basit: ücretsiz önizleme (indirme ayrı adımda hak/kredi ister).
+        // Standart/Kurumsal: sunucu satın almayı doğrular; başarıda tam teslimat gelir.
+        const request: ShopRequest = {
+          ...payload,
+          delivery: payload.level === "basit" ? "preview" : "download",
         };
         const response = await fetch(
           "/api/tezgah/dukkan/generate",
           withRailApiVersion({
             method: "POST",
-            headers: productionHeaders(payload),
-            body: JSON.stringify(payload),
+            headers: productionHeaders(request),
+            body: JSON.stringify(request),
           }),
         );
         const body = (await response.json()) as { ok?: boolean; error?: string; data?: unknown };
@@ -1191,21 +1407,89 @@ export function TezgahWorkbench({
           .filter((line) => line.length > 0);
         setOutputId(readOutputId(data));
         setShop({
+          previewHtml: data.previewHtml,
           html: data.html,
           seals: data.seals,
           zipBase64: data.zipBase64,
           zipFilename: data.zipFilename,
+          level: (data.level ?? payload.level) as DukkanLevelId,
+          request,
           businessName: payload.businessName,
           sector: payload.sector as DukkanSectorId,
           place: payload.place,
           services,
         });
+        setMobilShop(null);
         setMarkdown("");
         setReport(null);
         setCatalog(null);
         setReklamFiles(null);
         setQuota({ remaining: data.remaining, limit: data.limit, guest: data.guest === true });
-        keepGuestOutput(payload.businessName || "Dijital dükkan", data.html);
+        if (data.html) {
+          keepGuestOutput(payload.businessName || "Web sitesi", data.html);
+        }
+        rotateProductionKey();
+        return;
+      }
+
+      if (mobil) {
+        const payload = {
+          businessName: (values.businessName ?? "").trim(),
+          sector: (values.sector ?? "").trim(),
+          place: (values.place ?? "").trim(),
+          whatsapp: (values.whatsapp ?? "").trim(),
+          services: (values.services ?? "").trim(),
+          hours: (values.hours ?? "").trim(),
+          tone: (values.tone ?? "").trim(),
+        };
+        // Telefon önizlemesi ücretsiz; HTML/manifest/ZIP indirmesi ayrı adımda hak/kredi ister.
+        const request: ShopRequest = { ...payload, delivery: "preview" };
+        const response = await fetch(
+          "/api/tezgah/mobil/generate",
+          withRailApiVersion({
+            method: "POST",
+            headers: productionHeaders(request),
+            body: JSON.stringify(request),
+          }),
+        );
+        const body = (await response.json()) as { ok?: boolean; error?: string; data?: unknown };
+        if (!response.ok || body.ok === false || !isMobilPayload(body.data)) {
+          setMobilShop(null);
+          setError(typeof body.error === "string" ? body.error : "Çıktı üretilemedi.");
+          if (response.status === 429 && quota) {
+            setQuota({ ...quota, remaining: 0 });
+          }
+          return;
+        }
+        const data = body.data;
+        const services = payload.services
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter((line) => line.length > 0);
+        setOutputId(readOutputId(data));
+        setMobilShop({
+          previewHtml: data.previewHtml,
+          html: data.html,
+          manifest: data.manifest,
+          seals: data.seals,
+          zipBase64: data.zipBase64,
+          zipFilename: data.zipFilename,
+          request,
+          businessName: payload.businessName,
+          sector: payload.sector as DukkanSectorId,
+          place: payload.place,
+          whatsapp: payload.whatsapp,
+          services,
+        });
+        setShop(null);
+        setMarkdown("");
+        setReport(null);
+        setCatalog(null);
+        setReklamFiles(null);
+        setQuota({ remaining: data.remaining, limit: data.limit, guest: data.guest === true });
+        if (data.html) {
+          keepGuestOutput(payload.businessName || "Mobil vitrin", data.html);
+        }
         rotateProductionKey();
         return;
       }
@@ -1477,10 +1761,15 @@ export function TezgahWorkbench({
 
       {showGuestCard ? (
         <div className="print:hidden" data-tezgah-guest-convert="">
-          <Card variant="featured" title={TEZGAH_GUEST_QUOTA_MESSAGE} eyebrow="Kayıt">
-            <p className="text-sm leading-6 text-[var(--muted)]">
-              Bugünkü ücretsiz hakkın doldu. Ücretsiz kayıtla ayda {TEZGAH_FREE_MONTHLY_CREDITS} üretim
-              hakkı açılır. Sayaç üye olunca aylık havuza geçer.
+          <Card
+            variant="featured"
+            title={paidLevelWall ? TEZGAH_TEMPLATE_PAID_LEVEL_MESSAGE : TEZGAH_GUEST_QUOTA_MESSAGE}
+            eyebrow={paidLevelWall ? "Satın alma" : "Kayıt"}
+          >
+            <p className="text-sm leading-6 text-[var(--muted)]" data-tezgah-guest-wall-body="">
+              {paidLevelWall
+                ? "Hesap açmadan 30 günlük Tezgâh Pro erişimini satın alabilirsin. Basit seviyede önizleme ücretsizdir; indirme için hak veya kredi gerekir."
+                : `Bugünkü ücretsiz hakkın doldu. Ücretsiz kayıtla ayda ${TEZGAH_FREE_MONTHLY_CREDITS} üretim hakkı açılır. Sayaç üye olunca aylık havuza geçer.`}
             </p>
             <div className="mt-4 space-y-4">
               <GoogleContinueButton nextPath={tezgahToolAnchorPath(active.id)} />
@@ -1623,24 +1912,43 @@ export function TezgahWorkbench({
                       : tetkik
                         ? "Analizi Başlat"
                         : dukkan
-                          ? "Dükkanı Üret"
-                          : reklam
-                            ? "Reklamı Üret"
-                            : pazaryeri
-                              ? "Listeyi Üret"
-                              : active.id === "studio-photo"
-                                ? "Stüdyoyu Üret"
-                                : active.id === "technical-drawing"
-                                  ? "Şemayı Üret"
-                                  : active.id === "saas-builder"
-                                    ? "Aracı Üret"
-                                    : "Çıktıyı Üret"}
+                          ? "Web Sitesini Üret"
+                          : mobil
+                            ? "Mobil Vitrini Üret"
+                            : reklam
+                              ? "Reklamı Üret"
+                              : pazaryeri
+                                ? "Listeyi Üret"
+                                : active.id === "studio-photo"
+                                  ? "Stüdyoyu Üret"
+                                  : active.id === "technical-drawing"
+                                    ? "Şemayı Üret"
+                                    : active.id === "saas-builder"
+                                      ? "Aracı Üret"
+                                      : "Çıktıyı Üret"}
                   </Button>
                   <span className="text-xs text-[var(--muted)]" data-tezgah-cost="">
-                    {quotaExempt ? "Sınırsız" : "1 üretim hakkı harcar"}
+                    {dukkanPaidLevel
+                      ? "Satın alma gerekir · 1 üretim hakkı veya kredi harcar"
+                      : dukkan || mobil
+                        ? TEZGAH_TEMPLATE_QUOTA_LINE
+                        : quotaExempt
+                          ? "Sınırsız"
+                          : "1 üretim hakkı harcar"}
                   </span>
                 </div>
               )}
+              {dukkanPaidLevel ? (
+                <div
+                  className="space-y-2 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] p-3"
+                  data-dukkan-paid-gate=""
+                >
+                  <p className="text-sm leading-5 text-[var(--foreground)]">{TEZGAH_TEMPLATE_PAID_LEVEL_MESSAGE}</p>
+                  <LinkButton href="/fiyatlandirma" variant="outline" size="sm" data-dukkan-paid-gate-link="">
+                    Paketleri ve kredileri gör
+                  </LinkButton>
+                </div>
+              ) : null}
             </form>
           </Card>
         </div>
@@ -1722,10 +2030,14 @@ export function TezgahWorkbench({
           shop ? (
             <div className="lg:col-span-2">
               <DukkanPreview
+                previewHtml={shop.previewHtml}
                 html={shop.html}
                 seals={shop.seals}
                 zipBase64={shop.zipBase64}
                 zipFilename={shop.zipFilename}
+                onRequestDownload={() => void requestTemplateDownload()}
+                downloadPending={pending}
+                level={shop.level}
                 businessName={shop.businessName}
                 sector={shop.sector}
                 place={shop.place}
@@ -1735,9 +2047,39 @@ export function TezgahWorkbench({
             </div>
           ) : (
             <div className="print:hidden">
-              <Card title="Dükkan önizlemesi burada" eyebrow="Dükkan">
+              <Card title="Site önizlemesi burada" eyebrow="Web Site Oluşturucu">
                 <p className="text-sm leading-6 text-[var(--muted)]">
-                  Sektörü ve hizmetleri yaz veya «Örnekle doldur»a bas. Sayfa burada açılır; html ve zip iner.
+                  Sektörü, site seviyesini ve hizmetleri yaz veya «Örnekle doldur»a bas. Basit site burada ücretsiz
+                  önizlenir; HTML ve ZIP indirmek hak veya kredi harcar. Standart ve Kurumsal satın almayla açılır.
+                </p>
+              </Card>
+            </div>
+          )
+        ) : mobil ? (
+          mobilShop ? (
+            <div className="lg:col-span-2">
+              <MobilPreview
+                previewHtml={mobilShop.previewHtml}
+                html={mobilShop.html}
+                manifest={mobilShop.manifest}
+                seals={mobilShop.seals}
+                zipBase64={mobilShop.zipBase64}
+                zipFilename={mobilShop.zipFilename}
+                onRequestDownload={() => void requestTemplateDownload()}
+                downloadPending={pending}
+                businessName={mobilShop.businessName}
+                sector={mobilShop.sector}
+                place={mobilShop.place}
+                whatsapp={mobilShop.whatsapp}
+                services={mobilShop.services}
+              />
+            </div>
+          ) : (
+            <div className="print:hidden">
+              <Card title="Telefon önizlemesi burada" eyebrow="Mobil vitrin">
+                <p className="text-sm leading-6 text-[var(--muted)]">
+                  İşletme bilgilerini yaz veya «Örnekle doldur»a bas. Alt menülü mobil vitrin telefon çerçevesinde
+                  ücretsiz önizlenir; manifest.json, HTML ve ZIP indirmek hak veya kredi harcar.
                 </p>
               </Card>
             </div>

@@ -11,6 +11,7 @@ export const TEZGAH_NEXT_TOOL_IDS = [
   "grant",
   "tetkik",
   "dukkan",
+  "mobil",
   "reklam",
   "pazaryeri",
   "studio-photo",

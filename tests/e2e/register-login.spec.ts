@@ -125,7 +125,7 @@ test.describe("vatandaş /register ve /login", () => {
 
     test.skip(!signedIn, "canlı E2E kimlikleri kabul edilmedi; dashboard atlanır.");
     await expect(page).toHaveURL(/\/dashboard\/?$/);
-    await expect(page.getByRole("heading", { name: /Hoş Geldin|Genel Bakış/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Hoş Geldin|Anasayfa/ })).toBeVisible();
     await expect(page).not.toHaveURL(/\/login/);
   });
 });

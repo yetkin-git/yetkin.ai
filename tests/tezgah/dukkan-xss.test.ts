@@ -11,6 +11,7 @@ import {
 const REQUEST: DukkanGenerateRequest = {
   businessName: `"><script>alert(1)</script>`,
   sector: "klinik",
+  level: "standart",
   place: "javascript:alert(1)",
   whatsapp: "0 (532) 111-22-33",
   services: ['" onmouseover="alert(1)', "<img src=x onerror=alert(1)>", "javascript:alert(1)"].join("\n"),
@@ -18,6 +19,7 @@ const REQUEST: DukkanGenerateRequest = {
   packages: `<script>x</script> | onerror=alert(1) | 10 TL`,
   hours: `"><img src=x onerror=alert(1)>`,
   faq: `Soru <script> | Cevap onerror=alert(1)`,
+  reviews: `<script>x</script> | javascript:alert(1) onerror=alert(2)`,
 };
 
 describe("dijital dükkan kaçışı", () => {
@@ -44,7 +46,7 @@ describe("dijital dükkan kaçışı", () => {
 
   it("motor aynı sayfayı teslim eder", async () => {
     const result = await generateDukkanPage(
-      { actorId: "guest:dukkan-xss", guest: true, request: REQUEST },
+      { actorId: "guest:dukkan-xss", guest: true, request: { ...REQUEST, level: "basit", delivery: "download" } },
       { now: () => new Date("2026-11-14T12:00:00+03:00") },
     );
     expect(result.ok).toBe(true);
@@ -55,6 +57,7 @@ describe("dijital dükkan kaçışı", () => {
     expect(result.filename).toBe(DUKKAN_FILENAME);
     expect(result.html).not.toMatch(/<script/i);
     expect(result.html).not.toMatch(/javascript\s*:/i);
-    expect(result.remaining).toBe(1);
+    expect(result.remaining).toBe(2);
+    expect(result.previewHtml).not.toMatch(/<script/i);
   });
 });

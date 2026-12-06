@@ -1,17 +1,18 @@
+import { requireSession } from "@/lib/kernel/auth/session";
 import { applyHttpRateLimit, HTTP_RATE_LIMITS, rateLimitedJsonResponse } from "@/lib/kernel/security/http-rate-limit";
 import { jsonFail, jsonFromUnknown, jsonOk } from "@/lib/kernel/http/json";
 import { resolveRequestId } from "@/lib/kernel/http/request-id";
-import {
-  measureDeterministicTetkik,
-  persistPublicTetkikReport,
-  publicTetkikPath,
-  TETKIK_PUBLIC_STORE_FAIL,
-} from "@/lib/tezgah/tetkik/public-report";
+import { resolveTezgahActor } from "@/lib/tezgah/guest-device";
+import { publishGatedPublicTetkik } from "@/lib/tezgah/tetkik/public-gate";
 import { z } from "zod";
 
 /**
- * Kamuya açık tetkik. Skor deterministik motordadır. LLM çağrılmaz.
+ * Kamuya açık tetkik. Skor deterministik motordadır. LLM çağrılmaz; kredi harcanmaz.
  * Kalıcı hash paylaşım adresidir. Cüzdan yazılmaz.
+ *
+ * Web Site Analizi çift kilidi burada da geçerlidir (`publishGatedPublicTetkik`): hesap
+ * (veya misafir cihaz) başına ömür boyu 1 ücretsiz analiz + alan adı başına 1 kez ücretsiz analiz.
+ * Sayaç ve alan adı kilidi `/tezgah?tool=tetkik` hattıyla ortaktır; iki hat ayrı hak vermez.
  */
 export const auth = "public" as const;
 
@@ -30,19 +31,21 @@ export async function POST(request: Request) {
     if (!parsed.success) {
       return jsonFail("Adresi kısa ve net yaz.", 400, requestId, request);
     }
-    const measured = await measureDeterministicTetkik(parsed.data.url);
-    if (!measured.ok) {
-      return jsonFail(measured.error, measured.status, requestId, request);
-    }
-    const saved = await persistPublicTetkikReport(measured.snapshot);
-    if (!saved) {
-      return jsonFail(TETKIK_PUBLIC_STORE_FAIL, 503, requestId, request);
+    const user = await requireSession(request).catch(() => null);
+    const actor = await resolveTezgahActor(user?.id, request);
+    const published = await publishGatedPublicTetkik({
+      actorId: actor.userId,
+      guest: actor.guest,
+      url: parsed.data.url,
+    });
+    if (!published.ok) {
+      return jsonFail(published.error, published.status, requestId, request);
     }
     return jsonOk(
       {
-        hash: saved.id,
-        path: publicTetkikPath(saved.id),
-        score: measured.snapshot.score,
+        hash: published.id,
+        path: published.path,
+        score: published.score,
       },
       200,
       requestId,

@@ -2,10 +2,9 @@
 
 import { useState, type FormEvent } from "react";
 import type { Route } from "next";
+import { CheckCircle2, Landmark } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/components/ui/cn";
 import { LinkButton } from "@/components/ui/link-button";
-import { selectValueTypoClass } from "@/components/ui/input";
 import { SmartTextarea } from "@/components/ui/smart-textarea";
 import {
   GRANT_NACE_GROUPS,
@@ -24,7 +23,19 @@ type MatchResult = {
   constrainedCount?: number;
 };
 
+/** Üç select için ortak yüzey; boş ("… seç") ve dolu seçim aynı okunabilir kontrastta. */
+const SELECT_CLASS =
+  "mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm not-italic font-normal text-[var(--foreground)]";
+
 const EMPTY_FIELDS_MESSAGE = "İş fikrini yaz, sektörü, ili ve ölçeği seç.";
+
+/** Vitrin sol paneli: taranan destek kurumları (rozet) ve üç maddelik hızlı özet. */
+const GRANT_INSTITUTION_BADGES = ["KOSGEB", "TÜBİTAK", "TKDK", "İhracat"] as const;
+const GRANT_HIGHLIGHTS = [
+  "Hesap ve e-posta gerekmez; tarama ücretsizdir.",
+  "Sonuç açık çağrılarla kural tabanlı eşlemeden gelir.",
+  "Nihai kararı başvurduğun kurum verir.",
+] as const;
 
 /**
  * Anonim hibe ön uygunluğu. Deterministik tezgâh eşlemesini çağırır.
@@ -89,20 +100,48 @@ export function GrantEligibilityWidget({ dossierHref }: { dossierHref: Route }) 
 
   return (
     <section id="home-grant" className="relative mt-8 scroll-mt-24" aria-labelledby="home-grant-heading" data-home-grant="">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">
-        KOBİ ve girişimci
-      </p>
-      <h2
-        id="home-grant-heading"
-        className="mt-1.5 text-xl font-semibold tracking-tight text-[var(--foreground)] sm:text-2xl"
-      >
-        İşletmene uygun hibe çağrılarını kontrol et
-      </h2>
-      <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">
-        İş fikrini, sektörünü, ilini ve ölçeğini yaz; açık çağrılarla ön uyumunu gör. Tarama ücretsizdir ve hesap gerektirmez.
-      </p>
+      <div className="grid rounded-2xl border border-indigo-100 bg-white shadow-sm lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <div className="flex flex-col rounded-t-2xl bg-gradient-to-br from-indigo-50 via-indigo-50/60 to-white p-6 sm:p-8 lg:rounded-l-2xl lg:rounded-tr-none">
+          <span
+            aria-hidden
+            className="flex size-11 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm"
+          >
+            <Landmark className="size-5" strokeWidth={2} />
+          </span>
+          <p className="mt-4 text-[11px] font-semibold uppercase tracking-[0.18em] text-indigo-700">
+            KOBİ ve girişimci
+          </p>
+          <h2
+            id="home-grant-heading"
+            className="mt-1.5 text-xl font-semibold tracking-tight text-[var(--foreground)] sm:text-2xl"
+          >
+            İşletmene uygun hibe çağrılarını kontrol et
+          </h2>
+          <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
+            İş fikrini, sektörünü, ilini ve ölçeğini yaz; açık çağrılarla ön uyumunu gör. Tarama ücretsizdir ve hesap gerektirmez.
+          </p>
+          <ul className="mt-5 flex flex-wrap gap-2" aria-label="Taranan destek kurumları" data-grant-institutions="">
+            {GRANT_INSTITUTION_BADGES.map((label) => (
+              <li
+                key={label}
+                className="rounded-full border border-indigo-200 bg-white px-3 py-1 text-xs font-semibold text-indigo-800 shadow-sm"
+              >
+                {label}
+              </li>
+            ))}
+          </ul>
+          <ul className="mt-6 space-y-3 text-sm leading-6 text-[var(--foreground)]" data-grant-highlights="">
+            {GRANT_HIGHLIGHTS.map((line) => (
+              <li key={line} className="flex items-start gap-2.5">
+                <CheckCircle2 aria-hidden className="mt-0.5 size-4 shrink-0 text-indigo-600" strokeWidth={2.25} />
+                <span>{line}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="p-6 sm:p-8">
       <form
-        className="mt-4 grid gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4"
+        className="grid gap-3"
         onSubmit={(event) => void onSubmit(event)}
         noValidate
       >
@@ -129,10 +168,7 @@ export function GrantEligibilityWidget({ dossierHref }: { dossierHref: Route }) 
           <label className="block text-sm font-medium text-[var(--foreground)]">
             Sektör
             <select
-              className={cn(
-                "mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm",
-                selectValueTypoClass(sectorCode),
-              )}
+              className={SELECT_CLASS}
               value={sectorCode}
               onChange={(event) => {
                 setSectorCode(event.target.value);
@@ -152,10 +188,7 @@ export function GrantEligibilityWidget({ dossierHref }: { dossierHref: Route }) 
           <label className="block text-sm font-medium text-[var(--foreground)]">
             İl
             <select
-              className={cn(
-                "mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm",
-                selectValueTypoClass(provinceCode),
-              )}
+              className={SELECT_CLASS}
               value={provinceCode}
               onChange={(event) => {
                 setProvinceCode(event.target.value);
@@ -176,7 +209,7 @@ export function GrantEligibilityWidget({ dossierHref }: { dossierHref: Route }) 
         <label className="block text-sm font-medium text-[var(--foreground)]">
           İşletme ölçeği
           <select
-            className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
+            className={SELECT_CLASS}
             value={audience}
             onChange={(event) => setAudience(event.target.value)}
           >
@@ -269,6 +302,8 @@ export function GrantEligibilityWidget({ dossierHref }: { dossierHref: Route }) 
           </div>
         </div>
       ) : null}
+        </div>
+      </div>
     </section>
   );
 }

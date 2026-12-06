@@ -101,6 +101,14 @@ export const TRIAL_HONESTY_NOTE =
 export const TRIAL_CARD_MICRO =
   `KDV dahil · Fatura tahsilatta · İlk ${TRIAL_PERIOD_DAYS} gün ${TRIAL_VERIFY_AMOUNT_LABEL.replace(",00", "")} doğrulama · Tek tıkla iptal` as const;
 
+/**
+ * Aylık plan kartındaki tek satırlık deneme notu. Kart başına bir kez basılır:
+ * deneme süresi, doğrulama bedeli ve iptal. Yenileme tutarı kartın fiyat satırıdır;
+ * "otomatik yenilenir" cümlesi (`trialRenewalLine`) kartta ayrıca tekrarlanmaz.
+ */
+export const TRIAL_PLAN_NOTE =
+  `İlk ${TRIAL_PERIOD_DAYS} gün ücretsiz · ${TRIAL_VERIFY_AMOUNT_LABEL.replace(",00", "")} kart doğrulama · tek tıkla iptal` as const;
+
 /** YetkinCV kartı altı tek satır: puanın nereden geldiğini söyler. */
 export const YETKINCV_SCORE_MICRO = "Puanı uygulamalı test belirler." as const;
 

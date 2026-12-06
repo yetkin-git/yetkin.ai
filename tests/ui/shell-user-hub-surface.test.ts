@@ -70,7 +70,8 @@ describe("kabuk kullanıcı hub yüzeyi", () => {
       readSrc("lib/dronlar/kayit.ts"),
       readSrc("lib/kernel/modules.ts"),
     ].join("\n");
-    expect(rooms).toContain('label: "Ana Panel"');
+    expect(rooms).toContain('label: "Anasayfa"');
+    expect(rooms).not.toContain('label: "Ana Panel"');
     expect(rooms).toContain('label: "E-Ticaret"');
     expect(rooms).toContain('label: "YetkinHibe"');
     expect(rooms).toContain('label: "Tezgâh"');
@@ -114,7 +115,11 @@ describe("kabuk kullanıcı hub yüzeyi", () => {
     const sessionHub = readSrc("components/shell/app-shell-user-hub.tsx");
     expect(header).toContain("userCluster");
     expect(header).toContain('href="/rehber"');
-    expect(header).toContain("Nasıl Çalışır?");
+    expect(header).toContain("REHBER_NAV_LABEL");
+    expect(header).toContain('href="/"');
+    expect(header).toContain("data-shell-home-link");
+    expect(header).toContain("ON_PANEL_NAV_LABEL");
+    expect(header).not.toContain("ANASAYFA_NAV_LABEL");
     expect(header).toContain('href="/ilan"');
     expect(header).toContain("Açık İlanlar");
     expect(header).toContain('"/iletisim#destek-formu"');
