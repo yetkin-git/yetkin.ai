@@ -85,6 +85,7 @@ export const RLS_FORCE_TABLES = [
   "hibe_documents",
   "hibe_dossiers",
   "hibe_grant_call_revisions",
+  "hosted_sites",
   "http_idempotency_records",
   "inventory_transactions",
   "junior_guardian_consents",

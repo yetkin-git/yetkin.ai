@@ -68,6 +68,10 @@ export const HTTP_RATE_LIMITS = {
    * sayaç `resolveRateLimitPort` ile üretimde Redis/KV, laboratuvarda süreç belleğidir.
    */
   tezgahGuestIpDay: { keyPrefix: "tezgah-guest-ip-day", limit: 24, windowMs: ONE_DAY_MS },
+  /** Site yayınlama ve özel alan adı — oturum başına yazma tavanı (LLM çağrısı yok). */
+  tezgahHostingUser: { keyPrefix: "tezgah-hosting-user", limit: 20, windowMs: TEN_MINUTES_MS },
+  /** Sohbetle site düzenleme — LLM çağrısı var; oturum başına tavan (hak düşümü ayrıca atomiktir). */
+  tezgahReviseUser: { keyPrefix: "tezgah-revise-user", limit: 10, windowMs: TEN_MINUTES_MS },
   /** Misafir checkout — kart denemesi patlamasını keser. E-posta tekilliği handler'da. */
   guestCheckoutIp: { keyPrefix: "guest-checkout-ip", limit: 5, windowMs: TEN_MINUTES_MS },
   /** `/claim/[token]` şifre belirleme — kaba kuvvet ve token denemesi. */

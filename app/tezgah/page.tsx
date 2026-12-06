@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { TezgahWorkbench } from "@/components/tezgah/workbench";
@@ -43,6 +44,14 @@ export default async function TezgahPage({
         />
         <div id="tezgah-header-quota" className="shrink-0" />
       </div>
+      {session ? (
+        <p className="text-sm print:hidden">
+          <Link href="/tezgah/sitelerim" className="font-semibold underline underline-offset-4">
+            Sitelerim
+          </Link>{" "}
+          — yayındaki sitelerini yönet, sohbetle güncelle.
+        </p>
+      ) : null}
       {firstVisit ? (
         <p
           data-tezgah-first-visit=""

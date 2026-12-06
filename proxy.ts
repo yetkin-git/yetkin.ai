@@ -43,6 +43,7 @@ import {
   kurumsalJobSlugFromPath,
   resolveKurumsalJobEdgeVerdict,
 } from "./lib/sales/kurumsal-job-edge-gate";
+import { resolveVerifiedCustomDomainSlug } from "./lib/tezgah/hosting/edge-domain";
 import { juniorLegacyLessonRedirectPath } from "./lib/junior/lesson-key-alias";
 import { isUnknownJuniorLessonPath } from "./lib/junior/lesson-index";
 import {
@@ -123,6 +124,39 @@ export async function proxy(request: NextRequest) {
     }
     applyEdgeSecurityHeaders(maintenance, { nonce, pathname });
     return maintenance;
+  }
+
+  // Faz 2 — doğrulanmış özel alan adı: `yetkin.ai`, `www.yetkin.ai`, `localhost` dışındaki
+  // `Host` kayıtlı bir `custom_domain` ile eşleşirse kök `/v/[slug]` rotasına yeniden yazılır.
+  // Eşleşen alan adında başka yol veya yazma yöntemi yoktur: gerçek 404 (API ve panel
+  // kullanıcının alan adı üzerinden açılmaz). Yayın kapısı (aktif + abonelik) sayfadadır.
+  const customDomainSlug = await resolveVerifiedCustomDomainSlug(resolveRequestHostname(request));
+  if (customDomainSlug !== null) {
+    const readMethod = request.method === "GET" || request.method === "HEAD";
+    if (!readMethod || pathname !== "/") {
+      const missing = new NextResponse(renderNotFoundHtml(), {
+        status: 404,
+        headers: {
+          "content-type": "text/html; charset=utf-8",
+          "x-robots-tag": "noindex",
+        },
+      });
+      applyEdgeSecurityHeaders(missing, { nonce, pathname });
+      return missing;
+    }
+    const target = `/v/${customDomainSlug}`;
+    const requestHeaders = new Headers(request.headers);
+    requestHeaders.delete(RAIL_PATHNAME_HEADER);
+    requestHeaders.set(RAIL_PATHNAME_HEADER, target);
+    requestHeaders.set(RAIL_REQUEST_METHOD_HEADER, request.method);
+    requestHeaders.delete(RAIL_SEARCH_HEADER);
+    attachEdgeNonceRequestHeaders(requestHeaders, nonce, process.env, target);
+    const url = request.nextUrl.clone();
+    url.pathname = target;
+    url.search = "";
+    const rewritten = NextResponse.rewrite(url, { request: { headers: requestHeaders } });
+    applyEdgeSecurityHeaders(rewritten, { nonce, pathname: target });
+    return rewritten;
   }
 
   if (isPaytrNotificationEdgePath(pathname)) {

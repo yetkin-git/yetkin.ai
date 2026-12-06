@@ -71,10 +71,12 @@ export function bindWalletCardRefundStore(db: RefundSql): WalletCardRefundStore 
             'KURUMSAL_SCREENING',
             'kurumsal-license:job-screening-pack',
             'ACADEMY_LICENSE',
-            'JUNIOR_LICENSE'
+            'JUNIOR_LICENSE',
+            'HOSTED_SITE'
           )
           AND purpose NOT LIKE 'academy-license:%'
           AND purpose NOT LIKE 'junior-license:%'
+          AND purpose NOT LIKE 'hosted-site:%'
           AND purpose NOT LIKE 'commerce-license:%'
           AND (
             order_purpose IS NULL
@@ -84,7 +86,8 @@ export function bindWalletCardRefundStore(db: RefundSql): WalletCardRefundStore 
               'CAREER_PUBLICATION',
               'KURUMSAL_SCREENING',
               'ACADEMY_LICENSE',
-              'JUNIOR_LICENSE'
+              'JUNIOR_LICENSE',
+              'HOSTED_SITE'
             )
           )
         ORDER BY cleared_at DESC NULLS LAST, created_at DESC

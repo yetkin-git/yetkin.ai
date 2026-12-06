@@ -76,6 +76,48 @@ const FILE_RULES: FileRule[] = [
     ],
   },
   {
+    file: "lib/tezgah/hosting/subscription.ts",
+    must: [
+      { needle: "placeSingleCatalogPurchase", label: "tutar yalnız katalogdan" },
+      { needle: "FOR UPDATE", label: "site satırı kilidi" },
+      { needle: "appliedMerchantOids", label: "idempotent teslim" },
+      { needle: 'order.status !== "CLEARED"', label: "yalnız CLEARED teslim" },
+    ],
+    mustNot: [
+      { needle: "appendLedgerEntry", label: "teslim defter yazmaz" },
+      { needle: "clearSuccessfulPaymentOrder", label: "teslim kör clearing yok" },
+    ],
+  },
+  {
+    file: "lib/tezgah/register-paytr-license-hook.ts",
+    must: [
+      { needle: "PAYMENT_ORDER_PURPOSE.HOSTED_SITE", label: "site aboneliği kancası" },
+      { needle: "fulfillHostedSiteOrder", label: "site aboneliği teslimi" },
+    ],
+  },
+  {
+    file: "lib/kernel/payments/order-purpose.ts",
+    must: [
+      { needle: "HOSTED_SITE_PURPOSE_PREFIX", label: "site niyeti sınıflaması" },
+      { needle: "HOSTED_SITE_LEDGER_PURPOSE", label: "site defter etiketi" },
+    ],
+  },
+  {
+    file: "lib/kernel/payments/license-gap.ts",
+    must: [{ needle: "hostedSiteAppliedOids", label: "site lisans boşluğu taraması" }],
+  },
+  {
+    file: "lib/kernel/payments/prisma-wallet-card-refund.ts",
+    must: [{ needle: "hosted-site:%", label: "site aboneliği karta iadeye kapalı" }],
+  },
+  {
+    file: "tests/tezgah/hosted-sites-subscription.test.ts",
+    must: [
+      { needle: "fulfillHostedSiteOrder", label: "atomik teslim testi" },
+      { needle: "already_applied", label: "mükerrer teslim testi" },
+    ],
+  },
+  {
     file: "lib/kernel/payments/ledger-reconciliation.ts",
     must: [
       { needle: "evaluateWalletLedgerInvariant", label: "cüzdan invariant" },

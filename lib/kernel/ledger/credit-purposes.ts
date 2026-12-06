@@ -30,6 +30,8 @@ export const LEDGER_PRODUCT_CREDIT_PURPOSES = [
   "academy-license",
   /** Junior yıllık paket bedeli. */
   "junior-license",
+  /** Tezgâh barındırılan site aylık yayın aboneliği bedeli. */
+  "hosted-site",
 ] as const;
 
 export const LEDGER_CREDIT_PURPOSES = [

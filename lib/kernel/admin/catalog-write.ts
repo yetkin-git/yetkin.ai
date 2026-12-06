@@ -138,6 +138,36 @@ export const CATALOG_OPENABLE_UNITS = [
     description: "Tam hibe proje dosyası. Tutar Super Admin satırındadır. Satır yoksa dosya üretilmez.",
   },
   {
+    moduleKey: "tezgah",
+    unitKey: "hosted-basit",
+    unitType: "MINOR" as const,
+    currencyCode: SETTLEMENT_CURRENCY,
+    minMinor: 1,
+    maxMinor: 50_000_000,
+    description:
+      "Basit Yayın, 30 günlük: yetkin.ai/v/adres + ayda 5 sohbet revizyonu. Tutar Super Admin satırındadır. Satır yoksa yayın aboneliği satılmaz.",
+  },
+  {
+    moduleKey: "tezgah",
+    unitKey: "hosted-standart",
+    unitType: "MINOR" as const,
+    currencyCode: SETTLEMENT_CURRENCY,
+    minMinor: 1,
+    maxMinor: 50_000_000,
+    description:
+      "Standart Yayın, 30 günlük: yetkin.ai/v/adres + özel alan adı + ayda 15 sohbet revizyonu. Tutar Super Admin satırındadır. Satır yoksa satılmaz.",
+  },
+  {
+    moduleKey: "tezgah",
+    unitKey: "hosted-kurumsal",
+    unitType: "MINOR" as const,
+    currencyCode: SETTLEMENT_CURRENCY,
+    minMinor: 1,
+    maxMinor: 50_000_000,
+    description:
+      "Kurumsal Yayın, 30 günlük: yetkin.ai/v/adres + özel alan adı + SEO/Schema + ayda 40 sohbet revizyonu. Tutar Super Admin satırındadır. Satır yoksa satılmaz.",
+  },
+  {
     moduleKey: "hibe",
     unitKey: "dossier",
     unitType: "MINOR" as const,

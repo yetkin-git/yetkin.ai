@@ -35,6 +35,8 @@ enum PaymentOrderPurpose {
   ACADEMY_LICENSE
   /// Junior yıllık paket. PayTR `junior-license:yearly` — iadeye kapalıdır.
   JUNIOR_LICENSE
+  /// Tezgâh barındırılan site aylık yayın aboneliği. PayTR `hosted-site:{tier}:{siteId}` — iadeye kapalıdır.
+  HOSTED_SITE
 }
 
 enum LedgerDirection {
@@ -101,6 +103,7 @@ model User {
   kurumsalJobApplications KurumsalJobApplication[] @relation("KurumsalJobCandidate")
   tezgahOutputs        TezgahOutput[]
   tezgahSubscription   TezgahSubscription?
+  hostedSites          HostedSite[]
   tezgahCreditBalance  TezgahCreditBalance?
   weeklyRadarDeliveries WeeklyRadarDelivery[]
   httpIdempotencyRecords   HttpIdempotencyRecord[]

@@ -91,6 +91,8 @@ export function deskForPurpose(purpose: string | null | undefined): string {
   const folded = value.toLowerCase();
   if (
     folded.startsWith("tezgah-license") ||
+    folded.startsWith("hosted-site:") ||
+    value === "HOSTED_SITE" ||
     value === "TEZGAH_PRO" ||
     value === "TEZGAH_CREDIT"
   ) {

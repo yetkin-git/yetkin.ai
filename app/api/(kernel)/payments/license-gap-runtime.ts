@@ -13,7 +13,20 @@ import {
   type LicenseGapPorts,
   type LicenseGapSnapshot,
 } from "@/lib/kernel/payments/license-gap";
+import { HOSTED_SITE_PURPOSE_PREFIX } from "@/lib/kernel/payments/order-purpose";
 import { createPrismaPaymentAnomalyStore } from "@/lib/kernel/payments/prisma-anomaly-store";
+
+/** `hosted_sites.applied_merchant_oids` JSON dizisi. Bozuk değer boş liste sayılır (alarm üretir, sessizce yutulmaz). */
+function parseHostedAppliedOids(raw: string): string[] {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.filter((item): item is string => typeof item === "string" && item.length > 0)
+      : [];
+  } catch {
+    return [];
+  }
+}
 
 /**
  * CLEARED lisans niyeti + açık koltuk + SUCCEEDED iade. CREDIT yazmaz.
@@ -24,7 +37,7 @@ import { createPrismaPaymentAnomalyStore } from "@/lib/kernel/payments/prisma-an
  */
 export async function loadLicenseGapSnapshot(): Promise<LicenseGapSnapshot> {
   const prisma = getPrisma();
-  const [orders, academySeats, juniorSeats, commerceSeats, careerSeals, refunds] =
+  const [orders, academySeats, juniorSeats, commerceSeats, careerSeals, hostedSites, refunds] =
     await Promise.all([
       prisma.paymentOrder.findMany({
         where: {
@@ -35,6 +48,7 @@ export async function loadLicenseGapSnapshot(): Promise<LicenseGapSnapshot> {
             { purpose: JUNIOR_LICENSE_PURPOSE },
             { purpose: COMMERCE_LICENSE_PURPOSE },
             { purpose: CAREER_PUBLICATION_PURPOSE },
+            { purpose: { startsWith: HOSTED_SITE_PURPOSE_PREFIX } },
           ],
         },
         select: {
@@ -53,6 +67,11 @@ export async function loadLicenseGapSnapshot(): Promise<LicenseGapSnapshot> {
         where: { sealedPublication: true, publicationPaidMerchantOid: { not: null } },
         select: { publicationPaidMerchantOid: true },
       }),
+      // Aboneliği uzatan siparişler. Site satırı `applied_merchant_oids` taşır.
+      prisma.hostedSite.findMany({
+        where: { appliedMerchantOids: { not: "" } },
+        select: { appliedMerchantOids: true },
+      }),
       prisma.walletCardRefund.findMany({
         where: { status: "SUCCEEDED", merchantOid: { not: null } },
         select: { merchantOid: true },
@@ -61,6 +80,7 @@ export async function loadLicenseGapSnapshot(): Promise<LicenseGapSnapshot> {
   const careerPublicationSeats: CareerPublicationSeat[] = careerSeals.flatMap((row) =>
     row.publicationPaidMerchantOid ? [{ merchantOid: row.publicationPaidMerchantOid }] : [],
   );
+  const hostedSiteAppliedOids = hostedSites.flatMap((row) => parseHostedAppliedOids(row.appliedMerchantOids));
   return {
     // `userId: { not: null }` filtresi tip düzeyinde daraltmıyor; misafir satırı
     // gelirse kariyer/koltuk eşleşmesi zaten düşer ve alarm üretmez.
@@ -71,6 +91,7 @@ export async function loadLicenseGapSnapshot(): Promise<LicenseGapSnapshot> {
     juniorSeats,
     commerceSeats,
     careerPublicationSeats,
+    hostedSiteAppliedOids,
     refundedMerchantOids: refunds.flatMap((row) => (row.merchantOid ? [row.merchantOid] : [])),
   };
 }

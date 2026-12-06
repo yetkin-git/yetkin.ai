@@ -86,6 +86,27 @@ const ROUTE_SEALS: ReadonlyArray<{ file: string; needles: readonly string[] }> =
     file: "app/api/freelancer/dispute/route.ts",
     needles: ["user.id !== contract.clientId", "actorUserId: user.id"],
   },
+  // Tezgâh barındırılan site: sahiplik her sorguda satırdadır (başkasının sitesi → 404).
+  {
+    file: "lib/tezgah/hosting/revise.ts",
+    needles: [
+      "where: { slug: input.slug, userId: input.userId }",
+      "revisionQuotaRemaining: { gt: 0 }",
+      "status: { not: \"suspended\" }",
+    ],
+  },
+  {
+    file: "lib/tezgah/hosting/subscription.ts",
+    needles: ["where: { slug: input.slug, userId: input.userId }", "user_id = ${order.userId}", "FOR UPDATE"],
+  },
+  {
+    file: "lib/tezgah/hosting/attach-domain.ts",
+    needles: ["where: { slug: input.slug, userId: input.userId }", "checkHostedSiteDomainGate"],
+  },
+  {
+    file: "lib/tezgah/hosting/owner-board.ts",
+    needles: ["where: { userId }"],
+  },
   {
     file: "lib/freelancer/engine.ts",
     needles: [

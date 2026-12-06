@@ -197,7 +197,8 @@ export async function clearSuccessfulPaymentOrder(
         classifyPaymentOrderPurpose(cleared.purpose) === PAYMENT_ORDER_PURPOSE.CAREER_PUBLICATION ||
         classifyPaymentOrderPurpose(cleared.purpose) === PAYMENT_ORDER_PURPOSE.KURUMSAL_SCREENING ||
         classifyPaymentOrderPurpose(cleared.purpose) === PAYMENT_ORDER_PURPOSE.ACADEMY_LICENSE ||
-        classifyPaymentOrderPurpose(cleared.purpose) === PAYMENT_ORDER_PURPOSE.JUNIOR_LICENSE;
+        classifyPaymentOrderPurpose(cleared.purpose) === PAYMENT_ORDER_PURPOSE.JUNIOR_LICENSE ||
+        classifyPaymentOrderPurpose(cleared.purpose) === PAYMENT_ORDER_PURPOSE.HOSTED_SITE;
       emitTransactionNotice({
         kind: productKind ? "product_paid" : "wallet_cleared",
         userId: noticeUserId,

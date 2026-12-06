@@ -118,3 +118,42 @@ model TezgahCreditBalance {
 
   @@map("tezgah_credit_balances")
 }
+
+/// Faz 2 — barındırılan Tezgâh sitesi (`tool=dukkan` | `tool=mobil`).
+/// Adres: `yetkin.ai/v/[slug]`; isteğe bağlı özel alan adı `customDomain`.
+/// Sahiplik `userId`. PostgREST yalnız satır sahibine SELECT verir; yazma ve
+/// herkese açık okuma sunucuda Prisma'dan geçer (oturum sahibi `userId` ile).
+/// `domainVerified` yalnız sunucu DNS doğrulamasından sonra true olur.
+/// Para, cüzdan ve defter bu tabloda yoktur; abonelik ödemesi ayrı adımdadır
+/// (`subscriptionEndsAt` yalnız süreyi tutar, tahsilat izi değildir).
+///
+/// Yayın kapısı: `status = active` **ve** `subscriptionEndsAt > now()` iken
+/// `publishedHtml` kamuya açılır (`yetkin.ai/v/[slug]` veya doğrulanmış özel alan adı).
+/// `tier`: basit | standart | kurumsal. `status`: draft | active | suspended.
+/// `publishedHtml` yayındaki onaylı sürümdür; `draftHtml` sohbetle düzenlenen taslaktır.
+/// `revisionQuotaRemaining` aylık sohbet revizyon hakkıdır; para birimi değildir.
+model HostedSite {
+  id                     String    @id @default(cuid())
+  userId                 String    @map("user_id")
+  toolKey                String    @map("tool_key") @db.VarChar(16)
+  slug                   String    @unique @db.VarChar(48)
+  customDomain           String?   @unique @map("custom_domain") @db.VarChar(253)
+  domainVerified         Boolean   @default(false) @map("domain_verified")
+  domainVerifiedAt       DateTime? @map("domain_verified_at")
+  tier                   String    @default("basit") @db.VarChar(16)
+  status                 String    @default("draft") @db.VarChar(16)
+  publishedHtml          String?   @map("published_html") @db.Text
+  draftHtml              String?   @map("draft_html") @db.Text
+  siteMeta               Json?     @map("site_meta")
+  subscriptionEndsAt     DateTime? @map("subscription_ends_at")
+  revisionQuotaRemaining Int       @default(0) @map("revision_quota_remaining")
+  /// Aboneliği uzatan siparişler (JSON dizi). Aynı `merchantOid` ikinci kez süre ve hak açmaz.
+  appliedMerchantOids    String    @default("") @map("applied_merchant_oids") @db.Text
+  createdAt              DateTime  @default(now()) @map("created_at")
+  updatedAt              DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("hosted_sites")
+}

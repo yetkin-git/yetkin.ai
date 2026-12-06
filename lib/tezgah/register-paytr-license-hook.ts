@@ -1,6 +1,7 @@
 import { registerTezgahLicenseHook } from "@/lib/kernel/payments/tezgah-license-hook";
 import { logEvent } from "@/lib/kernel/observability/log";
 import { classifyPaymentOrderPurpose, PAYMENT_ORDER_PURPOSE } from "@/lib/kernel/payments/order-purpose";
+import { fulfillHostedSiteOrder } from "@/lib/tezgah/hosting/subscription";
 import { fulfillTezgahOrder, TEZGAH_CREDIT_ORDER_PURPOSE, TEZGAH_PRO_ORDER_PURPOSE } from "@/lib/tezgah/paid-lane";
 
 /**
@@ -11,6 +12,22 @@ import { fulfillTezgahOrder, TEZGAH_CREDIT_ORDER_PURPOSE, TEZGAH_PRO_ORDER_PURPO
 export function registerPaytrTezgahLicenseHook(): void {
   registerTezgahLicenseHook(async (order) => {
     const kind = classifyPaymentOrderPurpose(order.purpose);
+    if (kind === PAYMENT_ORDER_PURPOSE.HOSTED_SITE) {
+      // Barındırılan site aboneliği: durum, katman, bitiş ve revizyon hakkı tek işlemde.
+      // Yalnız oturumlu sipariş; misafir yayın aboneliği satın alamaz (site sahibi gerekir).
+      if (!order.userId || order.guestCheckout) {
+        return;
+      }
+      await fulfillHostedSiteOrder({
+        userId: order.userId,
+        merchantOid: order.merchantOid,
+        purpose: order.purpose ?? "",
+        amountMinor: order.amountMinor,
+        currencyCode: order.currencyCode,
+        status: order.status,
+      });
+      return;
+    }
     if (
       order.purpose !== TEZGAH_PRO_ORDER_PURPOSE &&
       order.purpose !== TEZGAH_CREDIT_ORDER_PURPOSE &&

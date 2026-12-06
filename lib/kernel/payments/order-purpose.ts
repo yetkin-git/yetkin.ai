@@ -36,6 +36,11 @@ export const PAYMENT_ORDER_PURPOSE = {
    * Sınıflanmazsa aynı para kaybı: yanlış etiket + self-servis iade.
    */
   JUNIOR_LICENSE: "JUNIOR_LICENSE",
+  /**
+   * Tezgâh barındırılan site aylık yayın aboneliği. PayTR `hosted-site:{tier}:{siteId}` niyeti.
+   * Sınıflanmazsa defter "Cüzdan yükleme" yazar ve satın alınan yayın nakit iadeye açık kalır.
+   */
+  HOSTED_SITE: "HOSTED_SITE",
 } as const;
 
 export type PaymentOrderPurpose =
@@ -65,6 +70,8 @@ const JUNIOR_LICENSE_PURPOSE_PREFIX = "junior-license:" as const;
 /** PayTR e-ticaret lisansı. Eski `monthly` ve paket birimleri (`starter|growth|scale`) aynı kovadadır. */
 const COMMERCE_LICENSE_PURPOSE_PREFIX = "commerce-license:" as const;
 const COMMERCE_LICENSE_PURPOSE_UNITS = new Set(["monthly", "starter", "growth", "scale"]);
+/** Barındırılan site aboneliği öneki. Biçim: `hosted-site:{tier}:{siteId}`. */
+export const HOSTED_SITE_PURPOSE_PREFIX = "hosted-site:" as const;
 
 export function classifyPaymentOrderPurpose(
   purpose: string | null | undefined,
@@ -82,9 +89,13 @@ export function classifyPaymentOrderPurpose(
     purpose === PAYMENT_ORDER_PURPOSE.CAREER_PUBLICATION ||
     purpose === PAYMENT_ORDER_PURPOSE.KURUMSAL_SCREENING ||
     purpose === PAYMENT_ORDER_PURPOSE.ACADEMY_LICENSE ||
-    purpose === PAYMENT_ORDER_PURPOSE.JUNIOR_LICENSE
+    purpose === PAYMENT_ORDER_PURPOSE.JUNIOR_LICENSE ||
+    purpose === PAYMENT_ORDER_PURPOSE.HOSTED_SITE
   ) {
     return purpose;
+  }
+  if (purpose.startsWith(HOSTED_SITE_PURPOSE_PREFIX)) {
+    return PAYMENT_ORDER_PURPOSE.HOSTED_SITE;
   }
   if (purpose.startsWith(ACADEMY_LICENSE_PURPOSE_PREFIX)) {
     return PAYMENT_ORDER_PURPOSE.ACADEMY_LICENSE;
@@ -124,7 +135,8 @@ export function isDeliveredDigitalProductPurpose(purpose: string | null | undefi
     kind === PAYMENT_ORDER_PURPOSE.CAREER_PUBLICATION ||
     kind === PAYMENT_ORDER_PURPOSE.KURUMSAL_SCREENING ||
     kind === PAYMENT_ORDER_PURPOSE.ACADEMY_LICENSE ||
-    kind === PAYMENT_ORDER_PURPOSE.JUNIOR_LICENSE
+    kind === PAYMENT_ORDER_PURPOSE.JUNIOR_LICENSE ||
+    kind === PAYMENT_ORDER_PURPOSE.HOSTED_SITE
   );
 }
 
@@ -142,7 +154,8 @@ export function isActivatedProductRefundBlocked(purpose: string | null | undefin
     kind === PAYMENT_ORDER_PURPOSE.CAREER_PUBLICATION ||
     kind === PAYMENT_ORDER_PURPOSE.KURUMSAL_SCREENING ||
     kind === PAYMENT_ORDER_PURPOSE.ACADEMY_LICENSE ||
-    kind === PAYMENT_ORDER_PURPOSE.JUNIOR_LICENSE
+    kind === PAYMENT_ORDER_PURPOSE.JUNIOR_LICENSE ||
+    kind === PAYMENT_ORDER_PURPOSE.HOSTED_SITE
   );
 }
 
@@ -188,6 +201,8 @@ export const KURUMSAL_SCREENING_LEDGER_PURPOSE = "kurumsal-screening" as const;
 export const ACADEMY_LICENSE_LEDGER_PURPOSE = "academy-license" as const;
 /** Junior yıllık paket bedeli. "Cüzdan yükleme" değildir. */
 export const JUNIOR_LICENSE_LEDGER_PURPOSE = "junior-license" as const;
+/** Barındırılan site aylık yayın aboneliği bedeli. "Cüzdan yükleme" değildir. */
+export const HOSTED_SITE_LEDGER_PURPOSE = "hosted-site" as const;
 
 /**
  * CLEARED siparişin defter satırı (Ş3 / B-03). Tek üretici: clearing ve misafir
@@ -241,6 +256,13 @@ export function ledgerCreditLineForOrder(input: {
       idempotencyKey: `${JUNIOR_LICENSE_LEDGER_PURPOSE}:${input.merchantOid}`,
     };
   }
+  if (kind === PAYMENT_ORDER_PURPOSE.HOSTED_SITE) {
+    return {
+      purpose: HOSTED_SITE_LEDGER_PURPOSE,
+      label: "Tezgâh site yayın aboneliği",
+      idempotencyKey: `${HOSTED_SITE_LEDGER_PURPOSE}:${input.merchantOid}`,
+    };
+  }
   // P1-15 — bu üç ürün hâlâ `wallet-top-up` purpose'u ile yazılır (gelir kovası
   // değişmez). Vatandaş etiketinde "Cüzdan yükleme" görünmez.
   if (kind === PAYMENT_ORDER_PURPOSE.TEZGAH_PRO) {
@@ -287,7 +309,8 @@ export function ledgerDeliveredProductDebitLine(input: {
   if (
     kind !== PAYMENT_ORDER_PURPOSE.CAREER_PUBLICATION &&
     kind !== PAYMENT_ORDER_PURPOSE.KURUMSAL_SCREENING &&
-    kind !== PAYMENT_ORDER_PURPOSE.HIBE_AGENCY
+    kind !== PAYMENT_ORDER_PURPOSE.HIBE_AGENCY &&
+    kind !== PAYMENT_ORDER_PURPOSE.HOSTED_SITE
   ) {
     return null;
   }
