@@ -1,11 +1,13 @@
 import "server-only";
 
+import { recordTezgahAdminBypass } from "@/lib/tezgah/admin-bypass";
 import { tezgahRequestHash } from "@/lib/tezgah/paid-lane";
 import {
   consumeTezgahPaidOnlySlot,
   consumeTezgahQuota,
   refundTezgahQuota,
   settleTezgahSlot,
+  type TezgahQuotaIdentity,
   type TezgahQuotaSnapshot,
 } from "@/lib/tezgah/quota";
 import { TEZGAH_TEMPLATE_PAID_LEVEL_MESSAGE } from "@/lib/tezgah/catalog";
@@ -35,11 +37,17 @@ export async function openTemplateGate(input: {
   mode: TemplateGateMode;
   request: unknown;
   commandKey?: string | null;
+  email?: string | null;
+  emailConfirmedAt?: string | null;
 }): Promise<TemplateGateOpen> {
   const command =
     input.commandKey != null && input.commandKey.length > 0
       ? { key: input.commandKey, requestHash: tezgahRequestHash(input.request) }
       : null;
+  const identity: TezgahQuotaIdentity = {
+    email: input.email,
+    emailConfirmedAt: input.emailConfirmedAt,
+  };
   const slot =
     input.mode === "paid"
       ? await consumeTezgahPaidOnlySlot(
@@ -49,8 +57,9 @@ export async function openTemplateGate(input: {
           command,
           "lite",
           TEZGAH_TEMPLATE_PAID_LEVEL_MESSAGE,
+          identity,
         )
-      : await consumeTezgahQuota(input.actorId, input.guest, input.now, command, "lite");
+      : await consumeTezgahQuota(input.actorId, input.guest, input.now, command, "lite", identity);
   if (!slot.allowed) {
     return {
       ok: false,
@@ -59,6 +68,12 @@ export async function openTemplateGate(input: {
       remaining: 0,
       limit: slot.limit,
     };
+  }
+  if (slot.lane === "admin") {
+    recordTezgahAdminBypass({
+      userId: input.actorId,
+      action: input.mode === "paid" ? "template.paid" : "template.download",
+    });
   }
   return { ok: true, slot };
 }

@@ -159,12 +159,15 @@ export async function generatePazaryeriCatalog(
     guest: boolean;
     request: PazaryeriGenerateRequest;
     commandKey?: string | null;
+    email?: string | null;
+    emailConfirmedAt?: string | null;
   },
   deps: GeneratePazaryeriDeps = {},
 ): Promise<PazaryeriGenerateResult> {
   const parsed = pazaryeriGenerateRequestSchema.safeParse(input.request);
   const now = deps.now?.() ?? new Date();
-  const open = () => peekTezgahQuota(input.actorId, input.guest, now, "lite");
+  const identity = { email: input.email, emailConfirmedAt: input.emailConfirmedAt };
+  const open = () => peekTezgahQuota(input.actorId, input.guest, now, "lite", identity);
   if (!parsed.success) {
     const quota = await open();
     return {
@@ -195,6 +198,7 @@ export async function generatePazaryeriCatalog(
     now,
     input.commandKey ? { key: input.commandKey, requestHash: tezgahRequestHash(input.request) } : null,
     "lite",
+    identity,
   );
   if (!slot.allowed) {
     return {

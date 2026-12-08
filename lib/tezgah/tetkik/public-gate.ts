@@ -43,10 +43,17 @@ export type PublicTetkikGateDeps = {
 };
 
 export async function publishGatedPublicTetkik(
-  input: { actorId: string; guest: boolean; url: string },
+  input: {
+    actorId: string;
+    guest: boolean;
+    url: string;
+    email?: string | null;
+    emailConfirmedAt?: string | null;
+  },
   deps: PublicTetkikGateDeps = {},
 ): Promise<PublicTetkikGateResult> {
   const now = deps.now?.() ?? new Date();
+  const identity = { email: input.email, emailConfirmedAt: input.emailConfirmedAt };
   const normalized = normalizeTetkikSiteAddress(input.url);
   const inspected = inspectTetkikUrl(normalized ?? input.url);
   const host = inspected.ok ? (tetkikHostKey(inspected.url.toString()) ?? tetkikHostKey(input.url)) : null;
@@ -54,8 +61,8 @@ export async function publishGatedPublicTetkik(
     return { ok: false, error: TETKIK_REJECTED_MESSAGE, status: 400 };
   }
 
-  // Kilit 1 (peek): hesap başına ömür boyu hak.
-  const preview = await peekTezgahQuota(input.actorId, input.guest, now, "tetkik");
+  // Kilit 1 (peek): hesap başına ömür boyu hak. Super Admin lane=admin ile geçer.
+  const preview = await peekTezgahQuota(input.actorId, input.guest, now, "tetkik", identity);
   if (!preview.allowed) {
     return {
       ok: false,
@@ -70,12 +77,12 @@ export async function publishGatedPublicTetkik(
     return { ok: false, error: TEZGAH_TETKIK_PUBLIC_CREDIT_MESSAGE, status: 402 };
   }
 
-  // Kilit 2 (peek): alan adı başına 1 kez; yalnız ücretsiz hat (Tezgâh motoruyla aynı kural).
+  // Kilit 2 (peek): alan adı başına 1 kez; yalnız ücretsiz hat (admin kilidi atlar, claim yazmaz).
   if (preview.lane === "free" && (await isTetkikDomainClaimed(host))) {
     return { ok: false, error: TEZGAH_TETKIK_DOMAIN_CLAIMED_MESSAGE, status: 402 };
   }
 
-  const slot = await consumeTezgahQuota(input.actorId, input.guest, now, null, "tetkik");
+  const slot = await consumeTezgahQuota(input.actorId, input.guest, now, null, "tetkik", identity);
   if (!slot.allowed) {
     return {
       ok: false,

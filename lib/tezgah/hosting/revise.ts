@@ -5,6 +5,7 @@ import { resolveProductModel } from "@/lib/kernel/ai/product-models";
 import { AI_TOKEN_SOURCES } from "@/lib/kernel/ai/sources";
 import { getPrisma } from "@/lib/kernel/db";
 import { logEvent } from "@/lib/kernel/observability/log";
+import { hasTezgahAdminBypass, sealTezgahHostingAdminAudit } from "@/lib/tezgah/admin-bypass";
 import {
   HOSTED_REVISE_INPUT_MAX_BYTES,
   hostedReviseSystemPrompt,
@@ -34,6 +35,8 @@ export type ReviseHostedSiteInput = {
   userId: string;
   slug: string;
   instruction: string;
+  email?: string | null;
+  emailConfirmedAt?: string | null;
 };
 
 export type ReviseHostedSiteResult =
@@ -76,11 +79,17 @@ export async function reviseHostedSite(
   if (site.status === "suspended") {
     return { ok: false, status: 403, error: "Bu site askıya alındı. Destek ile iletişime geç." };
   }
+  const adminBypass = hasTezgahAdminBypass({
+    userId: input.userId,
+    guest: false,
+    email: input.email,
+    emailConfirmedAt: input.emailConfirmedAt,
+  });
   const live =
     site.status === "active" &&
     site.subscriptionEndsAt !== null &&
     site.subscriptionEndsAt.getTime() > now.getTime();
-  if (!live) {
+  if (!live && !adminBypass) {
     return {
       ok: false,
       status: 403,
@@ -101,25 +110,40 @@ export async function reviseHostedSite(
   }
 
   // Hakkı atomik düş. Sıfırsa hiçbir şey düşmez ve LLM çağrılmaz.
-  const taken = await prisma.hostedSite.updateMany({
-    where: {
-      id: site.id,
-      userId: input.userId,
-      status: "active",
-      subscriptionEndsAt: { gt: now },
-      revisionQuotaRemaining: { gt: 0 },
-    },
-    data: { revisionQuotaRemaining: { decrement: 1 } },
-  });
-  if (taken.count === 0) {
-    return {
-      ok: false,
-      status: 402,
-      error: "Bu dönemin sohbet revizyon hakkı bitti. Yayın paketini yenileyince hak yeniden açılır.",
-    };
+  // Super Admin sayaç düşürmez (sınırsız revizyon); IDOR iğnesi üye yolunda korunur.
+  let adminSkipQuota = false;
+  if (adminBypass) {
+    adminSkipQuota = true;
+    await sealTezgahHostingAdminAudit({
+      actorUserId: input.userId,
+      action: "tezgah.hosting.revise",
+      target: input.slug,
+      detail: "admin_revise_unlimited",
+    });
+  } else {
+    const taken = await prisma.hostedSite.updateMany({
+      where: {
+        id: site.id,
+        userId: input.userId,
+        status: "active",
+        subscriptionEndsAt: { gt: now },
+        revisionQuotaRemaining: { gt: 0 },
+      },
+      data: { revisionQuotaRemaining: { decrement: 1 } },
+    });
+    if (taken.count === 0) {
+      return {
+        ok: false,
+        status: 402,
+        error: "Bu dönemin sohbet revizyon hakkı bitti. Yayın paketini yenileyince hak yeniden açılır.",
+      };
+    }
   }
 
   const refund = async (reason: string): Promise<void> => {
+    if (adminSkipQuota) {
+      return;
+    }
     await prisma.hostedSite
       .updateMany({
         where: { id: site.id, userId: input.userId },
@@ -178,13 +202,20 @@ export async function reviseHostedSite(
   }
 
   // Taslağı yaz. Abonelik bu arada bittiyse veya site askıya alındıysa yazma; hak geri döner.
+  // Super Admin abonelik süresine bağlı değildir; askı hariç kendi sitesine yazar.
   const saved = await prisma.hostedSite.updateMany({
-    where: {
-      id: site.id,
-      userId: input.userId,
-      status: "active",
-      subscriptionEndsAt: { gt: deps.now?.() ?? new Date() },
-    },
+    where: adminSkipQuota
+      ? {
+          id: site.id,
+          userId: input.userId,
+          status: { not: "suspended" },
+        }
+      : {
+          id: site.id,
+          userId: input.userId,
+          status: "active",
+          subscriptionEndsAt: { gt: deps.now?.() ?? new Date() },
+        },
     data: { draftHtml: sealed.html },
   });
   if (saved.count === 0) {

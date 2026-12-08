@@ -2,6 +2,11 @@ import "server-only";
 
 import { Prisma } from "@/generated/prisma/client";
 import { getPrisma } from "@/lib/kernel/db";
+import {
+  hasTezgahAdminBypass,
+  sealTezgahHostingAdminAudit,
+  TEZGAH_HOSTING_ADMIN_ENDS_AT,
+} from "@/lib/tezgah/admin-bypass";
 import { inspectHostedHtml } from "@/lib/tezgah/hosting/html-guard";
 import {
   HOSTED_SITE_TOOL_KEYS,
@@ -20,6 +25,8 @@ export type PublishHostedSiteInput = {
   outputId: string;
   slug: string;
   siteMeta?: SiteMeta;
+  email?: string | null;
+  emailConfirmedAt?: string | null;
 };
 
 export type PublishHostedSiteResult =
@@ -104,6 +111,22 @@ export async function publishHostedSite(
     }
   }
 
+  const adminBypass = hasTezgahAdminBypass({
+    userId: input.userId,
+    guest: false,
+    email: input.email,
+    emailConfirmedAt: input.emailConfirmedAt,
+  });
+  // Super Admin: PayTR satırı uydurulmaz; erişim katmanında active + uzak bitiş yazılır.
+  const adminGrant = adminBypass
+    ? {
+        status: "active" as const,
+        subscriptionEndsAt: TEZGAH_HOSTING_ADMIN_ENDS_AT,
+        revisionQuotaRemaining: 999_999,
+        tier: "kurumsal" as const,
+      }
+    : null;
+
   try {
     const row = existing
       ? await prisma.hostedSite.update({
@@ -113,6 +136,7 @@ export async function publishHostedSite(
             publishedHtml: html,
             draftHtml: null,
             siteMeta,
+            ...(adminGrant ?? {}),
           },
         })
       : await prisma.hostedSite.create({
@@ -123,8 +147,17 @@ export async function publishHostedSite(
             publishedHtml: html,
             draftHtml: null,
             siteMeta,
+            ...(adminGrant ?? {}),
           },
         });
+    if (adminGrant) {
+      await sealTezgahHostingAdminAudit({
+        actorUserId: input.userId,
+        action: "tezgah.hosting.publish",
+        target: row.slug,
+        detail: existing ? "admin_republish_active" : "admin_publish_active",
+      });
+    }
     return {
       ok: true,
       created: !existing,

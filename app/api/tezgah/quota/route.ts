@@ -45,7 +45,7 @@ export async function GET(request: Request) {
   const requestId = resolveRequestId(request);
   try {
     const user = await requireSession(request).catch(() => null);
-    const actor = await resolveTezgahActor(user?.id, request);
+    const actor = await resolveTezgahActor(user, request);
     const { pool, poolKey, toolId } = resolveQuotaPool(request);
 
     if (pool === "local" || pool === "free_template") {
@@ -72,7 +72,10 @@ export async function GET(request: Request) {
     }
 
     const key = poolKey ?? "lite";
-    const quota = await peekTezgahQuota(actor.userId, actor.guest, new Date(), key);
+    const quota = await peekTezgahQuota(actor.userId, actor.guest, new Date(), key, {
+      email: actor.email,
+      emailConfirmedAt: actor.emailConfirmedAt,
+    });
     // B-02 / S-01: hat bilgisi satıra geçer. Pro kullanıcı "ücretsiz kredi" cümlesi görmez;
     // misafir hattı günlük, üye hattı aylık kredi dilini basar.
     const line = toolId

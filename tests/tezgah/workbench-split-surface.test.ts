@@ -77,6 +77,18 @@ describe("Faz 2 performans — workbench kod bölme", () => {
     expect(css).toContain("[data-tezgah-chrome]");
     expect(css).toMatch(/@media print \{[\s\S]*\[data-tezgah-chrome\][\s\S]*display: none !important/);
   });
+
+  it("doğrudan araç girişinde kompakt şerit; hub'da açık mera kalır", () => {
+    const workbench = readSrc("components/tezgah/workbench.tsx");
+    const page = readSrc("app/tezgah/page.tsx");
+    const chrome = readSrc("components/tezgah/focused-chrome.tsx");
+    expect(page).toContain("focusedToolEntry");
+    expect(page).toContain("Dakikalar içinde kullanıma hazır çıktı");
+    expect(workbench).toContain('data-tezgah-chrome-mode={focusedEntry ? "focused" : "hub"}');
+    expect(workbench).toContain("data-tezgah-groups");
+    expect(chrome).toContain("data-tezgah-compact");
+    expect(chrome).toContain("Diğer Araçlar");
+  });
 });
 
 describe("Faz 2 performans — globals.css modülerleştirme", () => {

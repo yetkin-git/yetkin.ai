@@ -19,9 +19,10 @@ export type CommandQuotaRead = {
 
 /** `peekTezgahQuota` şeridini panel etiketine çevirir. Kredi, günlük hak olmaz. */
 export function commandQuotaLane(
-  lane: "free" | "pro" | "credit" | "prepaid" | "closed",
+  lane: "free" | "pro" | "credit" | "prepaid" | "closed" | "admin",
 ): CommandQuotaLane {
-  if (lane === "pro") {
+  if (lane === "pro" || lane === "admin") {
+    // `admin`: Super Admin ürün muafiyeti — panelde ayrı etiket yok; Pro diline düşer.
     return "PRO";
   }
   if (lane === "credit" || lane === "prepaid") {

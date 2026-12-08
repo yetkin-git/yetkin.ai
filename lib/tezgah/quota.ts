@@ -23,6 +23,11 @@ import {
 import { guestSubjectSalt } from "@/lib/kernel/ai/assistant-guest-actor";
 import { sha256Hex } from "@/lib/kernel/crypto/sha256";
 import {
+  hasTezgahAdminBypass,
+  recordTezgahAdminBypass,
+  type TezgahBypassActor,
+} from "@/lib/tezgah/admin-bypass";
+import {
   beginTezgahCreditHold,
   commitTezgahCredit,
   readTezgahCreditRemaining,
@@ -67,7 +72,10 @@ import {
  * Para, cüzdan ve defter bu dosyada yazılmaz.
  */
 
-export type TezgahLane = "free" | "pro" | "credit" | "prepaid" | "closed";
+export type TezgahLane = "free" | "pro" | "credit" | "prepaid" | "closed" | "admin";
+
+/** Kota kapısına taşınan Super Admin kimliği. Misafirde yok sayılır. */
+export type TezgahQuotaIdentity = Pick<TezgahBypassActor, "email" | "emailConfirmedAt">;
 
 export type TezgahQuotaSnapshot = {
   allowed: boolean;
@@ -557,6 +565,33 @@ function unlimitedSnapshot(guest: boolean, poolKey: TezgahPoolKey): TezgahQuotaS
   });
 }
 
+/** Super Admin ürün muafiyeti — sayaç ve kredi yazılmaz. */
+function adminBypassSnapshot(poolKey: TezgahPoolKey): TezgahQuotaSnapshot {
+  return snapshot({
+    allowed: true,
+    remaining: 1,
+    limit: 1,
+    used: 0,
+    guest: false,
+    lane: "admin",
+    poolKey,
+    unlimited: true,
+  });
+}
+
+function resolveQuotaBypass(
+  actorId: string,
+  guest: boolean,
+  identity: TezgahQuotaIdentity | null | undefined,
+): boolean {
+  return hasTezgahAdminBypass({
+    userId: actorId,
+    guest,
+    email: identity?.email,
+    emailConfirmedAt: identity?.emailConfirmedAt,
+  });
+}
+
 /**
  * Aktörün bu periyot için etkin tavanı: taban + devir.
  * Devir hatası tavanı taban yapar; kullanıcıya uydurma kredi basılmaz.
@@ -594,9 +629,13 @@ export async function peekTezgahQuota(
   guest: boolean,
   now = new Date(),
   poolKey: TezgahPoolKey = "lite",
+  identity: TezgahQuotaIdentity | null = null,
 ): Promise<TezgahQuotaSnapshot> {
   if (poolKey === "free_template") {
     return unlimitedSnapshot(guest, poolKey);
+  }
+  if (resolveQuotaBypass(actorId, guest, identity)) {
+    return adminBypassSnapshot(poolKey);
   }
   const proActive = !guest && (await readTezgahProActive(actorId, now));
   const periodKey = await actorPeriodKey(actorId, guest, now, poolKey, proActive);
@@ -765,9 +804,14 @@ export async function consumeTezgahQuota(
   now = new Date(),
   command: TezgahQuotaCommand | null = null,
   poolKey: TezgahPoolKey = "lite",
+  identity: TezgahQuotaIdentity | null = null,
 ): Promise<TezgahQuotaSnapshot> {
   if (poolKey === "free_template") {
     return unlimitedSnapshot(guest, poolKey);
+  }
+  if (resolveQuotaBypass(actorId, guest, identity)) {
+    recordTezgahAdminBypass({ userId: actorId, action: "quota.consume", reason: poolKey });
+    return adminBypassSnapshot(poolKey);
   }
   const proActive = !guest && (await readTezgahProActive(actorId, now));
   const periodKey = await actorPeriodKey(actorId, guest, now, poolKey, proActive);
@@ -1051,6 +1095,7 @@ export async function consumeTezgahPaidOnlySlot(
   command: TezgahQuotaCommand | null = null,
   poolKey: TezgahPoolKey = "lite",
   closedError = "Bu üretim satın almayla açılır.",
+  identity: TezgahQuotaIdentity | null = null,
 ): Promise<TezgahQuotaSnapshot> {
   const closed = (
     error: string,
@@ -1071,6 +1116,10 @@ export async function consumeTezgahPaidOnlySlot(
     });
   if (guest) {
     return closed(closedError, 402);
+  }
+  if (resolveQuotaBypass(actorId, guest, identity)) {
+    recordTezgahAdminBypass({ userId: actorId, action: "quota.paid", reason: poolKey });
+    return adminBypassSnapshot(poolKey);
   }
   if (await readTezgahProActive(actorId, now)) {
     // Pro penceresi kendi satırında sayılır; ücretsiz ay satırına yazılmaz.
@@ -1139,6 +1188,9 @@ export async function refundTezgahQuota(
       await releaseTezgahCredit({ userId: actorId, hold: options.hold, now });
     }
     return peekTezgahQuota(actorId, guest, now, poolKey);
+  }
+  if (lane === "admin") {
+    return adminBypassSnapshot(poolKey);
   }
   if (lane !== "free" && lane !== "pro") {
     return peekTezgahQuota(actorId, guest, now, poolKey);

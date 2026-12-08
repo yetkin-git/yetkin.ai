@@ -73,13 +73,16 @@ export async function generateTezgahOutput(
     guest: boolean;
     request: TezgahGenerateRequest;
     commandKey?: string | null;
+    email?: string | null;
+    emailConfirmedAt?: string | null;
   },
   deps: GenerateTezgahDeps = {},
 ): Promise<TezgahGenerateResult> {
   const parsed = tezgahGenerateRequestSchema.safeParse(input.request);
   const now = deps.now?.() ?? new Date();
+  const identity = { email: input.email, emailConfirmedAt: input.emailConfirmedAt };
   if (!parsed.success) {
-    const open = await peekTezgahQuota(input.actorId, input.guest, now, "lite");
+    const open = await peekTezgahQuota(input.actorId, input.guest, now, "lite", identity);
     return {
       ok: false,
       error: "Alanları kısa ve net doldur.",
@@ -94,7 +97,7 @@ export async function generateTezgahOutput(
     input.commandKey != null && input.commandKey.length > 0
       ? { key: input.commandKey, requestHash: tezgahRequestHash(input.request) }
       : null;
-  const slot = await consumeTezgahQuota(input.actorId, input.guest, now, command, "lite");
+  const slot = await consumeTezgahQuota(input.actorId, input.guest, now, command, "lite", identity);
   if (!slot.allowed) {
     return {
       ok: false,

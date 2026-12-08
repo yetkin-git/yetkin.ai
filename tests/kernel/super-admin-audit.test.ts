@@ -97,7 +97,11 @@ describe("süper yönetici günlüğü", () => {
     const socialSettingsAudit = read(
       "prisma/migrations/20261129233000_social_settings_and_l1_l2/migration.sql",
     );
-    const actionSql = `${sql}\n${b2b.slice(b2b.lastIndexOf("super_admin_audit_logs_action_known"))}\n${bind.slice(bind.lastIndexOf("super_admin_audit_logs_action_known"))}\n${employer}\n${offerStatus}\n${outreach.slice(outreach.lastIndexOf("super_admin_audit_logs_action_known"))}\n${outreachImport}\n${socialResilience}\n${socialArchive}\n${socialAutoAudit}\n${supportAudit}\n${socialSettingsAudit}`;
+    // Tezgâh Hosted Sites Super Admin ürün muafiyeti.
+    const tezgahHostingAudit = read(
+      "prisma/migrations/20261208140000_tezgah_hosting_admin_audit/migration.sql",
+    );
+    const actionSql = `${sql}\n${b2b.slice(b2b.lastIndexOf("super_admin_audit_logs_action_known"))}\n${bind.slice(bind.lastIndexOf("super_admin_audit_logs_action_known"))}\n${employer}\n${offerStatus}\n${outreach.slice(outreach.lastIndexOf("super_admin_audit_logs_action_known"))}\n${outreachImport}\n${socialResilience}\n${socialArchive}\n${socialAutoAudit}\n${supportAudit}\n${socialSettingsAudit}\n${tezgahHostingAudit}`;
     for (const action of SUPER_ADMIN_AUDIT_ACTIONS) {
       expect(actionSql).toContain(`'${action}'`);
     }
@@ -109,6 +113,9 @@ describe("süper yönetici günlüğü", () => {
     expect(SUPER_ADMIN_AUDIT_ACTIONS).toContain("support.send");
     expect(SUPER_ADMIN_AUDIT_ACTIONS).toContain("support.close");
     expect(SUPER_ADMIN_AUDIT_ACTIONS).toContain("support.ignore");
+    expect(SUPER_ADMIN_AUDIT_ACTIONS).toContain("tezgah.hosting.publish");
+    expect(SUPER_ADMIN_AUDIT_ACTIONS).toContain("tezgah.hosting.domain");
+    expect(SUPER_ADMIN_AUDIT_ACTIONS).toContain("tezgah.hosting.revise");
     expect(socialAutoAudit).toContain("VARCHAR(500)");
     expect(socialAutoAudit).toContain("external_post_id");
     expect(sql).toContain("BEFORE UPDATE OR DELETE");

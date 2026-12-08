@@ -88,11 +88,14 @@ export async function generateMobilPage(
     guest: boolean;
     request: MobilGenerateRequest;
     commandKey?: string | null;
+    email?: string | null;
+    emailConfirmedAt?: string | null;
   },
   deps: GenerateMobilDeps = {},
 ): Promise<MobilGenerateResult> {
   const now = deps.now?.() ?? new Date();
-  const open = await peekTezgahQuota(input.actorId, input.guest, now, "lite");
+  const identity = { email: input.email, emailConfirmedAt: input.emailConfirmedAt };
+  const open = await peekTezgahQuota(input.actorId, input.guest, now, "lite", identity);
   const fail = (
     error: string,
     status: 400 | 402 | 429 | 503,
@@ -154,6 +157,8 @@ export async function generateMobilPage(
     mode: "download",
     request: input.request,
     commandKey: input.commandKey,
+    email: input.email,
+    emailConfirmedAt: input.emailConfirmedAt,
   });
   if (!gate.ok) {
     return fail(gate.error, gate.status, gate);

@@ -29,7 +29,7 @@ export async function POST(request: Request) {
       return jsonFail(command.error, 400, requestId, request);
     }
     const user = await requireSession(request).catch(() => null);
-    const actor = await resolveTezgahActor(user?.id, request);
+    const actor = await resolveTezgahActor(user, request);
     const limited = await guardTezgahGenerateRate(request, actor.userId);
     if (!limited.allowed) {
       return rateLimitedJsonResponse(limited, request);
@@ -40,6 +40,8 @@ export async function POST(request: Request) {
     const result = await generateTezgahOutput({
       actorId: actor.userId,
       guest: actor.guest,
+      email: actor.email,
+      emailConfirmedAt: actor.emailConfirmedAt,
       request: parsed.data,
       commandKey: command.key,
     });

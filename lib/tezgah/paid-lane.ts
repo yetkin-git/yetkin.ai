@@ -1,5 +1,11 @@
 import "server-only";
 
+/**
+ * Tezgâh Pro / tekil kredi okuma ve rezerv. Ürün muafiyeti (`hasTezgahAdminBypass`)
+ * bu dosyada değil; `consumeTezgahQuota` / `consumeTezgahPaidOnlySlot` erişim katmanındadır
+ * — Pro satırı veya kredi bakiyesi uydurulmaz.
+ */
+
 import { createHash } from "node:crypto";
 import type { Prisma } from "@/generated/prisma/client";
 import {

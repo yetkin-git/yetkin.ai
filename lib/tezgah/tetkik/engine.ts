@@ -90,12 +90,15 @@ export async function generateTetkikReport(
     guest: boolean;
     request: TetkikGenerateRequest;
     commandKey?: string | null;
+    email?: string | null;
+    emailConfirmedAt?: string | null;
   },
   deps: GenerateTetkikDeps = {},
 ): Promise<TetkikGenerateResult> {
   const parsed = tetkikGenerateRequestSchema.safeParse(input.request);
   const now = deps.now?.() ?? new Date();
-  const open = () => peekTezgahQuota(input.actorId, input.guest, now, TETKIK_POOL);
+  const identity = { email: input.email, emailConfirmedAt: input.emailConfirmedAt };
+  const open = () => peekTezgahQuota(input.actorId, input.guest, now, TETKIK_POOL, identity);
   if (!parsed.success) {
     const quota = await open();
     return {
@@ -167,6 +170,7 @@ export async function generateTetkikReport(
     now,
     input.commandKey ? { key: input.commandKey, requestHash: tezgahRequestHash(input.request) } : null,
     TETKIK_POOL,
+    identity,
   );
   if (!slot.allowed) {
     return {

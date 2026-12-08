@@ -49,6 +49,12 @@ export const SUPER_ADMIN_AUDIT_ACTIONS = [
   "support.close",
   /** Destek masası — yok sayma. */
   "support.ignore",
+  /** Tezgâh Hosted Sites — Super Admin PayTR'siz yayın. */
+  "tezgah.hosting.publish",
+  /** Tezgâh Hosted Sites — Super Admin özel alan adı. */
+  "tezgah.hosting.domain",
+  /** Tezgâh Hosted Sites — Super Admin sohbet revizyonu. */
+  "tezgah.hosting.revise",
 ] as const;
 
 /** Mühür satırı açılmazsa yazma geri alınır. Sessiz geçiş yoktur. */

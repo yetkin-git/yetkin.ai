@@ -91,17 +91,43 @@ export async function ensureGuestDeviceId(request: Request): Promise<string> {
   return id;
 }
 
+export type TezgahSessionInput = {
+  id: string;
+  email?: string | null;
+  emailConfirmedAt?: string | null;
+};
+
+export type TezgahActor = {
+  userId: string;
+  guest: boolean;
+  email?: string | null;
+  emailConfirmedAt?: string | null;
+};
+
 /**
- * Tezgâh aktörü. Üye kendi kimliğindedir.
- * Misafir kotası `guestQuotaSubjectKey(ip, cihaz)` ile sayılır.
+ * Tezgâh aktörü. Üye kendi kimliğindedir; oturumdan e-posta taşınır
+ * (`hasTezgahAdminBypass` / `isSuperAdminActor` SSOT).
+ * Misafir kotası `guestQuotaSubjectKey(ip, cihaz)` ile sayılır; misafirde bypass kapalıdır.
  */
 export async function resolveTezgahActor(
-  sessionUserId: string | null | undefined,
+  session: TezgahSessionInput | string | null | undefined,
   request: Request,
-): Promise<{ userId: string; guest: boolean }> {
-  const id = sessionUserId?.trim() ?? "";
-  if (id.length > 0) {
-    return { userId: id, guest: false };
+): Promise<TezgahActor> {
+  if (session && typeof session === "object") {
+    const id = session.id?.trim() ?? "";
+    if (id.length > 0) {
+      return {
+        userId: id,
+        guest: false,
+        email: session.email ?? null,
+        emailConfirmedAt: session.emailConfirmedAt ?? null,
+      };
+    }
+  } else {
+    const id = typeof session === "string" ? session.trim() : "";
+    if (id.length > 0) {
+      return { userId: id, guest: false };
+    }
   }
   const deviceId = await ensureGuestDeviceId(request);
   return {

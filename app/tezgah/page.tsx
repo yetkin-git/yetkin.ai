@@ -26,6 +26,9 @@ export default async function TezgahPage({
   if (moved) {
     redirect(moved);
   }
+  // Doğrudan araç girişi (`?tool=tetkik` vb.): büyük hero ve Sitelerim satırı
+  // kompakt şeritte toplanır; parametresiz hub tam seçim görünümünü korur.
+  const focusedToolEntry = typeof rawTool === "string" && rawTool.trim().length > 0;
   // B-03: kayıt doğrulamasından gelen `?ilk=1` işareti. Değer ne olursa olsun
   // varlığı yeterli; sorgu içeriği güvenilmez girdidir, yalnız bayrak okunur.
   const queryBag = query as Record<string, string | string[] | undefined>;
@@ -35,23 +38,27 @@ export default async function TezgahPage({
   const freelancerName = await loadTezgahFreelancerName(session);
   return (
     <RoomFrame className="space-y-3">
-      <div className="flex items-end justify-between gap-3 print:hidden">
-        <PageHeader
-          eyebrow="Tezgâh"
-          title={firstVisit ? "İlk çıktını al — tek alan yeter" : "Dakikalar içinde kullanıma hazır çıktı"}
-          tight
-          className="min-w-0"
-        />
-        <div id="tezgah-header-quota" className="shrink-0" />
-      </div>
-      {session ? (
-        <p className="text-sm print:hidden">
-          <Link href="/tezgah/sitelerim" className="font-semibold underline underline-offset-4">
-            Sitelerim
-          </Link>{" "}
-          — yayındaki sitelerini yönet, sohbetle güncelle.
-        </p>
-      ) : null}
+      {focusedToolEntry ? null : (
+        <>
+          <div className="flex items-end justify-between gap-3 print:hidden">
+            <PageHeader
+              eyebrow="Tezgâh"
+              title={firstVisit ? "İlk çıktını al — tek alan yeter" : "Dakikalar içinde kullanıma hazır çıktı"}
+              tight
+              className="min-w-0"
+            />
+            <div id="tezgah-header-quota" className="shrink-0" />
+          </div>
+          {session ? (
+            <p className="text-sm print:hidden">
+              <Link href="/tezgah/sitelerim" className="font-semibold underline underline-offset-4">
+                Sitelerim
+              </Link>{" "}
+              — yayındaki sitelerini yönet, sohbetle güncelle.
+            </p>
+          ) : null}
+        </>
+      )}
       {firstVisit ? (
         <p
           data-tezgah-first-visit=""

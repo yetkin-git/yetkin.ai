@@ -30,6 +30,7 @@ import { LinkButton } from "@/components/ui/link-button";
 import { SmartTextarea } from "@/components/ui/smart-textarea";
 import { TezgahUpgradeCard } from "@/components/tezgah/upgrade-card";
 import { TezgahGuestCheckoutCard } from "@/components/tezgah/guest-checkout-card";
+import { TezgahFocusedChrome } from "@/components/tezgah/focused-chrome";
 import {
   PortfolioAddButton,
   TezgahHistoryDrawer,
@@ -682,6 +683,8 @@ export function TezgahWorkbench({
   const router = useRouter();
   const searchParams = useSearchParams();
   const toolParam = searchParams.get("tool");
+  /** Doğrudan `?tool=` girişi: hero + açık mera yerine kompakt şerit. Hub parametresiz kalır. */
+  const focusedEntry = Boolean(toolParam?.trim());
   const bridgeKaynak = parseBridgeKaynak(searchParams.get("kaynak"));
   const pendingTool = useRef<TezgahToolId | null>(null);
   const productionIdempotency = useIdempotencyKey();
@@ -961,8 +964,12 @@ export function TezgahWorkbench({
   );
 
   useLayoutEffect(() => {
+    if (focusedEntry) {
+      setQuotaAnchor(null);
+      return;
+    }
     setQuotaAnchor(document.getElementById("tezgah-header-quota"));
-  }, []);
+  }, [focusedEntry]);
 
   useEffect(() => {
     let cancelled = false;
@@ -1684,7 +1691,7 @@ export function TezgahWorkbench({
 
   return (
     <div className="space-y-3" data-tezgah-workbench="">
-      {quotaAnchor ? createPortal(quotaBadge, quotaAnchor) : null}
+      {!focusedEntry && quotaAnchor ? createPortal(quotaBadge, quotaAnchor) : null}
       {bridgeHint ? (
         <p
           data-tezgah-bridge-hint={bridgeKaynak ?? undefined}
@@ -1694,59 +1701,76 @@ export function TezgahWorkbench({
           {bridgeHint.body}
         </p>
       ) : null}
-      <div className="print:hidden" data-tezgah-chrome="">
-        <p className="mb-2 text-sm leading-6 text-[var(--foreground)]" data-tezgah-start="">
-          {TEZGAH_START_LINE}
-        </p>
-        <div className="space-y-3" data-tezgah-groups="">
-          {TEZGAH_DESK_GROUPS.map((group) => (
-            <div key={group.id}>
-              <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">{group.label}</p>
-              <div role="tablist" aria-label={group.label} className="flex flex-wrap gap-2">
-                {group.tools.map((id) => {
-                  const item = tezgahToolById(id);
-                  if (!item) {
-                    return null;
-                  }
-                  const selected = item.id === active.id;
-                  const mark = toolMark(item.id);
-                  const MarkIcon = mark.Icon;
-                  const startHere = item.id === TEZGAH_START_TOOL;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={selected}
-                      onClick={() => selectTool(item.id)}
-                      className={
-                        selected
-                          ? "inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-3 py-1.5 text-xs font-semibold tracking-tight text-white shadow-md ring-2 ring-blue-400/60"
-                          : "inline-flex items-center gap-1.5 rounded-xl bg-[var(--surface-muted)] px-3 py-1.5 text-xs font-semibold tracking-tight text-[var(--foreground)] hover:bg-[var(--safir-soft)]"
+      <div
+        className="print:hidden"
+        data-tezgah-chrome=""
+        data-tezgah-chrome-mode={focusedEntry ? "focused" : "hub"}
+      >
+        {focusedEntry ? (
+          <TezgahFocusedChrome
+            activeId={active.id}
+            activeLabel={active.label}
+            quotaBadge={quotaBadge}
+            signedIn={signedIn}
+            onSelectTool={(id) => selectTool(id)}
+            toolMark={toolMark}
+          />
+        ) : (
+          <>
+            <p className="mb-2 text-sm leading-6 text-[var(--foreground)]" data-tezgah-start="">
+              {TEZGAH_START_LINE}
+            </p>
+            <div className="space-y-3" data-tezgah-groups="">
+              {TEZGAH_DESK_GROUPS.map((group) => (
+                <div key={group.id}>
+                  <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">{group.label}</p>
+                  <div role="tablist" aria-label={group.label} className="flex flex-wrap gap-2">
+                    {group.tools.map((id) => {
+                      const item = tezgahToolById(id);
+                      if (!item) {
+                        return null;
                       }
-                    >
-                      <span
-                        className={cn(
-                          "inline-flex h-5 w-5 items-center justify-center rounded-md",
-                          selected ? "bg-white/15 text-white" : mark.chip,
-                        )}
-                      >
-                        <MarkIcon className="h-3.5 w-3.5" />
-                      </span>
-                      {item.label}
-                      {startHere ? (
-                        <span className={selected ? "text-[10px] font-semibold text-white" : "text-[10px] font-semibold text-[var(--safir-deep)]"}>
-                          Buradan başla
-                        </span>
-                      ) : null}
-                    </button>
-                  );
-                })}
-              </div>
+                      const selected = item.id === active.id;
+                      const mark = toolMark(item.id);
+                      const MarkIcon = mark.Icon;
+                      const startHere = item.id === TEZGAH_START_TOOL;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={selected}
+                          onClick={() => selectTool(item.id)}
+                          className={
+                            selected
+                              ? "inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-3 py-1.5 text-xs font-semibold tracking-tight text-white shadow-md ring-2 ring-blue-400/60"
+                              : "inline-flex items-center gap-1.5 rounded-xl bg-[var(--surface-muted)] px-3 py-1.5 text-xs font-semibold tracking-tight text-[var(--foreground)] hover:bg-[var(--safir-soft)]"
+                          }
+                        >
+                          <span
+                            className={cn(
+                              "inline-flex h-5 w-5 items-center justify-center rounded-md",
+                              selected ? "bg-white/15 text-white" : mark.chip,
+                            )}
+                          >
+                            <MarkIcon className="h-3.5 w-3.5" />
+                          </span>
+                          {item.label}
+                          {startHere ? (
+                            <span className={selected ? "text-[10px] font-semibold text-white" : "text-[10px] font-semibold text-[var(--safir-deep)]"}>
+                              Buradan başla
+                            </span>
+                          ) : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-        {quotaAnchor ? null : <div className="mt-2 flex justify-end">{quotaBadge}</div>}
+            {quotaAnchor ? null : <div className="mt-2 flex justify-end">{quotaBadge}</div>}
+          </>
+        )}
       </div>
       <TezgahHistoryDrawer
         items={history}

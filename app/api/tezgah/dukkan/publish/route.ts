@@ -51,6 +51,8 @@ export async function POST(request: Request) {
     await requireProvisionedCitizen(user);
     const result = await publishHostedSite({
       userId: user.id,
+      email: user.email,
+      emailConfirmedAt: user.emailConfirmedAt,
       outputId: parsed.data.outputId,
       slug: parsed.data.slug,
       siteMeta: parsed.data.siteMeta,

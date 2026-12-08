@@ -487,6 +487,20 @@ describe("Tezgâh kamu yüzeyi", () => {
     expect(page).toContain("SIGNUP_FIRST_VALUE_PARAM");
     expect(page).toContain("data-tezgah-first-visit");
     expect(page).not.toContain("müşterine");
+    // Doğrudan `?tool=` girişi: hero gizlenir; kompakt şerit workbench'te açılır.
+    // Parametresiz hub tam araç merasını ve PageHeader'ı korur.
+    expect(page).toContain("focusedToolEntry");
+    expect(workbench).toContain("focusedEntry");
+    expect(workbench).toContain('data-tezgah-chrome-mode={focusedEntry ? "focused" : "hub"}');
+    expect(workbench).toContain("TezgahFocusedChrome");
+    const focusedChrome = readSrc("components/tezgah/focused-chrome.tsx");
+    expect(focusedChrome).toContain("data-tezgah-compact");
+    expect(focusedChrome).toContain("Diğer Araçlar");
+    expect(focusedChrome).toContain("data-tezgah-tool-menu");
+    expect(focusedChrome).toContain('href="/tezgah/sitelerim"');
+    expect(focusedChrome).toContain("TEZGAH_DESK_GROUPS");
+    expect(workbench).toContain("data-tezgah-groups");
+    expect(workbench).toContain("TEZGAH_START_LINE");
     const ecommerce = TEZGAH_TOOLS.find((tool) => tool.id === "ecommerce");
     const category = ecommerce?.fields.find((field) => field.name === "category");
     expect(category?.label).toBe("Kategori (bilmiyorsan boş bırak — biz buluruz)");

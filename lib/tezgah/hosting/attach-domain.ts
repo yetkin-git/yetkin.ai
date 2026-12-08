@@ -1,6 +1,7 @@
 import "server-only";
 
 import { getPrisma } from "@/lib/kernel/db";
+import { hasTezgahAdminBypass, sealTezgahHostingAdminAudit } from "@/lib/tezgah/admin-bypass";
 import {
   attachDomainToVercel,
   domainDnsTargets,
@@ -15,6 +16,8 @@ export type AttachCustomDomainInput = {
   slug: string;
   /** `normalizeCustomDomain` çıktısı. */
   domain: string;
+  email?: string | null;
+  emailConfirmedAt?: string | null;
 };
 
 export type AttachCustomDomainResult =
@@ -76,8 +79,15 @@ export async function attachCustomDomain(
     return { ok: false, status: 403, error: "Bu site askıya alındı. Destek ile iletişime geç." };
   }
   // Abonelik kilidi: yalnız aktif + standart/kurumsal. Basit paket yükseltme uyarısı alır.
+  // Super Admin erişim katmanında bypass (PayTR satırı uydurulmaz).
+  const adminBypass = hasTezgahAdminBypass({
+    userId: input.userId,
+    guest: false,
+    email: input.email,
+    emailConfirmedAt: input.emailConfirmedAt,
+  });
   const gate = checkHostedSiteDomainGate(site, now);
-  if (!gate.ok) {
+  if (!gate.ok && !adminBypass) {
     return { ok: false, status: 403, error: gate.message, code: gate.reason };
   }
   const taken = await prisma.hostedSite.findFirst({
@@ -110,6 +120,15 @@ export async function attachCustomDomain(
       return { ok: false, status: 409, error: "Bu alan adı başka bir sitede kayıtlı." };
     }
     throw error;
+  }
+
+  if (adminBypass) {
+    await sealTezgahHostingAdminAudit({
+      actorUserId: input.userId,
+      action: "tezgah.hosting.domain",
+      target: input.slug,
+      detail: verified ? "admin_domain_verified" : "admin_domain_pending_dns",
+    });
   }
 
   return {

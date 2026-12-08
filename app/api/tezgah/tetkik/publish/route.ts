@@ -32,10 +32,12 @@ export async function POST(request: Request) {
       return jsonFail("Adresi kısa ve net yaz.", 400, requestId, request);
     }
     const user = await requireSession(request).catch(() => null);
-    const actor = await resolveTezgahActor(user?.id, request);
+    const actor = await resolveTezgahActor(user, request);
     const published = await publishGatedPublicTetkik({
       actorId: actor.userId,
       guest: actor.guest,
+      email: actor.email,
+      emailConfirmedAt: actor.emailConfirmedAt,
       url: parsed.data.url,
     });
     if (!published.ok) {

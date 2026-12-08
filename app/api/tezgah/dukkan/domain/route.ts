@@ -53,6 +53,8 @@ export async function POST(request: Request) {
     }
     const result = await attachCustomDomain({
       userId: user.id,
+      email: user.email,
+      emailConfirmedAt: user.emailConfirmedAt,
       slug: parsed.data.slug,
       domain,
     });

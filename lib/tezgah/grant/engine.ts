@@ -148,12 +148,15 @@ export async function generateGrantProject(
     /** `prepaid` günlük kotayı düşürmez. Tahsilat çağıran rotadadır. */
     quotaMode?: "daily" | "prepaid";
     commandKey?: string | null;
+    email?: string | null;
+    emailConfirmedAt?: string | null;
   },
   deps: GenerateGrantDeps = {},
 ): Promise<GrantGenerateResult> {
   const parsed = grantGenerateRequestSchema.safeParse(input.request);
   const now = deps.now?.() ?? new Date();
-  const open = () => peekTezgahQuota(input.actorId, input.guest, now, "lite");
+  const identity = { email: input.email, emailConfirmedAt: input.emailConfirmedAt };
+  const open = () => peekTezgahQuota(input.actorId, input.guest, now, "lite", identity);
   const prepaid = input.quotaMode === "prepaid";
   if (!parsed.success) {
     const quota = await open();
@@ -244,6 +247,7 @@ export async function generateGrantProject(
         now,
         input.commandKey ? { key: input.commandKey, requestHash: tezgahRequestHash(input.request) } : null,
         "lite",
+        identity,
       );
   if (!slot.allowed) {
     return {
