@@ -26,6 +26,7 @@ import {
   IconStore,
 } from "@/components/ui/icons";
 import { Input, INPUT_SURFACE_CLASS, selectValueTypoClass } from "@/components/ui/input";
+import { TetkikUrlField } from "@/components/tezgah/tetkik-url-field";
 import { LinkButton } from "@/components/ui/link-button";
 import { SmartTextarea } from "@/components/ui/smart-textarea";
 import { TezgahUpgradeCard } from "@/components/tezgah/upgrade-card";
@@ -450,6 +451,16 @@ function FieldControl({
           </option>
         ))}
       </select>
+    );
+  }
+  if (toolId === "tetkik" && field.name === "url") {
+    return (
+      <TetkikUrlField
+        name={field.name}
+        value={value}
+        placeholder={field.placeholder}
+        onChange={onChange}
+      />
     );
   }
   return (

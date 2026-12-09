@@ -187,6 +187,7 @@ export const ROUTE_AUTH_MAP = {
   "/api/tezgah/reklam/generate": "public",
   "/api/tezgah/studio-photo": "session",
   "/api/tezgah/tetkik/generate": "public",
+  "/api/tezgah/tetkik/preview": "public",
   "/api/tezgah/tetkik/publish": "public",
   "/api/wallet/refund": "session",
   "/api/wallet/top-up": "session",

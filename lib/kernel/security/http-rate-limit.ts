@@ -52,6 +52,8 @@ export const HTTP_RATE_LIMITS = {
   yetkinhibeCatalogIp: { keyPrefix: "yetkinhibe-catalog-ip", limit: 60, windowMs: TEN_MINUTES_MS },
   yetkinhibeExportUser: { keyPrefix: "yetkinhibe-export-user", limit: 30, windowMs: TEN_MINUTES_MS },
   tetkikPublicIp: { keyPrefix: "tetkik-public-ip", limit: 8, windowMs: TEN_MINUTES_MS },
+  /** Tetkik anlık önizleme — hafif meta okuma (kota/kredi düşmez, LLM yok). */
+  tetkikPreviewIp: { keyPrefix: "tetkik-preview-ip", limit: 30, windowMs: TEN_MINUTES_MS },
   /**
    * S-01 — Tezgâh üretim hattı kullanıcı bazlı tavan.
    *
