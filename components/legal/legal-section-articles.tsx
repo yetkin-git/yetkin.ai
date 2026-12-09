@@ -17,7 +17,7 @@ export function LegalHonestyCard() {
   const [before, after] = LEGAL_HONESTY_BODY.split(LEGAL_ENTITY.tradeName);
   return (
     <Card variant="glass" className={LEGAL_CARD_CLASSNAME}>
-      <p className="text-base leading-relaxed text-slate-700">
+      <p className="text-base leading-relaxed text-slate-700" data-nosnippet="">
         {before}
         <strong className="font-semibold text-zinc-800">{LEGAL_ENTITY.tradeName}</strong>
         {after}
@@ -29,7 +29,7 @@ export function LegalHonestyCard() {
 /** Sayfa altı künye — unvan, VKN, vergi dairesi, MERSİS No, tebligat adresi. */
 export function LegalEntityColophon() {
   return (
-    <p className="text-sm leading-relaxed text-slate-700" data-legal-colophon="">
+    <p className="text-sm leading-relaxed text-slate-700" data-legal-colophon="" data-nosnippet="">
       {LEGAL_ENTITY_COLOPHON}
     </p>
   );

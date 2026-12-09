@@ -95,7 +95,7 @@ export const PAGE_SEO = {
     title: PUBLIC_SEN.home.title,
     // P1-08: meta açıklaması ≤150 karakter; KOBİ ve e-ticaret satıcısı niyeti öne alınır.
     description:
-      "KOBİ'ler ve e-ticaret satıcıları için teklif, ürün metni, pazaryeri stoku ve hibe fırsatları tek panelde. Kayıt gerekmeden Tezgâh'ı dene.",
+      "KOBİ ve e-ticaret için akıllı iş araçları: web site analizi, tek tıkla site oluşturucu ve üretim araçları.",
     path: "/",
     image: DEFAULT_OG_IMAGE,
   },

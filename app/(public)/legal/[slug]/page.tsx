@@ -47,6 +47,7 @@ export async function generateMetadata({
     description: legalSectionLead(section),
     path: `/legal/${section.slug}`,
     image: PAGE_SEO.legal.image,
+    robots: { index: false, follow: true },
   });
 }
 

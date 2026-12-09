@@ -82,11 +82,6 @@ export function organizationJsonLd(): JsonLdObject {
     },
     email: LEGAL_ENTITY.supportEmail,
     sameAs: [...ORGANIZATION_SAME_AS],
-    address: {
-      "@type": "PostalAddress",
-      streetAddress: LEGAL_ENTITY.address,
-      addressCountry: "TR",
-    },
   };
 }
 

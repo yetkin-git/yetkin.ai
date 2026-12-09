@@ -59,7 +59,7 @@ export default function AboutPage() {
           </div>
         </Card>
         <Card title="Resmi künye">
-          <dl className="space-y-3">
+          <dl className="space-y-3" data-nosnippet="">
             <div>
               <dt className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">
                 Ticari unvan

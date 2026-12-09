@@ -17,7 +17,10 @@ import {
 } from "@/lib/copy/legal-launch";
 import { PAGE_SEO, pageMetadata } from "@/lib/copy/seo";
 
-export const metadata: Metadata = pageMetadata(PAGE_SEO.legal);
+export const metadata: Metadata = pageMetadata({
+  ...PAGE_SEO.legal,
+  robots: { index: false, follow: true },
+});
 
 export default function LegalPage() {
   return (

@@ -514,14 +514,25 @@ describe("Junior SEO — 6. sınıf başlık, schema ve kapak", () => {
 });
 
 describe("Aşama 3 SEO — JSON-LD yapısal veri", () => {
-  it("Organization legalName sicil unvanını taşır; ana sayfa görünür DOM künye basmaz", () => {
+  it("Organization legalName sicil unvanını taşır; ana sayfa görünür DOM künye basmaz ve JSON-LD açık adres/VKN taşımaz", () => {
     expect(readSrc("lib/copy/json-ld.ts")).toContain("legalName: LEGAL_ENTITY.tradeName");
-    expect(organizationJsonLd().legalName).toBe(LEGAL_ENTITY.tradeName);
+    const org = organizationJsonLd();
+    expect(org.legalName).toBe(LEGAL_ENTITY.tradeName);
+    expect(org.address).toBeUndefined();
+    expect(org.taxID).toBeUndefined();
+    expect(PAGE_SEO.home.description).toBe(
+      "KOBİ ve e-ticaret için akıllı iş araçları: web site analizi, tek tıkla site oluşturucu ve üretim araçları.",
+    );
     expect(readSrc("app/(public)/page.tsx")).not.toContain("Yapınet");
     expect(readSrc("app/(public)/page.tsx")).not.toContain(LEGAL_ENTITY.vkn);
     expect(readSrc("app/(public)/page.tsx")).not.toContain(LEGAL_ENTITY.mersis);
     expect(readSrc("components/legal/legal-site-footer.tsx")).not.toContain("LEGAL_ENTITY");
     expect(readSrc("components/legal/legal-colophon-strip.tsx")).not.toContain("LEGAL_ENTITY.");
+    expect(readSrc("components/legal/legal-section-articles.tsx")).toContain("data-nosnippet");
+    expect(readSrc("app/(public)/iletisim/page.tsx")).toContain("data-nosnippet");
+    expect(readSrc("app/(public)/hakkimizda/page.tsx")).toContain("data-nosnippet");
+    expect(readSrc("app/(public)/legal/page.tsx")).toContain("index: false, follow: true");
+    expect(readSrc("app/(public)/legal/[slug]/page.tsx")).toContain("index: false, follow: true");
   });
 
   it("kök layout Organization ve WebSite grafiğini basar", () => {

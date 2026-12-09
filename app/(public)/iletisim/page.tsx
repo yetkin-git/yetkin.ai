@@ -51,7 +51,7 @@ export default async function ContactPage() {
           <p className="text-base leading-relaxed text-slate-700">{LEGAL_ACTIVITY_SCOPE_BODY}</p>
         </Card>
         <Card title="Resmi şirket bilgileri">
-          <dl className="space-y-3">
+          <dl className="space-y-3" data-nosnippet="">
             <div>
               <dt className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">
                 Marka
