@@ -610,12 +610,12 @@ const NAMED_ROUTES: readonly WebBffRouteRecord[] = [
     true,
     "Web Site Analizi. Misafir günde 3, ücretsiz üye ayda 30. Skor kodda; karne Hydrogen. Cüzdan yazılmaz. v1 hop satırı yoktur.",
   ),
-  ...verbs(
-    "product-tezgah-tetkik-preview",
-    ["GET"],
+  route(
+    "read-tezgah-tetkik-preview",
+    "GET",
     "/api/tezgah/tetkik/preview",
-    "product-read",
-    true,
+    "web-read",
+    false,
     "Web Site Analizi hafif önizleme (meta, favicon, ogImage). SSRF korumalı, IP rate-limit; kota/kredi düşmez, veri yazılmaz. v1 hop satırı yoktur.",
   ),
   ...verbs(
