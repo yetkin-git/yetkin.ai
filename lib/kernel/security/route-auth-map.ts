@@ -173,6 +173,7 @@ export const ROUTE_AUTH_MAP = {
   "/api/tezgah/dukkan/publish": "session",
   "/api/tezgah/dukkan/revise": "session",
   "/api/tezgah/dukkan/subscribe": "session",
+  "/api/tezgah/feedback": "public",
   "/api/tezgah/generate": "public",
   "/api/tezgah/grant/dossier": "session",
   "/api/tezgah/grant/generate": "public",

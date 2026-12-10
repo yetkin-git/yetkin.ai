@@ -579,6 +579,14 @@ const NAMED_ROUTES: readonly WebBffRouteRecord[] = [
     "PDF/DOCX CV indirme. Türkçe glif. v1 hop satırı yoktur.",
   ),
   ...verbs(
+    "product-tezgah-feedback",
+    ["POST"],
+    "/api/tezgah/feedback",
+    "product-write",
+    true,
+    "Tezgâh çıktı geri bildirimi. Rate-limit korumalı hafif olay kaydı. v1 hop satırı yoktur.",
+  ),
+  ...verbs(
     "product-tezgah-generate",
     ["POST"],
     "/api/tezgah/generate",

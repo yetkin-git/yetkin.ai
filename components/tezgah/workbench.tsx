@@ -101,6 +101,8 @@ import { TEZGAH_OUTPUT_CONTENT_MAX } from "@/lib/tezgah/pro/archive-guard";
 import { studioSceneFromMarket } from "@/lib/tezgah/pro/options";
 import { guessSaasWidgetFromFeature } from "@/lib/tezgah/pro/saas-builder";
 import type { StudioPhotoDelivery } from "@/components/tezgah/pro-studio-preview";
+import { TezgahOutputFeedbackBar } from "@/components/tezgah/output-feedback-bar";
+import { buildEcommerceCsv } from "@/lib/tezgah/ecommerce/csv";
 import { proposalHibeAnalysisHref, proposalKurumsalScreeningHref, PROPOSAL_YETKINCV_HREF } from "@/lib/tezgah/proposal/bridges";
 import { buildProposalDocx, buildProposalPdf } from "@/lib/tezgah/proposal/document";
 import { normalizeTetkikSiteAddress } from "@/lib/tezgah/tetkik/site-address";
@@ -2051,6 +2053,11 @@ export function TezgahWorkbench({
                   selectTool("reklam", { keepHandoff: true });
                 }}
               />
+              <TezgahOutputFeedbackBar
+                tool="tetkik"
+                outputKey={`${report.url}-${report.measuredAt}`}
+                outputId={outputId}
+              />
             </div>
           ) : (
             <div className="print:hidden">
@@ -2078,6 +2085,11 @@ export function TezgahWorkbench({
                 place={shop.place}
                 services={shop.services}
                 signedIn={signedIn}
+              />
+              <TezgahOutputFeedbackBar
+                tool="dukkan"
+                outputKey={`${shop.businessName}-${shop.level}-${shop.previewHtml.length}`}
+                outputId={outputId}
               />
             </div>
           ) : (
@@ -2108,6 +2120,11 @@ export function TezgahWorkbench({
                 whatsapp={mobilShop.whatsapp}
                 services={mobilShop.services}
               />
+              <TezgahOutputFeedbackBar
+                tool="mobil"
+                outputKey={`${mobilShop.businessName}-${mobilShop.previewHtml.length}`}
+                outputId={outputId}
+              />
             </div>
           ) : (
             <div className="print:hidden">
@@ -2135,6 +2152,11 @@ export function TezgahWorkbench({
                 signedIn={signedIn}
                 deskTaskId={deskTaskId}
               />
+              <TezgahOutputFeedbackBar
+                tool="reklam"
+                outputKey={markdown.slice(0, 80)}
+                outputId={outputId}
+              />
             </div>
           ) : (
             <div className="print:hidden">
@@ -2156,6 +2178,11 @@ export function TezgahWorkbench({
                 market={values.market ?? ""}
                 deskTaskId={deskTaskId}
               />
+              <TezgahOutputFeedbackBar
+                tool="pazaryeri"
+                outputKey={catalog.csv.slice(0, 80)}
+                outputId={outputId}
+              />
             </div>
           ) : (
             <div className="print:hidden">
@@ -2171,6 +2198,11 @@ export function TezgahWorkbench({
           studio ? (
             <div className="lg:col-span-2">
               <ProStudioPreview studio={studio} deskTaskId={deskTaskId} signedIn={signedIn} />
+              <TezgahOutputFeedbackBar
+                tool={active.id}
+                outputKey={studio.zipFilename}
+                outputId={outputId}
+              />
             </div>
           ) : (
             <div className="print:hidden">
@@ -2187,6 +2219,11 @@ export function TezgahWorkbench({
           pro ? (
             <div className="lg:col-span-2">
               <ProStudioPreview pack={pro} deskTaskId={deskTaskId} signedIn={signedIn} />
+              <TezgahOutputFeedbackBar
+                tool={active.id}
+                outputKey={pro.filename}
+                outputId={outputId}
+              />
             </div>
           ) : (
             <div className="print:hidden">
@@ -2204,12 +2241,32 @@ export function TezgahWorkbench({
                 <Deliverable markdown={markdown} />
                 <div className="mt-5 flex flex-wrap gap-2 print:hidden">
                   {active.id === "ecommerce" ? (
-                    <EcommerceDraftTransfer
-                      signedIn={signedIn}
-                      markdown={markdown}
-                      title={values.productName ?? ""}
-                      category={values.category ?? ""}
-                    />
+                    <>
+                      <EcommerceDraftTransfer
+                        signedIn={signedIn}
+                        markdown={markdown}
+                        title={values.productName ?? ""}
+                        category={values.category ?? ""}
+                      />
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        data-ecommerce-csv=""
+                        onClick={() =>
+                          downloadText(
+                            `${active.fileStem}-eticaret.csv`,
+                            buildEcommerceCsv({
+                              markdown,
+                              productName: values.productName ?? "",
+                              category: values.category ?? "",
+                            }),
+                            "text/csv;charset=utf-8",
+                          )
+                        }
+                      >
+                        E-Ticaret CSV İndir
+                      </Button>
+                    </>
                   ) : null}
                   <Button type="button" variant="secondary" onClick={() => void copyOutput()}>
                     {copied ? "Kopyalandı" : "Tek Tıkla Kopyala"}
@@ -2298,6 +2355,11 @@ export function TezgahWorkbench({
                     </LinkButton>
                   </div>
                 ) : null}
+                <TezgahOutputFeedbackBar
+                  tool={active.id}
+                  outputKey={markdown.slice(0, 80)}
+                  outputId={outputId}
+                />
               </>
             ) : (
               <p className="text-sm leading-6 text-[var(--muted)]">

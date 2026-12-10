@@ -16,6 +16,7 @@ import {
   TetkikResourceMetricsStrip,
   TetkikSerpPreview,
 } from "@/components/tezgah/tetkik-visuals";
+import { buildTetkikCsv, tetkikCsvFileName } from "@/lib/tezgah/tetkik/csv";
 import { buildTetkikPdf, tetkikPdfFileName } from "@/lib/tezgah/tetkik/document";
 import { renderTetkikReportMarkdown } from "@/lib/tezgah/tetkik/prompts";
 import { buildTetkikRevisionPack } from "@/lib/tezgah/tetkik/revision";
@@ -30,6 +31,16 @@ const TECH_SEO_STATUS_LABEL: Record<TetkikTechSeoSignal["status"], string> = {
 function downloadPdf(filename: string, bytes: Uint8Array) {
   const copy = new Uint8Array(bytes);
   const blob = new Blob([copy.buffer], { type: "application/pdf" });
+  const href = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = href;
+  anchor.download = filename;
+  anchor.click();
+  URL.revokeObjectURL(href);
+}
+
+function downloadCsv(filename: string, csv: string) {
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
   const href = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = href;
@@ -354,6 +365,14 @@ export function TetkikReportView({
           onClick={() => downloadPdf(tetkikPdfFileName(report), buildTetkikPdf(report))}
         >
           PDF İndir
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          data-tetkik-csv=""
+          onClick={() => downloadCsv(tetkikCsvFileName(report), buildTetkikCsv(report))}
+        >
+          Analiz CSV İndir
         </Button>
         <Button type="button" variant="outline" onClick={() => window.print()}>
           Yazdır

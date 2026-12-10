@@ -74,6 +74,8 @@ export const HTTP_RATE_LIMITS = {
   tezgahHostingUser: { keyPrefix: "tezgah-hosting-user", limit: 20, windowMs: TEN_MINUTES_MS },
   /** Sohbetle site düzenleme — LLM çağrısı var; oturum başına tavan (hak düşümü ayrıca atomiktir). */
   tezgahReviseUser: { keyPrefix: "tezgah-revise-user", limit: 10, windowMs: TEN_MINUTES_MS },
+  /** Tezgâh çıktı geri bildirim ucu — IP başına hafif yazma tavanı. */
+  tezgahFeedbackIp: { keyPrefix: "tezgah-feedback-ip", limit: 30, windowMs: TEN_MINUTES_MS },
   /** Misafir checkout — kart denemesi patlamasını keser. E-posta tekilliği handler'da. */
   guestCheckoutIp: { keyPrefix: "guest-checkout-ip", limit: 5, windowMs: TEN_MINUTES_MS },
   /** `/claim/[token]` şifre belirleme — kaba kuvvet ve token denemesi. */
