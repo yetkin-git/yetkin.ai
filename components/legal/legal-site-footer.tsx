@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { ObfuscatedEmailText } from "@/components/legal/obfuscated-email";
 import {
   LEGAL_FOOTER_LINKS,
   LEGAL_PAGE_TITLE,
@@ -53,32 +52,17 @@ export function LegalSiteFooter() {
           >
             Kurumsal
           </Link>
-          {LEGAL_FOOTER_LINKS.map((link) => {
-            if (link.href.startsWith("mailto:")) {
-              return (
-                <a
-                  key={link.href}
-                  href={link.href.replace("@", "%40")}
-                  title="Destek"
-                  className={linkClassName}
-                  suppressHydrationWarning
-                >
-                  <ObfuscatedEmailText email={link.label} />
-                </a>
-              );
-            }
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
-                title={link.title}
-                prefetch={false}
-                className={linkClassName}
-              >
-                {link.label}
-              </Link>
-            );
-          })}
+          {LEGAL_FOOTER_LINKS.map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              title={link.title}
+              prefetch={false}
+              className={linkClassName}
+            >
+              {link.label}
+            </Link>
+          ))}
         </nav>
       </div>
     </footer>

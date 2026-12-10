@@ -1,10 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { Suspense } from "react";
+import dynamic from "next/dynamic";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { Ga4Bootstrap } from "@/components/kernel/ga4-bootstrap";
-import { CookieConsentBanner } from "@/components/legal/cookie-consent-banner";
 import { COOKIE_CONSENT_COOKIE, parseCookieConsent } from "@/lib/kernel/telemetry/cookie-consent";
 import { JsonLd } from "@/components/seo/json-ld";
 import { NavigationProgressBar } from "@/components/shell/navigation-progress-bar";
@@ -81,6 +81,12 @@ async function RequestBoundCsp() {
   return null;
 }
 
+const CookieConsentBanner = dynamic(() =>
+  import("@/components/legal/cookie-consent-banner").then(
+    (mod) => mod.CookieConsentBanner,
+  ),
+);
+
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const consent = parseCookieConsent((await cookies()).get(COOKIE_CONSENT_COOKIE)?.value);
   return (
@@ -92,7 +98,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <JsonLd data={siteGraphJsonLd()} />
         <NavigationProgressBar />
         {children}
-        <CookieConsentBanner initialChoice={consent} />
+        {!consent ? <CookieConsentBanner initialChoice={consent} /> : null}
         <Ga4Bootstrap initialChoice={consent} />
       </body>
     </html>

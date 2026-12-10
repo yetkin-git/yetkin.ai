@@ -413,7 +413,6 @@ describe("lansman hukuk yüzeyi (O13)", () => {
       "/legal/kullanim",
       "/hakkimizda",
       "/iletisim",
-      "mailto:destek@yetkin.ai",
     ]);
     expect(LEGAL_FOOTER_LINKS.map((link) => link.label)).toEqual([
       "Gizlilik",
@@ -422,8 +421,7 @@ describe("lansman hukuk yüzeyi (O13)", () => {
       "Mesafeli satış",
       "Kullanım şartları",
       "Hakkımızda",
-      "İletişim",
-      "destek@yetkin.ai",
+      "İletişim & Destek",
     ]);
     expect(LEGAL_SITE_PATHS).not.toContain("mailto:destek@yetkin.ai");
     expect(PLATFORM_DISCOVERY_NAV_LABEL).toBe("Platform & Keşif");

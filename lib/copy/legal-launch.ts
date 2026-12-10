@@ -470,7 +470,7 @@ export const LEGAL_FOOTER_LABELS = {
   "mesafeli-satis": "Mesafeli satış",
   kullanim: "Kullanım şartları",
   hakkimizda: LEGAL_ABOUT_TITLE,
-  iletisim: "İletişim",
+  iletisim: "İletişim & Destek",
   destek: LEGAL_SUPPORT_EMAIL,
 } as const;
 
@@ -482,11 +482,6 @@ export const LEGAL_FOOTER_LINKS = [
   })),
   { href: LEGAL_ABOUT_HREF, title: LEGAL_ABOUT_TITLE, label: LEGAL_FOOTER_LABELS.hakkimizda },
   { href: LEGAL_CONTACT_HREF, title: LEGAL_FOOTER_LABELS.iletisim, label: LEGAL_FOOTER_LABELS.iletisim },
-  {
-    href: LEGAL_SUPPORT_MAILTO,
-    title: LEGAL_SUPPORT_LINE,
-    label: LEGAL_FOOTER_LABELS.destek,
-  },
 ] as const;
 
 export const LEGAL_SITE_PATHS = LEGAL_FOOTER_LINKS.map((link) => link.href).filter((href) =>

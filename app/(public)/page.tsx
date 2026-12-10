@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { Route } from "next";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Suspense } from "react";
 import {
@@ -29,9 +30,25 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { LandingFaq } from "@/components/seo/landing-faq";
 import { faqPageJsonLd, jsonLdDocument } from "@/lib/copy/json-ld";
 import { HOME_LANDING_FAQ } from "@/lib/copy/sem-keywords";
-import { GrantEligibilityWidget } from "@/components/hibe/grant-eligibility-widget";
 import { HomeSocialProofStrip } from "@/components/public/home-social-proof-strip";
 import { buildHomeProofLines, loadHomeSocialProof } from "@/lib/pricing/home-social-proof";
+
+const GrantEligibilityWidget = dynamic(
+  () =>
+    import("@/components/hibe/grant-eligibility-widget").then(
+      (mod) => mod.GrantEligibilityWidget,
+    ),
+  {
+    loading: () => (
+      <section
+        id="home-grant"
+        className="relative mt-8 min-h-[26rem] scroll-mt-24 rounded-2xl border border-indigo-100 bg-white p-6 shadow-sm sm:p-8"
+        aria-busy="true"
+        data-home-grant=""
+      />
+    ),
+  },
+);
 
 /**
  * Marka iniş katmanı — kök adres (`/`).
