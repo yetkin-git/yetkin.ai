@@ -3,6 +3,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { assistantActorId, hashGuestSubjectKey } from "@/lib/kernel/ai/assistant-guest-actor";
+import {
+  computeCategoryProgress,
+  healthScoreTone,
+  summarizeChecks,
+} from "@/components/tezgah/tetkik-visuals";
 import { parseTetkikAnalysisCard, sealRewriteCurrent } from "@/lib/tezgah/tetkik/analysis";
 import { buildTetkikPdf, tetkikPdfFileName, tetkikReportToBlocks } from "@/lib/tezgah/tetkik/document";
 import {
@@ -318,5 +323,45 @@ describe("tetkik istasyonu — snippet, SEO, PDF, handoff, TTL, misafir hash", (
     expect(readSrc("lib/kernel/jobs/tetkik-cleanup-hook.ts")).toContain("registerTetkikReportsCleanupHook");
     expect(readSrc("app/api/(kernel)/jobs/register-tetkik-hooks.ts")).toContain("cleanupExpiredTetkikReports");
     expect(readSrc("app/api/(kernel)/jobs/inngest/route.ts")).toContain("registerTetkikMaintenanceHooks");
+  });
+
+  it("görsel özet halkası, SERP önizleme ve kaynak dağılım şeridi rapor ekranında bağlıdır", () => {
+    expect(healthScoreTone(92)).toBe("good");
+    expect(healthScoreTone(80)).toBe("good");
+    expect(healthScoreTone(79)).toBe("warn");
+    expect(healthScoreTone(50)).toBe("warn");
+    expect(healthScoreTone(49)).toBe("bad");
+
+    const scored = scoreHomepageHtml(RICH_HTML, {
+      https: true,
+      ttfbMs: 220,
+      htmlBytes: 120_000,
+    });
+    const summary = summarizeChecks(scored.checks);
+    expect(summary.total).toBe(scored.checks.length);
+    expect(summary.passed + summary.improvement + summary.critical).toBe(summary.total);
+    expect(summary.passedPct + summary.improvementPct + summary.criticalPct).toBe(100);
+
+    const categories = computeCategoryProgress(scored.checks);
+    expect(categories.map((cat) => cat.label)).toEqual([
+      "SEO & Yapı",
+      "Hız & Boyut",
+      "Dönüşüm & İletişim",
+      "Güvenlik",
+    ]);
+
+    const reportUi = readSrc("components/tezgah/tetkik-report.tsx");
+    expect(reportUi).toContain("TetkikHealthOverview");
+    expect(reportUi).toContain("TetkikSerpPreview");
+    expect(reportUi).toContain("TetkikResourceMetricsStrip");
+
+    const visualsUi = readSrc("components/tezgah/tetkik-visuals.tsx");
+    expect(visualsUi).toContain("data-tetkik-health-overview");
+    expect(visualsUi).toContain("data-tetkik-serp-preview");
+    expect(visualsUi).toContain("data-tetkik-resource-strip");
+    expect(visualsUi).toContain("Masaüstü");
+    expect(visualsUi).toContain("Mobil");
+    expect(visualsUi).not.toContain("/academy");
+    expect(visualsUi).not.toContain("fiyat");
   });
 });

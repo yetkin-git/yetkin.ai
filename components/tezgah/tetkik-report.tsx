@@ -11,6 +11,11 @@ import {
   type TetkikAnalysisCard,
   type TetkikCategoryKey,
 } from "@/lib/tezgah/tetkik/analysis";
+import {
+  TetkikHealthOverview,
+  TetkikResourceMetricsStrip,
+  TetkikSerpPreview,
+} from "@/components/tezgah/tetkik-visuals";
 import { buildTetkikPdf, tetkikPdfFileName } from "@/lib/tezgah/tetkik/document";
 import { renderTetkikReportMarkdown } from "@/lib/tezgah/tetkik/prompts";
 import { buildTetkikRevisionPack } from "@/lib/tezgah/tetkik/revision";
@@ -102,36 +107,6 @@ const SEVERITY_BADGE: Record<keyof typeof TETKIK_SEVERITY_LABELS, string> = {
 
 const CATEGORY_ORDER: TetkikCategoryKey[] = ["seo", "copywriting", "conversion", "trust"];
 
-function CircularScore({ score, maxScore }: { score: number; maxScore: number }) {
-  const tone = scoreTone(score);
-  const radius = 54;
-  const circumference = 2 * Math.PI * radius;
-  const progress = Math.max(0, Math.min(1, score / maxScore));
-  const offset = circumference * (1 - progress);
-  return (
-    <div className={`relative mx-auto flex h-40 w-40 items-center justify-center ${SCORE_RING[tone]}`}>
-      <svg className="-rotate-90" width="160" height="160" viewBox="0 0 160 160" aria-hidden>
-        <circle cx="80" cy="80" r={radius} fill="none" stroke="currentColor" strokeOpacity="0.15" strokeWidth="10" />
-        <circle
-          cx="80"
-          cy="80"
-          r={radius}
-          fill="none"
-          className={SCORE_RING[tone]}
-          strokeWidth="10"
-          strokeLinecap="round"
-          strokeDasharray={circumference}
-          strokeDashoffset={offset}
-        />
-      </svg>
-      <p className="absolute inset-0 flex flex-col items-center justify-center" aria-label={`Genel skor ${score} / ${maxScore}`}>
-        <span className="text-4xl font-semibold tracking-tight">{score}</span>
-        <span className="text-sm font-medium text-[var(--muted)]">/{maxScore}</span>
-      </p>
-    </div>
-  );
-}
-
 function CategoryBars({ categories }: { categories: TetkikAnalysisCard["categories"] }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2" data-tetkik-categories="">
@@ -176,18 +151,16 @@ function AnalysisCardView({ report, analysis }: { report: TetkikReport; analysis
       <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--safir-deep)]">
         {YETKIN_BRAND} · Web Site Analizi
       </p>
-      <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
-        <div>
-          <h2 className="text-2xl font-semibold tracking-tight text-[var(--foreground)]">{analysis.detectedBrand}</h2>
-          <p className="mt-1 break-all text-sm text-[var(--safir-deep)]">{report.url}</p>
-          <p className="mt-2 text-sm text-[var(--muted)]">{formatMeasuredAt(report.measuredAt)}</p>
-          <p className="mt-4 text-sm leading-6 text-[var(--foreground)]">{analysis.summary}</p>
-        </div>
-        <div className={`rounded-3xl border bg-white/80 p-4 shadow-sm ${SCORE_SURFACE[tone]}`}>
-          <CircularScore score={analysis.overallScore} maxScore={report.maxScore} />
-          <p className="mt-1 text-center text-sm font-medium text-[var(--muted)]">Genel sağlık puanı</p>
-        </div>
+      <div className="mt-4">
+        <h2 className="text-2xl font-semibold tracking-tight text-[var(--foreground)]">{analysis.detectedBrand}</h2>
+        <p className="mt-1 break-all text-sm text-[var(--safir-deep)]">{report.url}</p>
+        <p className="mt-2 text-sm text-[var(--muted)]">{formatMeasuredAt(report.measuredAt)}</p>
+        <p className="mt-4 text-sm leading-6 text-[var(--foreground)]">{analysis.summary}</p>
       </div>
+
+      <TetkikHealthOverview report={report} displayScore={analysis.overallScore} />
+      <TetkikSerpPreview report={report} />
+      <TetkikResourceMetricsStrip report={report} />
 
       <section className="mt-8">
         <h3 className="mb-3 text-base font-semibold">Kategori karnesi</h3>
@@ -275,14 +248,9 @@ function LegacyNarrativeView({ report }: { report: TetkikReport }) {
         <p className="mt-2 text-sm text-[var(--muted)]">Sayfa başlığı: {report.pageTitle}</p>
       ) : null}
 
-      <p
-        className="mt-6 text-5xl font-semibold tracking-tight text-[var(--foreground)]"
-        aria-label={`Dijital sağlık skoru ${report.score} / ${report.maxScore}`}
-      >
-        {report.score}
-        <span className="text-2xl font-medium text-[var(--muted)]">/{report.maxScore}</span>
-      </p>
-      <p className="text-sm font-medium text-[var(--muted)]">Dijital sağlık skoru</p>
+      <TetkikHealthOverview report={report} />
+      <TetkikSerpPreview report={report} />
+      <TetkikResourceMetricsStrip report={report} />
 
       <ul className="mt-6 divide-y divide-[var(--border)] border-y border-[var(--border)]">
         {report.checks.map((check) => (
