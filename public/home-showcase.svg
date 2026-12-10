@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 160" width="960" height="160" role="img" aria-label="yetkin.ai akıllı iş araçları ekosistemi: Üret, Sat, Finanse Et, Kanıtla ve Ekibini Kur akış diyagramı">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#eff6ff"/>
+    </linearGradient>
+    <linearGradient id="line" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#10b981"/>
+      <stop offset="25%" stop-color="#0284c7"/>
+      <stop offset="50%" stop-color="#f59e0b"/>
+      <stop offset="75%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#4f46e5"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="160" rx="16" fill="url(#bg)" stroke="#e2e8f0" stroke-width="1.5"/>
+  <line x1="112" y1="68" x2="848" y2="68" stroke="url(#line)" stroke-width="3" stroke-linecap="round" stroke-dasharray="6 6"/>
+
+  <!-- 1. Üret -->
+  <g transform="translate(36, 26)">
+    <rect width="152" height="108" rx="12" fill="#ffffff" stroke="#a7f3d0" stroke-width="1.5"/>
+    <circle cx="76" cy="34" r="16" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+    <text x="76" y="39" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#047857">01</text>
+    <text x="76" y="72" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#0f172a">Tezgâh</text>
+    <text x="76" y="90" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11" fill="#475569">Web, Teklif &amp; İçerik</text>
+  </g>
+
+  <!-- 2. Sat -->
+  <g transform="translate(220, 26)">
+    <rect width="152" height="108" rx="12" fill="#ffffff" stroke="#bae6fd" stroke-width="1.5"/>
+    <circle cx="76" cy="34" r="16" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.5"/>
+    <text x="76" y="39" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#0369a1">02</text>
+    <text x="76" y="72" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#0f172a">E-Ticaret</text>
+    <text x="76" y="90" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11" fill="#475569">Pazaryeri &amp; Kâr</text>
+  </g>
+
+  <!-- 3. Finanse Et -->
+  <g transform="translate(404, 26)">
+    <rect width="152" height="108" rx="12" fill="#ffffff" stroke="#fde68a" stroke-width="1.5"/>
+    <circle cx="76" cy="34" r="16" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5"/>
+    <text x="76" y="39" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#b45309">03</text>
+    <text x="76" y="72" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#0f172a">YetkinHibe</text>
+    <text x="76" y="90" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11" fill="#475569">Teşvik &amp; Dosya</text>
+  </g>
+
+  <!-- 4. Kanıtla -->
+  <g transform="translate(588, 26)">
+    <rect width="152" height="108" rx="12" fill="#ffffff" stroke="#bfdbfe" stroke-width="1.5"/>
+    <circle cx="76" cy="34" r="16" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="76" y="39" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#1d4ed8">04</text>
+    <text x="76" y="72" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#0f172a">YetkinCV</text>
+    <text x="76" y="90" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11" fill="#475569">Yetkinlik Kanıtı</text>
+  </g>
+
+  <!-- 5. Ekibini Kur -->
+  <g transform="translate(772, 26)">
+    <rect width="152" height="108" rx="12" fill="#ffffff" stroke="#c7d2fe" stroke-width="1.5"/>
+    <circle cx="76" cy="34" r="16" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.5"/>
+    <text x="76" y="39" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#4338ca">05</text>
+    <text x="76" y="72" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#0f172a">Kurumsal</text>
+    <text x="76" y="90" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11" fill="#475569">Ekip &amp; Operasyon</text>
+  </g>
+</svg>

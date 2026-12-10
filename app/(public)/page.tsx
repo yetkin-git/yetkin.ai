@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { Route } from "next";
 import dynamic from "next/dynamic";
+import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import {
@@ -366,6 +367,16 @@ export default function PublicHomePage() {
           >
             {copy.chainTitle}
           </h2>
+          <figure className="mt-5">
+            <Image
+              src="/home-showcase.svg"
+              alt="yetkin.ai akıllı iş araçları ekosistemi: Tezgâh ile üretim, e-ticaret operasyonu, YetkinHibe finansmanı, YetkinCV yetkinlik kanıtı ve kurumsal ekip yönetimi akış diyagramı"
+              width={960}
+              height={160}
+              unoptimized
+              className="h-auto w-full rounded-xl"
+            />
+          </figure>
           {/* Stepper: dairesel rozetler + bağlantı çizgisi. lg altında dikey ray, lg'de yatay akış. */}
           <ol className="mt-6 grid gap-4 lg:grid-cols-5">
             {copy.chain.map((step, index) => (
