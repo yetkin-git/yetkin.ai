@@ -19,6 +19,13 @@ import {
   ACADEMY_SEED_MODULE_KEY,
 } from "@/lib/academy/seed";
 import { serializeAcademyExamQuestions } from "@/lib/academy/exam";
+import { catalogOpenableUnit } from "@/lib/kernel/admin/catalog-write";
+
+const TEZGAH_HOSTED_CATALOG_SEEDS = [
+  { id: "cat_tezgah_hosted_basit", unitKey: "hosted-basit", seedAmountMinor: 19_900 },
+  { id: "cat_tezgah_hosted_standart", unitKey: "hosted-standart", seedAmountMinor: 39_900 },
+  { id: "cat_tezgah_hosted_kurumsal", unitKey: "hosted-kurumsal", seedAmountMinor: 79_900 },
+] as const;
 
 dotenv.config({ path: resolve(process.cwd(), ".env.local") });
 dotenv.config({ path: resolve(process.cwd(), ".env") });
@@ -154,8 +161,56 @@ async function main(): Promise<void> {
       data: { isActive: false },
     });
 
+    for (const seed of TEZGAH_HOSTED_CATALOG_SEEDS) {
+      const spec = catalogOpenableUnit("tezgah", seed.unitKey);
+      if (!spec) {
+        throw new Error(`Katalog tanımı bulunamadı: tezgah/${seed.unitKey}`);
+      }
+      const existing = await prisma.priceCatalogEntry.findUnique({
+        where: {
+          moduleKey_unitKey: {
+            moduleKey: spec.moduleKey,
+            unitKey: spec.unitKey,
+          },
+        },
+        select: { updatedBy: true, amountMinor: true },
+      });
+
+      const amountMinor =
+        existing?.updatedBy != null ? existing.amountMinor : seed.seedAmountMinor;
+
+      await prisma.priceCatalogEntry.upsert({
+        where: {
+          moduleKey_unitKey: {
+            moduleKey: spec.moduleKey,
+            unitKey: spec.unitKey,
+          },
+        },
+        create: {
+          id: seed.id,
+          moduleKey: spec.moduleKey,
+          unitKey: spec.unitKey,
+          unitType: spec.unitType,
+          amountMinor: seed.seedAmountMinor,
+          currencyCode: spec.currencyCode,
+          isActive: true,
+          minMinor: spec.minMinor,
+          maxMinor: spec.maxMinor,
+          description: spec.description,
+        },
+        update: {
+          amountMinor,
+          currencyCode: spec.currencyCode,
+          isActive: true,
+          minMinor: spec.minMinor,
+          maxMinor: spec.maxMinor,
+          description: spec.description,
+        },
+      });
+    }
+
     process.stdout.write(
-      `OK academy seed: ${ACADEMY_COURSE_SEEDS.length} compact SKU; legacy unpublish (no license DROP) ${ACADEMY_LEGACY_PURGE_COURSE_IDS.length}\n`,
+      `OK academy seed: ${ACADEMY_COURSE_SEEDS.length} compact SKU; tezgah hosted: ${TEZGAH_HOSTED_CATALOG_SEEDS.length}; legacy unpublish (no license DROP) ${ACADEMY_LEGACY_PURGE_COURSE_IDS.length}\n`,
     );
   } finally {
     await prisma.$disconnect();
