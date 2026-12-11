@@ -263,61 +263,63 @@ function toolMark(id: TezgahToolId): { Icon: (props: { className?: string }) => 
   }
 }
 
-function fieldReady(field: TezgahField, values: Record<string, string>): boolean {
+function fieldIssue(field: TezgahField, values: Record<string, string>): string | null {
   const value = (values[field.name] ?? "").trim();
   if (field.name === "category") {
-    return value.length <= 80;
+    return value.length <= 80 ? null : `«${field.label}» en fazla 80 karakter olabilir.`;
   }
   if (field.name === "url") {
-    return normalizeTetkikSiteAddress(value) !== null;
+    return normalizeTetkikSiteAddress(value) !== null ? null : "Site adresini https ile veya alan adı olarak yaz.";
   }
   if (field.optional && field.name === "businessName") {
-    return value.length <= 80;
+    return value.length <= 80 ? null : `«${field.label}» en fazla 80 karakter olabilir.`;
   }
   if (field.name === "packages") {
     if (!value) {
-      return true;
+      return null;
     }
     const lines = value
       .split(/\r?\n/)
       .map((line) => line.trim())
       .filter((line) => line.length > 0);
     if (lines.length > 6) {
-      return false;
+      return `«${field.label}» alanında en fazla 6 satır olabilir.`;
     }
-    return lines.every((line) => {
+    const ok = lines.every((line) => {
       const parts = line.split("|").map((part) => part.trim());
       return parts.length === 3 && parts.every((part) => part.length >= 1 && part.length <= 120);
     });
+    return ok ? null : `«${field.label}» her satırda «Ad | Fiyat | Açıklama» biçiminde 3 bölüm olmalı.`;
   }
   if (field.name === "faq") {
     if (!value) {
-      return true;
+      return null;
     }
     const lines = value
       .split(/\r?\n/)
       .map((line) => line.trim())
       .filter((line) => line.length > 0);
     if (lines.length > 5) {
-      return false;
+      return `«${field.label}» alanında en fazla 5 satır olabilir.`;
     }
-    return lines.every((line) => {
+    const ok = lines.every((line) => {
       const parts = line.split("|").map((part) => part.trim());
       return parts.length === 2 && parts.every((part) => part.length >= 2 && part.length <= 200);
     });
+    return ok ? null : `«${field.label}» her satırda «Soru | Cevap» biçiminde 2 bölüm olmalı.`;
   }
   if (field.name === "reviews") {
     if (!value) {
-      return true;
+      return null;
     }
     const lines = value
       .split(/\r?\n/)
       .map((line) => line.trim())
       .filter((line) => line.length > 0);
     if (lines.length > 4) {
-      return false;
+      return `«${field.label}» alanında en fazla 4 satır olabilir.`;
     }
-    return lines.every((line) => {
+    const ok = lines.every((line) => {
       const parts = line.split("|").map((part) => part.trim());
       return (
         parts.length === 2 &&
@@ -327,56 +329,76 @@ function fieldReady(field: TezgahField, values: Record<string, string>): boolean
         parts[1]!.length <= 200
       );
     });
+    return ok ? null : `«${field.label}» her satırda «Ad | Yorum» biçiminde 2 bölüm olmalı.`;
   }
   if (field.name === "hours") {
-    return value.length === 0 || (value.length >= 2 && value.length <= 120);
+    return value.length === 0 || (value.length >= 2 && value.length <= 120)
+      ? null
+      : `«${field.label}» 2 ile 120 karakter arasında olmalı.`;
   }
   if (field.name === "budgetTl") {
     if (!value) {
-      return true;
+      return null;
     }
     const digits = value.replace(/[^\d]/g, "");
-    return digits.length >= 1 && digits.length <= 8;
+    return digits.length >= 1 && digits.length <= 8 ? null : `«${field.label}» alanına geçerli bir tutar yaz.`;
   }
   if (field.optional) {
-    return value.length === 0 || value.length >= 2;
+    return value.length === 0 || value.length >= 2 ? null : `«${field.label}» en az 2 karakter olmalı.`;
   }
   if (field.kind === "select") {
-    return (field.options ?? []).some((option) => option.value === value);
+    return (field.options ?? []).some((option) => option.value === value)
+      ? null
+      : `«${field.label}» için bir seçenek seç.`;
   }
   if (field.name === "services") {
     const lines = value
       .split(/\r?\n/)
       .map((line) => line.trim())
       .filter((line) => line.length > 0);
-    return lines.length >= 3 && lines.length <= 5 && lines.every((line) => line.length >= 2 && line.length <= 80);
+    const ok = lines.length >= 3 && lines.length <= 5 && lines.every((line) => line.length >= 2 && line.length <= 80);
+    return ok ? null : `«${field.label}» alanına her satırda bir hizmet olacak şekilde 3 ile 5 satır yaz.`;
   }
   if (field.name === "whatsapp") {
     const digits = value.replace(/\D/g, "");
-    return digits.length >= 10 && digits.length <= 12;
+    return digits.length >= 10 && digits.length <= 12
+      ? null
+      : `«${field.label}» alanına 10–12 haneli geçerli bir telefon numarası yaz.`;
   }
   if (field.name === "products") {
-    return value.length >= 2 && value.length <= 4000;
+    return value.length >= 2 && value.length <= 4000 ? null : `«${field.label}» alanını doldur (en az 2 karakter).`;
   }
   if (field.name === "offer") {
-    return value.length >= 2 && value.length <= 400;
+    return value.length >= 2 && value.length <= 400 ? null : `«${field.label}» 2 ile 400 karakter arasında olmalı.`;
   }
   if (field.name === "employeeCount") {
-    return /^\d{1,6}$/.test(value) && Number(value) <= 100_000;
+    return /^\d{1,6}$/.test(value) && Number(value) <= 100_000
+      ? null
+      : `«${field.label}» alanına geçerli bir sayı yaz.`;
   }
   if (field.name === "companyAgeYears") {
-    return /^\d{1,3}$/.test(value) && Number(value) <= 150;
+    return /^\d{1,3}$/.test(value) && Number(value) <= 150
+      ? null
+      : `«${field.label}» alanına geçerli bir yıl yaz.`;
   }
   if (field.name === "widthPx" || field.name === "heightPx") {
-    return /^\d{1,5}$/.test(value) && Number(value) >= 1 && Number(value) <= 8000;
+    return /^\d{1,5}$/.test(value) && Number(value) >= 1 && Number(value) <= 8000
+      ? null
+      : `«${field.label}» 1 ile 8000 arasında olmalı.`;
   }
   if (field.name === "widthMm" || field.name === "heightMm" || field.name === "depthMm") {
-    return /^\d{1,5}$/.test(value) && Number(value) >= 1 && Number(value) <= 10000;
+    return /^\d{1,5}$/.test(value) && Number(value) >= 1 && Number(value) <= 10000
+      ? null
+      : `«${field.label}» 1 ile 10000 arasında olmalı.`;
   }
   if (field.name === "feature") {
-    return value.length >= 2 && value.length <= 300;
+    return value.length >= 2 && value.length <= 300 ? null : `«${field.label}» 2 ile 300 karakter arasında olmalı.`;
   }
-  return value.length >= 2;
+  return value.length >= 2 ? null : `«${field.label}» alanını doldur (en az 2 karakter).`;
+}
+
+function fieldReady(field: TezgahField, values: Record<string, string>): boolean {
+  return fieldIssue(field, values) === null;
 }
 
 function tezgahCoachContext(toolId: TezgahToolId, fieldName: string): "hibe" | "ecommerce" | "tezgah" {
@@ -1219,10 +1241,18 @@ export function TezgahWorkbench({
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
-    if (pending || quotaBlocked) {
+    if (pending) {
       return;
     }
-    if (!fieldsReady) {
+    if (quotaBlocked) {
+      setError(signedIn ? TEZGAH_MEMBER_QUOTA_MESSAGE : TEZGAH_GUEST_QUOTA_MESSAGE);
+      return;
+    }
+    const firstIssue = active.fields
+      .map((field) => fieldIssue(field, values))
+      .find((issue): issue is string => issue !== null);
+    if (firstIssue) {
+      setError(firstIssue);
       return;
     }
     setPending(true);
@@ -1411,10 +1441,14 @@ export function TezgahWorkbench({
             body: JSON.stringify(request),
           }),
         );
-        const body = (await response.json()) as { ok?: boolean; error?: string; data?: unknown };
+        const body = (await response.json().catch(() => ({}))) as {
+          ok?: boolean;
+          error?: string;
+          data?: unknown;
+        };
         if (!response.ok || body.ok === false || !isDukkanPayload(body.data)) {
           setShop(null);
-          setError(typeof body.error === "string" ? body.error : "Çıktı üretilemedi.");
+          setError(typeof body.error === "string" && body.error.trim() ? body.error : "Çıktı üretilemedi.");
           if (response.status === 429 && quota) {
             setQuota({ ...quota, remaining: 0 });
           }
@@ -1902,6 +1936,9 @@ export function TezgahWorkbench({
                       toolId={active.id}
                       value={values[field.name] ?? ""}
                       onChange={(next) => {
+                        if (error) {
+                          setError("");
+                        }
                         if (active.id === "saas-builder" && field.name === "widget") {
                           saasWidgetTouchedRef.current = next.trim().length > 0;
                         }
@@ -1935,7 +1972,8 @@ export function TezgahWorkbench({
                 <div className="flex flex-wrap items-center gap-2">
                   <Button
                     type="submit"
-                    disabled={pending || quotaBlocked || !fieldsReady}
+                    disabled={pending}
+                    aria-disabled={quotaBlocked || !fieldsReady || undefined}
                     className={
                       tetkik
                         ? "!bg-[var(--safir)] !text-white shadow-lg shadow-[color-mix(in_srgb,var(--safir)_28%,transparent)] hover:!bg-[var(--safir-deep)] disabled:opacity-70"
