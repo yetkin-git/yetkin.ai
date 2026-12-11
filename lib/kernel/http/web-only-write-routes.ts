@@ -643,6 +643,14 @@ const NAMED_ROUTES: readonly WebBffRouteRecord[] = [
     "Web Site Oluşturucu (Basit / Standart / Pro). Şablon basar, ortak kota düşmez, skor kodda. Cüzdan yazılmaz. v1 hop satırı yoktur.",
   ),
   ...verbs(
+    "product-tezgah-dukkan-autofill",
+    ["POST"],
+    "/api/tezgah/dukkan/autofill",
+    "product-write",
+    true,
+    "Web Site Oluşturucu sektör-duyarlı AI alan doldurma asistanı (LITE_STREAM). Rate-limit korumalı, ortak kota veya cüzdan yazımı yoktur. v1 hop satırı yoktur.",
+  ),
+  ...verbs(
     "product-tezgah-mobil",
     ["POST"],
     "/api/tezgah/mobil/generate",

@@ -1,6 +1,13 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { TEZGAH_TOOLS } from "@/lib/tezgah/catalog";
+import {
+  DUKKAN_AUTOFILL_MODEL_ID,
+  DUKKAN_AUTOFILL_ROLE,
+  autofillDukkanFields,
+  normalizeDukkanAutofillPayload,
+} from "@/lib/tezgah/dukkan/autofill";
 import { dukkanEcommerceHref, dukkanReklamHandoffHref } from "@/lib/tezgah/dukkan/bridges";
 import {
   DUKKAN_DEFAULT_LEVEL,
@@ -56,8 +63,8 @@ const BASE: DukkanGenerateRequest = {
 };
 
 describe("Masa 3 — dukkan istasyonu (72 → 88+)", () => {
-  it("on iki sektör yapısal mühürle basılır; sahte 100/100 yoktur", async () => {
-    expect(DUKKAN_SECTORS).toHaveLength(12);
+  it("on beş sektör yapısal mühürle basılır; sahte 100/100 yoktur", async () => {
+    expect(DUKKAN_SECTORS).toHaveLength(15);
     expect(DUKKAN_STRUCTURAL_SEALS.map((seal) => seal.label)).toEqual([
       "Mobil Uyumlu (Viewport)",
       "Sıfır Script / XSS Korumalı",
@@ -365,5 +372,98 @@ describe("Web Site Oluşturucu — Basit / Standart / Kurumsal", () => {
     const gate = readSrc("lib/tezgah/template-gate.ts");
     expect(gate).toContain("consumeTezgahPaidOnlySlot");
     expect(gate).toContain("consumeTezgahQuota");
+  });
+
+  it("dukkan formunda fırın/poğaça sabit placeholder kalmaz; AI autofill ve açılır panel mühürlüdür", async () => {
+    const dukkan = TEZGAH_TOOLS.find((tool) => tool.id === "dukkan");
+    expect(dukkan).toBeDefined();
+    for (const field of dukkan?.fields ?? []) {
+      expect(field.placeholder, field.name).not.toMatch(/Karaoğlu|Poğaça|poğaça|Simit|Ayşe K\.|Mehmet T\./);
+    }
+
+    expect(DUKKAN_AUTOFILL_ROLE).toBe("LITE_STREAM");
+    expect(DUKKAN_AUTOFILL_MODEL_ID).toBe("gemini-3.5-flash-lite");
+
+    const parsed = normalizeDukkanAutofillPayload(
+      [
+        "```json",
+        JSON.stringify({
+          services: ["CNC Metal Kesim", "Toptan Sac Büküm", "Özel Kalıp İmalatı"],
+          packages: [
+            { name: "Numune Üretim", description: "İlk parti teknik üretim | kontrol", priceLabel: "Teklif al" },
+            { name: "Seri Tedarik", description: "Aylık düzenli sevkiyat", priceLabel: "Fiyat için yaz" },
+          ],
+          hours: "Hafta içi 08:30–18:00, Cumartesi 09:00–13:00",
+          faq: [
+            { question: "Minimum sipariş adedi nedir?", answer: "Ürün grubuna göre WhatsApp üzerinden netleşir." },
+            { question: "Türkiye geneline sevkiyat var mı?", answer: "Anlaşmalı ambar ve lojistik ile gönderim yapılır." },
+          ],
+        }),
+        "```",
+      ].join("\n"),
+    );
+    expect(parsed).not.toBeNull();
+    expect(parsed?.services.split("\n")).toHaveLength(3);
+    expect(parseDukkanPackages(parsed?.packages ?? "")).toHaveLength(2);
+    expect(parseDukkanFaq(parsed?.faq ?? "")).toHaveLength(2);
+
+    let seenModel = "";
+    const ok = await autofillDukkanFields(
+      {
+        actorId: "guest:dukkan-autofill-test",
+        businessName: "Anadolu Metal",
+        sector: "uretim",
+        place: "OSTİM, Ankara",
+      },
+      {
+        resolveModel: async () => "gemini-3.5-flash-lite",
+        invoke: async (params) => {
+          seenModel = params.model ?? "";
+          return {
+            text: JSON.stringify({
+              services: ["CNC Lazer Kesim", "Abkant Büküm", "Kaynaklı İmalat", "Toptan Parça Tedariki"],
+              packages: [
+                { name: "Proje Bazlı Üretim", description: "Teknik resme göre özel imalat", priceLabel: "Teklif al" },
+              ],
+              hours: "Hafta içi 08:00–18:00",
+              faq: [{ question: "Teklif ne kadar sürede gelir?", answer: "Aynı iş günü içinde dönüş yapılır." }],
+            }),
+            model: "gemini-3.5-flash-lite",
+            provider: "gemini",
+            usage: { promptTokens: 100, completionTokens: 120, totalTokens: 220 },
+          };
+        },
+      },
+    );
+    expect(seenModel).toBe("gemini-3.5-flash-lite");
+    expect(ok.ok).toBe(true);
+    if (ok.ok) {
+      expect(ok.data.services.split("\n")).toHaveLength(4);
+      expect(parseDukkanPackages(ok.data.packages)).toHaveLength(1);
+      expect(parseDukkanFaq(ok.data.faq)).toHaveLength(1);
+    }
+
+    const failed = await autofillDukkanFields(
+      {
+        actorId: "guest:dukkan-autofill-fail",
+        businessName: "Anadolu Metal",
+        sector: "uretim",
+        place: "OSTİM, Ankara",
+      },
+      {
+        resolveModel: async () => "gemini-3.5-flash-lite",
+        invoke: async () => null,
+      },
+    );
+    expect(failed.ok).toBe(false);
+
+    const workbench = readSrc("components/tezgah/workbench.tsx");
+    expect(workbench).toContain("/api/tezgah/dukkan/autofill");
+    expect(workbench).toContain("✨ AI ile Alanları Doldur");
+    expect(workbench).toContain("Gelişmiş Vitrin Detayları (İsteğe Bağlı)");
+    expect(workbench).toContain("data-dukkan-advanced-panel");
+    expect(workbench).toContain("data-dukkan-field-valid");
+    expect(workbench).toContain("data-dukkan-field-error");
+    expect(workbench).toContain("InlineSpinner");
   });
 });

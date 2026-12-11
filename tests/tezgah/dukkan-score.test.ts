@@ -27,8 +27,8 @@ function draft(overrides: Partial<DukkanGenerateRequest> = {}): DukkanDraft {
 }
 
 describe("sektörel dijital dükkan yapısal mühürleri", () => {
-  it("on iki sektörde ve beş tonda yapısal mühürleri geçer", () => {
-    expect(DUKKAN_SECTORS).toHaveLength(12);
+  it("on beş sektörde ve beş tonda yapısal mühürleri geçer", () => {
+    expect(DUKKAN_SECTORS).toHaveLength(15);
     for (const sector of DUKKAN_SECTORS) {
       const html = renderDukkanHtml(draft({ sector: sector.id }));
       const inspected = inspectDukkanDelivery(html);

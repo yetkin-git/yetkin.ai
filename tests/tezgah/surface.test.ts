@@ -69,6 +69,7 @@ describe("Tezgâh kamu yüzeyi", () => {
     expect(ROUTE_AUTH_MAP["/api/tezgah/quota"]).toBe("public");
     expect(ROUTE_AUTH_MAP["/api/tezgah/tetkik/generate"]).toBe("public");
     expect(ROUTE_AUTH_MAP["/api/tezgah/dukkan/generate"]).toBe("public");
+    expect(ROUTE_AUTH_MAP["/api/tezgah/dukkan/autofill"]).toBe("public");
     expect(ROUTE_AUTH_MAP["/api/tezgah/reklam/generate"]).toBe("public");
     expect(ROUTE_AUTH_MAP["/api/tezgah/pazaryeri/generate"]).toBe("public");
     expect(ROUTE_AUTH_MAP["/api/tezgah/studio-photo"]).toBe("session");
@@ -83,6 +84,9 @@ describe("Tezgâh kamu yüzeyi", () => {
     ).toBe(true);
     expect(
       WEB_ONLY_WRITE_ROUTES.some((row) => row.method === "POST" && row.path === "/api/tezgah/dukkan/generate"),
+    ).toBe(true);
+    expect(
+      WEB_ONLY_WRITE_ROUTES.some((row) => row.method === "POST" && row.path === "/api/tezgah/dukkan/autofill"),
     ).toBe(true);
     expect(
       WEB_ONLY_WRITE_ROUTES.some((row) => row.method === "POST" && row.path === "/api/tezgah/reklam/generate"),
@@ -104,6 +108,7 @@ describe("Tezgâh kamu yüzeyi", () => {
     expect(isLlmMutationPath("/api/tezgah/grant/generate")).toBe(true);
     expect(isLlmMutationPath("/api/tezgah/tetkik/generate")).toBe(true);
     expect(isLlmMutationPath("/api/tezgah/dukkan/generate")).toBe(true);
+    expect(isLlmMutationPath("/api/tezgah/dukkan/autofill")).toBe(true);
     expect(isLlmMutationPath("/api/tezgah/reklam/generate")).toBe(true);
     expect(isLlmMutationPath("/api/tezgah/pazaryeri/generate")).toBe(true);
     expect(isLlmMutationPath("/api/tezgah/studio-photo")).toBe(true);
@@ -361,13 +366,16 @@ describe("Tezgâh kamu yüzeyi", () => {
       "Teknik Servis",
       "Lojistik / Nakliye",
       "Yazılım / Ajans",
+      "Üretim / Sanayi / Toptan",
+      "Gıda / Fırın / Kafe",
+      "Danışmanlık / Hizmet",
     ]);
     expect(dukkan?.fields.find((field) => field.name === "tone")?.options?.map((option) => option.label)).toEqual([
-      "Sıcak",
-      "Sakin",
-      "Net",
-      "Gece",
-      "Doğal",
+      "Doğal & Dengeli",
+      "Kurumsal & Güven Veren",
+      "Samimi & Sıcak",
+      "Net & Satış Odaklı",
+      "Koyu Tema (Gece Vitrini)",
     ]);
     const workbench = readSrc("components/tezgah/workbench.tsx");
     expect(workbench).toContain("/api/tezgah/dukkan/generate");

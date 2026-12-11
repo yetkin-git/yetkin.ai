@@ -70,6 +70,9 @@ export const REKLAM_SECTOR_INTERESTS = {
   servis: ["teknik servis", "ev tamiri", "arıza"],
   lojistik: ["nakliye", "lojistik", "sevkiyat"],
   yazilim: ["yazılım", "ajans", "dijital hizmet"],
+  uretim: ["üretim", "sanayi", "toptan tedarik"],
+  gida: ["gıda", "fırın", "kafe"],
+  danismanlik: ["danışmanlık", "profesyonel hizmet", "kurumsal destek"],
 } as const satisfies Record<DukkanSectorId, readonly string[]>;
 
 export type ReklamBudgetSplit = {

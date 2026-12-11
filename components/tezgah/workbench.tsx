@@ -16,6 +16,7 @@ import { SEN_VOICE } from "@/lib/copy/sen-voice";
 import {
   IconBriefcase,
   IconBuilding,
+  IconCheck,
   IconCode,
   IconGrid,
   IconImage,
@@ -29,6 +30,7 @@ import { Input, INPUT_SURFACE_CLASS, selectValueTypoClass } from "@/components/u
 import { TetkikUrlField } from "@/components/tezgah/tetkik-url-field";
 import { LinkButton } from "@/components/ui/link-button";
 import { SmartTextarea } from "@/components/ui/smart-textarea";
+import { Textarea } from "@/components/ui/textarea";
 import { TezgahUpgradeCard } from "@/components/tezgah/upgrade-card";
 import { TezgahGuestCheckoutCard } from "@/components/tezgah/guest-checkout-card";
 import { TezgahFocusedChrome } from "@/components/tezgah/focused-chrome";
@@ -47,6 +49,13 @@ import {
   type DukkanSectorId,
 } from "@/lib/tezgah/dukkan/copy";
 import type { DukkanSealResult } from "@/lib/tezgah/dukkan/render";
+import {
+  normalizeDukkanWhatsapp,
+  parseDukkanFaq,
+  parseDukkanPackages,
+  parseDukkanReviews,
+  parseDukkanServices,
+} from "@/lib/tezgah/dukkan/schema";
 import { MOBIL_FILENAME, MOBIL_ZIP_FILENAME } from "@/lib/tezgah/mobil/copy";
 import type { MobilSealResult } from "@/lib/tezgah/mobil/render";
 import { PAZARYERI_FILENAME } from "@/lib/tezgah/pazaryeri/copy";
@@ -283,13 +292,11 @@ function fieldIssue(field: TezgahField, values: Record<string, string>): string 
       .map((line) => line.trim())
       .filter((line) => line.length > 0);
     if (lines.length > 6) {
-      return `«${field.label}» alanında en fazla 6 satır olabilir.`;
+      return "En fazla 6 vitrin paketi satırı girebilirsiniz.";
     }
-    const ok = lines.every((line) => {
-      const parts = line.split("|").map((part) => part.trim());
-      return parts.length === 3 && parts.every((part) => part.length >= 1 && part.length <= 120);
-    });
-    return ok ? null : `«${field.label}» her satırda «Ad | Fiyat | Açıklama» biçiminde 3 bölüm olmalı.`;
+    return parseDukkanPackages(value) !== null
+      ? null
+      : "Her satır «Paket adı | Kapsam | Fiyat veya Teklif» biçiminde 3 bölüm olmalıdır.";
   }
   if (field.name === "faq") {
     if (!value) {
@@ -300,13 +307,11 @@ function fieldIssue(field: TezgahField, values: Record<string, string>): string 
       .map((line) => line.trim())
       .filter((line) => line.length > 0);
     if (lines.length > 5) {
-      return `«${field.label}» alanında en fazla 5 satır olabilir.`;
+      return "En fazla 5 SSS satırı girebilirsiniz.";
     }
-    const ok = lines.every((line) => {
-      const parts = line.split("|").map((part) => part.trim());
-      return parts.length === 2 && parts.every((part) => part.length >= 2 && part.length <= 200);
-    });
-    return ok ? null : `«${field.label}» her satırda «Soru | Cevap» biçiminde 2 bölüm olmalı.`;
+    return parseDukkanFaq(value) !== null
+      ? null
+      : "Her satır «Soru | Kısa cevap» biçiminde 2 bölüm olmalıdır.";
   }
   if (field.name === "reviews") {
     if (!value) {
@@ -317,24 +322,16 @@ function fieldIssue(field: TezgahField, values: Record<string, string>): string 
       .map((line) => line.trim())
       .filter((line) => line.length > 0);
     if (lines.length > 4) {
-      return `«${field.label}» alanında en fazla 4 satır olabilir.`;
+      return "En fazla 4 müşteri yorumu satırı girebilirsiniz.";
     }
-    const ok = lines.every((line) => {
-      const parts = line.split("|").map((part) => part.trim());
-      return (
-        parts.length === 2 &&
-        parts[0]!.length >= 2 &&
-        parts[0]!.length <= 40 &&
-        parts[1]!.length >= 2 &&
-        parts[1]!.length <= 200
-      );
-    });
-    return ok ? null : `«${field.label}» her satırda «Ad | Yorum» biçiminde 2 bölüm olmalı.`;
+    return parseDukkanReviews(value) !== null
+      ? null
+      : "Her satır «Müşteri adı | Kısa yorum» biçiminde 2 bölüm olmalıdır.";
   }
   if (field.name === "hours") {
     return value.length === 0 || (value.length >= 2 && value.length <= 120)
       ? null
-      : `«${field.label}» 2 ile 120 karakter arasında olmalı.`;
+      : "Çalışma saatleri 2 ile 120 karakter arasında olmalıdır.";
   }
   if (field.name === "budgetTl") {
     if (!value) {
@@ -349,21 +346,27 @@ function fieldIssue(field: TezgahField, values: Record<string, string>): string 
   if (field.kind === "select") {
     return (field.options ?? []).some((option) => option.value === value)
       ? null
-      : `«${field.label}» için bir seçenek seç.`;
+      : `Lütfen bir ${field.label.toLocaleLowerCase("tr-TR")} seçin.`;
   }
   if (field.name === "services") {
     const lines = value
       .split(/\r?\n/)
       .map((line) => line.trim())
       .filter((line) => line.length > 0);
-    const ok = lines.length >= 3 && lines.length <= 5 && lines.every((line) => line.length >= 2 && line.length <= 80);
-    return ok ? null : `«${field.label}» alanına her satırda bir hizmet olacak şekilde 3 ile 5 satır yaz.`;
+    if (lines.length < 3) {
+      return "En az 3 hizmet satırı girin (her satıra bir hizmet).";
+    }
+    if (lines.length > 5) {
+      return "En fazla 5 hizmet satırı girebilirsiniz.";
+    }
+    return parseDukkanServices(value) !== null
+      ? null
+      : "Her hizmet satırı 2 ile 80 karakter arasında olmalıdır.";
   }
   if (field.name === "whatsapp") {
-    const digits = value.replace(/\D/g, "");
-    return digits.length >= 10 && digits.length <= 12
+    return normalizeDukkanWhatsapp(value) !== null
       ? null
-      : `«${field.label}» alanına 10–12 haneli geçerli bir telefon numarası yaz.`;
+      : "WhatsApp numarası 10–11 haneli geçerli bir cep numarası olmalıdır (örn. 05XX XXX XX XX).";
   }
   if (field.name === "products") {
     return value.length >= 2 && value.length <= 4000 ? null : `«${field.label}» alanını doldur (en az 2 karakter).`;
@@ -401,6 +404,26 @@ function fieldReady(field: TezgahField, values: Record<string, string>): boolean
   return fieldIssue(field, values) === null;
 }
 
+const DUKKAN_ADVANCED_FIELD_NAMES = new Set(["packages", "hours", "faq", "reviews"]);
+
+function InlineSpinner({ className = "h-4 w-4" }: { className?: string }) {
+  return (
+    <svg
+      className={cn("animate-spin", className)}
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+    >
+      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" />
+      <path
+        className="opacity-85"
+        fill="currentColor"
+        d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"
+      />
+    </svg>
+  );
+}
+
 function tezgahCoachContext(toolId: TezgahToolId, fieldName: string): "hibe" | "ecommerce" | "tezgah" {
   if (toolId === "grant" || fieldName === "project") {
     return "hibe";
@@ -411,44 +434,73 @@ function tezgahCoachContext(toolId: TezgahToolId, fieldName: string): "hibe" | "
   return "tezgah";
 }
 
+function tezgahCoachEnabled(toolId: TezgahToolId): boolean {
+  return toolId === "proposal" || toolId === "ecommerce" || toolId === "grant";
+}
+
 function FieldControl({
   field,
   value,
   onChange,
+  onBlur,
   toolId,
+  invalid = false,
 }: {
   field: TezgahField;
   value: string;
   onChange: (value: string) => void;
+  onBlur?: () => void;
   toolId: TezgahToolId;
+  invalid?: boolean;
 }) {
   if (field.kind === "textarea") {
+    const maxLength =
+      field.name === "services" || field.name === "packages" || field.name === "faq" || field.name === "reviews"
+        ? 450
+        : field.name === "offer"
+          ? 400
+          : field.name === "products"
+            ? 4000
+            : field.name === "project"
+              ? 1500
+              : field.name === "scheduleWindows"
+                ? 500
+                : field.name === "investmentAmounts"
+                  ? 400
+                  : field.name === "feature"
+                    ? 300
+                    : undefined;
+    if (toolId === "dukkan") {
+      return (
+        <div className="mt-1">
+          <Textarea
+            name={field.name}
+            value={value}
+            placeholder={field.placeholder}
+            rows={field.name === "services" ? 4 : 3}
+            maxLength={maxLength}
+            aria-invalid={invalid || undefined}
+            className={cn(
+              "not-italic placeholder:font-normal placeholder:text-slate-400",
+              invalid ? "border-[var(--rose)] focus:border-[var(--rose)]" : "",
+            )}
+            onChange={(event) => onChange(event.target.value)}
+            onBlur={onBlur}
+          />
+        </div>
+      );
+    }
     const ideaField = field.name === "project";
     return (
       <div className="mt-1">
         <SmartTextarea
           context={tezgahCoachContext(toolId, field.name)}
+          coachEnabled={tezgahCoachEnabled(toolId)}
           name={field.name}
           value={value}
           placeholder={field.placeholder}
           rows={field.name === "products" ? 8 : 5}
-          maxLength={
-            field.name === "services"
-              ? 450
-              : field.name === "offer"
-                ? 400
-                : field.name === "products"
-                  ? 4000
-                  : field.name === "project"
-                    ? 1500
-                    : field.name === "scheduleWindows"
-                      ? 500
-                      : field.name === "investmentAmounts"
-                        ? 400
-                        : field.name === "feature"
-                          ? 300
-                          : undefined
-          }
+          maxLength={maxLength}
           softHint={
             ideaField
               ? "Daha doğru sonuç için ne yapacağını birkaç kelimeyle daha aç."
@@ -456,6 +508,7 @@ function FieldControl({
           }
           readyHint={ideaField ? "✓ İş fikrin analiz için hazır." : "✓ Temel detaylar yeterli"}
           onChange={(event) => onChange(event.target.value)}
+          onBlur={onBlur}
         />
       </div>
     );
@@ -463,10 +516,17 @@ function FieldControl({
   if (field.kind === "select") {
     return (
       <select
-        className={cn("mt-1", INPUT_SURFACE_CLASS, selectValueTypoClass(value))}
+        className={cn(
+          "mt-1",
+          INPUT_SURFACE_CLASS,
+          selectValueTypoClass(value),
+          invalid ? "border-[var(--rose)] focus:border-[var(--rose)]" : "",
+        )}
         name={field.name}
         value={value}
+        aria-invalid={invalid || undefined}
         onChange={(event) => onChange(event.target.value)}
+        onBlur={onBlur}
       >
         <option value="">{field.placeholder}</option>
         {(field.options ?? []).map((option) => (
@@ -494,26 +554,31 @@ function FieldControl({
       inputMode={field.name === "url" ? "url" : undefined}
       value={value}
       placeholder={field.placeholder}
+      aria-invalid={invalid || undefined}
+      className={invalid ? "border-[var(--rose)] focus:border-[var(--rose)]" : undefined}
       maxLength={
         field.name === "url"
           ? 300
-          : field.name === "businessName" || field.name === "category"
+          : field.name === "businessName" || field.name === "category" || field.name === "place"
             ? 80
-            : field.name === "whatsapp"
-              ? 32
-              : field.name === "employeeCount"
-                ? 6
-                : field.name === "companyAgeYears"
-                  ? 3
-                  : field.name === "widthPx" ||
-                      field.name === "heightPx" ||
-                      field.name === "widthMm" ||
-                      field.name === "heightMm" ||
-                      field.name === "depthMm"
-                    ? 5
-                    : undefined
+            : field.name === "hours"
+              ? 120
+              : field.name === "whatsapp"
+                ? 32
+                : field.name === "employeeCount"
+                  ? 6
+                  : field.name === "companyAgeYears"
+                    ? 3
+                    : field.name === "widthPx" ||
+                        field.name === "heightPx" ||
+                        field.name === "widthMm" ||
+                        field.name === "heightMm" ||
+                        field.name === "depthMm"
+                      ? 5
+                      : undefined
       }
       onChange={(event) => onChange(event.target.value)}
+      onBlur={onBlur}
     />
   );
 }
@@ -809,6 +874,12 @@ export function TezgahWorkbench({
   const [pro, setPro] = useState<ProStudioPack | null>(null);
   const [studio, setStudio] = useState<StudioPhotoDelivery | null>(null);
   const [quotaAnchor, setQuotaAnchor] = useState<HTMLElement | null>(null);
+  const [dukkanAdvancedOpen, setDukkanAdvancedOpen] = useState(false);
+  const [dukkanTouched, setDukkanTouched] = useState<Record<string, boolean>>({});
+  const [dukkanSubmitAttempted, setDukkanSubmitAttempted] = useState(false);
+  const [dukkanAutofillPending, setDukkanAutofillPending] = useState(false);
+  const [dukkanAutofillError, setDukkanAutofillError] = useState("");
+  const [dukkanAutofillDone, setDukkanAutofillDone] = useState(false);
   const deskTaskId = readDeskTaskId(searchParams.get("desk"));
 
   const draftHydrated = useRef<string | null>(null);
@@ -1239,6 +1310,79 @@ export function TezgahWorkbench({
     }
   }
 
+  const dukkanAutofillReady =
+    dukkan &&
+    (values.businessName ?? "").trim().length >= 2 &&
+    (values.sector ?? "").trim().length > 0 &&
+    (values.place ?? "").trim().length >= 2;
+
+  async function requestDukkanAutofill() {
+    if (!dukkanAutofillReady || dukkanAutofillPending) {
+      return;
+    }
+    setDukkanAutofillPending(true);
+    setDukkanAutofillError("");
+    setDukkanAutofillDone(false);
+    try {
+      const response = await fetch(
+        "/api/tezgah/dukkan/autofill",
+        withRailApiVersion({
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            businessName: (values.businessName ?? "").trim(),
+            sector: (values.sector ?? "").trim(),
+            place: (values.place ?? "").trim(),
+          }),
+        }),
+      );
+      const body = (await response.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+        data?: {
+          services?: string;
+          packages?: string;
+          hours?: string;
+          faq?: string;
+        };
+      };
+      if (!response.ok || body.ok === false || !body.data?.services) {
+        setDukkanAutofillError(
+          typeof body.error === "string" && body.error.trim()
+            ? body.error
+            : "AI alan önerisi hazırlanamadı. Lütfen biraz sonra tekrar dene.",
+        );
+        return;
+      }
+      const filled = body.data;
+      setValues((current) => ({
+        ...current,
+        services: filled.services ?? current.services ?? "",
+        ...(filled.packages ? { packages: filled.packages } : {}),
+        ...(filled.hours ? { hours: filled.hours } : {}),
+        ...(filled.faq ? { faq: filled.faq } : {}),
+      }));
+      setDukkanTouched((current) => ({
+        ...current,
+        services: true,
+        ...(filled.packages ? { packages: true } : {}),
+        ...(filled.hours ? { hours: true } : {}),
+        ...(filled.faq ? { faq: true } : {}),
+      }));
+      if (filled.packages || filled.hours || filled.faq) {
+        setDukkanAdvancedOpen(true);
+      }
+      setDukkanAutofillDone(true);
+      if (error) {
+        setError("");
+      }
+    } catch {
+      setDukkanAutofillError("Bağlantı hatası nedeniyle AI önerisi alınamadı. Tekrar dene.");
+    } finally {
+      setDukkanAutofillPending(false);
+    }
+  }
+
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     if (pending) {
@@ -1252,6 +1396,15 @@ export function TezgahWorkbench({
       .map((field) => fieldIssue(field, values))
       .find((issue): issue is string => issue !== null);
     if (firstIssue) {
+      if (dukkan) {
+        setDukkanSubmitAttempted(true);
+        const advancedHasIssue = active.fields.some(
+          (field) => DUKKAN_ADVANCED_FIELD_NAMES.has(field.name) && fieldIssue(field, values) !== null,
+        );
+        if (advancedHasIssue) {
+          setDukkanAdvancedOpen(true);
+        }
+      }
       setError(firstIssue);
       return;
     }
@@ -1926,40 +2079,235 @@ export function TezgahWorkbench({
                 ) : null}
               </p>
             ) : null}
-            <form className="space-y-2" onSubmit={onSubmit}>
-              {active.fields.map((field) => (
-                <div key={field.name} className="min-w-0">
-                  <label className="block text-sm font-medium text-[var(--foreground)]">
-                    {field.label}
-                    <FieldControl
-                      field={field}
-                      toolId={active.id}
-                      value={values[field.name] ?? ""}
-                      onChange={(next) => {
-                        if (error) {
-                          setError("");
-                        }
-                        if (active.id === "saas-builder" && field.name === "widget") {
-                          saasWidgetTouchedRef.current = next.trim().length > 0;
-                        }
-                        setValues((current) => {
-                          const updated = { ...current, [field.name]: next };
-                          if (
-                            active.id === "saas-builder" &&
-                            field.name === "feature" &&
-                            !saasWidgetTouchedRef.current &&
-                            next.trim().length >= 2
-                          ) {
-                            updated.widget = guessSaasWidgetFromFeature(next);
+            <form className="space-y-3" onSubmit={onSubmit}>
+              {dukkan ? (
+                (() => {
+                  const primaryFields = active.fields.filter(
+                    (field) => !DUKKAN_ADVANCED_FIELD_NAMES.has(field.name),
+                  );
+                  const advancedFields = active.fields.filter((field) =>
+                    DUKKAN_ADVANCED_FIELD_NAMES.has(field.name),
+                  );
+                  const advancedFilledCount = advancedFields.filter(
+                    (field) => (values[field.name] ?? "").trim().length > 0,
+                  ).length;
+                  const advancedHasError = advancedFields.some(
+                    (field) => fieldIssue(field, values) !== null,
+                  );
+
+                  const renderDukkanField = (field: TezgahField) => {
+                    const rawValue = values[field.name] ?? "";
+                    const trimmed = rawValue.trim();
+                    const issue = fieldIssue(field, values);
+                    const isOptional = Boolean(field.optional);
+                    const isValid = isOptional ? trimmed.length > 0 && issue === null : issue === null;
+                    const showError =
+                      issue !== null &&
+                      (isOptional
+                        ? trimmed.length > 0
+                        : dukkanSubmitAttempted || Boolean(dukkanTouched[field.name]) || trimmed.length > 0);
+
+                    return (
+                      <div key={field.name} className="min-w-0">
+                        <label className="block text-sm font-medium text-[var(--foreground)]">
+                          <span className="flex items-center justify-between gap-2">
+                            <span>{field.label}</span>
+                            {isValid ? (
+                              <span
+                                className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700"
+                                data-dukkan-field-valid={field.name}
+                              >
+                                <IconCheck className="h-3 w-3" />
+                                Geçerli
+                              </span>
+                            ) : showError ? (
+                              <span
+                                className="inline-flex items-center rounded-full bg-rose-50 px-2 py-0.5 text-xs font-semibold text-[var(--rose)]"
+                                data-dukkan-field-invalid={field.name}
+                              >
+                                Eksik / Hatalı
+                              </span>
+                            ) : null}
+                          </span>
+                          <FieldControl
+                            field={field}
+                            toolId={active.id}
+                            value={rawValue}
+                            invalid={showError}
+                            onBlur={() => {
+                              setDukkanTouched((current) =>
+                                current[field.name] ? current : { ...current, [field.name]: true },
+                              );
+                            }}
+                            onChange={(next) => {
+                              if (error) {
+                                setError("");
+                              }
+                              setValues((current) => ({ ...current, [field.name]: next }));
+                            }}
+                          />
+                        </label>
+                        {showError ? (
+                          <p
+                            className="mt-1 text-xs font-medium leading-4 text-[var(--rose)]"
+                            data-dukkan-field-error={field.name}
+                            role="alert"
+                          >
+                            {issue}
+                          </p>
+                        ) : null}
+                      </div>
+                    );
+                  };
+
+                  return (
+                    <>
+                      {primaryFields.map((field) => (
+                        <div key={field.name} className="space-y-3">
+                          {renderDukkanField(field)}
+                          {field.name === "place" ? (
+                            <div
+                              className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] p-3"
+                              data-dukkan-autofill-box=""
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="min-w-0">
+                                  <p className="text-xs font-semibold text-[var(--foreground)]">
+                                    Sektöre Özel Hızlı Doldurma
+                                  </p>
+                                  <p className="text-xs leading-4 text-[var(--muted)]">
+                                    {dukkanAutofillReady
+                                      ? "Hizmetler, vitrin paketleri, çalışma saatleri ve kısa SSS tek tıkla doldurulur."
+                                      : "İşletme adı, sektör ve şehir/ilçe girildiğinde aktif olur."}
+                                  </p>
+                                </div>
+                                <Button
+                                  type="button"
+                                  variant="secondary"
+                                  size="sm"
+                                  disabled={!dukkanAutofillReady || dukkanAutofillPending}
+                                  data-dukkan-autofill=""
+                                  onClick={requestDukkanAutofill}
+                                >
+                                  {dukkanAutofillPending ? (
+                                    <span className="inline-flex items-center gap-1.5">
+                                      <InlineSpinner className="h-3.5 w-3.5" />
+                                      Alanlar dolduruluyor…
+                                    </span>
+                                  ) : (
+                                    "✨ AI ile Alanları Doldur"
+                                  )}
+                                </Button>
+                              </div>
+                              {dukkanAutofillDone ? (
+                                <p
+                                  className="mt-2 text-xs font-medium text-emerald-700"
+                                  data-dukkan-autofill-done=""
+                                  role="status"
+                                >
+                                  ✓ Hizmetler, vitrin paketleri, çalışma saatleri ve SSS işletmene göre dolduruldu. İstediğin gibi düzenleyebilirsin.
+                                </p>
+                              ) : null}
+                              {dukkanAutofillError ? (
+                                <p
+                                  className="mt-2 text-xs font-medium text-[var(--rose)]"
+                                  data-dukkan-autofill-error=""
+                                  role="alert"
+                                >
+                                  {dukkanAutofillError}
+                                </p>
+                              ) : null}
+                            </div>
+                          ) : null}
+                        </div>
+                      ))}
+
+                      <div
+                        className="rounded-xl border border-[var(--border)] bg-[var(--surface)]"
+                        data-dukkan-advanced-panel=""
+                      >
+                        <button
+                          type="button"
+                          className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-sm font-medium text-[var(--foreground)] hover:bg-[var(--surface-muted)] rounded-xl transition-colors"
+                          aria-expanded={dukkanAdvancedOpen}
+                          data-dukkan-advanced-toggle=""
+                          onClick={() => setDukkanAdvancedOpen((open) => !open)}
+                        >
+                          <span className="min-w-0">
+                            <span className="block font-semibold">
+                              Gelişmiş Vitrin Detayları (İsteğe Bağlı)
+                            </span>
+                            <span className="block text-xs font-normal text-[var(--muted)]">
+                              Vitrin paketleri, çalışma saatleri, kısa SSS ve müşteri yorumları
+                            </span>
+                          </span>
+                          <span className="flex shrink-0 items-center gap-2">
+                            {advancedHasError ? (
+                              <span className="rounded-full bg-rose-50 px-2 py-0.5 text-xs font-semibold text-[var(--rose)]">
+                                Düzenleme gerekli
+                              </span>
+                            ) : advancedFilledCount > 0 ? (
+                              <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">
+                                {advancedFilledCount}/{advancedFields.length} dolu
+                              </span>
+                            ) : null}
+                            <span className="text-xs text-[var(--muted)]" aria-hidden="true">
+                              {dukkanAdvancedOpen ? "▲" : "▼"}
+                            </span>
+                          </span>
+                        </button>
+                        {dukkanAdvancedOpen ? (
+                          <div className="space-y-3 border-t border-[var(--border)] p-3">
+                            {advancedFields.map((field) => renderDukkanField(field))}
+                          </div>
+                        ) : null}
+                      </div>
+                    </>
+                  );
+                })()
+              ) : (
+                active.fields.map((field) => (
+                  <div key={field.name} className="min-w-0">
+                    <label className="block text-sm font-medium text-[var(--foreground)]">
+                      {field.label}
+                      <FieldControl
+                        field={field}
+                        toolId={active.id}
+                        value={values[field.name] ?? ""}
+                        onChange={(next) => {
+                          if (error) {
+                            setError("");
                           }
-                          return updated;
-                        });
-                      }}
-                    />
-                  </label>
+                          if (active.id === "saas-builder" && field.name === "widget") {
+                            saasWidgetTouchedRef.current = next.trim().length > 0;
+                          }
+                          setValues((current) => {
+                            const updated = { ...current, [field.name]: next };
+                            if (
+                              active.id === "saas-builder" &&
+                              field.name === "feature" &&
+                              !saasWidgetTouchedRef.current &&
+                              next.trim().length >= 2
+                            ) {
+                              updated.widget = guessSaasWidgetFromFeature(next);
+                            }
+                            return updated;
+                          });
+                        }}
+                      />
+                    </label>
+                  </div>
+                ))
+              )}
+              {error ? (
+                <div
+                  className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-[var(--rose)]"
+                  data-tezgah-error=""
+                  role="alert"
+                >
+                  {error}
                 </div>
-              ))}
-              {error ? <p className="text-sm text-[var(--rose)]" role="alert">{error}</p> : null}
+              ) : null}
               {studioLocked ? (
                 <div className="space-y-3" data-tezgah-studio-gate="">
                   <p className="text-sm leading-6 text-[var(--foreground)]">Bu araç için ücretsiz hesap gerekir.</p>
@@ -1980,27 +2328,34 @@ export function TezgahWorkbench({
                         : undefined
                     }
                   >
-                    {pending
-                      ? tetkik
-                        ? "Analiz ediliyor"
-                        : "Üretiliyor"
-                      : tetkik
-                        ? "Analizi Başlat"
-                        : dukkan
-                          ? "Web Sitesini Üret"
-                          : mobil
-                            ? "Mobil Vitrini Üret"
-                            : reklam
-                              ? "Reklamı Üret"
-                              : pazaryeri
-                                ? "Listeyi Üret"
-                                : active.id === "studio-photo"
-                                  ? "Stüdyoyu Üret"
-                                  : active.id === "technical-drawing"
-                                    ? "Şemayı Üret"
-                                    : active.id === "saas-builder"
-                                      ? "Aracı Üret"
-                                      : "Çıktıyı Üret"}
+                    {pending ? (
+                      <span className="inline-flex items-center gap-2">
+                        <InlineSpinner className="h-4 w-4" />
+                        {tetkik
+                          ? "Analiz ediliyor…"
+                          : dukkan
+                            ? "Web sitesi üretiliyor…"
+                            : "Üretiliyor…"}
+                      </span>
+                    ) : tetkik ? (
+                      "Analizi Başlat"
+                    ) : dukkan ? (
+                      "Web Sitesini Üret"
+                    ) : mobil ? (
+                      "Mobil Vitrini Üret"
+                    ) : reklam ? (
+                      "Reklamı Üret"
+                    ) : pazaryeri ? (
+                      "Listeyi Üret"
+                    ) : active.id === "studio-photo" ? (
+                      "Stüdyoyu Üret"
+                    ) : active.id === "technical-drawing" ? (
+                      "Şemayı Üret"
+                    ) : active.id === "saas-builder" ? (
+                      "Aracı Üret"
+                    ) : (
+                      "Çıktıyı Üret"
+                    )}
                   </Button>
                   <span className="text-xs text-[var(--muted)]" data-tezgah-cost="">
                     {dukkanPaidLevel

@@ -72,6 +72,9 @@ export const HTTP_RATE_LIMITS = {
   tezgahGuestIpDay: { keyPrefix: "tezgah-guest-ip-day", limit: 24, windowMs: ONE_DAY_MS },
   /** Site yayınlama ve özel alan adı — oturum başına yazma tavanı (LLM çağrısı yok). */
   tezgahHostingUser: { keyPrefix: "tezgah-hosting-user", limit: 20, windowMs: TEN_MINUTES_MS },
+  /** Web Site Oluşturucu AI alan doldurma — IP burst ve aktör tavanı (LITE_STREAM). */
+  dukkanAutofillIp: { keyPrefix: "dukkan-autofill-ip", limit: 20, windowMs: TEN_MINUTES_MS },
+  dukkanAutofillUser: { keyPrefix: "dukkan-autofill-user", limit: 15, windowMs: TEN_MINUTES_MS },
   /** Sohbetle site düzenleme — LLM çağrısı var; oturum başına tavan (hak düşümü ayrıca atomiktir). */
   tezgahReviseUser: { keyPrefix: "tezgah-revise-user", limit: 10, windowMs: TEN_MINUTES_MS },
   /** Tezgâh çıktı geri bildirim ucu — IP başına hafif yazma tavanı. */
@@ -135,6 +138,7 @@ const LLM_EXACT_PATHS = new Set([
   "/api/ai/chat",
   "/api/ai/form-coach",
   "/api/career/coach",
+  "/api/tezgah/dukkan/autofill",
   "/api/tezgah/studio-photo",
 ]);
 function withRateLimitHeaders(decision: RateLimitDecision): HttpRateLimitResult {
