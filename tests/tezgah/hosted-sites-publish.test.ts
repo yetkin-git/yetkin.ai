@@ -220,7 +220,11 @@ describe("Faz 2 — özel alan adı", () => {
 
 describe("Faz 2 — rotalar ve kenar", () => {
   it("yeni API rotaları oturum zorunlu ve kayıtlıdır", () => {
-    for (const path of ["/api/tezgah/dukkan/publish", "/api/tezgah/dukkan/domain"]) {
+    for (const path of [
+      "/api/tezgah/dukkan/publish",
+      "/api/tezgah/dukkan/domain",
+      "/api/tezgah/dukkan/visibility",
+    ]) {
       expect(ROUTE_AUTH_MAP[path as keyof typeof ROUTE_AUTH_MAP]).toBe("session");
       expect(
         WEB_ONLY_WRITE_ROUTES.some((row) => row.method === "POST" && row.path === path),
@@ -229,6 +233,7 @@ describe("Faz 2 — rotalar ve kenar", () => {
     for (const file of [
       "app/api/tezgah/dukkan/publish/route.ts",
       "app/api/tezgah/dukkan/domain/route.ts",
+      "app/api/tezgah/dukkan/visibility/route.ts",
     ]) {
       const src = read(file);
       expect(src).toContain('export const auth = "session" as const;');

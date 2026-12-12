@@ -18,32 +18,12 @@ import {
   type DukkanLevelId,
   type DukkanSectorId,
 } from "@/lib/tezgah/dukkan/copy";
+import { slugifyDukkanBusinessName } from "@/lib/tezgah/dukkan/latest-draft";
 import type { DukkanSealResult } from "@/lib/tezgah/dukkan/render";
+import { stripTemplatePreviewMark } from "@/lib/tezgah/template-preview";
 
+/** Önizleme: script yok; aynı-köken izni verilmez. */
 const DUKKAN_SANDBOX = "allow-popups allow-popups-to-escape-sandbox allow-forms";
-
-function slugifyBusinessName(name: string): string {
-  const trMap: Record<string, string> = {
-    ç: "c",
-    ğ: "g",
-    ı: "i",
-    ö: "o",
-    ş: "s",
-    ü: "u",
-  };
-  const normalized = name
-    .toLocaleLowerCase("tr-TR")
-    .replace(/[çğıöşü]/g, (char) => trMap[char] ?? char)
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-  return normalized || "vitrin";
-}
-
-function stripPreviewBanner(html: string): string {
-  return html.replace(/<div\s+data-tezgah-preview-mark=""[^>]*>[\s\S]*?<\/div>/i, "");
-}
 
 function downloadHtml(filename: string, html: string) {
   const blob = new Blob([html], { type: "text/html;charset=utf-8" });
@@ -110,20 +90,24 @@ export function DukkanPreview({
     .map((seal) => `${seal.label} ✓`)
     .join(" • ");
   const unlocked = html !== null && zipBase64 !== null;
-  const cleanPreviewHtml = stripPreviewBanner(previewHtml);
+  // Sandboxed srcDoc + düz href="#…" üst sayfayı (localhost) iframe içine çeker → XFO/CSP.
+  // about:srcdoc#… hash'i aynı srcdoc belgesinde kalır; tel: üst kökeni tetiklemez.
+  // mailto: yalnız önizlemede Gmail oluşturma sekmesine çevrilir; canlı/indirilen HTML dokunulmaz.
+  const cleanPreviewHtml = stripTemplatePreviewMark(previewHtml)
+    .replace(
+      /href="tel:([^"]*)"/gi,
+      'href="about:srcdoc#iletisim" title="Canlı sitede doğrudan arama başlatır: $1"',
+    )
+    .replace(
+      /href="mailto:([^"]*)"/gi,
+      'href="https://mail.google.com/mail/?view=cm&to=$1" target="_blank" rel="noopener noreferrer" title="E-posta gönder: $1"',
+    )
+    .replace(/href="#([^"]+)"/g, 'href="about:srcdoc#$1"');
+
   const [fullscreen, setFullscreen] = useState(false);
   const [viewport, setViewport] = useState<"desktop" | "mobile">("desktop");
-  const [blobUrl, setBlobUrl] = useState<string | null>(null);
-  const previewSlug = slugifyBusinessName(businessName);
-
-  useEffect(() => {
-    const blob = new Blob([cleanPreviewHtml], { type: "text/html;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    setBlobUrl(url);
-    return () => {
-      URL.revokeObjectURL(url);
-    };
-  }, [cleanPreviewHtml]);
+  const [previewKey, setPreviewKey] = useState(0);
+  const previewSlug = slugifyDukkanBusinessName(businessName);
 
   useEffect(() => {
     if (!fullscreen) return;
@@ -164,11 +148,11 @@ export function DukkanPreview({
         </div>
 
         <iframe
-          key={blobUrl ?? "preview-pending"}
+          key={`preview-${previewKey}`}
           title="Web sitesi önizlemesi"
           className="block h-[36rem] w-full border-0 bg-white"
           sandbox={DUKKAN_SANDBOX}
-          src={blobUrl ?? undefined}
+          srcDoc={cleanPreviewHtml}
         />
 
         <div className="border-t border-[var(--border)] p-4 sm:p-5">
@@ -225,8 +209,8 @@ export function DukkanPreview({
               {sealLine || "Yapısal onaylar doğrulanıyor."}
             </p>
             <p className="mt-2 text-xs leading-5 text-[var(--muted)]">
-              Önizleme iframe içinde durur ve betik çalıştırmaz. Dosyayı https ile yayınla. Düz http adresi
-              güvenli adres maddesini düşürür. Sahte hız skoru yoktur.
+              Önizleme iframe içinde durur; betik ve aynı köken kapalıdır. Dosyayı https ile yayınla. Düz
+              http adresi güvenli adres maddesini düşürür. Sahte hız skoru yoktur.
             </p>
           </div>
         </div>
@@ -295,6 +279,15 @@ export function DukkanPreview({
                     type="button"
                     variant="outline"
                     size="sm"
+                    onClick={() => setPreviewKey((key) => key + 1)}
+                    data-dukkan-preview-refresh=""
+                  >
+                    ↻ Yenile
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
                     onClick={() => setFullscreen(false)}
                     data-dukkan-fullscreen-close=""
                     className="border-[var(--foreground)]/30 font-semibold"
@@ -310,7 +303,7 @@ export function DukkanPreview({
                 }`}
               >
                 <iframe
-                  key={`fullscreen-${viewport}-${blobUrl ?? "pending"}`}
+                  key={`fullscreen-${viewport}-${previewKey}`}
                   title="Tam ekran web sitesi önizlemesi"
                   className={
                     viewport === "mobile"
@@ -318,7 +311,7 @@ export function DukkanPreview({
                       : "block h-full w-full border-0 bg-white"
                   }
                   sandbox={DUKKAN_SANDBOX}
-                  src={blobUrl ?? undefined}
+                  srcDoc={cleanPreviewHtml}
                 />
               </div>
             </div>,

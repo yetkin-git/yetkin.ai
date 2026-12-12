@@ -17,6 +17,9 @@ export type HostedSiteToolKey = (typeof HOSTED_SITE_TOOL_KEYS)[number];
 /** Yayın HTML'i üst sınırı (bayt). Arşiv çıktısı sınırıyla aynı mertebe. */
 export const HOSTED_SITE_HTML_MAX_BYTES = 400_000;
 
+/** Bir hesabın açabileceği en çok site; adres işgalini (slug squatting) keser. */
+export const HOSTED_SITE_MAX_PER_USER = 10;
+
 /** Veritabanı CHECK ifadesiyle aynı: küçük harf, rakam, tek tire; ≥3, ≤48. */
 export const HOSTED_SITE_SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const HOSTED_SITE_SLUG_MIN = 3;

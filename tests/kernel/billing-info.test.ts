@@ -9,6 +9,7 @@ import {
   isCheckoutBillingComplete,
   isCheckoutBillingIssue,
   isOpsCheckoutBillingFixture,
+  listMissingCheckoutBillingFieldLabels,
   normalizeBillingInput,
 } from "@/lib/kernel/identity/billing-info";
 import { isValidTckn, isValidVkn } from "@/lib/kernel/identity/tckn-vkn";
@@ -78,6 +79,42 @@ describe("fatura künyesi doğrulama", () => {
         phone: "+90 532 123 45 67",
       }),
     ).toMatchObject({ ok: true, billing: { phone: "05321234567" } });
+  });
+
+  it("eksik alan etiketleri seçili tipte zorunluları sayar; TCKN bireyselde yok sayılır", () => {
+    expect(
+      listMissingCheckoutBillingFieldLabels({
+        invoiceType: "individual",
+        fullName: "",
+        tckn: "",
+        companyTitle: "",
+        taxOffice: "",
+        vkn: "",
+        phone: "",
+        address: "",
+      }),
+    ).toEqual([
+      CHECKOUT_BILLING_COPY.fullName,
+      CHECKOUT_BILLING_COPY.phone,
+      CHECKOUT_BILLING_COPY.address,
+    ]);
+    expect(listMissingCheckoutBillingFieldLabels(CHECKOUT_BILLING_PAYLOAD)).toEqual([]);
+    expect(
+      listMissingCheckoutBillingFieldLabels({
+        invoiceType: "corporate",
+        fullName: "",
+        tckn: "",
+        companyTitle: "",
+        taxOffice: "",
+        vkn: "",
+        phone: "05321234567",
+        address: "İnönü Mah. 157 Sk. No:3/C Akhisar",
+      }),
+    ).toEqual([
+      CHECKOUT_BILLING_COPY.companyTitle,
+      CHECKOUT_BILLING_COPY.taxOffice,
+      CHECKOUT_BILLING_COPY.vkn,
+    ]);
   });
 
   it("kayıtlı künye özeti TCKN basmaz; bireysel form TCKN olmadan tamamlanır", () => {

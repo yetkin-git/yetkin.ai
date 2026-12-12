@@ -731,6 +731,14 @@ const NAMED_ROUTES: readonly WebBffRouteRecord[] = [
     "Taslağı onayla ve yayınla: draft_html yayın kapısından tekrar geçip published_html'e kopyalanır, draft_html temizlenir. Cüzdan yazılmaz. v1 hop satırı yoktur.",
   ),
   ...verbs(
+    "product-tezgah-dukkan-visibility",
+    ["POST"],
+    "/api/tezgah/dukkan/visibility",
+    "product-write",
+    true,
+    "Yayından kaldır / tekrar yayına al: status active↔draft. Abonelik ve HTML korunur. Oturum + sahiplik. Cüzdan yazılmaz. v1 hop satırı yoktur.",
+  ),
+  ...verbs(
     "product-tezgah-claim-guest",
     ["POST"],
     "/api/tezgah/claim-guest",

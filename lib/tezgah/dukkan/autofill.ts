@@ -8,9 +8,9 @@ import { AI_TOKEN_SOURCES } from "@/lib/kernel/ai/sources";
 import { HTTP_RATE_LIMITS } from "@/lib/kernel/security/http-rate-limit";
 import { DUKKAN_SECTORS, dukkanSectorById, type DukkanSectorId } from "@/lib/tezgah/dukkan/copy";
 import {
-  parseDukkanFaq,
-  parseDukkanPackages,
   parseDukkanServices,
+  parseFaqLine,
+  parsePackageLine,
 } from "@/lib/tezgah/dukkan/schema";
 
 export const DUKKAN_AUTOFILL_ROLE = "LITE_STREAM" as const;
@@ -78,6 +78,87 @@ function cleanInline(raw: unknown, maxLen: number): string {
     .trim();
 }
 
+/** AI satırını şema formatına çevir; geçersizse sessizce ele. */
+function normalizeAutofillPackageLine(item: unknown): string | null {
+  if (typeof item === "string") {
+    const trimmed = item.replace(/[\r\n]+/g, " ").replace(/\s+/g, " ").trim();
+    if (!trimmed) {
+      return null;
+    }
+    const exact = parsePackageLine(trimmed);
+    if (exact) {
+      return `${exact.name} | ${exact.description} | ${exact.priceLabel}`;
+    }
+    const parts = trimmed
+      .split("|")
+      .map((part) => part.trim())
+      .filter((part) => part.length > 0);
+    if (parts.length === 0) {
+      return null;
+    }
+    const name = cleanInline(parts[0], 60);
+    const description = cleanInline(parts.length >= 2 ? parts[1] : parts[0], 120);
+    const priceLabel =
+      cleanInline(parts.length >= 3 ? parts.slice(2).join(" - ") : "Teklif al", 40) || "Teklif al";
+    if (name.length < 2 || description.length < 2) {
+      return null;
+    }
+    const line = `${name} | ${description} | ${priceLabel}`;
+    return parsePackageLine(line) ? line : null;
+  }
+  if (!item || typeof item !== "object") {
+    return null;
+  }
+  const row = item as Record<string, unknown>;
+  const name = cleanInline(row.name, 60);
+  const description = cleanInline(row.description, 120);
+  const priceLabel = cleanInline(row.priceLabel, 40) || "Teklif al";
+  if (name.length < 2 || description.length < 2) {
+    return null;
+  }
+  const line = `${name} | ${description} | ${priceLabel}`;
+  return parsePackageLine(line) ? line : null;
+}
+
+/** AI SSS satırını şema formatına çevir; geçersizse sessizce ele. */
+function normalizeAutofillFaqLine(item: unknown): string | null {
+  if (typeof item === "string") {
+    const trimmed = item.replace(/[\r\n]+/g, " ").replace(/\s+/g, " ").trim();
+    if (!trimmed) {
+      return null;
+    }
+    const exact = parseFaqLine(trimmed);
+    if (exact) {
+      return `${exact.question} | ${exact.answer}`;
+    }
+    const parts = trimmed
+      .split("|")
+      .map((part) => part.trim())
+      .filter((part) => part.length > 0);
+    if (parts.length === 0) {
+      return null;
+    }
+    const question = cleanInline(parts[0], 120);
+    const answer = cleanInline(parts.length >= 2 ? parts.slice(1).join(" - ") : parts[0], 200);
+    if (question.length < 2 || answer.length < 2) {
+      return null;
+    }
+    const line = `${question} | ${answer}`;
+    return parseFaqLine(line) ? line : null;
+  }
+  if (!item || typeof item !== "object") {
+    return null;
+  }
+  const row = item as Record<string, unknown>;
+  const question = cleanInline(row.question, 120);
+  const answer = cleanInline(row.answer, 200);
+  if (question.length < 2 || answer.length < 2) {
+    return null;
+  }
+  const line = `${question} | ${answer}`;
+  return parseFaqLine(line) ? line : null;
+}
+
 function extractJsonObject(raw: string): Record<string, unknown> | null {
   const trimmed = raw
     .trim()
@@ -117,51 +198,26 @@ export function normalizeDukkanAutofillPayload(rawText: string): Omit<DukkanAuto
 
   const rawPackages = Array.isArray(obj.packages) ? obj.packages : [];
   const packageLines = rawPackages
-    .map((item) => {
-      if (!item || typeof item !== "object") {
-        return null;
-      }
-      const row = item as Record<string, unknown>;
-      const name = cleanInline(row.name, 60);
-      const description = cleanInline(row.description, 120);
-      const priceLabel = cleanInline(row.priceLabel, 40) || "Teklif al";
-      if (name.length < 2 || description.length < 2) {
-        return null;
-      }
-      return `${name} | ${description} | ${priceLabel}`;
-    })
+    .map((item) => normalizeAutofillPackageLine(item))
     .filter((line): line is string => line !== null)
     .slice(0, 3);
   const packages = packageLines.join("\n");
-  const validPackages = packages && parseDukkanPackages(packages) ? packages : "";
 
   const hoursRaw = cleanInline(obj.hours, 120);
   const hours = hoursRaw.length >= 2 ? hoursRaw : "";
 
   const rawFaq = Array.isArray(obj.faq) ? obj.faq : [];
   const faqLines = rawFaq
-    .map((item) => {
-      if (!item || typeof item !== "object") {
-        return null;
-      }
-      const row = item as Record<string, unknown>;
-      const question = cleanInline(row.question, 120);
-      const answer = cleanInline(row.answer, 200);
-      if (question.length < 2 || answer.length < 2) {
-        return null;
-      }
-      return `${question} | ${answer}`;
-    })
+    .map((item) => normalizeAutofillFaqLine(item))
     .filter((line): line is string => line !== null)
     .slice(0, 3);
   const faq = faqLines.join("\n");
-  const validFaq = faq && parseDukkanFaq(faq) ? faq : "";
 
   return {
     services,
-    packages: validPackages,
+    packages,
     hours,
-    faq: validFaq,
+    faq,
   };
 }
 

@@ -79,6 +79,9 @@ export const PROFIL_SEN = {
     eyebrow: "Kasa öncesi",
     intro:
       "Bireysel veya kurumsal fatura bilgilerini burada kaydedersin. Kasa bunları hazır bulur; gitmeden önce de güncellenir.",
+    missingLead: "Tahsilat ve abonelik/yayın için eksik:",
+    missingCta: "Tamamlamak için aşağıdaki alanları doldurup Künyeyi kaydet'e bas.",
+    readyHint: "Künye tahsilat için hazır. Değiştirirsen yeniden kaydet.",
     save: "Künyeyi kaydet",
     pending: "Kaydediliyor…",
     saved: "Fatura künyen kaydedildi.",

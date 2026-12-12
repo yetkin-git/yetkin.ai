@@ -9,6 +9,7 @@ import {
   tierAllowsCustomDomain,
 } from "@/lib/tezgah/hosting/plans";
 import {
+  HOSTED_SITE_MAX_PER_USER,
   HOSTED_SITE_TIERS,
   isHostedSiteLive,
   type HostedSiteTier,
@@ -50,11 +51,18 @@ export type OwnerOfferView = {
 
 export type OwnerArchiveOutputView = { id: string; title: string; toolKey: string };
 
+export type OwnerSiteQuota = {
+  used: number;
+  max: number;
+};
+
 export type OwnerBoard = {
   sites: OwnerSiteView[];
   offers: OwnerOfferView[];
   archive: OwnerArchiveOutputView[];
   billingReady: boolean;
+  /** Hesap başına site kotası (mükerrer şişmeyi keser). */
+  siteQuota: OwnerSiteQuota;
 };
 
 export async function loadHostedOwnerBoard(userId: string, now: Date = new Date()): Promise<OwnerBoard> {
@@ -120,5 +128,9 @@ export async function loadHostedOwnerBoard(userId: string, now: Date = new Date(
     }),
     archive,
     billingReady: billing != null,
+    siteQuota: {
+      used: rows.length,
+      max: HOSTED_SITE_MAX_PER_USER,
+    },
   };
 }

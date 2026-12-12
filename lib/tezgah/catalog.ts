@@ -510,6 +510,13 @@ export const TEZGAH_TOOLS: readonly TezgahTool[] = [
         optional: true,
       },
       {
+        name: "email",
+        label: "E-posta adresi (isteğe bağlı)",
+        placeholder: "info@isletmeniz.com",
+        kind: "text",
+        optional: true,
+      },
+      {
         name: "tone",
         label: "Ton",
         placeholder: "Ton seç",

@@ -15,6 +15,7 @@ import {
 import { escapeHtml } from "@/lib/tezgah/dukkan/escape";
 import {
   isDukkanGoogleMapsUrl,
+  normalizeDukkanEmail,
   normalizeDukkanHeroImage,
   normalizeDukkanLocation,
   type DukkanDraft,
@@ -305,9 +306,19 @@ li{padding:0.75rem 0.9rem;border:1px solid var(--line);border-radius:0.75rem}
 p{margin:0.5rem 0 0}
 form{display:grid;gap:0.6rem;margin-top:0.75rem}
 textarea{width:100%;min-height:6rem;padding:0.7rem;border:1px solid var(--line);border-radius:0.75rem;background:var(--paper);color:var(--ink);font:inherit}
+.form-hint{margin:0;font-size:0.8rem;opacity:0.65}
 .dock{position:fixed;left:0;right:0;bottom:0;display:flex;gap:0.5rem;padding:0.75rem 1rem;background:var(--paper);border-top:1px solid var(--line)}
+.credit{margin:2rem 0 0;font-size:0.75rem;letter-spacing:0.02em;opacity:0.55;text-align:center}
+.credit a{color:inherit;text-decoration:none}
+.credit a:hover{text-decoration:underline}
 @media (min-width:40rem){main{padding-bottom:2.5rem}.dock{display:none}}
 @media (min-width:960px){main{max-width:1120px}.hero.has-media{display:grid;grid-template-columns:1.1fr 0.9fr;gap:2rem;align-items:center}.hero.has-media .hero-media{margin:0}.hero.has-media .hero-media img{max-height:none;min-height:18rem}.services,.packs{grid-template-columns:1fr 1fr}}`;
+
+/** Koyu zemin (Gece Vitrini): mailto bağlantısı varsayılan maviyle boğulmasın. */
+const GECE_MAIL_CSS = `
+a.mail{color:#f0d78a;font-weight:600;text-decoration:none;text-underline-offset:0.18em;transition:color .15s ease,filter .15s ease,text-decoration-color .15s ease}
+a.mail:hover,a.mail:focus{color:#ffe9b0;text-decoration:underline;text-decoration-thickness:2px;filter:brightness(1.18);outline:none}
+a.mail:focus-visible{outline:2px solid #ffe9b0;outline-offset:3px}`;
 
 const PRO_CSS = `
 section[id]{scroll-margin-top:4.5rem}
@@ -394,6 +405,7 @@ ${
 
   const safeHeroImage = draft.heroImage ? normalizeDukkanHeroImage(draft.heroImage) : null;
   const safeLocation = draft.location ? normalizeDukkanLocation(draft.location) : null;
+  const safeEmail = draft.email ? normalizeDukkanEmail(draft.email) : null;
   const plainAddress = safeLocation && !isDukkanGoogleMapsUrl(safeLocation) ? safeLocation : null;
   const mapsHref = resolveDukkanMapsHref(draft);
 
@@ -401,7 +413,10 @@ ${
     ? `<figure class="hero-media"><img src="${text(safeHeroImage)}" alt="${text(draft.businessName)}" loading="lazy" decoding="async"></figure>`
     : "";
 
-  const directionsBlock = `${plainAddress ? `<p>${text(plainAddress)}</p>\n` : ""}<p class="actions"><a class="cta" href="${text(mapsHref)}" target="_blank" rel="noopener">📍 Yol Tarifi Al</a></p>`;
+  const emailBlock = safeEmail
+    ? `<p><a class="mail" href="mailto:${text(safeEmail)}">✉️ ${text(safeEmail)}</a></p>\n`
+    : "";
+  const directionsBlock = `${plainAddress ? `<p>${text(plainAddress)}</p>\n` : ""}${emailBlock}<p class="actions"><a class="cta" href="${text(mapsHref)}" target="_blank" rel="noopener">📍 Yol Tarifi Al</a></p>`;
 
   const proHead = pro
     ? `
@@ -426,7 +441,7 @@ ${JSON_LD_OPEN}${jsonLdSafe(dukkanSchemaGraph(draft, description, faq))}</script
     .replace("__INK__", hex(tone.ink))
     .replace("__ACCENT__", hex(tone.accent))
     .replace("__ACCENT_INK__", hex(tone.accentInk))
-    .replace("__LINE__", hex(tone.line))}${pro ? PRO_CSS : ""}`;
+    .replace("__LINE__", hex(tone.line))}${tone.id === "gece" ? GECE_MAIL_CSS : ""}${pro ? PRO_CSS : ""}`;
 
   const mark = `<svg class="mark" viewBox="0 0 64 64" aria-hidden="true">
 <rect width="64" height="64" rx="14" fill="currentColor"></rect>
@@ -437,7 +452,7 @@ ${JSON_LD_OPEN}${jsonLdSafe(dukkanSchemaGraph(draft, description, faq))}</script
   const actions = `<p class="actions">
 <a class="cta" href="${waHref}" target="_blank" rel="noopener">WhatsApp</a>
 <a class="cta" href="tel:+${phone}">Hemen ara</a>
-<a class="cta" href="${waHref}" target="_blank" rel="noopener">${text(cta)}</a>
+<a class="cta" href="#iletisim">${text(cta)}</a>
 </p>`;
 
   const heroCopy = `${mark}
@@ -463,10 +478,15 @@ ${heroCopy}
 <label>Mesaj
 <textarea name="text" maxlength="400">${message}</textarea>
 </label>
-<button type="submit">Mesaj gönder</button>
+<button type="submit">WhatsApp ile Gönder</button>
+<p class="form-hint">Mesajınız hazır metin olarak işletmenin WhatsApp sohbet ekranında açılır.</p>
 </form>`;
 
-  const signature = `<p><a href="https://yetkin.ai/tezgah">${text(TEZGAH_DELIVERY_SIGNATURE)}</a></p>`;
+  // White-label: yalnız `basit` seviyede sade rozet; standart/kurumsal tamamen markasız.
+  const signature =
+    level === "basit"
+      ? `<p class="credit"><a href="https://yetkin.ai" rel="noopener">yetkin.ai ile hazırlandı</a></p>`
+      : "";
 
   const dock = `<nav class="dock">
 <a class="cta" href="${waHref}" target="_blank" rel="noopener">WhatsApp</a>
@@ -498,9 +518,11 @@ ${packagesBlock}
 <p>${text(hoursLine)}</p>
 ${reviewsBlock}
 ${faqBlock}
+<section id="iletisim">
 <h2>İletişim</h2>
 ${directionsBlock}
 ${contactForm}
+</section>
 ${signature}
 </main>
 ${dock}
@@ -555,9 +577,6 @@ ${directionsBlock}
 ${contactForm}
 </section>
 </main>
-<footer>
-${signature}
-</footer>
 ${dock}
 </body>
 </html>`;

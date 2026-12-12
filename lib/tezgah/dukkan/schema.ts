@@ -50,6 +50,7 @@ export const dukkanGenerateRequestSchema = z
     reviews: optionalWindow,
     heroImage: z.string().trim().max(200_000).optional().default(""),
     location: z.string().trim().max(300).optional().default(""),
+    email: z.string().trim().max(254).optional().default(""),
   })
   .superRefine((value, ctx) => {
     if (!normalizeDukkanWhatsapp(value.whatsapp)) {
@@ -76,16 +77,20 @@ export const dukkanGenerateRequestSchema = z
     if (value.location.trim() && !normalizeDukkanLocation(value.location)) {
       ctx.addIssue({ code: "custom", path: ["location"], message: "konum" });
     }
+    if (value.email.trim() && !normalizeDukkanEmail(value.email)) {
+      ctx.addIssue({ code: "custom", path: ["email"], message: "eposta" });
+    }
   });
 
 /** `delivery` verilmezse `preview` sayılır; çağıranlar yalnızca indirme isterken yazar. */
 export type DukkanGenerateRequest = Omit<
   z.infer<typeof dukkanGenerateRequestSchema>,
-  "delivery" | "heroImage" | "location"
+  "delivery" | "heroImage" | "location" | "email"
 > & {
   delivery?: DukkanDeliveryMode;
   heroImage?: string;
   location?: string;
+  email?: string;
 };
 
 export type DukkanPackage = {
@@ -118,6 +123,7 @@ export type DukkanDraft = {
   reviews: DukkanReview[];
   heroImage: string | null;
   location: string | null;
+  email: string | null;
 };
 
 /** `05xx`, `5xx` ve `90…` biçimleri `90` + 10 haneli cep numarasına iner. */
@@ -127,6 +133,9 @@ export function normalizeDukkanWhatsapp(raw: string): string | null {
     return null;
   }
   const digits = trimmed.replace(/\D/g, "");
+  if (digits.length < 10 || digits.length > 15) {
+    return null;
+  }
   let national = "";
   if (digits.length === 12 && digits.startsWith("90")) {
     national = digits.slice(2);
@@ -158,6 +167,44 @@ export function parseDukkanServices(raw: string): string[] | null {
   return lines;
 }
 
+/** Tek vitrin paketi satırı: `Ad | Kısa açıklama | Fiyat etiketi`. */
+export function parsePackageLine(line: string): DukkanPackage | null {
+  const parts = line.split("|").map((part) => part.trim());
+  if (parts.length !== 3) {
+    return null;
+  }
+  const [name, description, priceLabel] = parts;
+  if (!name || !description || !priceLabel) {
+    return null;
+  }
+  if (name.length > 60 || description.length > 120 || priceLabel.length > 40) {
+    return null;
+  }
+  if (name.length < 2 || description.length < 2 || priceLabel.length < 1) {
+    return null;
+  }
+  return { name, description, priceLabel };
+}
+
+/** Tek SSS satırı: `Soru | Cevap`. */
+export function parseFaqLine(line: string): DukkanFaqItem | null {
+  const parts = line.split("|").map((part) => part.trim());
+  if (parts.length !== 2) {
+    return null;
+  }
+  const [question, answer] = parts;
+  if (!question || !answer) {
+    return null;
+  }
+  if (question.length > 120 || answer.length > 200) {
+    return null;
+  }
+  if (question.length < 2 || answer.length < 2) {
+    return null;
+  }
+  return { question, answer };
+}
+
 /**
  * İsteğe bağlı vitrin paketleri. Satır: `Ad | Kısa açıklama | Fiyat etiketi`.
  * En çok 6 satır. Boş girdi `[]`.
@@ -176,21 +223,11 @@ export function parseDukkanPackages(raw: string): DukkanPackage[] | null {
   }
   const packages: DukkanPackage[] = [];
   for (const line of lines) {
-    const parts = line.split("|").map((part) => part.trim());
-    if (parts.length !== 3) {
+    const parsed = parsePackageLine(line);
+    if (!parsed) {
       return null;
     }
-    const [name, description, priceLabel] = parts;
-    if (!name || !description || !priceLabel) {
-      return null;
-    }
-    if (name.length > 60 || description.length > 120 || priceLabel.length > 40) {
-      return null;
-    }
-    if (name.length < 2 || description.length < 2 || priceLabel.length < 1) {
-      return null;
-    }
-    packages.push({ name, description, priceLabel });
+    packages.push(parsed);
   }
   return packages;
 }
@@ -212,21 +249,11 @@ export function parseDukkanFaq(raw: string): DukkanFaqItem[] | null {
   }
   const items: DukkanFaqItem[] = [];
   for (const line of lines) {
-    const parts = line.split("|").map((part) => part.trim());
-    if (parts.length !== 2) {
+    const parsed = parseFaqLine(line);
+    if (!parsed) {
       return null;
     }
-    const [question, answer] = parts;
-    if (!question || !answer) {
-      return null;
-    }
-    if (question.length > 120 || answer.length > 200) {
-      return null;
-    }
-    if (question.length < 2 || answer.length < 2) {
-      return null;
-    }
-    items.push({ question, answer });
+    items.push(parsed);
   }
   return items;
 }
@@ -283,10 +310,13 @@ export function normalizeDukkanHeroImage(raw: string): string | null {
   if (!trimmed) {
     return null;
   }
+  if (!trimmed.startsWith("https://") && !trimmed.startsWith("data:image/")) {
+    return null;
+  }
   if (/[\s"'<>]/.test(trimmed)) {
     return null;
   }
-  if (trimmed.startsWith("data:")) {
+  if (trimmed.startsWith("data:image/")) {
     if (trimmed.length > 200_000) {
       return null;
     }
@@ -344,6 +374,22 @@ export function normalizeDukkanLocation(raw: string): string | null {
   return trimmed;
 }
 
+const DUKKAN_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
+
+/**
+ * İsteğe bağlı e-posta. Boş girdi `null`. Doluysa TLD ≥ 2 harf, ardışık nokta yok, href-güvenli.
+ */
+export function normalizeDukkanEmail(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return null;
+  }
+  if (trimmed.length > 254 || /["'<>]/.test(trimmed) || trimmed.includes("..")) {
+    return null;
+  }
+  return DUKKAN_EMAIL_RE.test(trimmed) ? trimmed : null;
+}
+
 export function readDukkanDraft(input: DukkanGenerateRequest): DukkanDraft | null {
   const whatsapp = normalizeDukkanWhatsapp(input.whatsapp);
   const services = parseDukkanServices(input.services);
@@ -367,6 +413,11 @@ export function readDukkanDraft(input: DukkanGenerateRequest): DukkanDraft | nul
   if (locationRaw && !location) {
     return null;
   }
+  const emailRaw = (input.email ?? "").trim();
+  const email = emailRaw ? normalizeDukkanEmail(emailRaw) : null;
+  if (emailRaw && !email) {
+    return null;
+  }
   return {
     businessName: input.businessName.trim(),
     sector: input.sector,
@@ -381,5 +432,6 @@ export function readDukkanDraft(input: DukkanGenerateRequest): DukkanDraft | nul
     reviews,
     heroImage,
     location,
+    email,
   };
 }

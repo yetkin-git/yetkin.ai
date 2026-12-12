@@ -236,6 +236,9 @@ describe("Web Site Oluşturucu — Basit / Standart / Kurumsal", () => {
     expect(html).toContain("Hizmetler");
     expect(html).toContain("https://wa.me/905321112233");
     expect(html).toContain("tel:+905321112233");
+    expect(html).toContain("yetkin.ai ile hazırlandı");
+    expect(html).toContain('href="https://yetkin.ai"');
+    expect(html).not.toContain("Bu doküman/çıktı yetkin.ai Tezgâhı ile üretilmiştir");
     expect(html).not.toContain("Vitrin paketleri");
     expect(html).not.toContain("Müşteri yorumları");
     expect(html).not.toContain("Sık sorulanlar");
@@ -251,6 +254,8 @@ describe("Web Site Oluşturucu — Basit / Standart / Kurumsal", () => {
     expect(html).toContain("Müşteri yorumları");
     expect(html).toContain("Ayşe K.");
     expect(html).toContain("Sık sorulanlar");
+    expect(html).not.toContain("yetkin.ai ile hazırlandı");
+    expect(html).not.toContain("Bu doküman/çıktı yetkin.ai Tezgâhı ile üretilmiştir");
     expect(html).not.toContain("application/ld+json");
     expect(html).not.toMatch(/<script/i);
 
@@ -281,6 +286,8 @@ describe("Web Site Oluşturucu — Basit / Standart / Kurumsal", () => {
     expect(html).toContain('property="og:description"');
     expect(html).toContain('name="twitter:card"');
     expect(html).toContain('<script type="application/ld+json">');
+    expect(html).not.toContain("yetkin.ai ile hazırlandı");
+    expect(html).not.toContain("Bu doküman/çıktı yetkin.ai Tezgâhı ile üretilmiştir");
 
     const parsed = parseHomepageHtml(html);
     expect(parsed.openGraph).toBe(true);
@@ -464,6 +471,11 @@ describe("Web Site Oluşturucu — Basit / Standart / Kurumsal", () => {
     expect(workbench).toContain("data-dukkan-advanced-panel");
     expect(workbench).toContain("data-dukkan-field-valid");
     expect(workbench).toContain("data-dukkan-field-error");
+    expect(workbench).toContain("Seçim gerekli");
+    expect(workbench).toContain("✓ Geçerli");
+    expect(workbench).toContain("data-dukkan-missing-summary");
+    expect(workbench).toContain('scrollIntoView({ behavior: "smooth", block: "center" })');
+    expect(workbench).toContain('DUKKAN_DEFAULT_TONE_ID = "sakin"');
     expect(workbench).toContain("InlineSpinner");
   });
 });

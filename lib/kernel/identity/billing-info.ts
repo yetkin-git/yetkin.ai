@@ -19,6 +19,8 @@ export const CHECKOUT_BILLING_COPY = {
   taxOffice: "Vergi Dairesi",
   vkn: "VKN",
   vknHint: "10 haneli vergi kimlik numarası.",
+  corporatePurpose:
+    "Kurumsal seçimde unvan, vergi dairesi ve VKN fatura satırına şirket adına basılır; cep telefonu ve kısa açık adres ödeme kuruluşu tahsilatı ve iletişim içindir.",
   savedHint: "Kayıtlı fatura bilgilerin yüklendi. Değiştirirsen sonraki ödemelerde de bunlar kullanılır.",
   change: "Değiştir",
   useSaved: "Kayıtlı fatura bilgileri ile devam.",
@@ -304,6 +306,46 @@ export function isCheckoutBillingComplete(
   form: CheckoutBillingFormState | CheckoutBillingInfo | z.infer<typeof billingInputSchema>,
 ): boolean {
   return normalizeBillingInput(form).ok;
+}
+
+/**
+ * Seçili fatura tipine göre tahsilat için eksik zorunlu alan etiketleri.
+ * Profil rehberi ve kasa öncesi özet için kullanılır; TCKN bireyselde sayılmaz.
+ */
+export function listMissingCheckoutBillingFieldLabels(
+  form: CheckoutBillingFormState | CheckoutBillingInfo | z.infer<typeof billingInputSchema>,
+): string[] {
+  const missing: string[] = [];
+  const address = form.address?.trim() ?? "";
+  const phoneOk = normalizeTrMobilePhone(form.phone) !== null;
+
+  if (form.invoiceType === "corporate") {
+    const companyTitle = form.companyTitle?.trim() ?? "";
+    const taxOffice = form.taxOffice?.trim() ?? "";
+    const vkn = digitsOnly(form.vkn);
+    if (!companyTitle) {
+      missing.push(CHECKOUT_BILLING_COPY.companyTitle);
+    }
+    if (!taxOffice) {
+      missing.push(CHECKOUT_BILLING_COPY.taxOffice);
+    }
+    if (!isValidVkn(vkn)) {
+      missing.push(CHECKOUT_BILLING_COPY.vkn);
+    }
+  } else {
+    const fullName = form.fullName?.trim() ?? "";
+    if (!fullName) {
+      missing.push(CHECKOUT_BILLING_COPY.fullName);
+    }
+  }
+
+  if (!phoneOk) {
+    missing.push(CHECKOUT_BILLING_COPY.phone);
+  }
+  if (address.length < BILLING_ADDRESS_MIN || address.length > BILLING_ADDRESS_MAX) {
+    missing.push(CHECKOUT_BILLING_COPY.address);
+  }
+  return missing;
 }
 
 /** Kasa özeti — kayıtlı künyeyi tek satırda basar; TCKN/VKN tam metin sızmaz. */

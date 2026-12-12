@@ -139,10 +139,13 @@ export function TezgahFocusedChrome({
         {signedIn ? (
           <Link
             href="/tezgah/sitelerim"
-            className="text-sm font-semibold underline underline-offset-4"
+            title="Yayına aldığın vitrinleri yönet ve güncelle"
+            aria-label="Yayındaki Sitelerim — yayına aldığın vitrinleri yönet ve güncelle"
             data-tezgah-sitelerim=""
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-1.5 text-xs font-semibold text-[var(--foreground)] shadow-sm transition hover:border-[var(--safir)] hover:bg-[var(--safir-soft)]"
           >
-            Sitelerim
+            <span aria-hidden="true">🌐</span>
+            Yayındaki Sitelerim
           </Link>
         ) : null}
       </div>

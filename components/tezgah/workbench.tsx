@@ -16,7 +16,6 @@ import { SEN_VOICE } from "@/lib/copy/sen-voice";
 import {
   IconBriefcase,
   IconBuilding,
-  IconCheck,
   IconCode,
   IconGrid,
   IconImage,
@@ -50,6 +49,7 @@ import {
 } from "@/lib/tezgah/dukkan/copy";
 import type { DukkanSealResult } from "@/lib/tezgah/dukkan/render";
 import {
+  normalizeDukkanEmail,
   normalizeDukkanHeroImage,
   normalizeDukkanLocation,
   normalizeDukkanWhatsapp,
@@ -78,6 +78,12 @@ import {
   rememberGuestOutput,
   writeTezgahDraft,
 } from "@/lib/tezgah/guest-local";
+import {
+  dukkanDraftPublishableHtml,
+  readDukkanLatestDraft,
+  writeDukkanLatestDraft,
+  type DukkanLatestDraftShop,
+} from "@/lib/tezgah/dukkan/latest-draft";
 import {
   TEZGAH_CATALOG_CLOSED_MESSAGE,
   TEZGAH_DESK_DEFAULT,
@@ -283,7 +289,14 @@ function fieldIssue(field: TezgahField, values: Record<string, string>): string 
     return normalizeTetkikSiteAddress(value) !== null ? null : "Site adresini https ile veya alan adı olarak yaz.";
   }
   if (field.optional && field.name === "businessName") {
-    return value.length <= 80 ? null : `«${field.label}» en fazla 80 karakter olabilir.`;
+    if (!value) {
+      return null;
+    }
+    return value.length >= 2 && value.length <= 80
+      ? null
+      : value.length < 2
+        ? `«${field.label}» en az 2 karakter olmalı.`
+        : `«${field.label}» en fazla 80 karakter olabilir.`;
   }
   if (field.name === "packages") {
     if (!value) {
@@ -339,6 +352,9 @@ function fieldIssue(field: TezgahField, values: Record<string, string>): string 
     if (!value) {
       return null;
     }
+    if (!value.startsWith("https://") && !value.startsWith("data:image/")) {
+      return "Geçerli bir https:// görsel adresi girin veya cihazdan PNG/JPEG/WebP yükleyin.";
+    }
     return normalizeDukkanHeroImage(value) !== null
       ? null
       : "Geçerli bir https:// görsel adresi girin veya cihazdan PNG/JPEG/WebP yükleyin.";
@@ -350,6 +366,24 @@ function fieldIssue(field: TezgahField, values: Record<string, string>): string 
     return normalizeDukkanLocation(value) !== null
       ? null
       : "Açık adres (2–300 karakter) veya geçerli bir https:// Google Haritalar bağlantısı girin.";
+  }
+  if (field.name === "email") {
+    if (!value) {
+      return null;
+    }
+    return normalizeDukkanEmail(value) !== null
+      ? null
+      : "Geçerli bir e-posta adresi girin (örn. info@isletmeniz.com).";
+  }
+  if (field.name === "businessName" || field.name === "place") {
+    if (field.optional && !value) {
+      return null;
+    }
+    return value.length >= 2 && value.length <= 80
+      ? null
+      : value.length < 2
+        ? `«${field.label}» alanını doldur (en az 2 karakter).`
+        : `«${field.label}» en fazla 80 karakter olabilir.`;
   }
   if (field.name === "budgetTl") {
     if (!value) {
@@ -382,6 +416,10 @@ function fieldIssue(field: TezgahField, values: Record<string, string>): string 
       : "Her hizmet satırı 2 ile 80 karakter arasında olmalıdır.";
   }
   if (field.name === "whatsapp") {
+    const digits = value.replace(/\D/g, "");
+    if (digits.length < 10 || digits.length > 15) {
+      return "WhatsApp numarası en az 10, en fazla 15 haneli olmalıdır (örn. 05XX XXX XX XX).";
+    }
     return normalizeDukkanWhatsapp(value) !== null
       ? null
       : "WhatsApp numarası 10–11 haneli geçerli bir cep numarası olmalıdır (örn. 05XX XXX XX XX).";
@@ -425,17 +463,40 @@ function fieldReady(field: TezgahField, values: Record<string, string>): boolean
 const DUKKAN_ADVANCED_FIELD_NAMES = new Set([
   "heroImage",
   "location",
+  "email",
   "packages",
   "hours",
   "faq",
   "reviews",
 ]);
 
+/** Standart/Kurumsal vitrinde kullanılır; Basit seviyede gizlenir ve doğrulanmaz. */
+const DUKKAN_RICH_ONLY_FIELD_NAMES = new Set(["packages", "faq", "reviews"]);
+
+function dukkanRichFieldsVisible(level: string): boolean {
+  return level === "standart" || level === "kurumsal";
+}
+
+function dukkanFieldActiveForLevel(fieldName: string, level: string): boolean {
+  if (!DUKKAN_RICH_ONLY_FIELD_NAMES.has(fieldName)) {
+    return true;
+  }
+  return dukkanRichFieldsVisible(level);
+}
+
+/** Ton boşken varsayılan: «Kurumsal & Güven Veren» (`sakin`). */
+const DUKKAN_DEFAULT_TONE_ID = "sakin";
+
+function dukkanIssueSummaryLabel(field: TezgahField): string {
+  const cut = field.label.indexOf(" (");
+  return (cut === -1 ? field.label : field.label.slice(0, cut)).trim();
+}
+
 const DUKKAN_ALLOWED_IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
 const DUKKAN_MAX_IMAGE_FILE_BYTES = 5 * 1024 * 1024;
-const DUKKAN_HERO_MAX_WIDTH_PX = 960;
-const DUKKAN_HERO_WEBP_QUALITY = 0.78;
-const DUKKAN_HERO_MAX_OUTPUT_BYTES = 180 * 1024;
+const DUKKAN_HERO_MAX_WIDTH_PX = 640;
+const DUKKAN_HERO_WEBP_QUALITY = 0.72;
+const DUKKAN_HERO_MAX_OUTPUT_BYTES = 80 * 1024;
 
 function dukkanHeroDataUrlByteLength(dataUrl: string): number {
   const base64 = dataUrl.split(",")[1] ?? "";
@@ -482,6 +543,37 @@ async function compressDukkanHeroImage(file: File): Promise<string> {
   } finally {
     URL.revokeObjectURL(objectUrl);
   }
+}
+
+function DukkanHeroImagePreview({ src }: { src: string }) {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
+  if (!src || failed) {
+    return (
+      <div
+        className="flex h-24 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface-soft)] px-3 text-center text-xs text-[var(--muted)]"
+        data-dukkan-hero-image-placeholder=""
+      >
+        Görsel önizlenemiyor
+      </div>
+    );
+  }
+
+  return (
+    <div className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface-soft)]">
+      {/* eslint-disable-next-line @next/next/no-img-element -- kullanıcı vitrin URL / data URL önizlemesi */}
+      <img
+        src={src}
+        alt="Vitrin görseli önizlemesi"
+        className="h-24 w-full object-cover"
+        data-dukkan-hero-image-preview=""
+        onError={() => setFailed(true)}
+      />
+    </div>
+  );
 }
 
 function InlineSpinner({ className = "h-4 w-4" }: { className?: string }) {
@@ -693,12 +785,14 @@ function FieldControl({
       />
     );
   }
+  const isHeroImage = field.name === "heroImage";
   return (
     <Input
       name={field.name}
       type={field.name === "whatsapp" ? "tel" : "text"}
       inputMode={field.name === "whatsapp" ? "tel" : field.name === "url" ? "url" : undefined}
-      autoComplete={field.name === "whatsapp" ? "tel" : undefined}
+      autoComplete={field.name === "whatsapp" ? "tel" : isHeroImage ? "off" : undefined}
+      spellCheck={isHeroImage ? false : undefined}
       value={value}
       placeholder={field.placeholder}
       aria-invalid={invalid || undefined}
@@ -982,6 +1076,9 @@ export function TezgahWorkbench({
       values: seeded,
       hints: SEN_VOICE.bridges.tezgahHint,
     });
+    if (id === "dukkan" && !(bridged.tone ?? "").trim()) {
+      bridged.tone = DUKKAN_DEFAULT_TONE_ID;
+    }
     return {
       deliveryMode: "standard",
       ...bridged,
@@ -1033,6 +1130,7 @@ export function TezgahWorkbench({
   const [dukkanAdvancedOpen, setDukkanAdvancedOpen] = useState(false);
   const [dukkanTouched, setDukkanTouched] = useState<Record<string, boolean>>({});
   const [dukkanSubmitAttempted, setDukkanSubmitAttempted] = useState(false);
+  const [dukkanFocusToken, setDukkanFocusToken] = useState(0);
   const [dukkanAutofillPending, setDukkanAutofillPending] = useState(false);
   const [dukkanAutofillError, setDukkanAutofillError] = useState("");
   const [dukkanAutofillDone, setDukkanAutofillDone] = useState(false);
@@ -1042,6 +1140,8 @@ export function TezgahWorkbench({
   const draftHydrated = useRef<string | null>(null);
   /** Taslak okunup state'e yazılmadan boş formun depoyu silmesini engeller. */
   const draftAbsorbing = useRef(false);
+  /** Submit sonrası ilk hatalı alana kaydır/odakla; akordeon açılınca yeniden dener. */
+  const dukkanFocusFieldRef = useRef<string | null>(null);
 
   useEffect(() => {
     const draft = readTezgahDraft(toolId);
@@ -1061,6 +1161,73 @@ export function TezgahWorkbench({
     }
     draftHydrated.current = toolId;
   }, [toolId]);
+
+  /** Sitelerim'e gidip dönünce önizleme sıfırlanmasın: son dukkan taslağını geri yükle. */
+  useEffect(() => {
+    if (toolId !== "dukkan") {
+      return;
+    }
+    const latest = readDukkanLatestDraft();
+    if (!latest) {
+      return;
+    }
+    setShop((current) => current ?? latest.shop);
+    if (latest.outputId) {
+      setOutputId((current) => current ?? latest.outputId);
+    }
+    if (Object.keys(latest.values).length > 0) {
+      setValues((current) => {
+        const next = { ...current };
+        let changed = false;
+        for (const [key, value] of Object.entries(latest.values)) {
+          if (!(next[key] ?? "").trim() && value.trim()) {
+            next[key] = value;
+            changed = true;
+          }
+        }
+        return changed ? next : current;
+      });
+    }
+  }, [toolId]);
+
+  useEffect(() => {
+    if (toolId !== "dukkan") {
+      return;
+    }
+    setValues((current) => {
+      if ((current.tone ?? "").trim()) {
+        return current;
+      }
+      return { ...current, tone: DUKKAN_DEFAULT_TONE_ID };
+    });
+  }, [toolId]);
+
+  useLayoutEffect(() => {
+    const fieldName = dukkanFocusFieldRef.current;
+    if (!fieldName || dukkanFocusToken === 0) {
+      return;
+    }
+    const focusField = () => {
+      const wrap = document.querySelector(`[data-dukkan-field="${fieldName}"]`);
+      if (!(wrap instanceof HTMLElement)) {
+        return false;
+      }
+      wrap.scrollIntoView({ behavior: "smooth", block: "center" });
+      const control = wrap.querySelector("select, textarea, input:not([type='file'])");
+      if (control instanceof HTMLElement) {
+        control.focus({ preventScroll: true });
+      }
+      dukkanFocusFieldRef.current = null;
+      return true;
+    };
+    if (focusField()) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      focusField();
+    }, 60);
+    return () => window.clearTimeout(timer);
+  }, [dukkanFocusToken, dukkanAdvancedOpen]);
 
   useEffect(() => {
     if (draftHydrated.current !== toolId) {
@@ -1397,6 +1564,21 @@ export function TezgahWorkbench({
     );
   }
 
+  function persistDukkanLatestDraft(
+    shopState: DukkanLatestDraftShop,
+    nextOutputId: string | null = outputId,
+  ) {
+    writeDukkanLatestDraft({
+      shop: shopState,
+      values,
+      outputId: nextOutputId,
+    });
+    const publishable = dukkanDraftPublishableHtml(shopState);
+    if (publishable) {
+      keepGuestOutput(shopState.businessName || "Web sitesi", publishable);
+    }
+  }
+
   /**
    * Basit web sitesi ve Mobil Vitrin: önizleme ücretsizdir. Tam HTML/ZIP için aynı form gövdesi
    * `delivery: "download"` ile sunucuya yeniden gider; hak veya kredi orada düşer.
@@ -1426,16 +1608,22 @@ export function TezgahWorkbench({
         return;
       }
       if (dukkan && isDukkanPayload(data) && data.delivery === "full") {
-        setShop((current) =>
-          current
-            ? { ...current, previewHtml: data.previewHtml, html: data.html, zipBase64: data.zipBase64 }
-            : current,
-        );
-        setOutputId(readOutputId(data));
+        const nextOutputId = readOutputId(data);
+        setShop((current) => {
+          if (!current) {
+            return current;
+          }
+          const next = {
+            ...current,
+            previewHtml: data.previewHtml,
+            html: data.html,
+            zipBase64: data.zipBase64,
+          };
+          persistDukkanLatestDraft(next, nextOutputId);
+          return next;
+        });
+        setOutputId(nextOutputId);
         setQuota({ remaining: data.remaining, limit: data.limit, guest: data.guest === true });
-        if (data.html) {
-          keepGuestOutput(source.businessName || "Web sitesi", data.html);
-        }
         rotateProductionKey();
         return;
       }
@@ -1512,21 +1700,26 @@ export function TezgahWorkbench({
         return;
       }
       const filled = body.data;
+      const applyRichAutofill = dukkanRichFieldsVisible((values.level ?? "").trim());
+      const nextPackages = applyRichAutofill && filled.packages ? filled.packages : "";
+      const nextFaq = applyRichAutofill && filled.faq ? filled.faq : "";
       setValues((current) => ({
         ...current,
         services: filled.services ?? current.services ?? "",
-        ...(filled.packages ? { packages: filled.packages } : {}),
+        ...(nextPackages ? { packages: nextPackages } : {}),
         ...(filled.hours ? { hours: filled.hours } : {}),
-        ...(filled.faq ? { faq: filled.faq } : {}),
+        ...(nextFaq ? { faq: nextFaq } : {}),
+        ...(!(current.tone ?? "").trim() ? { tone: DUKKAN_DEFAULT_TONE_ID } : {}),
       }));
       setDukkanTouched((current) => ({
         ...current,
         services: true,
-        ...(filled.packages ? { packages: true } : {}),
+        ...(nextPackages ? { packages: true } : {}),
         ...(filled.hours ? { hours: true } : {}),
-        ...(filled.faq ? { faq: true } : {}),
+        ...(nextFaq ? { faq: true } : {}),
+        ...(!(values.tone ?? "").trim() ? { tone: true } : {}),
       }));
-      if (filled.packages || filled.hours || filled.faq) {
+      if (nextPackages || filled.hours || nextFaq) {
         setDukkanAdvancedOpen(true);
       }
       setDukkanAutofillDone(true);
@@ -1549,24 +1742,33 @@ export function TezgahWorkbench({
       setError(signedIn ? TEZGAH_MEMBER_QUOTA_MESSAGE : TEZGAH_GUEST_QUOTA_MESSAGE);
       return;
     }
-    const firstIssue = active.fields
-      .map((field) => fieldIssue(field, values))
-      .find((issue): issue is string => issue !== null);
-    if (firstIssue) {
+    const dukkanLevelForValidation = dukkan ? (values.level ?? "").trim() : "";
+    const invalidFields = active.fields.filter((field) => {
+      if (dukkan && !dukkanFieldActiveForLevel(field.name, dukkanLevelForValidation)) {
+        return false;
+      }
+      return fieldIssue(field, values) !== null;
+    });
+    if (invalidFields.length > 0) {
       if (dukkan) {
         setDukkanSubmitAttempted(true);
-        const advancedHasIssue = active.fields.some(
-          (field) => DUKKAN_ADVANCED_FIELD_NAMES.has(field.name) && fieldIssue(field, values) !== null,
+        const advancedHasIssue = invalidFields.some((field) =>
+          DUKKAN_ADVANCED_FIELD_NAMES.has(field.name),
         );
         if (advancedHasIssue) {
           setDukkanAdvancedOpen(true);
         }
+        dukkanFocusFieldRef.current = invalidFields[0]?.name ?? null;
+        setDukkanFocusToken((token) => token + 1);
+        setError("");
+        return;
       }
-      setError(firstIssue);
+      setError(fieldIssue(invalidFields[0]!, values) ?? "Formu kontrol et.");
       return;
     }
     setPending(true);
     setError("");
+    setDukkanSubmitAttempted(false);
     setCopied(false);
     setOutputId(null);
     try {
@@ -1724,20 +1926,23 @@ export function TezgahWorkbench({
       }
 
       if (dukkan) {
+        const level = (values.level ?? "").trim();
+        const rich = dukkanRichFieldsVisible(level);
         const payload = {
           businessName: (values.businessName ?? "").trim(),
           sector: (values.sector ?? "").trim(),
-          level: (values.level ?? "").trim(),
+          level,
           place: (values.place ?? "").trim(),
           whatsapp: (values.whatsapp ?? "").trim(),
           services: (values.services ?? "").trim(),
           tone: (values.tone ?? "").trim(),
-          packages: (values.packages ?? "").trim(),
+          packages: rich ? (values.packages ?? "").trim() : "",
           hours: (values.hours ?? "").trim(),
-          faq: (values.faq ?? "").trim(),
-          reviews: (values.reviews ?? "").trim(),
+          faq: rich ? (values.faq ?? "").trim() : "",
+          reviews: rich ? (values.reviews ?? "").trim() : "",
           heroImage: (values.heroImage ?? "").trim(),
           location: (values.location ?? "").trim(),
+          email: (values.email ?? "").trim(),
         };
         // Basit: ücretsiz önizleme (indirme ayrı adımda hak/kredi ister).
         // Standart/Kurumsal: sunucu satın almayı doğrular; başarıda tam teslimat gelir.
@@ -1771,8 +1976,8 @@ export function TezgahWorkbench({
           .split(/\r?\n/)
           .map((line) => line.trim())
           .filter((line) => line.length > 0);
-        setOutputId(readOutputId(data));
-        setShop({
+        const nextOutputId = readOutputId(data);
+        const nextShop: DukkanLatestDraftShop = {
           previewHtml: data.previewHtml,
           html: data.html,
           seals: data.seals,
@@ -1784,16 +1989,16 @@ export function TezgahWorkbench({
           sector: payload.sector as DukkanSectorId,
           place: payload.place,
           services,
-        });
+        };
+        setOutputId(nextOutputId);
+        setShop(nextShop);
+        persistDukkanLatestDraft(nextShop, nextOutputId);
         setMobilShop(null);
         setMarkdown("");
         setReport(null);
         setCatalog(null);
         setReklamFiles(null);
         setQuota({ remaining: data.remaining, limit: data.limit, guest: data.guest === true });
-        if (data.html) {
-          keepGuestOutput(payload.businessName || "Web sitesi", data.html);
-        }
         rotateProductionKey();
         return;
       }
@@ -2241,11 +2446,15 @@ export function TezgahWorkbench({
             <form className="space-y-3" onSubmit={onSubmit}>
               {dukkan ? (
                 (() => {
+                  const dukkanLevel = (values.level ?? "").trim();
+                  const richVisible = dukkanRichFieldsVisible(dukkanLevel);
                   const primaryFields = active.fields.filter(
                     (field) => !DUKKAN_ADVANCED_FIELD_NAMES.has(field.name),
                   );
-                  const advancedFields = active.fields.filter((field) =>
-                    DUKKAN_ADVANCED_FIELD_NAMES.has(field.name),
+                  const advancedFields = active.fields.filter(
+                    (field) =>
+                      DUKKAN_ADVANCED_FIELD_NAMES.has(field.name) &&
+                      dukkanFieldActiveForLevel(field.name, dukkanLevel),
                   );
                   const advancedFilledCount = advancedFields.filter(
                     (field) => (values[field.name] ?? "").trim().length > 0,
@@ -2253,6 +2462,12 @@ export function TezgahWorkbench({
                   const advancedHasError = advancedFields.some(
                     (field) => fieldIssue(field, values) !== null,
                   );
+
+                  const clearDukkanHeroImage = () => {
+                    setDukkanImageUploadError("");
+                    setValues((current) => ({ ...current, heroImage: "" }));
+                    setDukkanTouched((current) => ({ ...current, heroImage: true }));
+                  };
 
                   const renderDukkanField = (field: TezgahField) => {
                     const rawValue = values[field.name] ?? "";
@@ -2265,9 +2480,15 @@ export function TezgahWorkbench({
                       (isOptional
                         ? trimmed.length > 0
                         : dukkanSubmitAttempted || Boolean(dukkanTouched[field.name]) || trimmed.length > 0);
+                    const needsSelectionBadge = !isOptional && !isValid && trimmed.length === 0;
+                    const showInvalidBadge = !isValid && showError && !needsSelectionBadge;
+                    const isHeroDataUrl =
+                      field.name === "heroImage" && trimmed.startsWith("data:image/");
+                    const safeHeroPreview =
+                      field.name === "heroImage" ? normalizeDukkanHeroImage(rawValue) : null;
 
                     return (
-                      <div key={field.name} className="min-w-0">
+                      <div key={field.name} className="min-w-0" data-dukkan-field={field.name}>
                         <label className="block text-xs font-medium tracking-wide text-slate-500">
                           <span className="flex items-center justify-between gap-2">
                             <span>{field.label}</span>
@@ -2276,10 +2497,16 @@ export function TezgahWorkbench({
                                 className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700"
                                 data-dukkan-field-valid={field.name}
                               >
-                                <IconCheck className="h-3 w-3" />
-                                Geçerli
+                                ✓ Geçerli
                               </span>
-                            ) : showError ? (
+                            ) : needsSelectionBadge ? (
+                              <span
+                                className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-amber-200"
+                                data-dukkan-field-required={field.name}
+                              >
+                                Seçim gerekli
+                              </span>
+                            ) : showInvalidBadge ? (
                               <span
                                 className="inline-flex items-center rounded-full bg-rose-50 px-2 py-0.5 text-xs font-semibold text-[var(--rose)]"
                                 data-dukkan-field-invalid={field.name}
@@ -2288,26 +2515,49 @@ export function TezgahWorkbench({
                               </span>
                             ) : null}
                           </span>
-                          <FieldControl
-                            field={field}
-                            toolId={active.id}
-                            value={rawValue}
-                            invalid={showError}
-                            onBlur={() => {
-                              setDukkanTouched((current) =>
-                                current[field.name] ? current : { ...current, [field.name]: true },
-                              );
-                            }}
-                            onChange={(next) => {
-                              if (error) {
-                                setError("");
-                              }
-                              if (field.name === "heroImage" && dukkanImageUploadError) {
-                                setDukkanImageUploadError("");
-                              }
-                              setValues((current) => ({ ...current, [field.name]: next }));
-                            }}
-                          />
+                          {isHeroDataUrl ? (
+                            <div
+                              className={cn(
+                                "mt-1 flex min-h-10 items-center justify-between gap-2 rounded-xl border bg-[var(--surface)] px-3 py-2.5",
+                                showError ? "border-[var(--rose)]" : "border-slate-200",
+                              )}
+                              data-dukkan-hero-image-ready=""
+                              role="status"
+                            >
+                              <span className="truncate text-sm font-medium text-slate-900">
+                                {isValid ? "Görsel hazır" : "Görsel verisi yüklü"}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={clearDukkanHeroImage}
+                                className="shrink-0 rounded-lg border border-[var(--border)] px-2 py-1 text-xs font-medium text-[var(--muted)] transition-colors hover:text-[var(--foreground)]"
+                                data-dukkan-hero-image-clear=""
+                              >
+                                ✕ Vazgeç / Temizle
+                              </button>
+                            </div>
+                          ) : (
+                            <FieldControl
+                              field={field}
+                              toolId={active.id}
+                              value={rawValue}
+                              invalid={showError}
+                              onBlur={() => {
+                                setDukkanTouched((current) =>
+                                  current[field.name] ? current : { ...current, [field.name]: true },
+                                );
+                              }}
+                              onChange={(next) => {
+                                if (error) {
+                                  setError("");
+                                }
+                                if (field.name === "heroImage" && dukkanImageUploadError) {
+                                  setDukkanImageUploadError("");
+                                }
+                                setValues((current) => ({ ...current, [field.name]: next }));
+                              }}
+                            />
+                          )}
                         </label>
                         {field.name === "heroImage" ? (
                           <div className="mt-2 space-y-2" data-dukkan-hero-image-controls="">
@@ -2337,16 +2587,14 @@ export function TezgahWorkbench({
                                   }}
                                 />
                               </label>
-                              {trimmed ? (
+                              {trimmed && !isHeroDataUrl ? (
                                 <button
                                   type="button"
-                                  onClick={() => {
-                                    setDukkanImageUploadError("");
-                                    setValues((current) => ({ ...current, heroImage: "" }));
-                                  }}
+                                  onClick={clearDukkanHeroImage}
                                   className="rounded-lg border border-[var(--border)] px-2.5 py-1.5 text-xs font-medium text-[var(--muted)] transition-colors hover:text-[var(--foreground)]"
+                                  data-dukkan-hero-image-clear=""
                                 >
-                                  Görseli Kaldır
+                                  ✕ Vazgeç / Temizle
                                 </button>
                               ) : null}
                             </div>
@@ -2355,14 +2603,8 @@ export function TezgahWorkbench({
                                 {dukkanImageUploadError}
                               </p>
                             ) : null}
-                            {isValid && normalizeDukkanHeroImage(rawValue) ? (
-                              <div className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface-soft)]">
-                                <img
-                                  src={normalizeDukkanHeroImage(rawValue) ?? undefined}
-                                  alt="Vitrin görseli önizlemesi"
-                                  className="h-24 w-full object-cover"
-                                />
-                              </div>
+                            {safeHeroPreview ? (
+                              <DukkanHeroImagePreview src={safeHeroPreview} />
                             ) : null}
                           </div>
                         ) : null}
@@ -2396,7 +2638,9 @@ export function TezgahWorkbench({
                                   </p>
                                   <p className="text-xs leading-4 text-[var(--muted)]">
                                     {dukkanAutofillReady
-                                      ? "Hizmetler, vitrin paketleri, çalışma saatleri ve kısa SSS tek tıkla doldurulur."
+                                      ? richVisible
+                                        ? "Hizmetler, vitrin paketleri, çalışma saatleri ve kısa SSS tek tıkla doldurulur."
+                                        : "Hizmetler ve çalışma saatleri tek tıkla doldurulur."
                                       : "İşletme adı, sektör ve şehir/ilçe girildiğinde aktif olur."}
                                   </p>
                                 </div>
@@ -2424,7 +2668,9 @@ export function TezgahWorkbench({
                                   data-dukkan-autofill-done=""
                                   role="status"
                                 >
-                                  ✓ Hizmetler, vitrin paketleri, çalışma saatleri ve SSS işletmene göre dolduruldu. İstediğin gibi düzenleyebilirsin.
+                                  {richVisible
+                                    ? "✓ Hizmetler, vitrin paketleri, çalışma saatleri ve SSS işletmene göre dolduruldu. İstediğin gibi düzenleyebilirsin."
+                                    : "✓ Hizmetler ve çalışma saatleri işletmene göre dolduruldu. İstediğin gibi düzenleyebilirsin."}
                                 </p>
                               ) : null}
                               {dukkanAutofillError ? (
@@ -2457,7 +2703,9 @@ export function TezgahWorkbench({
                               Gelişmiş Vitrin Detayları (İsteğe Bağlı)
                             </span>
                             <span className="block text-xs font-normal text-[var(--muted)]">
-                              Vitrin görseli, konum/harita, paketler, çalışma saatleri, SSS ve yorumlar
+                              {richVisible
+                                ? "Vitrin görseli, konum/harita, e-posta, paketler, çalışma saatleri, SSS ve yorumlar"
+                                : "Vitrin görseli, çalışma saatleri, konum/harita ve e-posta"}
                             </span>
                           </span>
                           <span className="flex shrink-0 items-center gap-2">
@@ -2518,6 +2766,30 @@ export function TezgahWorkbench({
                   </div>
                 ))
               )}
+              {dukkan && dukkanSubmitAttempted
+                ? (() => {
+                    const levelForSummary = (values.level ?? "").trim();
+                    const missingLabels = active.fields
+                      .filter(
+                        (field) =>
+                          dukkanFieldActiveForLevel(field.name, levelForSummary) &&
+                          fieldIssue(field, values) !== null,
+                      )
+                      .map((field) => dukkanIssueSummaryLabel(field));
+                    if (missingLabels.length === 0) {
+                      return null;
+                    }
+                    return (
+                      <div
+                        className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-950"
+                        data-dukkan-missing-summary=""
+                        role="alert"
+                      >
+                        Eksik veya düzeltilmesi gereken alanlar: {missingLabels.join(", ")}
+                      </div>
+                    );
+                  })()
+                : null}
               {error ? (
                 <div
                   className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-[var(--rose)]"

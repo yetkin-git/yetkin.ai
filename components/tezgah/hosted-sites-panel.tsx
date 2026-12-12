@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { PaytrCheckoutIframe } from "@/components/kernel/paytr-checkout-iframe";
 import { CheckoutConsentFields } from "@/components/legal/checkout-consent-fields";
@@ -8,8 +9,25 @@ import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
 import { CHECKOUT_LEGAL_CONSENT_PAYLOAD } from "@/lib/kernel/legal/checkout-consent";
 import { readPaytrIframeSrcFromCheckout } from "@/lib/kernel/payments/paytr/iframe-embed";
+import { clipFormSnapshot } from "@/lib/tezgah/form-snapshot";
+import {
+  clearDukkanLatestDraft,
+  dukkanDraftCardTitle,
+  dukkanDraftPublishableHtml,
+  readDukkanLatestDraft,
+  slugifyDukkanBusinessName,
+  writeDukkanLatestDraft,
+  type DukkanLatestDraft,
+} from "@/lib/tezgah/dukkan/latest-draft";
 import { withRailApiVersion } from "@/lib/ui/rail-client-fetch";
+import { PROFILE_BILLING_SURFACE_HREF } from "@/lib/kernel/identity/types";
 import type { OwnerBoard, OwnerSiteView } from "@/lib/tezgah/hosting/owner-board";
+import {
+  formatHostedRevisionQuotaRemaining,
+  formatHostedSubscriptionEndsAt,
+} from "@/lib/tezgah/hosting/site-display";
+
+const CLAIM_OUTPUT_MAX = 80_000;
 
 /**
  * Site yönetimi: yayınlar, abonelik, özel alan adı ve «Sitemi Güncelle → Önizle → Onayla ve Yayınla».
@@ -47,24 +65,34 @@ async function postJson<T>(
   }
 }
 
-function formatDate(iso: string | null): string {
-  if (!iso) {
-    return "—";
-  }
-  return new Date(iso).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" });
-}
-
-function statusLabel(site: OwnerSiteView): string {
-  if (site.status === "suspended") {
+function statusLabel(live: boolean, status: string): string {
+  if (status === "suspended") {
     return "Askıda";
   }
-  if (site.live) {
-    return "Yayında";
+  return live ? "Yayında" : "Yayında Değil";
+}
+
+function focusHostedSiteCard(slug: string) {
+  const el = document.querySelector(`[data-hosted-site-card="${CSS.escape(slug)}"]`);
+  if (el instanceof HTMLElement) {
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    el.setAttribute("data-hosted-site-focus", "true");
+    window.setTimeout(() => el.removeAttribute("data-hosted-site-focus"), 2400);
   }
-  if (site.status === "active") {
-    return "Abonelik bitti";
+}
+
+function findOwnedSlugByTitle(board: OwnerBoard, title: string): string | null {
+  const needle = title.trim();
+  if (!needle) {
+    return null;
   }
-  return "Yayın kapalı";
+  const match = board.sites.find((site) => site.title.trim() === needle);
+  return match?.slug ?? null;
+}
+
+function extractSlugFromError(error: string): string | null {
+  const match = /yetkin\.ai\/v\/([a-z0-9]+(?:-[a-z0-9]+)*)/.exec(error);
+  return match?.[1] ?? null;
 }
 
 type DomainResult = {
@@ -74,31 +102,53 @@ type DomainResult = {
   provider: string;
 };
 
+type PaySelection = { slug: string; tier: string };
+type PayStatus = { kind: "info" | "warn" | "error" | "pending"; text: string };
+
 function SiteCard({
   site,
   board,
-  consentReady,
   onPay,
-  pendingTier,
+  paySelection,
+  payPending,
+  payStatus,
 }: {
   site: OwnerSiteView;
   board: OwnerBoard;
-  consentReady: boolean;
   onPay: (slug: string, tier: string) => void;
-  pendingTier: string | null;
+  paySelection: PaySelection | null;
+  payPending: boolean;
+  payStatus: PayStatus | null;
 }) {
   const router = useRouter();
   const [instruction, setInstruction] = useState("");
   const [draft, setDraft] = useState<string | null>(site.draftHtml);
   const [quota, setQuota] = useState(site.revisionQuotaRemaining);
-  const [busy, setBusy] = useState<"revise" | "approve" | "domain" | null>(null);
+  const [live, setLive] = useState(site.live);
+  const [status, setStatus] = useState(site.status);
+  const [busy, setBusy] = useState<"revise" | "approve" | "domain" | "visibility" | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [domain, setDomain] = useState(site.customDomain ?? "");
   const [domainResult, setDomainResult] = useState<DomainResult | null>(null);
 
-  const canEdit = site.live && quota > 0;
-  const canDomain = site.live && site.domainAllowedByTier;
+  useEffect(() => {
+    setLive(site.live);
+    setStatus(site.status);
+    setDraft(site.draftHtml);
+    setQuota(site.revisionQuotaRemaining);
+  }, [site.live, site.status, site.draftHtml, site.revisionQuotaRemaining]);
+
+  const canEdit = live && quota > 0;
+  const canDomain = live && site.domainAllowedByTier;
+  const sitePayStatus = paySelection?.slug === site.slug ? payStatus : null;
+  const subscriptionFresh =
+    typeof site.subscriptionEndsAt === "string" &&
+    !Number.isNaN(Date.parse(site.subscriptionEndsAt)) &&
+    Date.parse(site.subscriptionEndsAt) > Date.now();
+  /** Yayındayken kaldır; aboneliği varken kapalıysa tekrar aç. Askı / hiç abone olunmamış → gizle. */
+  const canToggleVisibility =
+    status !== "suspended" && (live || subscriptionFresh);
 
   async function revise() {
     setBusy("revise");
@@ -148,10 +198,30 @@ function SiteCard({
     router.refresh();
   }
 
+  async function toggleVisibility() {
+    const nextPublished = !live;
+    setBusy("visibility");
+    setError("");
+    setMessage("");
+    const result = await postJson<{ live: boolean; status: string; published: boolean }>(
+      "/api/tezgah/dukkan/visibility",
+      { slug: site.slug, published: nextPublished },
+    );
+    setBusy(null);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    setLive(result.data.live);
+    setStatus(result.data.status);
+    setMessage(result.data.live ? "Site tekrar yayında." : "Site yayından kaldırıldı.");
+    router.refresh();
+  }
+
   return (
     <article
       data-hosted-site-card={site.slug}
-      className="grid gap-4 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4"
+      className="grid gap-4 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 data-[hosted-site-focus=true]:ring-2 data-[hosted-site-focus=true]:ring-[var(--safir)]"
     >
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
@@ -159,48 +229,105 @@ function SiteCard({
           <p className="text-sm text-[var(--muted)]">yetkin.ai/v/{site.slug}</p>
         </div>
         <div className="text-right text-sm">
-          <p className="font-semibold text-[var(--foreground)]">{statusLabel(site)}</p>
-          <p className="text-[var(--muted)]">
-            Paket: {site.tier} · Bitiş: {formatDate(site.subscriptionEndsAt)}
+          <p
+            className="font-semibold text-[var(--foreground)]"
+            data-hosted-site-status={live ? "live" : "offline"}
+          >
+            {statusLabel(live, status)}
           </p>
-          <p className="text-[var(--muted)]">Kalan sohbet revizyonu: {quota}</p>
+          <p className="text-[var(--muted)]">
+            Paket: {site.tier} · Bitiş: {formatHostedSubscriptionEndsAt(site.subscriptionEndsAt)}
+          </p>
+          <p className="text-[var(--muted)]">
+            Kalan sohbet revizyonu: {formatHostedRevisionQuotaRemaining(quota)}
+          </p>
         </div>
       </header>
 
-      {site.live ? (
-        <LinkButton href={`/v/${site.slug}`} variant="outline" size="sm" target="_blank" rel="noopener noreferrer">
-          Canlı siteyi aç
-        </LinkButton>
-      ) : null}
+      <div className="flex flex-wrap gap-2">
+        {live ? (
+          <LinkButton href={`/v/${site.slug}`} variant="outline" size="sm" target="_blank" rel="noopener noreferrer">
+            Canlı siteyi aç
+          </LinkButton>
+        ) : null}
+        {canToggleVisibility ? (
+          <Button
+            type="button"
+            size="sm"
+            variant={live ? "outline" : "primary"}
+            disabled={busy !== null}
+            onClick={() => void toggleVisibility()}
+            data-hosted-visibility-toggle={live ? "unpublish" : "publish"}
+          >
+            {busy === "visibility"
+              ? "Güncelleniyor…"
+              : live
+                ? "Yayından Kaldır"
+                : "Tekrar Yayına Al"}
+          </Button>
+        ) : null}
+      </div>
 
       <section className="grid gap-2" aria-label="Yayın aboneliği">
         <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">
           Yayın aboneliği · 30 gün · otomatik yenileme yok
         </p>
         <div className="grid gap-2 sm:grid-cols-3">
-          {board.offers.map((offer) => (
-            <div key={offer.tier} className="grid gap-2 rounded-2xl border border-[var(--border)] p-3">
-              <p className="text-sm font-semibold text-[var(--foreground)]">{offer.label}</p>
-              <ul className="grid gap-1 text-xs text-[var(--muted)]">
-                {offer.features.map((feature) => (
-                  <li key={feature}>{feature}</li>
-                ))}
-              </ul>
-              {offer.open ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  disabled={!consentReady || pendingTier !== null}
-                  onClick={() => onPay(site.slug, offer.tier)}
-                >
-                  {offer.priceLabel} · {site.live ? "Yenile" : "Başlat"}
-                </Button>
-              ) : (
-                <p className="text-xs text-[var(--muted)]">Satın alma kapalı</p>
-              )}
-            </div>
-          ))}
+          {board.offers.map((offer) => {
+            const selected =
+              paySelection?.slug === site.slug && paySelection.tier === offer.tier;
+            const thisPending = selected && payPending;
+            return (
+              <div
+                key={offer.tier}
+                data-hosted-offer-card={offer.tier}
+                data-hosted-offer-selected={selected ? "true" : undefined}
+                className={
+                  selected
+                    ? "grid gap-2 rounded-2xl border border-[var(--safir)] bg-[var(--safir-soft)]/35 p-3 ring-1 ring-[var(--safir)]/35"
+                    : "grid gap-2 rounded-2xl border border-[var(--border)] p-3"
+                }
+              >
+                <p className="text-sm font-semibold text-[var(--foreground)]">{offer.label}</p>
+                <ul className="grid gap-1 text-xs text-[var(--muted)]">
+                  {offer.features.map((feature) => (
+                    <li key={feature}>{feature}</li>
+                  ))}
+                </ul>
+                {offer.open ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={payPending}
+                    aria-pressed={selected}
+                    onClick={() => onPay(site.slug, offer.tier)}
+                  >
+                    {thisPending
+                      ? "Ödeme açılıyor…"
+                      : `${offer.priceLabel} · ${live ? "Yenile" : "Başlat"}`}
+                  </Button>
+                ) : (
+                  <p className="text-xs text-[var(--muted)]">Satın alma kapalı</p>
+                )}
+              </div>
+            );
+          })}
         </div>
+        {sitePayStatus ? (
+          <div
+            role="status"
+            data-hosted-pay-status={sitePayStatus.kind}
+            className={
+              sitePayStatus.kind === "error"
+                ? "rounded-2xl border border-[var(--rose)]/40 bg-[var(--rose)]/10 px-3 py-2 text-sm text-[var(--rose)]"
+                : sitePayStatus.kind === "warn"
+                  ? "rounded-2xl border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-sm text-[var(--foreground)]"
+                  : "rounded-2xl border border-[var(--safir)]/30 bg-[var(--safir-soft)]/25 px-3 py-2 text-sm text-[var(--foreground)]"
+            }
+          >
+            {sitePayStatus.text}
+          </div>
+        ) : null}
       </section>
 
       <section className="grid gap-2" aria-label="Özel alan adı">
@@ -235,7 +362,7 @@ function SiteCard({
           </div>
         ) : (
           <p className="text-sm leading-6 text-[var(--muted)]">
-            {site.live
+            {live
               ? "Özel alan adı Standart veya Kurumsal Yayın paketinde. Yukarıdan paketini yükselt."
               : "Özel alan adı için yayın aboneliğin aktif olmalı. Yukarıdan bir paket başlat."}
           </p>
@@ -246,7 +373,7 @@ function SiteCard({
         <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">
           Sitemi Güncelle → Önizle → Onayla ve Yayınla
         </p>
-        {site.live ? (
+        {live ? (
           <>
             <textarea
               className={`${FIELD} min-h-24`}
@@ -307,32 +434,77 @@ function PublishForm({ board }: { board: OwnerBoard }) {
   const [slug, setSlug] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [info, setInfo] = useState("");
+
+  const selectedArchive = board.archive.find((item) => item.id === outputId);
+  const normalizedSlug = slug.trim().toLowerCase();
+  const existingBySlug = board.sites.find((site) => site.slug === normalizedSlug);
+  const existingBySource = selectedArchive
+    ? findOwnedSlugByTitle(board, selectedArchive.title)
+    : null;
+  const quotaFull =
+    board.siteQuota.used >= board.siteQuota.max && !existingBySlug;
 
   async function publish() {
     setBusy(true);
     setError("");
-    const result = await postJson<{ slug: string }>("/api/tezgah/dukkan/publish", {
-      outputId,
-      slug: slug.trim().toLowerCase(),
-    });
+    setInfo("");
+    if (existingBySource && existingBySource !== normalizedSlug) {
+      setBusy(false);
+      setError(
+        `Bu işletme için zaten bir site var (yetkin.ai/v/${existingBySource}). Yeni kopya açılmaz; mevcut siteye odaklanıldı.`,
+      );
+      focusHostedSiteCard(existingBySource);
+      return;
+    }
+    if (quotaFull) {
+      setBusy(false);
+      setError(
+        `Site kotası doldu: en fazla ${board.siteQuota.max} site ekleyebilirsin. Yeni kopya açılmaz; mevcut bir sitenin adresini kullanarak güncelle.`,
+      );
+      return;
+    }
+    const result = await postJson<{ slug: string; created?: boolean; updatedExisting?: boolean }>(
+      "/api/tezgah/dukkan/publish",
+      {
+        outputId,
+        slug: normalizedSlug,
+      },
+    );
     setBusy(false);
     if (!result.ok) {
       setError(result.error);
+      const focusSlug = extractSlugFromError(result.error);
+      if (focusSlug) {
+        focusHostedSiteCard(focusSlug);
+      }
       return;
+    }
+    const focusSlug = result.data.slug;
+    if (result.data.updatedExisting || existingBySlug) {
+      setInfo(`Mevcut site güncellendi: yetkin.ai/v/${focusSlug}`);
+    } else {
+      setInfo(`Site eklendi: yetkin.ai/v/${focusSlug}`);
     }
     setSlug("");
     router.refresh();
+    window.setTimeout(() => focusHostedSiteCard(focusSlug), 120);
   }
 
   if (board.archive.length === 0) {
     return (
       <p className="text-sm leading-6 text-[var(--muted)]">
-        Yayınlanacak site yok. Önce Tezgâh&apos;ta bir Web Site veya Mobil Vitrin üret; çıktı arşivine düşer.
+        Yayınlanacak arşiv kaydı yok. Üstteki son taslaktan tek tıkla ekleyebilir veya Tezgâh&apos;ta yeni bir
+        Web Site / Mobil Vitrin üretebilirsin.
       </p>
     );
   }
   return (
     <div className="grid gap-2">
+      <p className="text-xs text-[var(--muted)]" data-hosted-site-quota="">
+        Site kotası: {board.siteQuota.used}/{board.siteQuota.max}
+        {quotaFull ? " · Limit doldu; yeni adres açılamaz." : null}
+      </p>
       <select className={FIELD} value={outputId} onChange={(event) => setOutputId(event.target.value)} aria-label="Arşiv çıktısı">
         {board.archive.map((item) => (
           <option key={item.id} value={item.id}>
@@ -340,68 +512,363 @@ function PublishForm({ board }: { board: OwnerBoard }) {
           </option>
         ))}
       </select>
-      <div className="flex flex-wrap gap-2">
-        <input
-          className={`${FIELD} max-w-xs`}
-          value={slug}
-          onChange={(event) => setSlug(event.target.value)}
-          placeholder="ornek-isletme"
-          autoCapitalize="none"
-          aria-label="Site adresi"
-        />
-        <Button type="button" size="sm" disabled={busy || slug.trim().length < 3} onClick={() => void publish()}>
-          {busy ? "Kaydediliyor" : "Siteyi ekle"}
-        </Button>
+      <div className="flex flex-wrap items-end gap-2">
+        <label className="grid max-w-xs flex-1 gap-1 text-xs font-semibold text-[var(--muted)]">
+          <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            Site adresi
+            <span className="font-normal normal-case tracking-normal">
+              Bağlantı uzantısı (slug) — örn.{" "}
+              <span className="font-mono text-[11px]">yetkin.ai/v/ege-ambalaj-ve-koli</span>
+            </span>
+          </span>
+          <input
+            className={FIELD}
+            value={slug}
+            onChange={(event) => setSlug(event.target.value)}
+            placeholder="ornek-isletme"
+            autoCapitalize="none"
+            aria-label="Site adresi"
+            aria-describedby="dukkan-archive-slug-hint"
+          />
+        </label>
+        <div className="grid max-w-sm gap-1">
+          <Button type="button" size="sm" disabled={busy || slug.trim().length < 3} onClick={() => void publish()}>
+            {busy ? "Kaydediliyor" : existingBySlug ? "Mevcut siteyi güncelle" : "Siteyi ekle"}
+          </Button>
+          <p className="text-[11px] font-normal leading-snug text-[var(--muted)]">
+            1) Siteye ekle → 2) Sitelerim listesinde görünür → 3) /v/[slug] yayını, özel alan adı ve sohbetle
+            güncelleme adımlarına geçilir.
+          </p>
+        </div>
       </div>
-      <p className="text-xs text-[var(--muted)]">
-        Site yayına, yayın aboneliği başlayınca girer. Adres: yetkin.ai/v/adres
+      <p id="dukkan-archive-slug-hint" className="text-xs text-[var(--muted)]">
+        Adres <span className="font-mono">yetkin.ai/v/</span> uzantısıdır. Canlı yayın abonelikle açılır.
+        Aynı adres veya aynı işletme için yeni kopya açılmaz.
       </p>
+      {existingBySlug ? (
+        <p className="text-sm text-[var(--muted)]">
+          Bu adres zaten sitelerinde. «Siteyi ekle» mevcut kaydı günceller; yeni kopya oluşmaz.
+        </p>
+      ) : null}
+      {existingBySource && existingBySource !== normalizedSlug ? (
+        <p className="text-sm text-[var(--muted)]">
+          Bu arşiv kaydı zaten{" "}
+          <button
+            type="button"
+            className="underline"
+            onClick={() => focusHostedSiteCard(existingBySource)}
+          >
+            yetkin.ai/v/{existingBySource}
+          </button>{" "}
+          olarak ekli. Farklı adresle kopya açılmaz.
+        </p>
+      ) : null}
+      {info ? <p className="text-sm text-emerald-700">{info}</p> : null}
       {error ? <p className="text-sm text-[var(--rose)]">{error}</p> : null}
     </div>
   );
+}
+
+/**
+ * DB arşivi boş olsa bile Tezgâh'ta üretilen son vitrini gösterir;
+ * arşive yazıp `publish` ile site kaydına ekler.
+ */
+function LatestDraftCard({ board, onPublished }: { board: OwnerBoard; onPublished: () => void }) {
+  const [draft, setDraft] = useState<DukkanLatestDraft | null>(null);
+  const [slug, setSlug] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    const latest = readDukkanLatestDraft();
+    setDraft(latest);
+    if (latest) {
+      setSlug(slugifyDukkanBusinessName(latest.shop.businessName));
+    }
+  }, []);
+
+  if (!draft) {
+    return null;
+  }
+
+  const title = dukkanDraftCardTitle(draft.shop.businessName);
+  const normalizedSlug = slug.trim().toLowerCase();
+  const existingBySlug = board.sites.find((site) => site.slug === normalizedSlug);
+  const existingBySource = findOwnedSlugByTitle(board, draft.shop.businessName);
+  const quotaFull =
+    board.siteQuota.used >= board.siteQuota.max && !existingBySlug;
+
+  async function ensureOutputId(): Promise<string | null> {
+    if (draft?.outputId) {
+      return draft.outputId;
+    }
+    const html = dukkanDraftPublishableHtml(draft!.shop);
+    if (!html) {
+      setError("Taslak HTML bulunamadı. Tezgâh'ta yeniden üret.");
+      return null;
+    }
+    if (html.length > CLAIM_OUTPUT_MAX) {
+      setError("Taslak çok büyük. Tezgâh'ta tam indirme al; arşivden «Siteyi ekle» ile yayınla.");
+      return null;
+    }
+    const claimed = await postJson<{ claimed: number; outputIds: string[] }>("/api/tezgah/claim-guest", {
+      outputs: [
+        {
+          toolKey: "dukkan",
+          title: draft!.shop.businessName.slice(0, 160) || "Web sitesi",
+          inputSummary: clipFormSnapshot(draft!.values),
+          outputContent: html,
+        },
+      ],
+    });
+    if (!claimed.ok) {
+      setError(claimed.error);
+      return null;
+    }
+    const id = claimed.data.outputIds[0] ?? null;
+    if (!id) {
+      setError("Taslak arşive yazılamadı.");
+      return null;
+    }
+    writeDukkanLatestDraft({
+      shop: draft!.shop,
+      values: draft!.values,
+      outputId: id,
+    });
+    setDraft((current) => (current ? { ...current, outputId: id } : current));
+    return id;
+  }
+
+  async function publishDraft() {
+    setBusy(true);
+    setError("");
+    setMessage("");
+    if (existingBySource && existingBySource !== normalizedSlug) {
+      setBusy(false);
+      setError(
+        `Bu işletme için zaten bir site var (yetkin.ai/v/${existingBySource}). Yeni kopya açılmaz; mevcut siteye odaklanıldı.`,
+      );
+      focusHostedSiteCard(existingBySource);
+      return;
+    }
+    if (quotaFull) {
+      setBusy(false);
+      setError(
+        `Site kotası doldu: en fazla ${board.siteQuota.max} site ekleyebilirsin. Yeni kopya açılmaz; mevcut bir sitenin adresini kullanarak güncelle.`,
+      );
+      return;
+    }
+    const outputId = await ensureOutputId();
+    if (!outputId) {
+      setBusy(false);
+      return;
+    }
+    const result = await postJson<{ slug: string; created?: boolean; updatedExisting?: boolean }>(
+      "/api/tezgah/dukkan/publish",
+      {
+        outputId,
+        slug: normalizedSlug,
+      },
+    );
+    setBusy(false);
+    if (!result.ok) {
+      setError(result.error);
+      const focusSlug = extractSlugFromError(result.error);
+      if (focusSlug) {
+        focusHostedSiteCard(focusSlug);
+      }
+      return;
+    }
+    clearDukkanLatestDraft();
+    setDraft(null);
+    const focusSlug = result.data.slug;
+    setMessage(
+      result.data.updatedExisting || existingBySlug
+        ? `Mevcut site güncellendi: yetkin.ai/v/${focusSlug}`
+        : `Site eklendi: yetkin.ai/v/${focusSlug}`,
+    );
+    onPublished();
+    window.setTimeout(() => focusHostedSiteCard(focusSlug), 120);
+  }
+
+  return (
+    <section
+      className="grid gap-3 rounded-3xl border-2 border-[var(--safir)]/40 bg-[var(--safir-soft)]/40 p-4"
+      data-dukkan-latest-draft-card=""
+      aria-label={title}
+    >
+      <header className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">
+            Yerel taslak
+          </p>
+          <h2 className="text-lg font-semibold text-[var(--foreground)]">{title}</h2>
+          <p className="text-sm text-[var(--muted)]">
+            {draft.shop.place} · {draft.shop.level} · henüz sunucu arşivinde olmayabilir
+          </p>
+        </div>
+        <LinkButton href={"/tezgah?tool=dukkan" as Route} variant="outline" size="sm">
+          Editörde aç
+        </LinkButton>
+      </header>
+      <iframe
+        title={`${draft.shop.businessName} taslak önizleme`}
+        sandbox={PREVIEW_SANDBOX}
+        referrerPolicy="no-referrer"
+        srcDoc={draft.shop.previewHtml}
+        className="h-[18rem] w-full rounded-2xl border border-[var(--border)] bg-white"
+      />
+      <div className="flex flex-wrap items-end gap-2">
+        <label className="grid min-w-[12rem] flex-1 gap-1 text-xs font-semibold text-[var(--muted)]">
+          <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            Site adresi
+            <span className="font-normal normal-case tracking-normal text-[var(--muted)]">
+              Bağlantı uzantısı (slug) — örn.{" "}
+              <span className="font-mono text-[11px]">yetkin.ai/v/ege-ambalaj-ve-koli</span>
+            </span>
+          </span>
+          <input
+            className={FIELD}
+            value={slug}
+            onChange={(event) => setSlug(event.target.value)}
+            placeholder="ornek-isletme"
+            autoCapitalize="none"
+            aria-label="Site adresi"
+            aria-describedby="dukkan-latest-slug-hint"
+          />
+        </label>
+        <div className="grid max-w-sm gap-1">
+          <Button
+            type="button"
+            size="sm"
+            disabled={busy || slug.trim().length < 3}
+            onClick={() => void publishDraft()}
+            data-dukkan-latest-draft-publish=""
+          >
+            {busy
+              ? "Yayına alınıyor"
+              : existingBySlug
+                ? "Mevcut siteyi güncelle"
+                : "Tek tıkla siteye ekle"}
+          </Button>
+          <p id="dukkan-latest-next-hint" className="text-[11px] font-normal leading-snug text-[var(--muted)]">
+            1) Siteye ekle → 2) Sitelerim listesinde görünür → 3) /v/[slug] yayını, özel alan adı ve sohbetle
+            güncelleme adımlarına geçilir.
+          </p>
+        </div>
+      </div>
+      <p id="dukkan-latest-slug-hint" className="text-xs text-[var(--muted)]">
+        Yazdığın adres <span className="font-mono">yetkin.ai/v/</span> sonrası gelir. Kayıt arşive düşer; canlı
+        yayın abonelikle açılır. Aynı adres veya aynı işletme için yeni kopya açılmaz.
+      </p>
+      {quotaFull ? (
+        <p className="text-sm text-[var(--rose)]" data-hosted-site-quota-full="">
+          Site kotası doldu ({board.siteQuota.used}/{board.siteQuota.max}). Yeni adres açılamaz.
+        </p>
+      ) : null}
+      {existingBySource && existingBySource !== normalizedSlug ? (
+        <p className="text-sm text-[var(--muted)]">
+          Bu taslak zaten{" "}
+          <button
+            type="button"
+            className="underline"
+            onClick={() => focusHostedSiteCard(existingBySource)}
+          >
+            yetkin.ai/v/{existingBySource}
+          </button>{" "}
+          olarak ekli. Farklı adresle kopya açılmaz.
+        </p>
+      ) : null}
+      {message ? <p className="text-sm text-emerald-700">{message}</p> : null}
+      {error ? <p className="text-sm text-[var(--rose)]">{error}</p> : null}
+    </section>
+  );
+}
+
+function offerLabel(board: OwnerBoard, tier: string): string {
+  return board.offers.find((offer) => offer.tier === tier)?.label ?? tier;
 }
 
 export function HostedSitesPanel({ board }: { board: OwnerBoard }) {
   const router = useRouter();
   const [distanceAccepted, setDistanceAccepted] = useState(false);
   const [digitalAccepted, setDigitalAccepted] = useState(false);
-  const [pendingTier, setPendingTier] = useState<string | null>(null);
+  const [paySelection, setPaySelection] = useState<PaySelection | null>(null);
+  const [payPending, setPayPending] = useState(false);
+  const [payStatus, setPayStatus] = useState<PayStatus | null>(null);
   const [error, setError] = useState("");
   const [iframeUrl, setIframeUrl] = useState<string | null>(null);
 
-  const consentReady = board.billingReady && distanceAccepted && digitalAccepted;
+  function consentBlocker(): string | null {
+    if (!board.billingReady) {
+      return "Fatura künyesi olmadan tahsilat açılmaz. Yukarıdaki Ödeme bölümünden veya Profil'den künyeyi tamamla.";
+    }
+    if (!distanceAccepted || !digitalAccepted) {
+      return "Ödeme için yukarıdaki Ödeme bölümündeki yasal onay kutularını işaretle.";
+    }
+    return null;
+  }
 
   async function pay(slug: string, tier: string) {
-    if (!consentReady) {
+    const label = offerLabel(board, tier);
+    const action = "yenileme / satın alma";
+    setPaySelection({ slug, tier });
+    setIframeUrl(null);
+
+    const blocker = consentBlocker();
+    if (blocker) {
+      const text = `${label} seçildi; ${action} henüz başlatılmadı. ${blocker}`;
+      setPayStatus({ kind: "warn", text });
+      setError(blocker);
       return;
     }
-    setPendingTier(tier);
+
+    setPayPending(true);
     setError("");
-    setIframeUrl(null);
+    setPayStatus({
+      kind: "pending",
+      text: `${label} seçildi. Ödeme penceresi açılıyor…`,
+    });
+
     const result = await postJson<Record<string, unknown>>(
       "/api/tezgah/dukkan/subscribe",
       { slug, tier, ...CHECKOUT_LEGAL_CONSENT_PAYLOAD },
       { "Idempotency-Key": crypto.randomUUID() },
     );
-    setPendingTier(null);
+    setPayPending(false);
+
     if (!result.ok) {
+      setPayStatus({ kind: "error", text: `${label}: ${result.error}` });
       setError(result.error);
       return;
     }
     if (result.data.kind === "settled") {
+      setPayStatus({
+        kind: "info",
+        text: `${label} aboneliği tamamlandı. Sayfa yenileniyor…`,
+      });
       window.location.reload();
       return;
     }
     const src = readPaytrIframeSrcFromCheckout(result.data);
     if (!src) {
-      setError("Ödeme penceresi açılmadı.");
+      const fail = "Ödeme penceresi açılmadı.";
+      setPayStatus({ kind: "error", text: `${label}: ${fail}` });
+      setError(fail);
       return;
     }
+    setPayStatus({
+      kind: "info",
+      text: `${label} için ödeme ekranı açıldı. İşlemi yukarıdaki Ödeme bölümünde tamamla.`,
+    });
     setIframeUrl(src);
   }
 
   return (
     <div className="grid gap-4 print:hidden" data-hosted-sites-panel="">
+      <LatestDraftCard board={board} onPublished={() => router.refresh()} />
+
       <section className="grid gap-3 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4">
         <h2 className="text-lg font-semibold text-[var(--foreground)]">Yeni site ekle</h2>
         <PublishForm board={board} />
@@ -412,7 +879,7 @@ export function HostedSitesPanel({ board }: { board: OwnerBoard }) {
         {board.billingReady ? null : (
           <div className="grid gap-2">
             <p className="text-sm text-[var(--muted)]">Fatura künyesi olmadan tahsilat açılmaz.</p>
-            <LinkButton href="/profil" variant="outline" size="sm">
+            <LinkButton href={PROFILE_BILLING_SURFACE_HREF as Route} variant="outline" size="sm">
               Fatura künyesi
             </LinkButton>
           </div>
@@ -446,9 +913,10 @@ export function HostedSitesPanel({ board }: { board: OwnerBoard }) {
             key={site.id}
             site={site}
             board={board}
-            consentReady={consentReady}
             onPay={(slug, tier) => void pay(slug, tier)}
-            pendingTier={pendingTier}
+            paySelection={paySelection}
+            payPending={payPending}
+            payStatus={payStatus}
           />
         ))
       )}

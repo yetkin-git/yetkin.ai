@@ -90,6 +90,11 @@ export function CheckoutBillingFields({
         </label>
       </div>
       {hadSaved ? <p className="text-[11px] leading-relaxed text-[var(--muted)]">{copy.savedHint}</p> : null}
+      {individual ? null : (
+        <p className="rounded-xl border border-[var(--border)] bg-[var(--surface)]/60 px-3 py-2 text-[11px] leading-relaxed text-[var(--muted)]">
+          {copy.corporatePurpose}
+        </p>
+      )}
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {individual ? (
           <Label>

@@ -316,7 +316,7 @@ describe("Tezgâh kamu yüzeyi", () => {
     );
   });
 
-  it("beşinci sekme web site oluşturucudur; seviye seçilir, html/zip iner, önizleme betik çalıştırmaz", () => {
+  it("beşinci sekme web site oluşturucudur; seviye seçilir, html/zip iner, önizleme hash kaydırması kontrollü betikle çalışır", () => {
     const dukkan = TEZGAH_TOOLS.find((tool) => tool.id === "dukkan");
     expect(dukkan?.label).toBe("Web Site Oluşturucu");
     expect(dukkan?.label).not.toContain("Dükkan");
@@ -343,6 +343,7 @@ describe("Tezgâh kamu yüzeyi", () => {
       "reviews",
       "heroImage",
       "location",
+      "email",
       "tone",
     ]);
     const level = dukkan?.fields.find((field) => field.name === "level");
@@ -392,11 +393,20 @@ describe("Tezgâh kamu yüzeyi", () => {
     expect(preview).toContain("anchor.download = filename");
     expect(preview).toContain("allow-popups allow-popups-to-escape-sandbox allow-forms");
     expect(preview).not.toContain("allow-scripts");
-    expect(preview).toContain("new Blob([cleanPreviewHtml]");
-    expect(preview).toContain("URL.createObjectURL(blob)");
-    expect(preview).toContain("URL.revokeObjectURL(url)");
-    expect(preview).toContain("src={blobUrl ?? undefined}");
-    expect(preview).not.toContain("srcDoc");
+    expect(preview).not.toContain("allow-same-origin");
+    expect(preview).not.toContain("<script>");
+    expect(preview).not.toContain("scrollIntoView");
+    expect(preview).toContain('href="about:srcdoc#iletisim"');
+    expect(preview).toContain('href="mailto:([^"]*)"');
+    expect(preview).toContain('href="https://mail.google.com/mail/?view=cm&to=$1"');
+    expect(preview).toContain('title="E-posta gönder: $1"');
+    expect(preview).not.toContain("Canlı sitede e-posta gönderir: $1");
+    expect(preview).toContain('href="about:srcdoc#$1"');
+    expect(preview).toContain('href="#([^"]+)"');
+    expect(preview).toContain("data-dukkan-preview-refresh");
+    expect(preview).toContain("srcDoc={cleanPreviewHtml}");
+    expect(preview).not.toContain("blobUrl");
+    expect(preview).not.toContain("new Blob([cleanPreviewHtml]");
     expect(preview).toContain("data-dukkan-preview");
     expect(preview).toContain("data-dukkan-reklam-handoff");
     expect(preview).not.toContain("Öz-skor");
@@ -512,6 +522,8 @@ describe("Tezgâh kamu yüzeyi", () => {
     expect(focusedChrome).toContain("Diğer Araçlar");
     expect(focusedChrome).toContain("data-tezgah-tool-menu");
     expect(focusedChrome).toContain('href="/tezgah/sitelerim"');
+    expect(focusedChrome).toContain("Yayındaki Sitelerim");
+    expect(focusedChrome).toContain("Yayına aldığın vitrinleri yönet ve güncelle");
     expect(focusedChrome).toContain("TEZGAH_DESK_GROUPS");
     expect(workbench).toContain("data-tezgah-groups");
     expect(workbench).toContain("TEZGAH_START_LINE");

@@ -31,3 +31,8 @@ export function markTemplatePreview(html: string): string {
 export function isMarkedTemplatePreview(html: string): boolean {
   return html.includes("data-tezgah-preview-mark");
 }
+
+/** Önizleme şeridini kaldırır; yerel taslak arşivi / yayın adımı için temiz HTML verir. */
+export function stripTemplatePreviewMark(html: string): string {
+  return html.replace(/<div\s+data-tezgah-preview-mark=""[^>]*>[\s\S]*?<\/div>/i, "");
+}

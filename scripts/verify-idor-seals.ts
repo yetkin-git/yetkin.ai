@@ -104,6 +104,10 @@ const ROUTE_SEALS: ReadonlyArray<{ file: string; needles: readonly string[] }> =
     needles: ["where: { slug: input.slug, userId: input.userId }", "checkHostedSiteDomainGate"],
   },
   {
+    file: "lib/tezgah/hosting/visibility.ts",
+    needles: ["where: { slug: input.slug, userId: input.userId }"],
+  },
+  {
     file: "lib/tezgah/hosting/owner-board.ts",
     needles: ["where: { userId }"],
   },

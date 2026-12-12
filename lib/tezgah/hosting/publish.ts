@@ -9,16 +9,16 @@ import {
 } from "@/lib/tezgah/admin-bypass";
 import { inspectHostedHtml } from "@/lib/tezgah/hosting/html-guard";
 import {
+  HOSTED_SITE_MAX_PER_USER,
   HOSTED_SITE_TOOL_KEYS,
   isHostedSiteLive,
   isHostedSiteSlug,
   isReservedHostedSiteSlug,
   type HostedSiteToolKey,
 } from "@/lib/tezgah/hosting/site-gate";
-import { extractSiteMetaFromHtml, type SiteMeta } from "@/lib/tezgah/hosting/site-meta";
+import { extractSiteMetaFromHtml, parseSiteMeta, type SiteMeta } from "@/lib/tezgah/hosting/site-meta";
 
-/** Bir hesabın açabileceği en çok site; adres işgalini (slug squatting) keser. */
-export const HOSTED_SITE_MAX_PER_USER = 10;
+export { HOSTED_SITE_MAX_PER_USER };
 
 export type PublishHostedSiteInput = {
   userId: string;
@@ -40,8 +40,10 @@ export type PublishHostedSiteResult =
       status: string;
       live: boolean;
       subscriptionEndsAt: string | null;
+      /** Aynı slug ile mevcut kayıt güncellendiğinde `true`. */
+      updatedExisting: boolean;
     }
-  | { ok: false; status: number; error: string };
+  | { ok: false; status: number; error: string; existingSlug?: string };
 
 function isUniqueViolation(error: unknown): boolean {
   return (
@@ -105,9 +107,32 @@ export async function publishHostedSite(
     return { ok: false, status: 403, error: "Bu site askıya alındı. Destek ile iletişime geç." };
   }
   if (!existing) {
-    const owned = await prisma.hostedSite.count({ where: { userId: input.userId } });
-    if (owned >= HOSTED_SITE_MAX_PER_USER) {
-      return { ok: false, status: 403, error: "Site sayısı sınırına ulaştın." };
+    const owned = await prisma.hostedSite.findMany({
+      where: { userId: input.userId },
+      select: { slug: true, siteMeta: true },
+      take: HOSTED_SITE_MAX_PER_USER + 1,
+    });
+    if (owned.length >= HOSTED_SITE_MAX_PER_USER) {
+      return {
+        ok: false,
+        status: 403,
+        error: `Site kotası doldu: en fazla ${HOSTED_SITE_MAX_PER_USER} site ekleyebilirsin. Yeni kopya açılmaz; mevcut bir sitenin adresini kullanarak güncelle.`,
+      };
+    }
+    const businessName = meta.businessName?.trim();
+    if (businessName) {
+      const sameSource = owned.find((row) => {
+        const rowMeta = parseSiteMeta(row.siteMeta);
+        return rowMeta.businessName?.trim() === businessName;
+      });
+      if (sameSource) {
+        return {
+          ok: false,
+          status: 409,
+          existingSlug: sameSource.slug,
+          error: `Bu işletme için zaten bir site var (yetkin.ai/v/${sameSource.slug}). Yeni kopya açılmaz; mevcut siteyi güncellemek için o adresi kullan.`,
+        };
+      }
     }
   }
 
@@ -161,6 +186,7 @@ export async function publishHostedSite(
     return {
       ok: true,
       created: !existing,
+      updatedExisting: Boolean(existing),
       slug: row.slug,
       path: `/v/${row.slug}`,
       toolKey: output.toolKey,

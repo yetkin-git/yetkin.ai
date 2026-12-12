@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { HostedSitesPanel } from "@/components/tezgah/hosted-sites-panel";
+import { LinkButton } from "@/components/ui/link-button";
 import { PageHeader, RoomFrame } from "@/components/ui/page-header";
 import { getSession } from "@/lib/kernel/auth/session";
 import { buildCitizenLoginHref } from "@/lib/kernel/auth/redirects";
@@ -25,6 +27,16 @@ export default async function HostedSitesPage() {
   const board = await loadHostedOwnerBoard(session.id);
   return (
     <RoomFrame className="space-y-3">
+      <div className="print:hidden">
+        <LinkButton
+          href={"/tezgah?tool=dukkan" as Route}
+          variant="outline"
+          size="sm"
+          data-tezgah-back-to-dukkan=""
+        >
+          ← Web Site Oluşturucuya Dön
+        </LinkButton>
+      </div>
       <PageHeader
         eyebrow="Tezgâh"
         title="Sitelerim"

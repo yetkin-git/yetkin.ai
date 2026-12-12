@@ -88,6 +88,10 @@ describe("fatura künyesi checkout yüzeyi", () => {
     expect(profilePage).toContain("ProfileBillingForm");
     expect(profileForm).toContain("CheckoutBillingFields");
     expect(profileForm).toContain("PROFILE_BILLING_PATH");
+    expect(profileForm).toContain("PROFILE_BILLING_SECTION_ID");
+    expect(profileForm).toContain("listMissingCheckoutBillingFieldLabels");
     expect(profileForm).toContain('method: "PUT"');
+    expect(fields).toContain("copy.corporatePurpose");
+    expect(copy).toContain("corporatePurpose");
   });
 });
