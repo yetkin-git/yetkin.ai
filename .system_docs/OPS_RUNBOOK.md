@@ -104,3 +104,4 @@ Postgres yedeği yalnız lab loopback `yetkin_rail_lab` içindir. Hosted dump bu
 | Sosyal | [`ops/ops-sosyal.md`](ops/ops-sosyal.md) |
 | Destek | [`ops/ops-destek.md`](ops/ops-destek.md) |
 | Dron | [`ops/ops-dron.md`](ops/ops-dron.md) |
+| E-Ticaret kanal (`comingSoon`) | [`ops/ops-commerce-channels.md`](ops/ops-commerce-channels.md) |

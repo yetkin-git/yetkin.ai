@@ -74,8 +74,7 @@ export function trialMerchantKey(billing: CheckoutBillingInfo): string | null {
 }
 
 /** Fatura künyesinde deneme anahtarı yoksa sunucu tam fiyata düşmez; açık hata verir. */
-export const COMMERCE_TRIAL_KEY_REQUIRED_MESSAGE =
-  "Ücretsiz deneme için fatura künyesinde VKN (kurumsal, 10 hane) veya TCKN (bireysel, 11 hane) dolu olmalı. Fatura künyesini tamamla; eksik kimlikle tam tutar çekilmez.";
+export { COMMERCE_TRIAL_KEY_REQUIRED_MESSAGE } from "@/lib/commerce/subscription-checkout-contract";
 
 async function readSealedTrial(storeId: string): Promise<boolean> {
   const row = await getPrisma().commerceSubscription.findUnique({

@@ -20,6 +20,7 @@ import { COMMERCE_PLANS } from "@/lib/commerce/plan-gates";
 import type { CommerceLicensePlanOption } from "@/lib/commerce/cockpit-types";
 import { readCommerceTrialOffer } from "@/lib/commerce/trial-reservation";
 import { commerceLicenseActive } from "@/lib/commerce/subscription";
+import { readCommerceTrialQuotaSnapshot } from "@/lib/commerce/subscription-lifecycle";
 import { createPrismaCommerceSubscriptionStore } from "@/lib/commerce/subscription-prisma";
 import type {
   CockpitChannel,
@@ -379,6 +380,7 @@ export async function loadOwnerLicense(
         trialDaysLeft,
         trialEligible: offer.eligible,
         trialBlockedReason: offer.blockedReason,
+        trialQuota: readCommerceTrialQuotaSnapshot(row),
       },
     };
   });

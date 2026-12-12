@@ -224,6 +224,7 @@ describe("Faz 2 — rotalar ve kenar", () => {
       "/api/tezgah/dukkan/publish",
       "/api/tezgah/dukkan/domain",
       "/api/tezgah/dukkan/visibility",
+      "/api/tezgah/dukkan/delete",
     ]) {
       expect(ROUTE_AUTH_MAP[path as keyof typeof ROUTE_AUTH_MAP]).toBe("session");
       expect(
@@ -234,6 +235,7 @@ describe("Faz 2 — rotalar ve kenar", () => {
       "app/api/tezgah/dukkan/publish/route.ts",
       "app/api/tezgah/dukkan/domain/route.ts",
       "app/api/tezgah/dukkan/visibility/route.ts",
+      "app/api/tezgah/dukkan/delete/route.ts",
     ]) {
       const src = read(file);
       expect(src).toContain('export const auth = "session" as const;');

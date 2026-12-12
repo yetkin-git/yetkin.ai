@@ -86,6 +86,7 @@ function LicenseStatusBand({ license }: { license: EcommerceLicenseBand }) {
   const open = license.active;
   const trialing = license.trial.active;
   const trialDays = license.trial.daysLeft;
+  const quota = license.trialQuota;
   const planPrefix = license.activePlanTitle ? `Aktif plan: ${license.activePlanTitle}. ` : "";
   const renewalSuffix = license.priceLabel ? `, ardından ${license.priceLabel}` : "";
   return (
@@ -154,6 +155,20 @@ function LicenseStatusBand({ license }: { license: EcommerceLicenseBand }) {
               </>
             )}
           </p>
+          {trialing && quota ? (
+            <p
+              className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs font-medium text-amber-900"
+              data-trial-quota=""
+              aria-label="Deneme kota özeti"
+            >
+              <span data-trial-quota-questions="">
+                Soru: {quota.questionsRemaining}/{quota.questionsLimit} kalan
+              </span>
+              <span data-trial-quota-optimizations="">
+                Optimizasyon: {quota.optimizationsRemaining}/{quota.optimizationsLimit} kalan
+              </span>
+            </p>
+          ) : null}
           {!open && license.trialEligible ? (
             <p className="mt-1 text-xs font-medium text-blue-100">
               Bugün yalnız 1,00 TL kart doğrulama bedeli tahsil edilir. Dönem sonu iptali tek tıkla mağaza panelinde.
@@ -220,7 +235,7 @@ function MrpFlowBar({
                     ? "border-[var(--safir)] bg-[var(--safir-soft)]"
                     : "border-[var(--border)] bg-[var(--surface)]",
               )}
-              onClick={() => onSelect(step.tab === "siparis" ? "siparis" : step.tab)}
+              onClick={() => onSelect(step.tab)}
             >
               <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--foreground)] text-xs font-semibold text-[var(--surface)]">
                 {index + 1}
@@ -465,13 +480,18 @@ export function EcommerceOsCockpit({
         ))}
       </div>
       {view.stores.length > 0 ? (
-        <p className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-[var(--muted)]">
-          {view.stores.map((store) => (
-            <Link key={store.id} href={cockpitHref(`/magazam/${store.id}`)} className="hover:underline">
-              {store.name}
-            </Link>
-          ))}
-        </p>
+        <div className="mt-3 grid gap-1">
+          <p className="text-xs text-[var(--muted)]" data-surface-split="">
+            CRUD mağazam · operasyon bu panel — ürün/stok/TY-HB eşlemesi mağazada; sipariş, kargo ve Amazon/N11 bağlama burada.
+          </p>
+          <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-[var(--muted)]">
+            {view.stores.map((store) => (
+              <Link key={store.id} href={cockpitHref(`/magazam/${store.id}`)} className="hover:underline">
+                {store.name} (CRUD)
+              </Link>
+            ))}
+          </p>
+        </div>
       ) : null}
       {message ? (
         <p className="mt-3 text-sm text-[var(--foreground)]" role="status">
@@ -807,8 +827,8 @@ function ChannelTab({
         </Button>
       </div>
       <p className="mt-2 text-xs text-[var(--muted)]">
-        Trendyol, Hepsiburada, Amazon ve N11 ile kendi web siteni seçili mağazaya bağlarsın. Kanalları şimdi
-        güncelle, fiyat ve stoğu pazaryeri eşitlemesine yazar. Ürün eşleştirme mağaza kanal sayfasında yapılır.
+        Bağla / kes / eşitle bu panelde (operasyon). Trendyol ve Hepsiburada ürün eşlemesi CRUD mağazam kanal
+        sayfasındadır; Amazon ve N11 kimlikleri yalnız bu OS yüzeyinden yönetilir.
       </p>
       <ul className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         {channels.map((channel) => {
@@ -851,13 +871,18 @@ function ChannelTab({
               </summary>
               <p className="mt-1 leading-5">{CHANNEL_SETUP_HELP[channel.kind]}</p>
             </details>
-            {storeId ? (
+            {storeId && (channel.kind === "TRENDYOL" || channel.kind === "HEPSIBURADA") ? (
               <Link
                 href={cockpitHref(`/magazam/${storeId}/kanallar`)}
                 className="mt-2 inline-block text-xs font-semibold text-[var(--safir-deep)] hover:underline"
               >
-                Ürünleri eşleştir
+                TY/HB ürün eşlemesi (CRUD mağazam)
               </Link>
+            ) : null}
+            {storeId && (channel.kind === "AMAZON" || channel.kind === "N11") ? (
+              <p className="mt-2 text-xs text-[var(--muted)]" data-channel-os-only="">
+                Kimlik ve bağlama yalnız bu operasyon panelinde.
+              </p>
             ) : null}
             {channel.needsKey && !channel.comingSoon ? (
               channel.kind === "N11" ? (

@@ -74,6 +74,15 @@ export type CockpitLicense = {
   trialEligible: boolean;
   /** Deneme kapalıysa gerekçe: VKN/TCKN eksik, hak tüketilmiş, açık pencere, koltuk dolu. */
   trialBlockedReason: "no_key" | "consumed" | "held" | "open_seat" | "unknown" | null;
+  /** TRIALING iken soru / optimizasyon kalan-limit özeti. Diğer durumlarda null. */
+  trialQuota: {
+    questionsUsed: number;
+    questionsLimit: number;
+    questionsRemaining: number;
+    optimizationsUsed: number;
+    optimizationsLimit: number;
+    optimizationsRemaining: number;
+  } | null;
 };
 
 export type CockpitCredential = {

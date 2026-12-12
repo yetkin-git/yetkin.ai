@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import type { Route } from "next";
 import { commerceMutate } from "@/components/commerce/api";
 import { PaytrCheckoutIframe } from "@/components/kernel/paytr-checkout-iframe";
 import { CheckoutConsentFields } from "@/components/legal/checkout-consent-fields";
@@ -12,11 +13,13 @@ import { SEN_VOICE } from "@/lib/copy/sen-voice";
 import {
   CHECKOUT_AUTO_RENEWAL_CONSENT_PAYLOAD,
 } from "@/lib/kernel/legal/checkout-consent";
+import { PROFILE_BILLING_SURFACE_HREF } from "@/lib/kernel/identity/types";
 import { readPaytrIframeSrcFromCheckout } from "@/lib/kernel/payments/paytr/iframe-embed";
 import { formatMinor } from "@/lib/kernel/money/format";
 import { COMMERCE_TRIAL_VERIFY_MINOR } from "@/lib/commerce/subscription-lifecycle";
 import {
   COMMERCE_CHECKOUT_ATTEMPT_HEADER,
+  COMMERCE_TRIAL_KEY_REQUIRED_MESSAGE,
   commerceCheckoutExpectation,
   readRefreshedCommerceOffer,
   type CommerceCheckoutOffer,
@@ -313,12 +316,19 @@ export function LicenseCheckout({
         </section>
       ) : null}
 
-      {/* Deneme kapalıysa gerekçesi görünür; sessiz tam fiyat yok. */}
+      {/* Deneme kapalıysa gerekçesi görünür; no_key/held/unknown sessiz tam fiyata düşmez. */}
       {!trialOffer && !trialing && !activePaid ? (
         trialBlockedReason === "no_key" ? (
-          <p className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm leading-6 text-amber-950" data-license-trial-blocked="no_key">
-            {copy.billingMissingTrial}
-          </p>
+          <div className="grid gap-2" data-license-trial-blocked="no_key">
+            <p className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm leading-6 text-amber-950">
+              {COMMERCE_TRIAL_KEY_REQUIRED_MESSAGE}
+            </p>
+            {license.billingReady ? (
+              <LinkButton href={PROFILE_BILLING_SURFACE_HREF as Route} variant="outline" size="sm">
+                {copy.billingLink}
+              </LinkButton>
+            ) : null}
+          </div>
         ) : trialBlockedReason === "consumed" ? (
           <p className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-2 text-sm leading-6" data-license-trial-blocked="consumed">
             Bu vergi kimliğiyle ücretsiz deneme daha önce kullanıldı. Lisans listedeki aylık tutarla açılır.
@@ -344,9 +354,9 @@ export function LicenseCheckout({
         </p>
       ) : null}
       {license.billingReady ? null : (
-        <div className="grid gap-2">
+        <div className="grid gap-2" data-license-billing-required="">
           <p className="text-sm">{copy.billingMissing}</p>
-          <LinkButton href="/profil" variant="outline" size="sm">
+          <LinkButton href={PROFILE_BILLING_SURFACE_HREF as Route} variant="outline" size="sm">
             {copy.billingLink}
           </LinkButton>
         </div>

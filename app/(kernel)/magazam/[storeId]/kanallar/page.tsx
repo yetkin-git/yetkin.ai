@@ -2,9 +2,12 @@ import { notFound } from "next/navigation";
 import { ChannelDesk } from "@/components/commerce/channel-desk";
 import { CommerceDown } from "@/components/commerce/commerce-down";
 import { CommerceFrame } from "@/components/commerce/commerce-frame";
+import { cockpitHref } from "@/components/commerce/href";
+import { LinkButton } from "@/components/ui/link-button";
 import { PageHeader } from "@/components/ui/page-header";
 import { SEN_VOICE } from "@/lib/copy/sen-voice";
 import { loadOwnerChannel, loadOwnerProducts, loadOwnerStore } from "@/lib/commerce/cockpit-load";
+import { commerceOsHref } from "@/lib/commerce/os-rules";
 import { requirePageSession } from "@/lib/kernel/auth/session";
 
 export default async function MagazamChannelsPage({ params }: { params: Promise<{ storeId: string }> }) {
@@ -44,10 +47,30 @@ export default async function MagazamChannelsPage({ params }: { params: Promise<
       mappable: variant.status === "ACTIVE" && Boolean(variant.barcode) && variant.amountMinor != null,
     })),
   );
+  const channelsOsHref = commerceOsHref({ tab: "kanallar", storeId: store.value.id });
+  const opsHref = commerceOsHref({ tab: "siparis", storeId: store.value.id });
 
   return (
     <CommerceFrame storeId={store.value.id}>
       <PageHeader eyebrow={copy.eyebrow} title={copy.channelsTitle} description={copy.channelsDescription} />
+      <section
+        className="rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface-muted)] p-4"
+        data-channels-os-bridge=""
+        aria-labelledby="channels-os-bridge-title"
+      >
+        <p id="channels-os-bridge-title" className="text-sm font-semibold">
+          {copy.channelsOsBridgeTitle}
+        </p>
+        <p className="mt-1 text-sm leading-6 text-[var(--muted)]">{copy.channelsOsBridgeBody}</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <LinkButton href={cockpitHref(channelsOsHref)} size="sm">
+            {copy.channelsOsBridgeCta}
+          </LinkButton>
+          <LinkButton href={cockpitHref(opsHref)} size="sm" variant="outline">
+            {copy.channelsOrdersBridgeCta}
+          </LinkButton>
+        </div>
+      </section>
       <div className="grid gap-6 lg:grid-cols-2">
         <ChannelDesk
           storeId={store.value.id}

@@ -478,6 +478,7 @@ describe("Faz 2 / Adım 2 — çerçevesiz yayın ve yönetim arayüzü", () => 
     expect(panel).toContain("/api/tezgah/dukkan/revise");
     expect(panel).toContain("/api/tezgah/dukkan/approve-revision");
     expect(panel).toContain("/api/tezgah/dukkan/visibility");
+    expect(panel).toContain("/api/tezgah/dukkan/delete");
     expect(panel).toContain("Yayından Kaldır");
     expect(panel).toContain("Tekrar Yayına Al");
     expect(panel).toContain("Yayında Değil");

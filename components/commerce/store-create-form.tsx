@@ -40,7 +40,14 @@ export function StoreCreateForm({ plan }: { plan?: "starter" | "growth" | "scale
     router.refresh();
   }
 
-  const slugError = error.includes("adres");
+  const slugConflict = error.includes("başka bir mağazada");
+  const slugFormat = error.includes("küçük harf") || error.includes("tek tire");
+  const slugError = slugConflict || slugFormat || error.includes("adres");
+  const slugMessage = slugConflict
+    ? `${error} ${copy.slugConflictHint}`
+    : slugFormat
+      ? `${error} ${copy.slugFormatHint}`
+      : error;
 
   return (
     <div className="grid gap-4">
@@ -56,9 +63,14 @@ export function StoreCreateForm({ plan }: { plan?: "starter" | "growth" | "scale
           maxLength={48}
           placeholder="ornek-dukkan"
           onChange={(event) => setSlug(event.target.value)}
+          aria-invalid={slugError || undefined}
         />
         <p className="mt-1 text-xs text-[var(--muted)]">{copy.slugHint}</p>
-        {slugError ? <p className="mt-2 text-sm text-[var(--rose)]">{error}</p> : null}
+        {slugError ? (
+          <p className="mt-2 text-sm text-[var(--rose)]" role="alert" data-slug-conflict={slugConflict ? "true" : "false"}>
+            {slugMessage}
+          </p>
+        ) : null}
       </div>
       {error && !slugError ? <p className="text-sm text-[var(--rose)]">{error}</p> : null}
       <Button type="button" onClick={() => void submit()} disabled={pending || name.trim().length < 1}>

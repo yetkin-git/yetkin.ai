@@ -161,8 +161,9 @@ describe("Masa 3 — dukkan istasyonu (72 → 88+)", () => {
     expect(href).toContain("businessName=");
     expect(href).toContain("Karao");
     expect(href).toContain("offer=");
-    expect(dukkanEcommerceHref(true)).toBe("/panel/e-ticaret");
+    expect(dukkanEcommerceHref(true)).toBe("/panel/e-ticaret?sekme=havuz");
     expect(dukkanEcommerceHref(false)).toContain("/register?next=");
+    expect(dukkanEcommerceHref(false)).toContain(encodeURIComponent("/panel/e-ticaret?sekme=havuz"));
 
     const preview = readSrc("components/tezgah/dukkan-preview.tsx");
     expect(preview).toContain("Bu Site İçin Reklam Paketi Oluştur");
@@ -475,7 +476,7 @@ describe("Web Site Oluşturucu — Basit / Standart / Kurumsal", () => {
     expect(workbench).toContain("✓ Geçerli");
     expect(workbench).toContain("data-dukkan-missing-summary");
     expect(workbench).toContain('scrollIntoView({ behavior: "smooth", block: "center" })');
-    expect(workbench).toContain('DUKKAN_DEFAULT_TONE_ID = "sakin"');
+    expect(workbench).not.toContain("DUKKAN_DEFAULT_TONE_ID");
     expect(workbench).toContain("InlineSpinner");
   });
 });

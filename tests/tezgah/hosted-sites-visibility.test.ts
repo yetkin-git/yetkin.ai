@@ -75,6 +75,9 @@ describe("hosted site visibility — Yayından Kaldır / Tekrar Yayına Al", () 
     expect(panel).toContain("/api/tezgah/dukkan/visibility");
     expect(panel).toContain("data-hosted-visibility-toggle");
     expect(panel).toContain("Site kotası");
+    // Silme yalnız pasif (Yayında Değil) kartta; yayındayken yalnız aç + kaldır.
+    expect(panel).toContain("{!live && !confirmDelete ? (");
+    expect(panel).toContain("Siteyi Sil");
   });
 
   it("active→draft yayını kapatır; draft→active abonelik varken açar", async () => {

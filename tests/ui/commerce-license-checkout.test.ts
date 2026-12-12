@@ -4,8 +4,12 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LicenseCheckout } from "@/components/commerce/license-checkout";
 import type { CockpitLicense, CommerceLicensePlanOption } from "@/lib/commerce/cockpit-types";
-import { COMMERCE_CHECKOUT_OFFER_HEADER } from "@/lib/commerce/subscription-checkout-contract";
+import {
+  COMMERCE_CHECKOUT_OFFER_HEADER,
+  COMMERCE_TRIAL_KEY_REQUIRED_MESSAGE,
+} from "@/lib/commerce/subscription-checkout-contract";
 import { COMMERCE_TRIAL_VERIFY_MINOR } from "@/lib/commerce/subscription-lifecycle";
+import { PROFILE_BILLING_SURFACE_HREF } from "@/lib/kernel/identity/types";
 import { formatMinor } from "@/lib/kernel/money/format";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
@@ -17,7 +21,7 @@ const PRICE = 199_000;
 const license: CockpitLicense = {
   phase: "absent", expiresAt: null, amountMinor: PRICE, billingReady: true,
   cancelAtPeriodEnd: false, status: null, trialEndsAt: null, trialDaysLeft: null,
-  trialEligible: true, trialBlockedReason: null,
+  trialEligible: true, trialBlockedReason: null, trialQuota: null,
 };
 const starter: CommerceLicensePlanOption = {
   unit: "starter", code: "STARTER", title: "Başlangıç", summary: "Test", amountMinor: PRICE,
@@ -42,6 +46,24 @@ async function acceptAll() {
   for (const checkbox of checkboxes()) await act(async () => checkbox.click());
 }
 
+async function mountCheckout(overrides: {
+  license?: Partial<CockpitLicense>;
+  planCode?: "starter" | "growth" | "scale" | null;
+} = {}) {
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  const root = createRoot(host);
+  await act(async () => root.render(createElement(LicenseCheckout, {
+    storeId: "test-store",
+    license: { ...license, ...overrides.license },
+    planCode: overrides.planCode === undefined ? "starter" : overrides.planCode,
+    planOptions: [starter],
+    amountLabel: formatMinor(PRICE, "TRY"),
+    expiresLabel: null,
+  })));
+  return { host, root };
+}
+
 describe("Commerce checkout reconfirmation", () => {
   let host: HTMLDivElement;
   let root: Root;
@@ -51,13 +73,7 @@ describe("Commerce checkout reconfirmation", () => {
     (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     fetchMock.mockReset();
     vi.stubGlobal("fetch", fetchMock);
-    host = document.createElement("div");
-    document.body.appendChild(host);
-    root = createRoot(host);
-    await act(async () => root.render(createElement(LicenseCheckout, {
-      storeId: "test-store", license, planCode: "starter", planOptions: [starter],
-      amountLabel: formatMinor(PRICE, "TRY"), expiresLabel: null,
-    })));
+    ({ host, root } = await mountCheckout());
   });
 
   afterEach(() => {
@@ -116,5 +132,73 @@ describe("Commerce checkout reconfirmation", () => {
     const [original, retry] = fetchMock.mock.calls.map(([, options]) => options);
     expect(retry.headers.get("Idempotency-Key")).toBe(original.headers.get("Idempotency-Key"));
     expect(document.querySelector("[data-test-paytr]")).not.toBeNull();
+  });
+});
+
+describe("Commerce license billing + trial gates (P0)", () => {
+  let host: HTMLDivElement;
+  let root: Root;
+
+  beforeEach(() => {
+    (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+    host.remove();
+  });
+
+  it("disables submit and anchors fatura künyesi to PROFILE_BILLING_SURFACE_HREF when billingReady is false", async () => {
+    ({ host, root } = await mountCheckout({
+      license: { billingReady: false, trialEligible: false, trialBlockedReason: "no_key" },
+    }));
+
+    expect(submit().disabled).toBe(true);
+    expect(document.querySelector("[data-license-billing-required]")).not.toBeNull();
+    const link = document.querySelector<HTMLAnchorElement>("[data-license-billing-required] a");
+    expect(link?.getAttribute("href")).toBe(PROFILE_BILLING_SURFACE_HREF);
+    expect(PROFILE_BILLING_SURFACE_HREF).toBe("/profil#fatura-kunyesi");
+    expect(document.querySelector("[data-license-initial-amount]")).toBeNull();
+    expect(checkboxes()).toHaveLength(0);
+  });
+
+  it("blocks silent full-price checkout when trial key is missing (no_key)", async () => {
+    ({ host, root } = await mountCheckout({
+      license: {
+        billingReady: true,
+        trialEligible: false,
+        trialBlockedReason: "no_key",
+      },
+    }));
+
+    expect(submit().disabled).toBe(true);
+    const blocked = document.querySelector("[data-license-trial-blocked='no_key']");
+    expect(blocked).not.toBeNull();
+    expect(blocked?.textContent).toContain(COMMERCE_TRIAL_KEY_REQUIRED_MESSAGE);
+    expect(blocked?.textContent).toContain("tam tutar çekilmez");
+    const link = blocked?.querySelector("a");
+    expect(link?.getAttribute("href")).toBe(PROFILE_BILLING_SURFACE_HREF);
+    expect(document.querySelector("[data-license-trial-offer]")).toBeNull();
+    expect(document.querySelector("[data-license-initial-amount]")).toBeNull();
+    expect(checkboxes()).toHaveLength(0);
+  });
+
+  it("keeps held/unknown trails blocked without a payable offer", async () => {
+    ({ host, root } = await mountCheckout({
+      license: { trialEligible: false, trialBlockedReason: "held" },
+    }));
+    expect(submit().disabled).toBe(true);
+    expect(document.querySelector("[data-license-trial-blocked='held']")).not.toBeNull();
+    expect(document.querySelector("[data-license-initial-amount]")).toBeNull();
+
+    act(() => root.unmount());
+    host.remove();
+
+    ({ host, root } = await mountCheckout({
+      license: { trialEligible: false, trialBlockedReason: "unknown" },
+    }));
+    expect(submit().disabled).toBe(true);
+    expect(document.querySelector("[data-license-trial-blocked='unknown']")).not.toBeNull();
+    expect(document.querySelector("[data-license-initial-amount]")).toBeNull();
   });
 });

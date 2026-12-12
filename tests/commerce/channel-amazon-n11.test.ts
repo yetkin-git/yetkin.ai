@@ -346,12 +346,13 @@ describe("sırrın ekrana çıkmaması ve kuyruk", () => {
     expect(load).not.toContain("apiKeySeal");
     expect(load).not.toContain("refreshTokenSeal");
     const ui = read("components/commerce/os-cockpit.tsx");
-    expect(ui).toContain("Trendyol, Hepsiburada, Amazon ve N11");
+    expect(ui).toContain("Amazon ve N11 kimlikleri yalnız bu OS yüzeyinden");
     expect(ui).toContain("Kanalları şimdi güncelle");
     expect(ui).not.toContain("tek kuyruktan");
     expect(ui).toContain("••••••••");
     expect(ui).toContain('aria-label="N11 API Key"');
     expect(ui).toContain('aria-label="Amazon Refresh Token"');
+    expect(ui).toContain("data-channel-os-only");
     expect(ui).not.toContain("apiKeySeal");
     expect(ui).not.toContain("refreshTokenSeal");
     const jobs = read("lib/kernel/jobs/inngest.ts");

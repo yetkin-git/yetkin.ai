@@ -739,6 +739,14 @@ const NAMED_ROUTES: readonly WebBffRouteRecord[] = [
     "Yayından kaldır / tekrar yayına al: status active↔draft. Abonelik ve HTML korunur. Oturum + sahiplik. Cüzdan yazılmaz. v1 hop satırı yoktur.",
   ),
   ...verbs(
+    "product-tezgah-dukkan-delete",
+    ["POST"],
+    "/api/tezgah/dukkan/delete",
+    "product-write",
+    true,
+    "Siteyi kalıcı sil: hosted_sites satırı düşer, slug serbest kalır. Oturum + sahiplik. Cüzdan yazılmaz. v1 hop satırı yoktur.",
+  ),
+  ...verbs(
     "product-tezgah-claim-guest",
     ["POST"],
     "/api/tezgah/claim-guest",

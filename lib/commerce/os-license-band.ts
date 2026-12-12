@@ -57,6 +57,7 @@ export async function readEcommerceLicenseBand(
       activePlanTitle: null,
       activateHref,
       trial: emptyTrial,
+      trialQuota: null,
       trialEligible: false,
       trialBlockedReason: "no_key",
     };
@@ -70,6 +71,7 @@ export async function readEcommerceLicenseBand(
       activePlanTitle,
       activateHref,
       trial: emptyTrial,
+      trialQuota: null,
       trialEligible: false,
       trialBlockedReason: "unknown",
     };
@@ -83,6 +85,7 @@ export async function readEcommerceLicenseBand(
     activePlanTitle,
     activateHref,
     trial: { active: trialing, daysLeft: license.value.trialDaysLeft },
+    trialQuota: trialing ? license.value.trialQuota : null,
     trialEligible: license.value.trialEligible,
     trialBlockedReason: license.value.trialBlockedReason,
   };

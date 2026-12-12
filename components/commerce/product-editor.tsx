@@ -34,6 +34,7 @@ export function ProductEditor({
   const [attributes, setAttributes] = useState<CockpitAttribute[]>(product.attributes);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
 
   async function saveProduct() {
     if (pending) {
@@ -46,8 +47,13 @@ export function ProductEditor({
       setError(copy.attributes);
       return;
     }
+    const archiving = status === "ARCHIVED" && product.status !== "ARCHIVED";
+    if (archiving && !window.confirm(copy.archiveConfirm)) {
+      return;
+    }
     setPending(true);
     setError("");
+    setNotice("");
     const result = await commerceMutate(`/api/commerce/stores/${storeId}/products/${product.id}`, "PATCH", {
       title: title.trim(),
       description: description.trim(),
@@ -60,6 +66,9 @@ export function ProductEditor({
     if (!result.ok) {
       setError(result.error);
       return;
+    }
+    if (archiving) {
+      setNotice(copy.archiveDone);
     }
     router.refresh();
   }
@@ -104,6 +113,7 @@ export function ProductEditor({
                 className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-base"
                 value={status}
                 onChange={(event) => setStatus(event.target.value as CockpitProduct["status"])}
+                data-product-status=""
               >
                 <option value="DRAFT">{copy.status.product.DRAFT}</option>
                 <option value="ACTIVE">{copy.status.product.ACTIVE}</option>
@@ -111,13 +121,24 @@ export function ProductEditor({
               </select>
             </div>
           </div>
+          <p
+            className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-2 text-xs leading-5 text-[var(--muted)]"
+            data-archive-policy=""
+          >
+            {copy.archiveNote}
+          </p>
           <div>
             <Label htmlFor="edit-other">{copy.other}</Label>
             <Input id="edit-other" value={other} maxLength={500} onChange={(event) => setOther(event.target.value)} />
           </div>
           <AttributeFields rows={attributes} onChange={setAttributes} />
           {error ? <p className="text-sm text-[var(--rose)]">{error}</p> : null}
-          <Button type="button" onClick={() => void saveProduct()} disabled={pending}>
+          {notice ? (
+            <p className="text-sm text-[var(--emerald)]" role="status" data-archive-done="">
+              {notice}
+            </p>
+          ) : null}
+          <Button type="button" onClick={() => void saveProduct()} disabled={pending} data-save-product="">
             {pending ? copy.saving : copy.saveProduct}
           </Button>
         </div>

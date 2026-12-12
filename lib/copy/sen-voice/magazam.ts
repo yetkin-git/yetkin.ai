@@ -35,7 +35,12 @@ export const MAGAZAM_SEN = {
     stock: "Stok",
     channels: "Kanallar",
     license: "Lisans",
+    /** Sipariş / kargo operasyonu paneli (kokpit). */
+    operations: "Operasyon paneli",
   },
+  /** Magazam = CRUD · Panel = sipariş/kargo/kanal bağlama. */
+  surfaceSplit:
+    "Ürün, stok ve TY/HB kimlik eşlemesi burada (CRUD mağazam). Sipariş, kargo ve Amazon/N11 bağlama operasyon panelinde.",
   status: {
     store: { DRAFT: "Taslak", ACTIVE: "Açık" },
     product: { DRAFT: "Taslak", ACTIVE: "Açık", ARCHIVED: "Arşiv" },
@@ -53,6 +58,14 @@ export const MAGAZAM_SEN = {
   save: "Kaydet",
   activate: "Mağazayı aç",
   pause: "Vitrini durdur",
+  /** Soft-close: hard DELETE yok; ACTIVE → DRAFT vitrini kapatır, slug korunur. */
+  softCloseNote:
+    "Mağaza silinmez. Vitrini durdurmak soft-close'tur: kamu vitrin kapanır, ürünler ve adres kalır; istediğin zaman yeniden açarsın.",
+  softCloseConfirm: "Vitrini durdurmak kamu mağaza sayfasını gizler. Devam?",
+  softCloseDone: "Vitrin durdu (taslak). Silinmedi; yeniden açabilirsin.",
+  slugConflictHint:
+    "Bu adres başka bir mağazada kayıtlı. Farklı bir kısa adres dene (küçük harf, rakam, tek tire).",
+  slugFormatHint: "Adres küçük harf, rakam ve tek tire olmalıdır (ör. ornek-dukkan).",
   readinessTitle: "Yayına hazırlık",
   readinessStore: "Mağaza",
   readinessProduct: "Ürün",
@@ -101,6 +114,19 @@ export const MAGAZAM_SEN = {
   addAttribute: "Özellik ekle",
   removeAttribute: "Kaldır",
   productStatus: "Kart durumu",
+  /** Soft-archive: hard DELETE yok; ARCHIVED vitrinden düşer, kayıt kalır. */
+  archiveNote:
+    "Kart silinmez. Arşiv, soft-archive’tır: vitrin ve kanaldan düşer, kayıt kalır; durumu Taslak veya Açık yaparak geri alırsın.",
+  archiveConfirm: "Bu kartı arşivlemek vitrinden düşürür. Silinmez; geri açabilirsin. Devam?",
+  archiveDone: "Kart arşivlendi. Silinmedi; durumdan geri açabilirsin.",
+  bulkArchive: "Seçilenleri arşivle",
+  bulkArchiveConfirm: (count: number) =>
+    `${count} kartı arşivlemek vitrinden düşürür. Silinmez; geri açabilirsin. Devam?`,
+  bulkArchiveDone: (count: number) => `${count} kart arşivlendi.`,
+  bulkArchivePartial: (ok: number, fail: number) =>
+    `${ok} kart arşivlendi; ${fail} kartta hata oldu.`,
+  bulkArchiveEmpty: "Önce arşivlenecek kartları seç.",
+  bulkArchiveNone: "Seçilen kartlar zaten arşivde.",
   saveProduct: "Kartı kaydet",
   variantTitle: "Varyant",
   saveVariant: "Varyantı kaydet",
@@ -125,8 +151,14 @@ export const MAGAZAM_SEN = {
   ledgerEmpty: "Henüz hareket yok.",
   variantPick: "Varyant",
   when: "Zaman",
-  channelsTitle: "Kanallar",
-  channelsDescription: "Anahtar ve sır geri gelmez. Ekranda satıcı kimliğinin son 4 hanesi durur.",
+  channelsTitle: "Kanallar (Trendyol & Hepsiburada)",
+  channelsDescription:
+    "Bu ekran TY/HB kimlik ve ürün eşlemesi içindir. Anahtar ve sır geri gelmez; ekranda satıcı kimliğinin son 4 hanesi durur.",
+  channelsOsBridgeTitle: "Amazon, N11 ve kanal bağlama",
+  channelsOsBridgeBody:
+    "Amazon / N11 bağlama, kesme ve eşitleme operasyon panelinde yapılır. Bu sayfa TY/HB ayrıntı (CRUD) yüzeyidir.",
+  channelsOsBridgeCta: "Kanallar & eşitleme paneline git",
+  channelsOrdersBridgeCta: "Sipariş & kargo paneline git",
   trendyol: "Trendyol",
   hepsiburada: "Hepsiburada",
   noCredential: "Kayıt yok.",
@@ -161,8 +193,9 @@ export const MAGAZAM_SEN = {
   licenseChoosePlanCta: "Önce paket seç",
   catalogClosed: "Bu paket kapalı.",
   billingMissing: "Fatura künyesi gerekli.",
+  /** Eski alan; canlı UI `COMMERCE_TRIAL_KEY_REQUIRED_MESSAGE` basar (sessiz tam fiyat yok). */
   billingMissingTrial:
-    "Ücretsiz deneme için fatura künyesinde VKN (kurumsal) veya TCKN (bireysel) dolu olmalı. Boşsa deneme açılmaz ve tam tutar çekilir.",
+    "Ücretsiz deneme için fatura künyesinde VKN (kurumsal, 10 hane) veya TCKN (bireysel, 11 hane) dolu olmalı. Fatura künyesini tamamla; eksik kimlikle tam tutar çekilmez.",
   billingLink: "Fatura künyesine git",
   pay: "Aylık lisansı aç",
   renew: "Bir ay uzat",

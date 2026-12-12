@@ -25,8 +25,8 @@ export function dukkanReklamHandoffHref(input: {
   return `/tezgah?${params.toString()}` as Route;
 }
 
-/** Dükkan → e-ticaret. Misafir kayıt yoluyla, üye doğrudan kokpite gider. */
+/** Dükkan → e-ticaret havuzu. Misafir kayıt yoluyla, üye doğrudan havuz sekmesine gider. */
 export function dukkanEcommerceHref(signedIn: boolean): Route {
-  const target = "/panel/e-ticaret";
+  const target = "/panel/e-ticaret?sekme=havuz";
   return (signedIn ? target : buildCitizenRegisterHref(target)) as Route;
 }

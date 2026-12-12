@@ -116,6 +116,18 @@ export type EcommerceLicenseBand = {
     active: boolean;
     daysLeft: number | null;
   };
+  /**
+   * Deneme kotası sayacı (soru / optimizasyon). Yalnız `trial.active` iken dolu;
+   * ücretli lisansa geçince null — kota uygulanmaz.
+   */
+  trialQuota: {
+    questionsUsed: number;
+    questionsLimit: number;
+    questionsRemaining: number;
+    optimizationsUsed: number;
+    optimizationsLimit: number;
+    optimizationsRemaining: number;
+  } | null;
   /** Bu mağaza için 30 gün ücretsiz deneme açılabilir mi. */
   trialEligible: boolean;
   /** Deneme kapalıysa gerekçe: VKN/TCKN eksik, hak tüketilmiş, açık pencere, koltuk dolu. */

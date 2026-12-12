@@ -55,6 +55,42 @@ export function trialQuotaAllows(used: number, limit: number): boolean {
   return Number.isInteger(used) && Number.isInteger(limit) && used >= 0 && used < limit;
 }
 
+/** Deneme kotası özeti — yalnız `TRIALING` iken dolu; yazmaz. */
+export type CommerceTrialQuotaSnapshot = {
+  questionsUsed: number;
+  questionsLimit: number;
+  questionsRemaining: number;
+  optimizationsUsed: number;
+  optimizationsLimit: number;
+  optimizationsRemaining: number;
+};
+
+/**
+ * Abonelik satırından deneme kota sayacı. TRIALING değilse null.
+ * Sayacı tüketmez; kokpit şeridi için salt okuma.
+ */
+export function readCommerceTrialQuotaSnapshot(row: {
+  status: string;
+  trialQuestionsUsed?: number | null;
+  trialOptimizationsUsed?: number | null;
+} | null | undefined): CommerceTrialQuotaSnapshot | null {
+  if (!row || row.status !== "TRIALING") {
+    return null;
+  }
+  const questionsUsed = Math.max(0, Math.floor(row.trialQuestionsUsed ?? 0));
+  const optimizationsUsed = Math.max(0, Math.floor(row.trialOptimizationsUsed ?? 0));
+  const questionsLimit = COMMERCE_TRIAL_QUESTION_LIMIT;
+  const optimizationsLimit = COMMERCE_TRIAL_OPTIMIZATION_LIMIT;
+  return {
+    questionsUsed,
+    questionsLimit,
+    questionsRemaining: Math.max(0, questionsLimit - questionsUsed),
+    optimizationsUsed,
+    optimizationsLimit,
+    optimizationsRemaining: Math.max(0, optimizationsLimit - optimizationsUsed),
+  };
+}
+
 export function commerceGraceEndsAt(periodEnd: Date): Date {
   return new Date(periodEnd.getTime() + COMMERCE_GRACE_MS);
 }

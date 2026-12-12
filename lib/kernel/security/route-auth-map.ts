@@ -169,6 +169,7 @@ export const ROUTE_AUTH_MAP = {
   "/api/tezgah/claim-guest": "session",
   "/api/tezgah/dukkan/approve-revision": "session",
   "/api/tezgah/dukkan/autofill": "public",
+  "/api/tezgah/dukkan/delete": "session",
   "/api/tezgah/dukkan/domain": "session",
   "/api/tezgah/dukkan/generate": "public",
   "/api/tezgah/dukkan/publish": "session",

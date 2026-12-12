@@ -484,9 +484,6 @@ function dukkanFieldActiveForLevel(fieldName: string, level: string): boolean {
   return dukkanRichFieldsVisible(level);
 }
 
-/** Ton boşken varsayılan: «Kurumsal & Güven Veren» (`sakin`). */
-const DUKKAN_DEFAULT_TONE_ID = "sakin";
-
 function dukkanIssueSummaryLabel(field: TezgahField): string {
   const cut = field.label.indexOf(" (");
   return (cut === -1 ? field.label : field.label.slice(0, cut)).trim();
@@ -1076,9 +1073,6 @@ export function TezgahWorkbench({
       values: seeded,
       hints: SEN_VOICE.bridges.tezgahHint,
     });
-    if (id === "dukkan" && !(bridged.tone ?? "").trim()) {
-      bridged.tone = DUKKAN_DEFAULT_TONE_ID;
-    }
     return {
       deliveryMode: "standard",
       ...bridged,
@@ -1188,18 +1182,6 @@ export function TezgahWorkbench({
         return changed ? next : current;
       });
     }
-  }, [toolId]);
-
-  useEffect(() => {
-    if (toolId !== "dukkan") {
-      return;
-    }
-    setValues((current) => {
-      if ((current.tone ?? "").trim()) {
-        return current;
-      }
-      return { ...current, tone: DUKKAN_DEFAULT_TONE_ID };
-    });
   }, [toolId]);
 
   useLayoutEffect(() => {
@@ -1709,7 +1691,6 @@ export function TezgahWorkbench({
         ...(nextPackages ? { packages: nextPackages } : {}),
         ...(filled.hours ? { hours: filled.hours } : {}),
         ...(nextFaq ? { faq: nextFaq } : {}),
-        ...(!(current.tone ?? "").trim() ? { tone: DUKKAN_DEFAULT_TONE_ID } : {}),
       }));
       setDukkanTouched((current) => ({
         ...current,
@@ -1717,7 +1698,6 @@ export function TezgahWorkbench({
         ...(nextPackages ? { packages: true } : {}),
         ...(filled.hours ? { hours: true } : {}),
         ...(nextFaq ? { faq: true } : {}),
-        ...(!(values.tone ?? "").trim() ? { tone: true } : {}),
       }));
       if (nextPackages || filled.hours || nextFaq) {
         setDukkanAdvancedOpen(true);
@@ -2475,6 +2455,8 @@ export function TezgahWorkbench({
                     const issue = fieldIssue(field, values);
                     const isOptional = Boolean(field.optional);
                     const isValid = isOptional ? trimmed.length > 0 && issue === null : issue === null;
+                    // Boş zorunlu alan → «Seçim gerekli»; geçerli değer (ör. Ton seçildi) → «✓ Geçerli».
+                    const showValidBadge = isValid;
                     const showError =
                       issue !== null &&
                       (isOptional
@@ -2492,7 +2474,7 @@ export function TezgahWorkbench({
                         <label className="block text-xs font-medium tracking-wide text-slate-500">
                           <span className="flex items-center justify-between gap-2">
                             <span>{field.label}</span>
-                            {isValid ? (
+                            {showValidBadge ? (
                               <span
                                 className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700"
                                 data-dukkan-field-valid={field.name}
@@ -2555,6 +2537,11 @@ export function TezgahWorkbench({
                                   setDukkanImageUploadError("");
                                 }
                                 setValues((current) => ({ ...current, [field.name]: next }));
+                                setDukkanTouched((current) =>
+                                  current[field.name]
+                                    ? current
+                                    : { ...current, [field.name]: true },
+                                );
                               }}
                             />
                           )}

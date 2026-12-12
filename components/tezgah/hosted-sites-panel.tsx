@@ -109,6 +109,7 @@ function SiteCard({
   site,
   board,
   onPay,
+  onDeleted,
   paySelection,
   payPending,
   payStatus,
@@ -116,6 +117,7 @@ function SiteCard({
   site: OwnerSiteView;
   board: OwnerBoard;
   onPay: (slug: string, tier: string) => void;
+  onDeleted: (slug: string) => void;
   paySelection: PaySelection | null;
   payPending: boolean;
   payStatus: PayStatus | null;
@@ -126,7 +128,10 @@ function SiteCard({
   const [quota, setQuota] = useState(site.revisionQuotaRemaining);
   const [live, setLive] = useState(site.live);
   const [status, setStatus] = useState(site.status);
-  const [busy, setBusy] = useState<"revise" | "approve" | "domain" | "visibility" | null>(null);
+  const [busy, setBusy] = useState<"revise" | "approve" | "domain" | "visibility" | "delete" | null>(
+    null,
+  );
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [domain, setDomain] = useState(site.customDomain ?? "");
@@ -138,6 +143,11 @@ function SiteCard({
     setDraft(site.draftHtml);
     setQuota(site.revisionQuotaRemaining);
   }, [site.live, site.status, site.draftHtml, site.revisionQuotaRemaining]);
+
+  // Yayındayken / durum değişince tutarsız silme onayını bırakma.
+  useEffect(() => {
+    setConfirmDelete(false);
+  }, [site.live, site.status]);
 
   const canEdit = live && quota > 0;
   const canDomain = live && site.domainAllowedByTier;
@@ -203,6 +213,7 @@ function SiteCard({
     setBusy("visibility");
     setError("");
     setMessage("");
+    setConfirmDelete(false);
     const result = await postJson<{ live: boolean; status: string; published: boolean }>(
       "/api/tezgah/dukkan/visibility",
       { slug: site.slug, published: nextPublished },
@@ -216,6 +227,23 @@ function SiteCard({
     setStatus(result.data.status);
     setMessage(result.data.live ? "Site tekrar yayında." : "Site yayından kaldırıldı.");
     router.refresh();
+  }
+
+  async function deleteSite() {
+    setBusy("delete");
+    setError("");
+    setMessage("");
+    const result = await postJson<{ slug: string; deleted: boolean }>(
+      "/api/tezgah/dukkan/delete",
+      { slug: site.slug },
+    );
+    setBusy(null);
+    if (!result.ok) {
+      setError(result.error);
+      setConfirmDelete(false);
+      return;
+    }
+    onDeleted(site.slug);
   }
 
   return (
@@ -266,7 +294,61 @@ function SiteCard({
                 : "Tekrar Yayına Al"}
           </Button>
         ) : null}
+        {!live && !confirmDelete ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="danger"
+            disabled={busy !== null}
+            onClick={() => {
+              setConfirmDelete(true);
+              setError("");
+              setMessage("");
+            }}
+            data-hosted-site-delete=""
+          >
+            Siteyi Sil
+          </Button>
+        ) : null}
       </div>
+
+      {!live && confirmDelete ? (
+        <div
+          role="alertdialog"
+          aria-labelledby={`hosted-delete-confirm-${site.slug}`}
+          data-hosted-site-delete-confirm=""
+          className="grid gap-3 rounded-2xl border border-[var(--rose)]/40 bg-[var(--rose)]/10 p-3"
+        >
+          <p
+            id={`hosted-delete-confirm-${site.slug}`}
+            className="text-sm leading-6 text-[var(--foreground)]"
+          >
+            Bu site ve yayını kalıcı olarak silinecek. Devam etmek istiyor musun?
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="danger"
+              disabled={busy !== null}
+              onClick={() => void deleteSite()}
+              data-hosted-site-delete-confirm-yes=""
+            >
+              {busy === "delete" ? "Siliniyor…" : "Evet, Kalıcı Sil"}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={busy !== null}
+              onClick={() => setConfirmDelete(false)}
+              data-hosted-site-delete-confirm-no=""
+            >
+              Vazgeç
+            </Button>
+          </div>
+        </div>
+      ) : null}
 
       <section className="grid gap-2" aria-label="Yayın aboneliği">
         <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">
@@ -797,8 +879,40 @@ export function HostedSitesPanel({ board }: { board: OwnerBoard }) {
   const [paySelection, setPaySelection] = useState<PaySelection | null>(null);
   const [payPending, setPayPending] = useState(false);
   const [payStatus, setPayStatus] = useState<PayStatus | null>(null);
+  const [removedSlugs, setRemovedSlugs] = useState<string[]>([]);
+  const [deleteNotice, setDeleteNotice] = useState("");
   const [error, setError] = useState("");
   const [iframeUrl, setIframeUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    const liveSlugs = new Set(board.sites.map((site) => site.slug));
+    setRemovedSlugs((current) => {
+      const next = current.filter((slug) => liveSlugs.has(slug));
+      return next.length === current.length ? current : next;
+    });
+  }, [board.sites]);
+
+  const removedSet = new Set(removedSlugs);
+  const visibleSites = board.sites.filter((site) => !removedSet.has(site.slug));
+  const boardView: OwnerBoard = {
+    ...board,
+    sites: visibleSites,
+    siteQuota: {
+      used: visibleSites.length,
+      max: board.siteQuota.max,
+    },
+  };
+
+  function handleDeleted(slug: string) {
+    setRemovedSlugs((current) => (current.includes(slug) ? current : [...current, slug]));
+    setDeleteNotice(`Site silindi: yetkin.ai/v/${slug}. Adres yeniden kullanılabilir.`);
+    if (paySelection?.slug === slug) {
+      setPaySelection(null);
+      setPayStatus(null);
+      setIframeUrl(null);
+    }
+    router.refresh();
+  }
 
   function consentBlocker(): string | null {
     if (!board.billingReady) {
@@ -867,16 +981,16 @@ export function HostedSitesPanel({ board }: { board: OwnerBoard }) {
 
   return (
     <div className="grid gap-4 print:hidden" data-hosted-sites-panel="">
-      <LatestDraftCard board={board} onPublished={() => router.refresh()} />
+      <LatestDraftCard board={boardView} onPublished={() => router.refresh()} />
 
       <section className="grid gap-3 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4">
         <h2 className="text-lg font-semibold text-[var(--foreground)]">Yeni site ekle</h2>
-        <PublishForm board={board} />
+        <PublishForm board={boardView} />
       </section>
 
       <section className="grid gap-3 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4">
         <h2 className="text-lg font-semibold text-[var(--foreground)]">Ödeme</h2>
-        {board.billingReady ? null : (
+        {boardView.billingReady ? null : (
           <div className="grid gap-2">
             <p className="text-sm text-[var(--muted)]">Fatura künyesi olmadan tahsilat açılmaz.</p>
             <LinkButton href={PROFILE_BILLING_SURFACE_HREF as Route} variant="outline" size="sm">
@@ -905,15 +1019,26 @@ export function HostedSitesPanel({ board }: { board: OwnerBoard }) {
         ) : null}
       </section>
 
-      {board.sites.length === 0 ? (
+      {deleteNotice ? (
+        <p
+          role="status"
+          data-hosted-site-deleted-notice=""
+          className="rounded-2xl border border-emerald-600/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-800"
+        >
+          {deleteNotice}
+        </p>
+      ) : null}
+
+      {boardView.sites.length === 0 ? (
         <p className="text-sm leading-6 text-[var(--muted)]">Henüz bir siten yok. Yukarıdan arşivinden ekle.</p>
       ) : (
-        board.sites.map((site) => (
+        boardView.sites.map((site) => (
           <SiteCard
             key={site.id}
             site={site}
-            board={board}
+            board={boardView}
             onPay={(slug, tier) => void pay(slug, tier)}
+            onDeleted={handleDeleted}
             paySelection={paySelection}
             payPending={payPending}
             payStatus={payStatus}

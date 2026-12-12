@@ -106,9 +106,14 @@ describe("e-ticaret abonelik yaşam döngüsü", () => {
         address: "x",
       }),
     ).toBe("1234567890");
-    // Sunucu mesajı fatura künyesini adıyla ister.
-    const trial = readSrc("lib/commerce/trial-reservation.ts");
-    expect(trial).toContain("VKN (kurumsal, 10 hane) veya TCKN (bireysel, 11 hane)");
+    // Mesaj istemci+sunucu ortak sözleşmede; trial-reservation re-export eder.
+    const contract = readSrc("lib/commerce/subscription-checkout-contract.ts");
+    expect(contract).toContain("COMMERCE_TRIAL_KEY_REQUIRED_MESSAGE");
+    expect(contract).toContain("VKN (kurumsal, 10 hane) veya TCKN (bireysel, 11 hane)");
+    expect(contract).toContain("eksik kimlikle tam tutar çekilmez");
+    expect(readSrc("lib/commerce/trial-reservation.ts")).toContain(
+      'export { COMMERCE_TRIAL_KEY_REQUIRED_MESSAGE } from "@/lib/commerce/subscription-checkout-contract"',
+    );
   });
 
   it("deneme rezervasyonu TTL'lidir: terk edilen ödeme penceresi hakkı yakmaz", () => {

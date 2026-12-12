@@ -144,6 +144,25 @@ export function commerceLicenseActivateHref(
   return base;
 }
 
+/**
+ * Magazam ↔ kokpit köprüsü. Sipariş/kargo/kanal operasyonu panele deep-link eder;
+ * mağaza kimliği `?magaza=` ile sabitlenir.
+ */
+export function commerceOsHref(input: {
+  tab?: OsTab;
+  storeId?: string | null;
+}): string {
+  const params = new URLSearchParams();
+  if (input.tab) {
+    params.set("sekme", input.tab);
+  }
+  if (input.storeId) {
+    params.set("magaza", input.storeId);
+  }
+  const query = params.toString();
+  return query ? `/panel/e-ticaret?${query}` : "/panel/e-ticaret";
+}
+
 export function pickPoolStore<T extends { name: string }>(stores: readonly T[]): T | null {
   if (stores.length === 0) {
     return null;
