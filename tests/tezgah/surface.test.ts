@@ -341,6 +341,8 @@ describe("Tezgâh kamu yüzeyi", () => {
       "hours",
       "faq",
       "reviews",
+      "heroImage",
+      "location",
       "tone",
     ]);
     const level = dukkan?.fields.find((field) => field.name === "level");
@@ -390,7 +392,11 @@ describe("Tezgâh kamu yüzeyi", () => {
     expect(preview).toContain("anchor.download = filename");
     expect(preview).toContain("allow-popups allow-popups-to-escape-sandbox allow-forms");
     expect(preview).not.toContain("allow-scripts");
-    expect(preview).toContain("srcDoc");
+    expect(preview).toContain("new Blob([cleanPreviewHtml]");
+    expect(preview).toContain("URL.createObjectURL(blob)");
+    expect(preview).toContain("URL.revokeObjectURL(url)");
+    expect(preview).toContain("src={blobUrl ?? undefined}");
+    expect(preview).not.toContain("srcDoc");
     expect(preview).toContain("data-dukkan-preview");
     expect(preview).toContain("data-dukkan-reklam-handoff");
     expect(preview).not.toContain("Öz-skor");

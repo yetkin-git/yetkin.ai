@@ -48,6 +48,8 @@ export const dukkanGenerateRequestSchema = z
     hours: z.string().trim().max(120).optional().default(""),
     faq: optionalWindow,
     reviews: optionalWindow,
+    heroImage: z.string().trim().max(200_000).optional().default(""),
+    location: z.string().trim().max(300).optional().default(""),
   })
   .superRefine((value, ctx) => {
     if (!normalizeDukkanWhatsapp(value.whatsapp)) {
@@ -68,11 +70,22 @@ export const dukkanGenerateRequestSchema = z
     if (value.reviews.trim() && !parseDukkanReviews(value.reviews)) {
       ctx.addIssue({ code: "custom", path: ["reviews"], message: "yorum" });
     }
+    if (value.heroImage.trim() && !normalizeDukkanHeroImage(value.heroImage)) {
+      ctx.addIssue({ code: "custom", path: ["heroImage"], message: "gorsel" });
+    }
+    if (value.location.trim() && !normalizeDukkanLocation(value.location)) {
+      ctx.addIssue({ code: "custom", path: ["location"], message: "konum" });
+    }
   });
 
 /** `delivery` verilmezse `preview` sayılır; çağıranlar yalnızca indirme isterken yazar. */
-export type DukkanGenerateRequest = Omit<z.infer<typeof dukkanGenerateRequestSchema>, "delivery"> & {
+export type DukkanGenerateRequest = Omit<
+  z.infer<typeof dukkanGenerateRequestSchema>,
+  "delivery" | "heroImage" | "location"
+> & {
   delivery?: DukkanDeliveryMode;
+  heroImage?: string;
+  location?: string;
 };
 
 export type DukkanPackage = {
@@ -103,6 +116,8 @@ export type DukkanDraft = {
   hours: string | null;
   faq: DukkanFaqItem[];
   reviews: DukkanReview[];
+  heroImage: string | null;
+  location: string | null;
 };
 
 /** `05xx`, `5xx` ve `90…` biçimleri `90` + 10 haneli cep numarasına iner. */
@@ -250,6 +265,85 @@ export function parseDukkanReviews(raw: string): DukkanReview[] | null {
   return items;
 }
 
+const SAFE_IMAGE_DATA_URL = /^data:image\/(?:png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/;
+const GOOGLE_MAPS_HOSTS = new Set([
+  "google.com",
+  "www.google.com",
+  "maps.google.com",
+  "maps.app.goo.gl",
+  "goo.gl",
+]);
+
+/**
+ * Yalnızca `https://` görsel URL'si veya sıkıştırılmış `data:image/(png|jpeg|webp);base64,...` kabul edilir.
+ * SVG, `http://`, `javascript:` ve tırnak/etiket içeren dizgeler reddedilir.
+ */
+export function normalizeDukkanHeroImage(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return null;
+  }
+  if (/[\s"'<>]/.test(trimmed)) {
+    return null;
+  }
+  if (trimmed.startsWith("data:")) {
+    if (trimmed.length > 200_000) {
+      return null;
+    }
+    return SAFE_IMAGE_DATA_URL.test(trimmed) ? trimmed : null;
+  }
+  if (trimmed.length > 1024) {
+    return null;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "https:") {
+      return null;
+    }
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
+export function isDukkanGoogleMapsUrl(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (!trimmed || /[\s"'<>]/.test(trimmed)) {
+    return false;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "https:") {
+      return false;
+    }
+    const host = parsed.hostname.toLocaleLowerCase("en-US");
+    if (!GOOGLE_MAPS_HOSTS.has(host)) {
+      return false;
+    }
+    if (host === "google.com" || host === "www.google.com" || host === "goo.gl") {
+      return parsed.pathname.startsWith("/maps");
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Açık adres (2–300 karakter) veya geçerli bir `https://` Google Haritalar bağlantısı.
+ * `http://`, `javascript:` veya geçersiz bağlantılar reddedilir.
+ */
+export function normalizeDukkanLocation(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length < 2 || trimmed.length > 300) {
+    return null;
+  }
+  if (/^(?:https?|javascript|data|vbscript)\s*:/i.test(trimmed)) {
+    return isDukkanGoogleMapsUrl(trimmed) ? new URL(trimmed).toString() : null;
+  }
+  return trimmed;
+}
+
 export function readDukkanDraft(input: DukkanGenerateRequest): DukkanDraft | null {
   const whatsapp = normalizeDukkanWhatsapp(input.whatsapp);
   const services = parseDukkanServices(input.services);
@@ -261,6 +355,16 @@ export function readDukkanDraft(input: DukkanGenerateRequest): DukkanDraft | nul
   }
   const hoursRaw = (input.hours ?? "").trim();
   if (hoursRaw && (hoursRaw.length < 2 || hoursRaw.length > 120)) {
+    return null;
+  }
+  const heroImageRaw = (input.heroImage ?? "").trim();
+  const heroImage = heroImageRaw ? normalizeDukkanHeroImage(heroImageRaw) : null;
+  if (heroImageRaw && !heroImage) {
+    return null;
+  }
+  const locationRaw = (input.location ?? "").trim();
+  const location = locationRaw ? normalizeDukkanLocation(locationRaw) : null;
+  if (locationRaw && !location) {
     return null;
   }
   return {
@@ -275,5 +379,7 @@ export function readDukkanDraft(input: DukkanGenerateRequest): DukkanDraft | nul
     hours: hoursRaw.length >= 2 ? hoursRaw : null,
     faq,
     reviews,
+    heroImage,
+    location,
   };
 }

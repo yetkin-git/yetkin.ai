@@ -496,6 +496,20 @@ export const TEZGAH_TOOLS: readonly TezgahTool[] = [
         optional: true,
       },
       {
+        name: "heroImage",
+        label: "Vitrin Görseli / Logo (İsteğe Bağlı)",
+        placeholder: "https://... veya cihazdan görsel yükle",
+        kind: "text",
+        optional: true,
+      },
+      {
+        name: "location",
+        label: "Açık Adres veya Google Haritalar Linki (İsteğe Bağlı)",
+        placeholder: "Bağdat Cad. No: 42, Kadıköy veya https://maps.app.goo.gl/...",
+        kind: "text",
+        optional: true,
+      },
+      {
         name: "tone",
         label: "Ton",
         placeholder: "Ton seç",

@@ -50,6 +50,8 @@ import {
 } from "@/lib/tezgah/dukkan/copy";
 import type { DukkanSealResult } from "@/lib/tezgah/dukkan/render";
 import {
+  normalizeDukkanHeroImage,
+  normalizeDukkanLocation,
   normalizeDukkanWhatsapp,
   parseDukkanFaq,
   parseDukkanPackages,
@@ -333,6 +335,22 @@ function fieldIssue(field: TezgahField, values: Record<string, string>): string 
       ? null
       : "Çalışma saatleri 2 ile 120 karakter arasında olmalıdır.";
   }
+  if (field.name === "heroImage") {
+    if (!value) {
+      return null;
+    }
+    return normalizeDukkanHeroImage(value) !== null
+      ? null
+      : "Geçerli bir https:// görsel adresi girin veya cihazdan PNG/JPEG/WebP yükleyin.";
+  }
+  if (field.name === "location") {
+    if (!value) {
+      return null;
+    }
+    return normalizeDukkanLocation(value) !== null
+      ? null
+      : "Açık adres (2–300 karakter) veya geçerli bir https:// Google Haritalar bağlantısı girin.";
+  }
   if (field.name === "budgetTl") {
     if (!value) {
       return null;
@@ -404,7 +422,67 @@ function fieldReady(field: TezgahField, values: Record<string, string>): boolean
   return fieldIssue(field, values) === null;
 }
 
-const DUKKAN_ADVANCED_FIELD_NAMES = new Set(["packages", "hours", "faq", "reviews"]);
+const DUKKAN_ADVANCED_FIELD_NAMES = new Set([
+  "heroImage",
+  "location",
+  "packages",
+  "hours",
+  "faq",
+  "reviews",
+]);
+
+const DUKKAN_ALLOWED_IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
+const DUKKAN_MAX_IMAGE_FILE_BYTES = 5 * 1024 * 1024;
+const DUKKAN_HERO_MAX_WIDTH_PX = 960;
+const DUKKAN_HERO_WEBP_QUALITY = 0.78;
+const DUKKAN_HERO_MAX_OUTPUT_BYTES = 180 * 1024;
+
+function dukkanHeroDataUrlByteLength(dataUrl: string): number {
+  const base64 = dataUrl.split(",")[1] ?? "";
+  return Math.floor((base64.length * 3) / 4);
+}
+
+async function compressDukkanHeroImage(file: File): Promise<string> {
+  if (!DUKKAN_ALLOWED_IMAGE_TYPES.has(file.type)) {
+    throw new Error("Yalnızca PNG, JPEG veya WebP görsel yükleyebilirsiniz.");
+  }
+  if (file.size <= 0 || file.size > DUKKAN_MAX_IMAGE_FILE_BYTES) {
+    throw new Error("Görsel boyutu en fazla 5 MB olabilir.");
+  }
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error("Görsel okunamadı."));
+      el.src = objectUrl;
+    });
+
+    const naturalWidth = img.naturalWidth || 1;
+    const naturalHeight = img.naturalHeight || 1;
+    const scale = Math.min(1, DUKKAN_HERO_MAX_WIDTH_PX / naturalWidth);
+    const width = Math.max(1, Math.round(naturalWidth * scale));
+    const height = Math.max(1, Math.round(naturalHeight * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      throw new Error("Görsel işlenemedi.");
+    }
+    ctx.drawImage(img, 0, 0, width, height);
+    const dataUrl = canvas.toDataURL("image/webp", DUKKAN_HERO_WEBP_QUALITY);
+    if (
+      dukkanHeroDataUrlByteLength(dataUrl) > DUKKAN_HERO_MAX_OUTPUT_BYTES ||
+      !normalizeDukkanHeroImage(dataUrl)
+    ) {
+      throw new Error("Görsel çok büyük. Daha küçük bir görsel seçin veya https:// URL girin.");
+    }
+    return dataUrl;
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
 
 function InlineSpinner({ className = "h-4 w-4" }: { className?: string }) {
   return (
@@ -436,6 +514,72 @@ function tezgahCoachContext(toolId: TezgahToolId, fieldName: string): "hibe" | "
 
 function tezgahCoachEnabled(toolId: TezgahToolId): boolean {
   return toolId === "proposal" || toolId === "ecommerce" || toolId === "grant";
+}
+
+function groupTenDigits(digits: string): string {
+  return [
+    digits.slice(0, 3),
+    digits.slice(3, 6),
+    digits.slice(6, 8),
+    digits.slice(8, 10),
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+function groupElevenLocalDigits(digits: string): string {
+  return [
+    digits.slice(0, 4),
+    digits.slice(4, 7),
+    digits.slice(7, 9),
+    digits.slice(9, 11),
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+/**
+ * Türkiye cep telefonu canlı biçimlendirici:
+ * - `05XX XXX XX XX` (en fazla 11 yerel rakam)
+ * - 10 hane yazıldığında başına `0` ekler (`0532 450 45 45`)
+ * - `+90` ile başlarsa `+90 5XX XXX XX XX` (en fazla 12 rakam)
+ */
+export function formatTurkishMobileInput(raw: string): string {
+  const trimmed = raw.trimStart();
+  if (!trimmed) {
+    return "";
+  }
+  const digits = trimmed.replace(/\D/g, "");
+  if (trimmed.startsWith("+")) {
+    if (!digits) {
+      return "+";
+    }
+    if (digits === "9") {
+      return "+9";
+    }
+    if (digits.startsWith("90")) {
+      const capped = digits.slice(0, 12);
+      const local = capped.slice(2);
+      return local ? `+90 ${groupTenDigits(local)}` : "+90";
+    }
+    return `+${digits.slice(0, 12)}`;
+  }
+  if (!digits) {
+    return "";
+  }
+  if (digits.startsWith("90") && digits.length > 10) {
+    const capped = digits.slice(0, 12);
+    const local = capped.slice(2);
+    return local ? `+90 ${groupTenDigits(local)}` : "+90";
+  }
+  if (digits.startsWith("0")) {
+    return groupElevenLocalDigits(digits.slice(0, 11));
+  }
+  const local = digits.slice(0, 10);
+  if (local.length === 10) {
+    return groupElevenLocalDigits(`0${local}`);
+  }
+  return groupTenDigits(local);
 }
 
 function FieldControl({
@@ -481,7 +625,7 @@ function FieldControl({
             maxLength={maxLength}
             aria-invalid={invalid || undefined}
             className={cn(
-              "not-italic placeholder:font-normal placeholder:text-slate-400",
+              "text-sm font-medium text-slate-900 not-italic placeholder:font-normal placeholder:text-slate-400",
               invalid ? "border-[var(--rose)] focus:border-[var(--rose)]" : "",
             )}
             onChange={(event) => onChange(event.target.value)}
@@ -507,6 +651,7 @@ function FieldControl({
               : "Biraz daha detay ekleyin…"
           }
           readyHint={ideaField ? "✓ İş fikrin analiz için hazır." : "✓ Temel detaylar yeterli"}
+          className="text-sm font-medium text-slate-900"
           onChange={(event) => onChange(event.target.value)}
           onBlur={onBlur}
         />
@@ -519,6 +664,7 @@ function FieldControl({
         className={cn(
           "mt-1",
           INPUT_SURFACE_CLASS,
+          "text-sm",
           selectValueTypoClass(value),
           invalid ? "border-[var(--rose)] focus:border-[var(--rose)]" : "",
         )}
@@ -551,11 +697,15 @@ function FieldControl({
     <Input
       name={field.name}
       type={field.name === "whatsapp" ? "tel" : "text"}
-      inputMode={field.name === "url" ? "url" : undefined}
+      inputMode={field.name === "whatsapp" ? "tel" : field.name === "url" ? "url" : undefined}
+      autoComplete={field.name === "whatsapp" ? "tel" : undefined}
       value={value}
       placeholder={field.placeholder}
       aria-invalid={invalid || undefined}
-      className={invalid ? "border-[var(--rose)] focus:border-[var(--rose)]" : undefined}
+      className={cn(
+        "text-sm font-medium text-slate-900",
+        invalid ? "border-[var(--rose)] focus:border-[var(--rose)]" : "",
+      )}
       maxLength={
         field.name === "url"
           ? 300
@@ -577,7 +727,13 @@ function FieldControl({
                       ? 5
                       : undefined
       }
-      onChange={(event) => onChange(event.target.value)}
+      onChange={(event) =>
+        onChange(
+          field.name === "whatsapp"
+            ? formatTurkishMobileInput(event.target.value)
+            : event.target.value,
+        )
+      }
       onBlur={onBlur}
     />
   );
@@ -880,6 +1036,7 @@ export function TezgahWorkbench({
   const [dukkanAutofillPending, setDukkanAutofillPending] = useState(false);
   const [dukkanAutofillError, setDukkanAutofillError] = useState("");
   const [dukkanAutofillDone, setDukkanAutofillDone] = useState(false);
+  const [dukkanImageUploadError, setDukkanImageUploadError] = useState("");
   const deskTaskId = readDeskTaskId(searchParams.get("desk"));
 
   const draftHydrated = useRef<string | null>(null);
@@ -1579,6 +1736,8 @@ export function TezgahWorkbench({
           hours: (values.hours ?? "").trim(),
           faq: (values.faq ?? "").trim(),
           reviews: (values.reviews ?? "").trim(),
+          heroImage: (values.heroImage ?? "").trim(),
+          location: (values.location ?? "").trim(),
         };
         // Basit: ücretsiz önizleme (indirme ayrı adımda hak/kredi ister).
         // Standart/Kurumsal: sunucu satın almayı doğrular; başarıda tam teslimat gelir.
@@ -2024,8 +2183,8 @@ export function TezgahWorkbench({
         </div>
       ) : null}
 
-      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] print:block">
-        <div className="min-w-0 print:hidden">
+      <div className="grid gap-4 lg:grid-cols-12 lg:items-start print:block">
+        <div className="min-w-0 lg:col-span-5 print:hidden">
           <Card title={active.label} eyebrow="Girdi" snug bodyClassName="leading-5">
             <p className="mb-2 text-sm leading-5 text-[var(--muted)]">{active.blurb}</p>
             <div className="mb-2">
@@ -2109,7 +2268,7 @@ export function TezgahWorkbench({
 
                     return (
                       <div key={field.name} className="min-w-0">
-                        <label className="block text-sm font-medium text-[var(--foreground)]">
+                        <label className="block text-xs font-medium tracking-wide text-slate-500">
                           <span className="flex items-center justify-between gap-2">
                             <span>{field.label}</span>
                             {isValid ? (
@@ -2143,10 +2302,70 @@ export function TezgahWorkbench({
                               if (error) {
                                 setError("");
                               }
+                              if (field.name === "heroImage" && dukkanImageUploadError) {
+                                setDukkanImageUploadError("");
+                              }
                               setValues((current) => ({ ...current, [field.name]: next }));
                             }}
                           />
                         </label>
+                        {field.name === "heroImage" ? (
+                          <div className="mt-2 space-y-2" data-dukkan-hero-image-controls="">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-soft)] px-2.5 py-1.5 text-xs font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--surface-muted)]">
+                                <span>Cihazdan Görsel Yükle</span>
+                                <input
+                                  type="file"
+                                  accept="image/png,image/jpeg,image/webp"
+                                  className="sr-only"
+                                  data-dukkan-hero-image-file=""
+                                  onChange={async (event) => {
+                                    const file = event.target.files?.[0];
+                                    event.target.value = "";
+                                    if (!file) return;
+                                    setDukkanImageUploadError("");
+                                    try {
+                                      const dataUrl = await compressDukkanHeroImage(file);
+                                      if (error) setError("");
+                                      setValues((current) => ({ ...current, heroImage: dataUrl }));
+                                      setDukkanTouched((current) => ({ ...current, heroImage: true }));
+                                    } catch (uploadErr) {
+                                      setDukkanImageUploadError(
+                                        uploadErr instanceof Error ? uploadErr.message : "Görsel yüklenemedi.",
+                                      );
+                                    }
+                                  }}
+                                />
+                              </label>
+                              {trimmed ? (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setDukkanImageUploadError("");
+                                    setValues((current) => ({ ...current, heroImage: "" }));
+                                  }}
+                                  className="rounded-lg border border-[var(--border)] px-2.5 py-1.5 text-xs font-medium text-[var(--muted)] transition-colors hover:text-[var(--foreground)]"
+                                >
+                                  Görseli Kaldır
+                                </button>
+                              ) : null}
+                            </div>
+                            {dukkanImageUploadError ? (
+                              <p className="text-xs font-medium text-[var(--rose)]" role="alert">
+                                {dukkanImageUploadError}
+                              </p>
+                            ) : null}
+                            {isValid && normalizeDukkanHeroImage(rawValue) ? (
+                              <div className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface-soft)]">
+                                <img
+                                  src={normalizeDukkanHeroImage(rawValue) ?? undefined}
+                                  alt="Vitrin görseli önizlemesi"
+                                  className="h-24 w-full object-cover"
+                                />
+                              </div>
+                            ) : null}
+                          </div>
+                        ) : null}
                         {showError ? (
                           <p
                             className="mt-1 text-xs font-medium leading-4 text-[var(--rose)]"
@@ -2238,7 +2457,7 @@ export function TezgahWorkbench({
                               Gelişmiş Vitrin Detayları (İsteğe Bağlı)
                             </span>
                             <span className="block text-xs font-normal text-[var(--muted)]">
-                              Vitrin paketleri, çalışma saatleri, kısa SSS ve müşteri yorumları
+                              Vitrin görseli, konum/harita, paketler, çalışma saatleri, SSS ve yorumlar
                             </span>
                           </span>
                           <span className="flex shrink-0 items-center gap-2">
@@ -2268,7 +2487,7 @@ export function TezgahWorkbench({
               ) : (
                 active.fields.map((field) => (
                   <div key={field.name} className="min-w-0">
-                    <label className="block text-sm font-medium text-[var(--foreground)]">
+                    <label className="block text-xs font-medium tracking-wide text-slate-500">
                       {field.label}
                       <FieldControl
                         field={field}
@@ -2383,10 +2602,11 @@ export function TezgahWorkbench({
           </Card>
         </div>
 
-        {tetkik ? (
-          report ? (
-            <div className="lg:col-span-2">
-              <TetkikReportView
+        <div className="min-w-0 lg:col-span-7 lg:sticky lg:top-6">
+          {tetkik ? (
+            report ? (
+              <div>
+                <TetkikReportView
                 report={report}
                 onRebuild={() => {
                   const businessName = report.businessName.trim();
@@ -2463,7 +2683,7 @@ export function TezgahWorkbench({
           )
         ) : dukkan ? (
           shop ? (
-            <div className="lg:col-span-2">
+            <div>
               <DukkanPreview
                 previewHtml={shop.previewHtml}
                 html={shop.html}
@@ -2497,7 +2717,7 @@ export function TezgahWorkbench({
           )
         ) : mobil ? (
           mobilShop ? (
-            <div className="lg:col-span-2">
+            <div>
               <MobilPreview
                 previewHtml={mobilShop.previewHtml}
                 html={mobilShop.html}
@@ -2531,7 +2751,7 @@ export function TezgahWorkbench({
           )
         ) : reklam ? (
           markdown && reklamFiles ? (
-            <div className="lg:col-span-2">
+            <div>
               <ReklamPreview
                 markdown={markdown}
                 googleCsv={reklamFiles.googleCsv}
@@ -2562,7 +2782,7 @@ export function TezgahWorkbench({
           )
         ) : pazaryeri ? (
           catalog ? (
-            <div className="lg:col-span-2">
+            <div>
               <PazaryeriPreview
                 columns={catalog.columns}
                 rows={catalog.rows}
@@ -2589,7 +2809,7 @@ export function TezgahWorkbench({
           )
         ) : studioPhoto ? (
           studio ? (
-            <div className="lg:col-span-2">
+            <div>
               <ProStudioPreview studio={studio} deskTaskId={deskTaskId} signedIn={signedIn} />
               <TezgahOutputFeedbackBar
                 tool={active.id}
@@ -2610,7 +2830,7 @@ export function TezgahWorkbench({
           )
         ) : proStudio ? (
           pro ? (
-            <div className="lg:col-span-2">
+            <div>
               <ProStudioPreview pack={pro} deskTaskId={deskTaskId} signedIn={signedIn} />
               <TezgahOutputFeedbackBar
                 tool={active.id}
@@ -2761,6 +2981,7 @@ export function TezgahWorkbench({
             )}
           </Card>
         )}
+        </div>
       </div>
       {markdown || report || shop || catalog || pro || studio ? (
         <TezgahOutputBridge toolId={active.id} outputId={outputId} signedIn={signedIn} />

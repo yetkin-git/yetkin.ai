@@ -60,4 +60,57 @@ describe("dijital dükkan kaçışı", () => {
     expect(result.remaining).toBe(2);
     expect(result.previewHtml).not.toMatch(/<script/i);
   });
+
+  it("heroImage ve location alanları XSS'e karşı sıkı doğrulanır; güvenli görsel ve harita bağlantısı basılır", () => {
+    expect(
+      dukkanGenerateRequestSchema.safeParse({ ...REQUEST, heroImage: "javascript:alert(1)" }).success,
+    ).toBe(false);
+    expect(
+      dukkanGenerateRequestSchema.safeParse({
+        ...REQUEST,
+        heroImage: "data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=",
+      }).success,
+    ).toBe(false);
+    expect(
+      dukkanGenerateRequestSchema.safeParse({ ...REQUEST, location: "javascript:alert(1)" }).success,
+    ).toBe(false);
+    expect(
+      dukkanGenerateRequestSchema.safeParse({ ...REQUEST, location: "http://evil.example/maps" }).success,
+    ).toBe(false);
+
+    const safeReq: DukkanGenerateRequest = {
+      businessName: "Karaoğlu Fırın",
+      sector: "restoran",
+      level: "kurumsal",
+      place: "Kadıköy, İstanbul",
+      whatsapp: "0532 111 22 33",
+      services: "Taze ekmek\nPoğaça\nSimit",
+      tone: "dogal",
+      packages: "",
+      hours: "",
+      faq: "",
+      reviews: "",
+      heroImage: "https://cdn.example.com/vitrin.jpg",
+      location: "https://maps.app.goo.gl/abc123",
+    };
+    const parsed = dukkanGenerateRequestSchema.parse(safeReq);
+    const draft = readDukkanDraft(parsed);
+    expect(draft?.heroImage).toBe("https://cdn.example.com/vitrin.jpg");
+    expect(draft?.location).toBe("https://maps.app.goo.gl/abc123");
+    if (!draft) return;
+    const html = renderDukkanHtml(draft);
+    expect(inspectDukkanDelivery(html, "kurumsal").ok).toBe(true);
+    expect(html).toContain('<img src="https://cdn.example.com/vitrin.jpg"');
+    expect(html).toContain('href="https://maps.app.goo.gl/abc123"');
+    expect(html).toContain("📍 Yol Tarifi Al");
+
+    const autoMapDraft = readDukkanDraft(
+      dukkanGenerateRequestSchema.parse({ ...safeReq, heroImage: "", location: "" }),
+    );
+    expect(autoMapDraft?.location).toBeNull();
+    if (!autoMapDraft) return;
+    const autoHtml = renderDukkanHtml(autoMapDraft);
+    expect(autoHtml).toContain("https://www.google.com/maps/search/?api=1&amp;query=");
+    expect(autoHtml).toContain("📍 Yol Tarifi Al");
+  });
 });

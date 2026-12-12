@@ -13,7 +13,14 @@ import {
   type DukkanSealId,
 } from "@/lib/tezgah/dukkan/copy";
 import { escapeHtml } from "@/lib/tezgah/dukkan/escape";
-import type { DukkanDraft, DukkanFaqItem, DukkanPackage } from "@/lib/tezgah/dukkan/schema";
+import {
+  isDukkanGoogleMapsUrl,
+  normalizeDukkanHeroImage,
+  normalizeDukkanLocation,
+  type DukkanDraft,
+  type DukkanFaqItem,
+  type DukkanPackage,
+} from "@/lib/tezgah/dukkan/schema";
 import { buildStoreZip, type ZipTextFile } from "@/lib/tezgah/pro/zip";
 import { parseHomepageHtml } from "@/lib/tezgah/tetkik/parse-html";
 import { TETKIK_HTML_BUDGET_BYTES } from "@/lib/tezgah/tetkik/rubric";
@@ -154,7 +161,19 @@ function resolveFaq(draft: DukkanDraft, hoursLine: string): DukkanFaqItem[] {
   ];
 }
 
+export function resolveDukkanMapsHref(draft: Pick<DukkanDraft, "businessName" | "place" | "location">): string {
+  const safeLocation = draft.location ? normalizeDukkanLocation(draft.location) : null;
+  if (safeLocation && isDukkanGoogleMapsUrl(safeLocation)) {
+    return safeLocation;
+  }
+  const query = safeLocation ? safeLocation : `${draft.businessName} ${draft.place}`.trim();
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+}
+
 export function dukkanSchemaGraph(draft: DukkanDraft, description: string, faq: readonly DukkanFaqItem[]) {
+  const safeImage = draft.heroImage ? normalizeDukkanHeroImage(draft.heroImage) : null;
+  const safeLocation = draft.location ? normalizeDukkanLocation(draft.location) : null;
+  const streetAddress = safeLocation && !isDukkanGoogleMapsUrl(safeLocation) ? safeLocation : undefined;
   const graph: Record<string, unknown>[] = [
     {
       "@type": "LocalBusiness",
@@ -162,7 +181,13 @@ export function dukkanSchemaGraph(draft: DukkanDraft, description: string, faq: 
       description,
       telephone: `+${draft.whatsapp}`,
       areaServed: draft.place,
-      address: { "@type": "PostalAddress", addressLocality: draft.place, addressCountry: "TR" },
+      ...(safeImage?.startsWith("https://") ? { image: safeImage } : {}),
+      address: {
+        "@type": "PostalAddress",
+        ...(streetAddress ? { streetAddress } : {}),
+        addressLocality: draft.place,
+        addressCountry: "TR",
+      },
       hasOfferCatalog: {
         "@type": "OfferCatalog",
         name: "Hizmetler",
@@ -264,6 +289,8 @@ html{scroll-behavior:smooth}
 body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:var(--paper);color:var(--ink);line-height:1.5}
 main{max-width:40rem;margin:0 auto;padding:1.5rem 1.25rem 6.5rem}
 .mark{width:3rem;height:3rem;color:var(--accent)}
+.hero-media{margin:1rem 0 0;border-radius:1rem;overflow:hidden;border:1px solid var(--line);background:var(--paper)}
+.hero-media img{display:block;width:100%;max-height:22rem;object-fit:cover}
 .kicker{margin:0.75rem 0 0;font-size:0.8rem;letter-spacing:0.08em;text-transform:uppercase}
 .place{margin:0.25rem 0 0}
 h1{margin:0.35rem 0 0;font-size:2rem;line-height:1.15}
@@ -279,7 +306,8 @@ p{margin:0.5rem 0 0}
 form{display:grid;gap:0.6rem;margin-top:0.75rem}
 textarea{width:100%;min-height:6rem;padding:0.7rem;border:1px solid var(--line);border-radius:0.75rem;background:var(--paper);color:var(--ink);font:inherit}
 .dock{position:fixed;left:0;right:0;bottom:0;display:flex;gap:0.5rem;padding:0.75rem 1rem;background:var(--paper);border-top:1px solid var(--line)}
-@media (min-width:40rem){main{padding-bottom:2.5rem}.dock{display:none}}`;
+@media (min-width:40rem){main{padding-bottom:2.5rem}.dock{display:none}}
+@media (min-width:960px){main{max-width:1120px}.hero.has-media{display:grid;grid-template-columns:1.1fr 0.9fr;gap:2rem;align-items:center}.hero.has-media .hero-media{margin:0}.hero.has-media .hero-media img{max-height:none;min-height:18rem}.services,.packs{grid-template-columns:1fr 1fr}}`;
 
 const PRO_CSS = `
 section[id]{scroll-margin-top:4.5rem}
@@ -291,7 +319,8 @@ main.wide{max-width:64rem}
 ul.cards,ol.steps{grid-template-columns:repeat(auto-fit,minmax(14rem,1fr))}
 .hero{padding-top:0.5rem}
 footer{max-width:64rem;margin:0 auto;padding:0 1.25rem 6.5rem}
-@media (min-width:40rem){footer{padding-bottom:2.5rem}}`;
+@media (min-width:40rem){footer{padding-bottom:2.5rem}}
+@media (min-width:960px){main.wide,footer{max-width:1120px}.services,.packs,ul.cards{grid-template-columns:1fr 1fr}}`;
 
 export function renderDukkanHtml(draft: DukkanDraft): string {
   if (!/^905\d{9}$/.test(draft.whatsapp)) {
@@ -363,6 +392,17 @@ ${
 </section>`
       : "";
 
+  const safeHeroImage = draft.heroImage ? normalizeDukkanHeroImage(draft.heroImage) : null;
+  const safeLocation = draft.location ? normalizeDukkanLocation(draft.location) : null;
+  const plainAddress = safeLocation && !isDukkanGoogleMapsUrl(safeLocation) ? safeLocation : null;
+  const mapsHref = resolveDukkanMapsHref(draft);
+
+  const heroMedia = safeHeroImage
+    ? `<figure class="hero-media"><img src="${text(safeHeroImage)}" alt="${text(draft.businessName)}" loading="lazy" decoding="async"></figure>`
+    : "";
+
+  const directionsBlock = `${plainAddress ? `<p>${text(plainAddress)}</p>\n` : ""}<p class="actions"><a class="cta" href="${text(mapsHref)}" target="_blank" rel="noopener">📍 Yol Tarifi Al</a></p>`;
+
   const proHead = pro
     ? `
 <meta name="robots" content="index, follow">
@@ -371,7 +411,11 @@ ${
 <meta property="og:locale" content="tr_TR">
 <meta property="og:site_name" content="${text(draft.businessName)}">
 <meta property="og:title" content="${text(title)}">
-<meta property="og:description" content="${text(description)}">
+<meta property="og:description" content="${text(description)}">${
+        safeHeroImage?.startsWith("https://")
+          ? `\n<meta property="og:image" content="${text(safeHeroImage)}">`
+          : ""
+      }
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="${text(title)}">
 <meta name="twitter:description" content="${text(description)}">
@@ -395,6 +439,24 @@ ${JSON_LD_OPEN}${jsonLdSafe(dukkanSchemaGraph(draft, description, faq))}</script
 <a class="cta" href="tel:+${phone}">Hemen ara</a>
 <a class="cta" href="${waHref}" target="_blank" rel="noopener">${text(cta)}</a>
 </p>`;
+
+  const heroCopy = `${mark}
+<p class="kicker">${text(sector.label)}</p>
+<p class="place">${text(draft.place)}</p>
+<h1>${text(draft.businessName)}</h1>
+<p class="lead">${text(sector.lead)}</p>
+${actions}`;
+
+  const heroBlock = safeHeroImage
+    ? `<section class="hero has-media">
+<div class="hero-copy">
+${heroCopy}
+</div>
+${heroMedia}
+</section>`
+    : `<section class="hero">
+${heroCopy}
+</section>`;
 
   const contactForm = `<form method="get" action="https://api.whatsapp.com/send" target="_blank">
 <input type="hidden" name="phone" value="${phone}">
@@ -427,14 +489,9 @@ ${css}
     return `${head}
 <body>
 <main>
-${mark}
-<p class="kicker">${text(sector.label)}</p>
-<p class="place">${text(draft.place)}</p>
-<h1>${text(draft.businessName)}</h1>
-<p class="lead">${text(sector.lead)}</p>
-${actions}
+${heroBlock}
 <h2>Hizmetler</h2>
-<ul>${services}</ul>
+<ul class="services">${services}</ul>
 ${packagesBlock}
 <h2>${text(sector.heading)}</h2>
 <p>${text(sector.body)}</p>
@@ -442,6 +499,7 @@ ${packagesBlock}
 ${reviewsBlock}
 ${faqBlock}
 <h2>İletişim</h2>
+${directionsBlock}
 ${contactForm}
 ${signature}
 </main>
@@ -473,14 +531,7 @@ ${dock}
 </nav>
 </header>
 <main class="wide" id="top">
-<section class="hero">
-${mark}
-<p class="kicker">${text(sector.label)}</p>
-<p class="place">${text(draft.place)}</p>
-<h1>${text(draft.businessName)}</h1>
-<p class="lead">${text(sector.lead)}</p>
-${actions}
-</section>
+${heroBlock}
 <section id="hakkimizda">
 <h2>${text(sector.heading)}</h2>
 <p>${text(sector.body)}</p>
@@ -488,7 +539,7 @@ ${actions}
 </section>
 <section id="hizmetler">
 <h2>Hizmetler</h2>
-<ul class="cards">${services}</ul>
+<ul class="services cards">${services}</ul>
 </section>
 <section id="surec">
 <h2>Nasıl çalışırız?</h2>
@@ -500,6 +551,7 @@ ${faqBlock}
 <section id="iletisim">
 <h2>İletişim</h2>
 <p>${text(draft.place)}</p>
+${directionsBlock}
 ${contactForm}
 </section>
 </main>
