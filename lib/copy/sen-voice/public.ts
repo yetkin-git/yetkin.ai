@@ -31,6 +31,8 @@ const TR_BENCH_COUNT_WORDS = ["Sıfır", "Bir", "İki", "Üç", "Dört", "Beş",
 const BENCH_COUNT_WORD = TR_BENCH_COUNT_WORDS[BENCH_COUNT] ?? String(BENCH_COUNT);
 
 const PROFIT_AUDIT_HREF = "/pazaryeri-kar-hesaplama" as const;
+const POS_FEE_AUDIT_HREF = "/sanal-pos-komisyon-hesaplama" as const;
+const DESI_SHIPPING_AUDIT_HREF = "/kargo-desi-hesaplama" as const;
 const PROFIT_AUDIT_LINK_LABEL =
   "Kayıt olmadan hemen dene: Ücretsiz Pazaryeri Kâr Hesaplama" as const;
 const TEZGAH_HUB_HREF = "/tezgah" as const;
@@ -282,6 +284,20 @@ export const PUBLIC_SEN = {
         href: PROFIT_AUDIT_HREF,
         kind: "tool",
         cta: "Kârı hesapla",
+      },
+      {
+        title: "Sanal POS Komisyon Hesaplama",
+        body: "Satış tutarı, komisyon, sabit ücret ve taksitten net tahsilatı ve efektif maliyeti kayıt olmadan görürsün.",
+        href: POS_FEE_AUDIT_HREF,
+        kind: "tool",
+        cta: "POS maliyetini hesapla",
+      },
+      {
+        title: "Kargo Desi Hesaplama",
+        body: "En, boy ve yükseklikten desiyi bul; tahmini kargo maliyetini kayıt olmadan görürsün.",
+        href: DESI_SHIPPING_AUDIT_HREF,
+        kind: "tool",
+        cta: "Desiyi hesapla",
       },
     ],
   },

@@ -23,6 +23,10 @@ type DeskOrder = {
   totalLabel: string;
   status: "NEW" | "PREPARED" | "SHIPPED" | "DELIVERED" | "CANCELED";
   statusLabel: string;
+  supplierLinked?: boolean;
+  supplierForwardMode?: "MANUAL_ONE_CLICK" | "AUTO_ON_ORDER" | null;
+  supplierForwardStatus?: "QUEUED" | "SENT" | "ACKED" | "FAILED" | null;
+  supplierCargoTrackingCode?: string;
 };
 
 type DeskLabel = {
@@ -165,6 +169,61 @@ export function FulfillmentDesk({ storeId }: { storeId: string | null }) {
     }
   }
 
+  async function forwardSupplier(order: DeskOrder) {
+    if (!storeId) {
+      return;
+    }
+    const data = await run(() =>
+      commerceMutate(`/api/commerce/stores/${storeId}/orders/${order.id}/forward-supplier`, "POST", {}, true),
+    );
+    if (data) {
+      setMessage("Sipariş tedarikçiye iletildi.");
+    }
+  }
+
+  function forwardBadge(order: DeskOrder): string | null {
+    if (!order.supplierLinked && !order.supplierForwardStatus) {
+      return null;
+    }
+    const status = order.supplierForwardStatus;
+    const auto = order.supplierForwardMode === "AUTO_ON_ORDER";
+    if (status === "ACKED") {
+      return order.supplierCargoTrackingCode
+        ? `${auto ? "Otomatik İletildi · " : ""}Tedarikçi ACK · kargo ${order.supplierCargoTrackingCode}`
+        : `${auto ? "Otomatik İletildi · " : ""}Tedarikçi ACK`;
+    }
+    if (status === "SENT") {
+      return auto ? "Otomatik İletildi" : "Tedarikçiye iletildi";
+    }
+    if (status === "FAILED") {
+      return auto ? "Otomatik iletim başarısız" : "Tedarikçi iletimi başarısız";
+    }
+    if (status === "QUEUED") {
+      return auto ? "Otomatik iletim kuyruğunda" : "Tedarikçi kuyruğunda";
+    }
+    return auto ? "Otomatik iletim açık" : "Tedarikçi bağlantılı";
+  }
+
+  function showForwardButton(order: DeskOrder): boolean {
+    if (!order.supplierLinked) {
+      return false;
+    }
+    if (order.status !== "NEW" && order.status !== "PREPARED") {
+      return false;
+    }
+    if (order.supplierForwardStatus === "ACKED") {
+      return false;
+    }
+    // Otomatik modda başarılı iletimde buton gizlenir; FAILED’da yeniden deneme açık kalır.
+    if (
+      order.supplierForwardMode === "AUTO_ON_ORDER" &&
+      (order.supplierForwardStatus === "SENT" || order.supplierForwardStatus === "QUEUED")
+    ) {
+      return false;
+    }
+    return true;
+  }
+
   function printOne(order: DeskOrder) {
     if (!desk) {
       return;
@@ -296,10 +355,36 @@ export function FulfillmentDesk({ storeId }: { storeId: string | null }) {
                         {order.customerName} · {order.totalLabel}
                       </p>
                       <p className="mt-1 text-xs">{order.items.map((item) => `${item.sku} ×${item.quantity}`).join(", ")}</p>
+                      {forwardBadge(order) ? (
+                        <p
+                          className={`mt-1 text-xs font-medium ${
+                            order.supplierForwardStatus === "FAILED"
+                              ? "text-[var(--rose)]"
+                              : order.supplierForwardStatus === "ACKED"
+                                ? "text-emerald-700"
+                                : "text-[var(--muted)]"
+                          }`}
+                        >
+                          {forwardBadge(order)}
+                        </p>
+                      ) : null}
                       <div className="mt-2 flex flex-wrap gap-2">
                         <Button type="button" size="sm" variant="outline" onClick={() => printOne(order)}>
                           Barkodlu etiket yazdır
                         </Button>
+                        {showForwardButton(order) ? (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={pending}
+                            onClick={() => void forwardSupplier(order)}
+                          >
+                            {order.supplierForwardStatus === "SENT" || order.supplierForwardStatus === "FAILED"
+                              ? "Tedarikçiye yeniden ilet"
+                              : "Tedarikçiye İlet"}
+                          </Button>
+                        ) : null}
                         {order.status === "NEW" ? (
                           <Button type="button" size="sm" disabled={pending} onClick={() => void markPrepared(order.id)}>
                             Hazırlandı işaretle

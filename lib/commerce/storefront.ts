@@ -41,6 +41,7 @@ export type StorefrontLine = {
 };
 
 export type StorefrontView = {
+  storeId: string;
   name: string;
   slug: string;
   lines: StorefrontLine[];
@@ -104,5 +105,5 @@ export function projectStorefront(input: {
       });
     }
   }
-  return { name: input.store.name, slug: input.store.slug, lines };
+  return { storeId: input.store.id, name: input.store.name, slug: input.store.slug, lines };
 }

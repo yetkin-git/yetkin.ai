@@ -10,7 +10,14 @@
 
 import { academyCourseOffersFreePreview } from "@/lib/kernel/catalog-ids/free-preview";
 import { canEnterJunior } from "@/lib/kernel/security/junior-gate";
-import { ga4ConnectSrcExtra, ga4ImgSrcExtra, ga4ScriptSrcExtra } from "@/lib/kernel/telemetry/csp";
+import {
+  ga4ConnectSrcExtra,
+  ga4ImgSrcExtra,
+  ga4ScriptSrcExtra,
+  storefrontPixelConnectSrcExtra,
+  storefrontPixelImgSrcExtra,
+  storefrontPixelScriptSrcExtra,
+} from "@/lib/kernel/telemetry/csp";
 import { isGa4PrivatePath } from "@/lib/kernel/telemetry/ga4-privacy";
 import { readMediaPublicBaseUrl } from "@/lib/media/public-url";
 import { isFrozenShellPagePath } from "../compliance/circuit-breakers";
@@ -357,12 +364,16 @@ export function buildEdgeCsp(
   const upgrade = env.NODE_ENV === "production" ? "; upgrade-insecure-requests" : "";
   const cdn = mediaCdnCspOrigin(env);
   const omitGa = pathname != null && isGa4PrivatePath(pathname);
+  const onStorefront = pathname != null && pathname.startsWith("/magaza/");
   const gaScript = omitGa ? "" : ga4ScriptSrcExtra(env);
   const gaConnect = omitGa ? "" : ga4ConnectSrcExtra(env);
   const gaImg = omitGa ? "" : ga4ImgSrcExtra(env);
+  const storeScript = onStorefront ? storefrontPixelScriptSrcExtra() : "";
+  const storeConnect = onStorefront ? storefrontPixelConnectSrcExtra() : "";
+  const storeImg = onStorefront ? storefrontPixelImgSrcExtra() : "";
   const imgSrc = cdn
-    ? `img-src 'self' data: blob: ${cdn} ${EDGE_CSP_R2_MEDIA_ORIGIN}${gaImg}`
-    : `img-src 'self' data: blob: ${EDGE_CSP_R2_MEDIA_ORIGIN}${gaImg}`;
+    ? `img-src 'self' data: blob: ${cdn} ${EDGE_CSP_R2_MEDIA_ORIGIN}${gaImg}${storeImg}`
+    : `img-src 'self' data: blob: ${EDGE_CSP_R2_MEDIA_ORIGIN}${gaImg}${storeImg}`;
   const mediaSrc = cdn ? `${EDGE_CSP_MEDIA_SRC_DIRECTIVE} ${cdn}` : EDGE_CSP_MEDIA_SRC_DIRECTIVE;
   return (
     "default-src 'self'; " +
@@ -376,8 +387,8 @@ export function buildEdgeCsp(
     // Cloudflare Email Obfuscation `/cdn-cgi/scripts/.../email-decode.min.js` basar.
     // Nonce + strict-dynamic host allowlist'i yok sayar; script allowlist'e eklenmez.
     // Ham `user@host` HTML'de durmaz (JSON-LD \\u0040, mailto %40, etiket parçalı).
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${scriptEval} ${EDGE_CSP_PAYTR_SCRIPT_SRC}${gaScript}; ` +
-    `${EDGE_CSP_CONNECT_SRC_DIRECTIVE}${gaConnect}; ` +
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${scriptEval} ${EDGE_CSP_PAYTR_SCRIPT_SRC}${gaScript}${storeScript}; ` +
+    `${EDGE_CSP_CONNECT_SRC_DIRECTIVE}${gaConnect}${storeConnect}; ` +
     `${mediaSrc}; ` +
     EDGE_CSP_FRAME_SRC_DIRECTIVE +
     upgrade

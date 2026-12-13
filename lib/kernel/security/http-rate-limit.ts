@@ -111,6 +111,9 @@ export const HTTP_RATE_LIMITS = {
   socialWebhookIp: { keyPrefix: "social-webhook-ip", limit: 120, windowMs: TEN_MINUTES_MS },
   /** Kamu web destek formu — IP başına. */
   supportContactIp: { keyPrefix: "support-contact-ip", limit: 8, windowMs: TEN_MINUTES_MS },
+  /** Kamu vitrin kupon quote — stok düşmez; IP burst. */
+  storefrontQuoteIp: { keyPrefix: "storefront-quote-ip", limit: 30, windowMs: TEN_MINUTES_MS },
+  storefrontCheckoutIp: { keyPrefix: "storefront-checkout-ip", limit: 12, windowMs: TEN_MINUTES_MS },
   /** Destek masası yazmaları — Super Admin; çift tık / burst. */
   supportWriteIp: { keyPrefix: "support-write-ip", limit: 30, windowMs: TEN_MINUTES_MS },
   /** Resend inbound webhook — imza doğrulaması öncesi gövde patlamasını keser. */

@@ -45,7 +45,12 @@ export const MAGAZAM_SEN = {
     store: { DRAFT: "Taslak", ACTIVE: "Açık" },
     product: { DRAFT: "Taslak", ACTIVE: "Açık", ARCHIVED: "Arşiv" },
     variant: { DRAFT: "Taslak", ACTIVE: "Açık", PASSIVE: "Pasif" },
-    source: { MANUAL: "Elle", MANUAL_CSV: "CSV", TEZGAH_PAZARYERI: "Tezgâh" },
+    source: {
+      MANUAL: "Elle",
+      MANUAL_CSV: "CSV",
+      TEZGAH_PAZARYERI: "Tezgâh",
+      SUPPLIER_FEED: "Tedarikçi",
+    },
     sync: { PENDING: "Bekliyor", SYNCED: "Eşitlendi", FAILED: "Takıldı" },
     movement: { INBOUND: "Giriş", ADJUSTMENT: "Düzeltme", RETURN: "İade", SALE: "Satış" },
     direction: { IN: "Giriş", OUT: "Çıkış" },

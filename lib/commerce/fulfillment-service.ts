@@ -99,9 +99,10 @@ export async function upsertFulfillmentDraft(draft: FulfillmentDraft): Promise<v
     select: { id: true, status: true },
   });
   if (!existing) {
+    const createdId = randomUUID();
     await prisma.commerceFulfillmentOrder.create({
       data: {
-        id: randomUUID(),
+        id: createdId,
         storeId: draft.storeId,
         channel: draft.channel,
         externalOrderNo: draft.externalOrderNo,
@@ -116,6 +117,22 @@ export async function upsertFulfillmentDraft(draft: FulfillmentDraft): Promise<v
         slaDeadlineAt: slaDeadline(draft.now),
       },
     });
+    if (draft.status === "NEW") {
+      try {
+        const { autoForwardSuppliersForFulfillment } = await import(
+          "@/lib/commerce/supplier/forward"
+        );
+        await autoForwardSuppliersForFulfillment({
+          storeId: draft.storeId,
+          fulfillmentOrderId: createdId,
+          itemsJson: draft.items,
+          customerName: draft.customerName,
+          shippingAddress: draft.shippingAddress,
+        });
+      } catch {
+        // İleti kuyruğu başarısız olsa da sipariş kaydı düşmez.
+      }
+    }
     return;
   }
   if (draft.status === "CANCELED" && (existing.status === "NEW" || existing.status === "PREPARED")) {
@@ -148,7 +165,101 @@ export async function listFulfillmentOrders(
     orderBy: { createdAt: "desc" },
     take: 200,
   });
-  const orders = rows.map((row) => orderJson(row));
+  const prisma = getPrisma();
+  const forwards = await prisma.supplierOrderForward.findMany({
+    where: { storeId, fulfillmentOrderId: { in: rows.map((row) => row.id) } },
+    select: {
+      fulfillmentOrderId: true,
+      status: true,
+      cargoTrackingCode: true,
+      supplierId: true,
+    },
+  });
+  const forwardByOrder = new Map<string, (typeof forwards)[number]>();
+  for (const forward of forwards) {
+    const prior = forwardByOrder.get(forward.fulfillmentOrderId);
+    if (!prior || prior.status === "FAILED") {
+      forwardByOrder.set(forward.fulfillmentOrderId, forward);
+    }
+  }
+  const allSkus = new Set<string>();
+  for (const row of rows) {
+    for (const item of readFulfillmentItems(row.itemsJson)) {
+      if (item.sku) {
+        allSkus.add(item.sku);
+      }
+    }
+  }
+  const linkedSkus = new Set<string>();
+  const skuForwardMode = new Map<string, "MANUAL_ONE_CLICK" | "AUTO_ON_ORDER">();
+  if (allSkus.size > 0) {
+    const linkedProducts = await prisma.commerceProduct.findMany({
+      where: {
+        storeId,
+        supplierLinkId: { not: null },
+        source: "SUPPLIER_FEED",
+        OR: [{ sku: { in: [...allSkus] } }, { variants: { some: { sku: { in: [...allSkus] } } } }],
+      },
+      select: {
+        sku: true,
+        variants: { select: { sku: true } },
+        supplierLink: { select: { supplierId: true, forwardMode: true } },
+      },
+    });
+    const supplierIds = [
+      ...new Set(
+        linkedProducts
+          .map((product) => product.supplierLink?.supplierId)
+          .filter((id): id is string => Boolean(id)),
+      ),
+    ];
+    const storeModes = supplierIds.length
+      ? await prisma.storeSupplierLink.findMany({
+          where: {
+            storeId,
+            supplierId: { in: supplierIds },
+            catalogItemId: null,
+            status: { in: ["ACTIVE", "PENDING"] },
+          },
+          select: { supplierId: true, forwardMode: true },
+        })
+      : [];
+    const modeBySupplier = new Map(storeModes.map((row) => [row.supplierId, row.forwardMode]));
+    for (const product of linkedProducts) {
+      const mode =
+        (product.supplierLink
+          ? modeBySupplier.get(product.supplierLink.supplierId) ?? product.supplierLink.forwardMode
+          : null) ?? "MANUAL_ONE_CLICK";
+      linkedSkus.add(product.sku);
+      skuForwardMode.set(product.sku, mode);
+      for (const variant of product.variants) {
+        linkedSkus.add(variant.sku);
+        skuForwardMode.set(variant.sku, mode);
+      }
+    }
+  }
+  const orders = rows.map((row) => {
+    const base = orderJson(row);
+    const forward = forwardByOrder.get(row.id);
+    const items = readFulfillmentItems(row.itemsJson);
+    const supplierLinked =
+      Boolean(forward) || items.some((item) => linkedSkus.has(item.sku));
+    const linkedModes = items
+      .map((item) => skuForwardMode.get(item.sku))
+      .filter((mode): mode is "MANUAL_ONE_CLICK" | "AUTO_ON_ORDER" => Boolean(mode));
+    const supplierForwardMode = linkedModes.includes("AUTO_ON_ORDER")
+      ? "AUTO_ON_ORDER"
+      : linkedModes.includes("MANUAL_ONE_CLICK")
+        ? "MANUAL_ONE_CLICK"
+        : null;
+    return {
+      ...base,
+      supplierLinked,
+      supplierForwardMode,
+      supplierForwardStatus: forward?.status ?? null,
+      supplierCargoTrackingCode: forward?.cargoTrackingCode || row.cargoTrackingCode || "",
+    };
+  });
   return {
     ok: true,
     data: {

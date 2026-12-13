@@ -118,6 +118,7 @@ model User {
   commerceSubscriptions    CommerceSubscription[]
   inventoryTransactions    InventoryTransaction[]
   stockLedgers             StockLedger[]
+  supplierProfiles         SupplierProfile[]
   hibeCompanyProfile       HibeCompanyProfile?
   hibeDossiers             HibeDossier[]
   hibeApplications         HibeApplication[]

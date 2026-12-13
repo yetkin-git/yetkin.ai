@@ -6,10 +6,22 @@ export const COMMERCE_CREDENTIAL_SEAL_PREFIX = "ccred1:" as const;
 
 export const COMMERCE_CREDENTIAL_ENCRYPTION_ENV = "COMMERCE_CREDENTIAL_ENCRYPTION_KEY" as const;
 
-export type CommerceCredentialField = "supplier" | "apiKey" | "apiSecret" | "refreshToken";
+export type CommerceCredentialField =
+  | "supplier"
+  | "apiKey"
+  | "apiSecret"
+  | "refreshToken"
+  | "merchantId"
+  | "salt";
 
-/** Pazaryeri çifti ve kokpit kanalları. Düz anahtar bu birliğin dışında durmaz. */
-export type CommerceSealChannel = CommerceChannelName | "AMAZON" | "N11" | "OWN_STORE";
+/** Pazaryeri çifti, kokpit kanalları ve BYO-POS (PayTR / iyzico). Düz anahtar bu birliğin dışında durmaz. */
+export type CommerceSealChannel =
+  | CommerceChannelName
+  | "AMAZON"
+  | "N11"
+  | "OWN_STORE"
+  | "PAYTR"
+  | "IYZICO";
 
 export class CommerceCredentialSealError extends Error {
   constructor(message: string) {

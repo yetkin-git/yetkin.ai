@@ -28,7 +28,7 @@ export const CAREER_DESK_BENCHES: Record<CareerDeskKind, readonly { tool: Tezgah
   ],
   MARKETPLACE_SEO: [{ tool: "pazaryeri", label: "Pazaryeri Ürün Listesi" }],
   ADS_MANAGEMENT: [{ tool: "reklam", label: "Reklam Metni Paketi" }],
-  SITE_EDIT: [{ tool: "saas-builder", label: "Siteye Eklenecek Küçük Araç" }],
+  SITE_EDIT: [{ tool: "saas-builder", label: "Web Widget'ı (Site Eklentisi)" }],
 };
 
 export function careerDeskStatusLabel(status: CareerDeskStatus): string {

@@ -744,7 +744,7 @@ export const TEZGAH_TOOLS: readonly TezgahTool[] = [
   },
   {
     id: "saas-builder",
-    label: "Siteye Eklenecek Küçük Araç",
+    label: "Web Widget'ı (Site Eklentisi)",
     blurb:
       "Kargo, kâr, fiyat, sipariş, randevu, sayaç ve SSS için sekiz hazır araç. Ne istediğini yaz, önizle ve indir.",
     fileStem: "mini-saas",

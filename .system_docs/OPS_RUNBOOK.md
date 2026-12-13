@@ -100,6 +100,7 @@ Postgres yedeği yalnız lab loopback `yetkin_rail_lab` içindir. Hosted dump bu
 |-------|--------|
 | Veritabanı | [`ops/ops-db.md`](ops/ops-db.md) |
 | PayTR | [`ops/ops-paytr.md`](ops/ops-paytr.md) |
+| BYO-POS (satıcı POS) | [`ops/ops-byo-pos.md`](ops/ops-byo-pos.md) — platform merchant / reconcile dışı |
 | Inngest | [`ops/ops-inngest.md`](ops/ops-inngest.md) |
 | Sosyal | [`ops/ops-sosyal.md`](ops/ops-sosyal.md) |
 | Destek | [`ops/ops-destek.md`](ops/ops-destek.md) |

@@ -157,6 +157,37 @@ export function patchProduct(deps: CommerceHandlerDeps, request: Request, storeI
     if (!body.ok) {
       return { ok: false, status: 400, error: body.error };
     }
+    if (
+      body.value != null &&
+      typeof body.value === "object" &&
+      !Array.isArray(body.value) &&
+      (body.value as Record<string, unknown>).status === "ACTIVE"
+    ) {
+      const { getCommerceProduct } = await import("@/lib/commerce/service");
+      const current = await getCommerceProduct(deps.repository(), user.id, storeId, productId);
+      if (current.ok) {
+        const product = current.data.product as {
+          title?: string;
+          description?: string;
+          category?: string;
+        };
+        const patch = body.value as Record<string, unknown>;
+        const { assertSupplierFeedProductPublish } = await import("@/lib/commerce/supplier/import-rewrite");
+        const copyDenied = await assertSupplierFeedProductPublish(storeId, productId, {
+          status: "ACTIVE",
+          title: typeof patch.title === "string" ? patch.title.trim() : String(product.title ?? ""),
+          description:
+            typeof patch.description === "string"
+              ? patch.description.trim()
+              : String(product.description ?? ""),
+          category:
+            typeof patch.category === "string" ? patch.category.trim() : String(product.category ?? ""),
+        });
+        if (!copyDenied.ok) {
+          return { ok: false, status: copyDenied.status, error: copyDenied.error };
+        }
+      }
+    }
     return patchCommerceProduct(deps.repository(), user.id, storeId, productId, body.value);
   });
 }
@@ -175,6 +206,21 @@ export function patchVariant(deps: CommerceHandlerDeps, request: Request, storeI
     const body = await readBody(request);
     if (!body.ok) {
       return { ok: false, status: 400, error: body.error };
+    }
+    if (
+      body.value != null &&
+      typeof body.value === "object" &&
+      !Array.isArray(body.value) &&
+      "amountMinor" in (body.value as Record<string, unknown>)
+    ) {
+      const amount = (body.value as Record<string, unknown>).amountMinor;
+      if (typeof amount === "number") {
+        const { assertVariantSalePriceFloor } = await import("@/lib/commerce/supplier/floor-lock");
+        const floorDenied = await assertVariantSalePriceFloor(storeId, variantId, amount);
+        if (floorDenied) {
+          return floorDenied;
+        }
+      }
     }
     return patchCommerceVariant(deps.repository(), user.id, storeId, variantId, body.value);
   });

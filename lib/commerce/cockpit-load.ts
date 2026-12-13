@@ -154,7 +154,12 @@ function parseProduct(value: unknown): CockpitProduct | null {
   if (!id || !storeId || !title || description == null || !category || other == null || !source || !status || !updatedAt) {
     return null;
   }
-  if (source !== "MANUAL" && source !== "MANUAL_CSV" && source !== "TEZGAH_PAZARYERI") {
+  if (
+    source !== "MANUAL" &&
+    source !== "MANUAL_CSV" &&
+    source !== "TEZGAH_PAZARYERI" &&
+    source !== "SUPPLIER_FEED"
+  ) {
     return null;
   }
   if (status !== "DRAFT" && status !== "ACTIVE" && status !== "ARCHIVED") {

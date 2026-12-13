@@ -3,7 +3,10 @@ import { CommerceDown } from "@/components/commerce/commerce-down";
 import { CommerceFrame } from "@/components/commerce/commerce-frame";
 import { cockpitHref } from "@/components/commerce/href";
 import { CommerceStatusBadge } from "@/components/commerce/status-badge";
+import { StoreCouponsPanel } from "@/components/commerce/store-coupons-panel";
 import { StoreIdentityForm } from "@/components/commerce/store-identity-form";
+import { StorePixelsForm } from "@/components/commerce/store-pixels-form";
+import { StorePosForm } from "@/components/commerce/store-pos-form";
 import { StorefrontBridge } from "@/components/commerce/storefront-bridge";
 import { Card } from "@/components/ui/card";
 import { LinkButton } from "@/components/ui/link-button";
@@ -116,6 +119,15 @@ export default async function MagazamHomePage({ params }: { params: Promise<{ st
           <LinkButton href={cockpitHref(`/magazam/${store.value.id}/lisans`)} variant="outline" className="mt-4">
             {licenseLabel}
           </LinkButton>
+        </Card>
+        <Card title="Vitrin pikselleri">
+          <StorePixelsForm storeId={store.value.id} />
+        </Card>
+        <Card title="İndirim kuponları">
+          <StoreCouponsPanel storeId={store.value.id} />
+        </Card>
+        <Card title="Kendi POS’um">
+          <StorePosForm storeId={store.value.id} />
         </Card>
       </div>
     </CommerceFrame>

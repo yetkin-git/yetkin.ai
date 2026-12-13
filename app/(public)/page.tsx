@@ -128,6 +128,8 @@ const TRACK_TONE_BY_HREF: Record<string, TrackTone> = {
 const RESOURCE_ICON_BY_HREF: Record<string, LucideIcon> = {
   "/tetkik": ScanSearch,
   "/pazaryeri-kar-hesaplama": Calculator,
+  "/sanal-pos-komisyon-hesaplama": Calculator,
+  "/kargo-desi-hesaplama": Calculator,
   "/sozluk": BookOpen,
   "/rehber": FileText,
   "/career/vitrin": BadgeCheck,

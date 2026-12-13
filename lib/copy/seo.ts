@@ -219,6 +219,32 @@ export const PAGE_SEO = {
       "n11 komisyon hesabı",
     ],
   },
+  sanalPosKomisyon: {
+    title: "Sanal POS komisyon hesaplama, kayıt gerekmez",
+    description:
+      "PayTR, iyzico ve Param için yüzde komisyon, sabit ücret ve taksitle net tahsilatı ve efektif maliyeti kayıt olmadan hesapla.",
+    path: "/sanal-pos-komisyon-hesaplama",
+    image: DEFAULT_OG_IMAGE,
+    keywords: [
+      "sanal pos komisyon hesaplama",
+      "paytr komisyon",
+      "iyzico komisyon hesabı",
+      "pos net tahsilat",
+    ],
+  },
+  kargoDesi: {
+    title: "Kargo desi hesaplama, kayıt gerekmez",
+    description:
+      "En, boy ve yükseklikten desiyi bul; sektör baremine göre tahmini kargo maliyetini kayıt olmadan hesapla.",
+    path: "/kargo-desi-hesaplama",
+    image: DEFAULT_OG_IMAGE,
+    keywords: [
+      "kargo desi hesaplama",
+      "desi nasıl hesaplanır",
+      "kargo ücreti hesaplama",
+      "hacimsel ağırlık",
+    ],
+  },
   about: {
     title: "Hakkımızda — günlük iş yükünü azaltan AI araçları",
     description:
@@ -313,6 +339,8 @@ export const SITEMAP_STATIC_PATHS = [
   PAGE_SEO.sozluk.path,
   PAGE_SEO.tetkik.path,
   PAGE_SEO.pazaryeriKar.path,
+  PAGE_SEO.sanalPosKomisyon.path,
+  PAGE_SEO.kargoDesi.path,
   // SEO Tedavi (Faz 2): `/hakkimizda` ve `/iletisim` önce yalnız yasal footer
   // listesinden (`LEGAL_FOOTER_LINKS`) sızıyordu. Footer'dan bir satır çıkarsa
   // iki kamu sayfası site haritasından sessizce düşerdi. Artık açık kayıt.
@@ -445,7 +473,9 @@ export function sitemapRoutePolicy(path: string): {
     path === "/career/vitrin" ||
     path === "/sozluk" ||
     path === "/tetkik" ||
-    path === PAGE_SEO.pazaryeriKar.path
+    path === PAGE_SEO.pazaryeriKar.path ||
+    path === PAGE_SEO.sanalPosKomisyon.path ||
+    path === PAGE_SEO.kargoDesi.path
   ) {
     return { changeFrequency: "weekly", priority: 0.8 };
   }

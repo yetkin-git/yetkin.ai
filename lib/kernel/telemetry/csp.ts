@@ -44,3 +44,26 @@ export function ga4ImgSrcExtra(env: Ga4CspEnv): string {
     ? " https://www.google-analytics.com https://*.google-analytics.com https://www.googletagmanager.com"
     : "";
 }
+
+/**
+ * Satıcı vitrin pikselleri — sabit allowlist (mağaza bazlı dinamik değil).
+ * Platform GA4 env kapısından bağımsız; `/magaza/*` etiketleri bu kökenleri kullanır.
+ */
+const STOREFRONT_PIXEL_SCRIPT =
+  " https://www.googletagmanager.com https://connect.facebook.net https://analytics.tiktok.com";
+const STOREFRONT_PIXEL_CONNECT =
+  " https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://www.facebook.com https://connect.facebook.net https://analytics.tiktok.com https://*.tiktok.com";
+const STOREFRONT_PIXEL_IMG =
+  " https://www.google-analytics.com https://*.google-analytics.com https://www.googletagmanager.com https://www.facebook.com https://www.facebook.com/tr/ https://analytics.tiktok.com";
+
+export function storefrontPixelScriptSrcExtra(): string {
+  return STOREFRONT_PIXEL_SCRIPT;
+}
+
+export function storefrontPixelConnectSrcExtra(): string {
+  return STOREFRONT_PIXEL_CONNECT;
+}
+
+export function storefrontPixelImgSrcExtra(): string {
+  return STOREFRONT_PIXEL_IMG;
+}

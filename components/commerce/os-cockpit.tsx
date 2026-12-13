@@ -16,6 +16,7 @@ import { IconMessage, IconPlug, IconShield, IconSpark, IconStore } from "@/compo
 import { FulfillmentDesk } from "@/components/commerce/fulfillment-desk";
 import { ProductCardStudio } from "@/components/commerce/product-card-studio";
 import { ProfitEnginesPanel } from "@/components/commerce/profit-engines-panel";
+import { SupplierCatalogPanel } from "@/components/commerce/supplier-catalog-panel";
 import { CAREER_DESK_KINDS, careerDeskStatusLabel } from "@/lib/career/desk-brief";
 import { formatTryMinor } from "@/lib/commerce/storefront";
 import { adPackageHref, grantDossierHrefForStore } from "@/lib/commerce/os-growth";
@@ -505,6 +506,7 @@ export function EcommerceOsCockpit({
       ) : null}
       {tab === "havuz" ? (
         <PoolTab
+          storeId={view.selectedStoreId ?? ""}
           products={view.products}
           qty={qty}
           pending={pending}
@@ -571,6 +573,7 @@ export function EcommerceOsCockpit({
 }
 
 function PoolTab({
+  storeId,
   products,
   qty,
   pending,
@@ -579,6 +582,7 @@ function PoolTab({
   onDraft,
   onApprove,
 }: {
+  storeId: string;
   products: OsProductView[];
   qty: Record<string, string>;
   pending: boolean;
@@ -590,6 +594,7 @@ function PoolTab({
   return (
     <div className="mt-3 space-y-4">
       <ProductCardStudio prefill={prefill} />
+      {storeId ? <SupplierCatalogPanel storeId={storeId} /> : null}
       {products.length === 0 ? (
         <EmptyPoolCard
           title="Ürün havuzu boş"

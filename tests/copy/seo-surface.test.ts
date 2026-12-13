@@ -347,6 +347,8 @@ describe("Aşama 2 SEO — ürün odaları ve dinamik sitemap", () => {
       "/sozluk",
       "/tetkik",
       "/pazaryeri-kar-hesaplama",
+      "/sanal-pos-komisyon-hesaplama",
+      "/kargo-desi-hesaplama",
       // Faz 2 (SEO P2): footer'dan bağımsız açık kayıt.
       "/hakkimizda",
       "/iletisim",

@@ -28,6 +28,44 @@ enum CommerceCatalogSource {
   MANUAL
   MANUAL_CSV
   TEZGAH_PAZARYERI
+  SUPPLIER_FEED
+}
+
+enum SupplierFeedFormat {
+  XML
+  CSV
+  MANUAL
+}
+
+enum SupplierLinkStatus {
+  PENDING
+  ACTIVE
+  PAUSED
+  REVOKED
+}
+
+enum SupplierCatalogItemStatus {
+  ACTIVE
+  STALE
+  REMOVED
+}
+
+enum SupplierOrderForwardStatus {
+  QUEUED
+  SENT
+  ACKED
+  FAILED
+}
+
+/// Satıcının tedarikçi sipariş iletim tercihi.
+enum SupplierForwardMode {
+  MANUAL_ONE_CLICK
+  AUTO_ON_ORDER
+}
+
+enum StoreCouponType {
+  PERCENT_BPS
+  FIXED_MINOR
 }
 
 enum InventoryDirection {
@@ -88,6 +126,12 @@ enum SalesChannelStatus {
   DISCONNECTED
   CONNECTED
   ERROR
+}
+
+/// Vitrin BYO-POS. Platform merchant OID kullanılmaz; satıcının kendi hesabı.
+enum StorePosProvider {
+  PAYTR
+  IYZICO
 }
 
 enum CommerceInboxKind {
@@ -183,6 +227,11 @@ model CommerceStore {
   competitorQuotes  CommerceCompetitorQuote[]
   repriceLogs       CommerceRepriceLog[]
   fulfillmentOrders CommerceFulfillmentOrder[]
+  supplierLinks     StoreSupplierLink[]
+  supplierForwards  SupplierOrderForward[]
+  storefrontPixels  CommerceStorefrontPixels?
+  storeCoupons      CommerceStoreCoupon[]
+  posCredential     CommerceStorePosCredential?
 
   @@index([ownerUserId, createdAt])
   @@map("commerce_stores")
@@ -209,6 +258,7 @@ model CommerceFulfillmentOrder {
   updatedAt         DateTime                   @updatedAt @map("updated_at")
 
   store CommerceStore @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  supplierForwards SupplierOrderForward[]
 
   @@unique([storeId, channel, externalOrderNo])
   @@index([storeId, status, createdAt])
@@ -233,11 +283,14 @@ model CommerceProduct {
   /// Kritik eşik. 0 uyarıyı kapatır.
   criticalStockQty Int                   @default(0) @map("critical_stock_qty")
   source           CommerceCatalogSource
+  /// Tedarik köprüsü izi. Kaynak `SUPPLIER_FEED` iken dolu olabilir.
+  supplierLinkId   String?               @unique @map("supplier_link_id")
   status           CommerceProductStatus @default(DRAFT)
   createdAt        DateTime              @default(now()) @map("created_at")
   updatedAt        DateTime              @updatedAt @map("updated_at")
 
   store        CommerceStore        @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  supplierLink StoreSupplierLink?  @relation(fields: [supplierLinkId], references: [id], onDelete: SetNull)
   variants     CommerceVariant[]
   stockLedgers StockLedger[]
   inboxEntries CommerceInboxEntry[]
@@ -827,4 +880,199 @@ model CommerceRepriceLog {
 
   @@index([storeId, createdAt])
   @@map("commerce_reprice_logs")
+}
+
+/// Tedarikçi kimliği. Ödeme hesabı tutulmaz; iletişim ve feed adresi tutulur.
+model SupplierProfile {
+  id               String             @id @default(cuid())
+  ownerUserId      String             @map("owner_user_id")
+  displayName      String             @db.VarChar(120)
+  contactEmail     String             @db.VarChar(160)
+  contactPhone     String?            @db.VarChar(20)
+  /// Feed URL (https). Boşsa yalnız manuel / yükleme.
+  feedUrl          String?            @map("feed_url") @db.VarChar(500)
+  feedFormat       SupplierFeedFormat @default(CSV) @map("feed_format")
+  /// Feed auth varsa mühür; düz anahtar yazılmaz. AAD: feedAuth:supplierId:SUPPLIER
+  feedAuthSeal     String             @default("") @map("feed_auth_seal") @db.Text
+  feedAuthHint     String             @default("") @map("feed_auth_hint") @db.VarChar(4)
+  /// Sipariş iletisi: e-posta | HTTPS webhook | manuel panoya kopya
+  orderNotifyEmail String?            @map("order_notify_email") @db.VarChar(160)
+  orderWebhookUrl  String?            @map("order_webhook_url") @db.VarChar(500)
+  orderWebhookSeal String             @default("") @map("order_webhook_seal") @db.Text
+  /// Açık tedarikçi dizininde listelenir; satıcılar ID bilmeden bağlanabilir.
+  isPublicDirectory Boolean           @default(false) @map("is_public_directory")
+  categorySummary  String             @default("") @map("category_summary") @db.VarChar(120)
+  city             String             @default("") @db.VarChar(60)
+  /// VKN/TCKN sha256 — ham numara saklanmaz, dizin yanıtında sızmaz.
+  taxIdHash        String             @default("") @map("tax_id_hash") @db.VarChar(64)
+  /// Son 4 hane ipucu (feedAuthHint gibi); açık dizin yanıtında dönmez.
+  taxIdHint        String             @default("") @map("tax_id_hint") @db.VarChar(4)
+  /// Checksum doğrulandıysa true. Ham kimlik asla API'ye yazılmaz.
+  taxVerified      Boolean            @default(false) @map("tax_verified")
+  lastSyncedAt     DateTime?          @map("last_synced_at")
+  createdAt        DateTime           @default(now()) @map("created_at")
+  updatedAt        DateTime           @updatedAt @map("updated_at")
+
+  owner    User                    @relation(fields: [ownerUserId], references: [id], onDelete: Restrict)
+  items    SupplierCatalogItem[]
+  links    StoreSupplierLink[]
+  forwards SupplierOrderForward[]
+
+  @@index([ownerUserId, createdAt])
+  @@index([isPublicDirectory, displayName])
+  @@map("supplier_profiles")
+}
+
+/// Feed satırı. Satıcı kataloğuna kopyalanmadan önce burada yaşar.
+model SupplierCatalogItem {
+  id             String                    @id @default(cuid())
+  supplierId     String                    @map("supplier_id")
+  /// Tedarikçi SKU / barkod anahtarı (feed içi tekil).
+  externalSku    String                    @map("external_sku") @db.VarChar(64)
+  barcode        String?                   @db.VarChar(14)
+  title          String                    @db.VarChar(200)
+  description    String                    @db.Text
+  category       String                    @db.VarChar(80)
+  attributesJson Json                      @default("[]") @map("attributes_json")
+  imageUrlsJson  Json                      @default("[]") @map("image_urls_json")
+  /// Tedarikçi taban / alış fiyatı, kuruş. Satıcı satış fiyatı bu değerin altına inemez.
+  wholesaleMinor Int                       @map("wholesale_minor")
+  /// Önerilen MSRP (opsiyonel).
+  msrpMinor      Int?                      @map("msrp_minor")
+  /// Ayna stok. Merkez approvedStockQty değildir.
+  availableQty   Int                       @default(0) @map("available_qty")
+  desiGrams      Int                       @default(0) @map("desi_grams")
+  vatBps         Int                       @default(2000) @map("vat_bps")
+  status         SupplierCatalogItemStatus @default(ACTIVE)
+  contentHash    String                    @map("content_hash") @db.VarChar(64)
+  lastSeenAt     DateTime                  @map("last_seen_at")
+  createdAt      DateTime                  @default(now()) @map("created_at")
+  updatedAt      DateTime                  @updatedAt @map("updated_at")
+
+  supplier SupplierProfile     @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  links    StoreSupplierLink[]
+
+  @@unique([supplierId, externalSku])
+  @@index([supplierId, status, updatedAt])
+  @@map("supplier_catalog_items")
+}
+
+/// Mağaza ↔ tedarikçi bağlantısı + aktarılan ürün izi.
+model StoreSupplierLink {
+  id                String              @id @default(cuid())
+  storeId           String              @map("store_id")
+  supplierId        String              @map("supplier_id")
+  catalogItemId     String?             @map("catalog_item_id")
+  /// Denormalize ürün izi; Prisma ilişkisi `CommerceProduct.supplierLinkId` üzerindedir.
+  commerceProductId String?             @unique @map("commerce_product_id")
+  status            SupplierLinkStatus  @default(PENDING)
+  /// Sipariş iletimi: tek tıkla mi, sipariş gelince otomatik mi.
+  forwardMode       SupplierForwardMode @default(MANUAL_ONE_CLICK) @map("forward_mode")
+  /// Satıcının seçtiği hedef marj (bps). Taban = wholesale + marj.
+  targetMarginBps   Int                 @default(1500) @map("target_margin_bps")
+  /// true iken satış fiyatı wholesaleMinor altına yazılamaz (repricer + ürün PATCH).
+  floorLocked       Boolean             @default(true) @map("floor_locked")
+  /// AI özgünleştirme çıktısının hash'i; kopya içerik denetimi.
+  rewrittenHash     String              @default("") @map("rewritten_hash") @db.VarChar(64)
+  lastStockSyncAt   DateTime?           @map("last_stock_sync_at")
+  createdAt         DateTime            @default(now()) @map("created_at")
+  updatedAt         DateTime            @updatedAt @map("updated_at")
+
+  store       CommerceStore         @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  supplier    SupplierProfile       @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  catalogItem SupplierCatalogItem?  @relation(fields: [catalogItemId], references: [id], onDelete: SetNull)
+  product     CommerceProduct?
+  forwards    SupplierOrderForward[]
+
+  @@unique([storeId, catalogItemId])
+  @@index([storeId, status])
+  @@index([supplierId, status])
+  @@map("store_supplier_links")
+}
+
+/// Sipariş iletisi sicili. Para yok; fulfillment satırına bağlıdır.
+model SupplierOrderForward {
+  id                 String                     @id @default(cuid())
+  storeId            String                     @map("store_id")
+  supplierId         String                     @map("supplier_id")
+  fulfillmentOrderId String                     @map("fulfillment_order_id")
+  linkId             String?                    @map("link_id")
+  status             SupplierOrderForwardStatus @default(QUEUED)
+  payloadJson        String                     @map("payload_json") @db.Text
+  attemptCount       Int                        @default(0) @map("attempt_count")
+  lastError          String                     @default("") @map("last_error") @db.VarChar(500)
+  externalAckRef     String                     @default("") @map("external_ack_ref") @db.VarChar(64)
+  cargoTrackingCode  String                     @default("") @map("cargo_tracking_code") @db.VarChar(64)
+  sentAt             DateTime?                  @map("sent_at")
+  ackedAt            DateTime?                  @map("acked_at")
+  createdAt          DateTime                   @default(now()) @map("created_at")
+  updatedAt          DateTime                   @updatedAt @map("updated_at")
+
+  store       CommerceStore            @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  supplier    SupplierProfile          @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  fulfillment CommerceFulfillmentOrder @relation(fields: [fulfillmentOrderId], references: [id], onDelete: Restrict)
+  link        StoreSupplierLink?       @relation(fields: [linkId], references: [id], onDelete: SetNull)
+
+  @@unique([fulfillmentOrderId, supplierId])
+  @@index([storeId, status, createdAt])
+  @@map("supplier_order_forwards")
+}
+
+/// Satıcı vitrin ölçüm kimlikleri. Gizli token yok; yalnız Measurement / Pixel ID.
+model CommerceStorefrontPixels {
+  storeId          String   @id @map("store_id")
+  ga4MeasurementId String   @default("") @map("ga4_measurement_id") @db.VarChar(32)
+  metaPixelId      String   @default("") @map("meta_pixel_id") @db.VarChar(32)
+  tiktokPixelId    String   @default("") @map("tiktok_pixel_id") @db.VarChar(32)
+  /// Satıcı rızası: müşteri vitrinde üçüncü taraf etiket yüklenebilir.
+  enabled          Boolean  @default(false)
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  store CommerceStore @relation(fields: [storeId], references: [id], onDelete: Restrict)
+
+  @@map("commerce_storefront_pixels")
+}
+
+/// Mağaza içi indirim kuponu. Vitrin quote stok düşürmez.
+model CommerceStoreCoupon {
+  id               String         @id @default(cuid())
+  storeId          String         @map("store_id")
+  code             String         @db.VarChar(32)
+  type             StoreCouponType
+  value            Int
+  minSubtotalMinor Int            @default(0) @map("min_subtotal_minor")
+  maxRedemptions   Int?           @map("max_redemptions")
+  redeemedCount    Int            @default(0) @map("redeemed_count")
+  startsAt         DateTime       @map("starts_at")
+  endsAt           DateTime?      @map("ends_at")
+  active           Boolean        @default(true)
+  /// Tedarikçi taban kilidini aşamaz: net satış ≥ floor.
+  respectFloor     Boolean        @default(true) @map("respect_floor")
+  createdAt        DateTime       @default(now()) @map("created_at")
+
+  store CommerceStore @relation(fields: [storeId], references: [id], onDelete: Restrict)
+
+  @@unique([storeId, code])
+  @@index([storeId, active])
+  @@map("commerce_store_coupons")
+}
+
+/// Satıcının kendi PayTR / iyzico anahtarları. Düz anahtar yazılmaz; AAD `alan:storeId:PAYTR|IYZICO`.
+model CommerceStorePosCredential {
+  storeId         String             @id @map("store_id")
+  provider        StorePosProvider
+  /// Son 4 hane. GET yanıtında yalnız bu alan döner.
+  merchantIdHint  String             @map("merchant_id_hint") @db.VarChar(4)
+  merchantIdSeal  String             @map("merchant_id_seal") @db.Text
+  apiKeySeal      String             @map("api_key_seal") @db.Text
+  apiSecretSeal   String             @map("api_secret_seal") @db.Text
+  /// PayTR merchant_salt vb. iyzico'da boş kalabilir.
+  saltSeal        String             @default("") @map("salt_seal") @db.Text
+  status          SalesChannelStatus @default(DISCONNECTED)
+  lastError       String             @default("") @map("last_error") @db.VarChar(500)
+  updatedAt       DateTime           @updatedAt @map("updated_at")
+
+  store CommerceStore @relation(fields: [storeId], references: [id], onDelete: Restrict)
+
+  @@map("commerce_store_pos_credentials")
 }

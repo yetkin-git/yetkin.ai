@@ -38,7 +38,7 @@ export type CockpitProduct = {
   attributes: CockpitAttribute[];
   other: string;
   listingMarket: "trendyol" | "hepsiburada" | "amazon" | null;
-  source: "MANUAL" | "MANUAL_CSV" | "TEZGAH_PAZARYERI";
+  source: "MANUAL" | "MANUAL_CSV" | "TEZGAH_PAZARYERI" | "SUPPLIER_FEED";
   status: "DRAFT" | "ACTIVE" | "ARCHIVED";
   updatedAt: string;
   variants: CockpitVariant[];

@@ -23,6 +23,10 @@ export const COMMERCE_PLAN_FEATURES = [
   "competitorFeed",
   "bulkLabel",
   "priorityScan",
+  "supplierBridge",
+  "storePixels",
+  "storeCoupons",
+  "byoPos",
 ] as const;
 
 export type CommercePlanFeature = (typeof COMMERCE_PLAN_FEATURES)[number];
@@ -59,8 +63,9 @@ export const COMMERCE_PLANS: readonly CommercePlanSpec[] = [
       "250 SKU",
       "Sipariş operasyon masası ve barkodlu etiket",
       "Günlük kâr özeti",
+      "Vitrin pixel ve indirim kuponu",
     ],
-    features: [],
+    features: ["storePixels", "storeCoupons"],
   },
   {
     code: "GROWTH",
@@ -81,8 +86,21 @@ export const COMMERCE_PLANS: readonly CommercePlanSpec[] = [
       "Kampanya simülatörü",
       "Çok kaynaklı fırsat radarı",
       "CSV toplu işlem",
+      "Tedarikçi katalog köprüsü",
+      "Vitrin pixel ve indirim kuponu",
+      "Kendi POS ile vitrin tahsilatı",
     ],
-    features: ["repricer", "bundle", "campaign", "radar", "csv"],
+    features: [
+      "repricer",
+      "bundle",
+      "campaign",
+      "radar",
+      "csv",
+      "supplierBridge",
+      "storePixels",
+      "storeCoupons",
+      "byoPos",
+    ],
   },
   {
     code: "SCALE",
@@ -99,6 +117,9 @@ export const COMMERCE_PLANS: readonly CommercePlanSpec[] = [
       "Öncelikli tarama",
       "Toplu etiket ve depo toplama listesi",
       "API rakip besleme erişimi",
+      "Tedarik köprüsü (öncelikli feed)",
+      "Vitrin pixel ve indirim kuponu",
+      "Kendi POS ile vitrin tahsilatı",
     ],
     features: [
       "repricer",
@@ -109,6 +130,10 @@ export const COMMERCE_PLANS: readonly CommercePlanSpec[] = [
       "competitorFeed",
       "bulkLabel",
       "priorityScan",
+      "supplierBridge",
+      "storePixels",
+      "storeCoupons",
+      "byoPos",
     ],
   },
 ] as const;
@@ -215,6 +240,14 @@ export function featureUpgradeMessage(feature: CommercePlanFeature): string {
       return "Toplu etiket Kurumsal planda. Planını yükselt, seçilenlere bas.";
     case "priorityScan":
       return "Öncelikli tarama Kurumsal planda. Planını yükselt, kuyruğa gir.";
+    case "supplierBridge":
+      return "Tedarik köprüsü Büyüme planında. Planını yükselt, katalogu bağla.";
+    case "storePixels":
+      return "Vitrin piksel ayarı için açık lisans gerekir. Lisans ekranından paket seç.";
+    case "storeCoupons":
+      return "Mağaza kuponu için açık lisans gerekir. Lisans ekranından paket seç.";
+    case "byoPos":
+      return "Kendi POS ile tahsilat Büyüme planında. Planını yükselt, PayTR veya iyzico anahtarını bağla.";
   }
 }
 
