@@ -227,6 +227,11 @@ describe("tezgâh tetkik ömür boyu kota", () => {
     expect(tezgahPoolQuotaLineForLane("tetkik", 0, 1, "pro")).toContain("Ömür boyu");
     expect(tezgahPoolQuotaLineForLane("lite", 27, 30)).toBe("Kalan üretim hakkı: 27 / 30");
     expect(tezgahPoolQuotaLineForLane("free_template", 1, 1, "pro")).toBe(TEZGAH_TEMPLATE_QUOTA_LINE);
+    expect(tezgahPoolQuotaLineForLane("lite", 1, 1, "admin", false, true)).toBe(
+      "Sınırsız — yönetici erişimi",
+    );
+    expect(tezgahPoolQuotaLineForLane("lite", 1, 1, "free", false, true)).toBe("Sınırsız — hak düşmez");
+    expect(tezgahPoolQuotaLineForLane("lite", 1, 1, "credit")).toBe("Tekil kredi · kalan 1");
   });
 
   it("Pro aktifken aylık sayacı gerçekten düşer ve tavanda durur", async () => {

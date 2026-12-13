@@ -198,6 +198,7 @@ describe("studio-photo istasyonu — generateImage, iade, dürüst standart, kö
 
     const catalog = readSrc("lib/tezgah/catalog.ts");
     expect(catalog).toContain("Görsel nerede yayınlanacak?");
+    expect(catalog).toContain("Çekim planı kare sayısı (1 ana görsel + plan)");
     expect(catalog).not.toContain('name: "widthPx"');
     expect(catalog).toContain('"studio-photo": "lite"');
   });
@@ -239,6 +240,9 @@ describe("studio-photo istasyonu — generateImage, iade, dürüst standart, kö
     expect(pazaryeri).toContain("tool=pazaryeri");
     expect(pazaryeri).toContain("market=trendyol");
     expect(pazaryeri).toContain("products=");
+    const pazaryeriProducts = new URL(String(pazaryeri), "https://yetkin.ai").searchParams.get("products") ?? "";
+    expect(pazaryeriProducts).toContain("Kategori: Genel");
+    expect(pazaryeriProducts).toContain("Olcu:");
 
     const reklam = studioPhotoReklamHandoffHref({
       productName: "Bez çanta",
@@ -248,6 +252,7 @@ describe("studio-photo istasyonu — generateImage, iade, dürüst standart, kö
     expect(reklam).toContain("tool=reklam");
     expect(reklam).toContain("businessName=");
     expect(reklam).toContain("offer=");
+    expect(reklam).toContain("aim=ecommerce");
 
     const preview = readSrc("components/tezgah/pro-studio-preview.tsx");
     expect(preview).toContain("Görseli İndir (.png)");
@@ -257,6 +262,7 @@ describe("studio-photo istasyonu — generateImage, iade, dürüst standart, kö
     expect(preview).toContain("Bu Görselle Reklam Paketi Oluştur (reklam)");
     expect(preview).toContain("data-studio-pazaryeri-handoff");
     expect(preview).toContain("data-studio-reklam-handoff");
+    expect(preview).toContain("Çekim planı kare sayısı (1 ana görsel + plan)");
     expect(preview).toContain("data-studio-download-png");
     expect(preview).toContain("data-studio-download-zip");
 
@@ -281,6 +287,8 @@ describe("studio-photo istasyonu — generateImage, iade, dürüst standart, kö
     expect(engine).toContain("refundTezgahQuota");
     expect(engine).toContain("aspectRatio");
     expect(engine).toContain("AI_TOKEN_SOURCES.TEZGAH");
+    expect(engine).toContain("emailConfirmedAt");
+    expect(engine).toContain("identity");
 
     expect(STUDIO_PHOTO_ZIP_FILENAME).toBe("studyo-paketi.zip");
   });

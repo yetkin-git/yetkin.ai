@@ -110,5 +110,10 @@ ALTER TABLE "super_admin_audit_logs"
     'support.draft',
     'support.send',
     'support.close',
-    'support.ignore'
+    'support.ignore',
+    -- Go-live: sonraki mühürlerle aynı allowlist (tezgah.hosting.*) — eski CHECK
+    -- yeniden uygulanınca mevcut denetim satırlarını kırmaz.
+    'tezgah.hosting.publish',
+    'tezgah.hosting.domain',
+    'tezgah.hosting.revise'
   ));

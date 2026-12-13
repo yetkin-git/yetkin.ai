@@ -60,12 +60,12 @@ export const STUDIO_OVERLAYS = [
 ] as const;
 
 export const STUDIO_GALLERY_COUNTS = [
-  { value: "3", label: "3 kare" },
-  { value: "4", label: "4 kare" },
-  { value: "5", label: "5 kare" },
-  { value: "6", label: "6 kare" },
-  { value: "7", label: "7 kare" },
-  { value: "8", label: "8 kare" },
+  { value: "3", label: "3 karelik çekim planı" },
+  { value: "4", label: "4 karelik çekim planı" },
+  { value: "5", label: "5 karelik çekim planı" },
+  { value: "6", label: "6 karelik çekim planı" },
+  { value: "7", label: "7 karelik çekim planı" },
+  { value: "8", label: "8 karelik çekim planı" },
 ] as const;
 
 /** 8 mikro-SaaS iş aracı — F2.7 kataloğu. */

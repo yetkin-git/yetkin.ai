@@ -9,8 +9,8 @@ export const TEZGAH_DESK_GROUPS: readonly {
   label: string;
   tools: readonly TezgahDeskToolId[];
 }[] = [
+  { id: "web", label: "Web & Görsel", tools: ["tetkik", "dukkan", "mobil", "studio-photo"] },
   { id: "sales", label: "Satış & Teklif", tools: ["proposal", "ecommerce"] },
-  { id: "web", label: "Web & Görsel", tools: ["dukkan", "mobil", "studio-photo", "tetkik"] },
   {
     id: "catalog",
     label: "Liste ve web aracı",
@@ -21,4 +21,4 @@ export const TEZGAH_DESK_GROUPS: readonly {
 export const TEZGAH_START_TOOL: TezgahDeskToolId = TEZGAH_DESK_DEFAULT;
 
 export const TEZGAH_START_LINE =
-  "Ne yapmak istiyorsun? Müşteriye teklif için «Buradan başla» etiketli aracı aç; formu bilmiyorsan «Örnekle doldur»." as const;
+  "Ne yapmak istiyorsun? Siteni ölçmek için «Buradan başla» etiketli Web Site Analizi'ni aç; adresi yazman yeter." as const;

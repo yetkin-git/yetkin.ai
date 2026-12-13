@@ -298,8 +298,8 @@ describe("M-03 — kamu üst menüsü ortak bileşende", () => {
     for (const href of ["/tezgah", "/career", "/kurumsal", "/rehber"]) {
       expect(topBar, href).toContain(`"${href}"`);
     }
-    // Fiyatlandırma üst menüde yok; sayfa doğrudan URL ile erişilebilir kalır.
-    expect(topBar).not.toContain('"/fiyatlandirma"');
+    // K1: Fiyatlandırma üst menüde görünür.
+    expect(topBar).toContain('"/fiyatlandirma"');
   });
 });
 

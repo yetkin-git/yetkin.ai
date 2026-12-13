@@ -167,7 +167,8 @@ export function ProductCardStudio({
 
   return (
     <section
-      className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4"
+      id="eticaret-urun-studio"
+      className="scroll-mt-24 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4"
       data-commerce-product-card=""
     >
       <h2 className="text-sm font-semibold">{tool.label}</h2>

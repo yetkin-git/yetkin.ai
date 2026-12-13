@@ -32,10 +32,13 @@ test.describe("Faz 1 kamu navigasyonu", () => {
       "href",
       "/tezgah",
     );
-    await expect(page.getByRole("link", { name: "Ön Panel", exact: true }).first()).toHaveAttribute(
+    await expect(page.getByRole("link", { name: "Anasayfa", exact: true }).first()).toHaveAttribute(
       "href",
       "/",
     );
+    await expect(
+      page.getByRole("navigation", { name: "Kamu menüsü" }).getByRole("link", { name: "Fiyatlandırma" }),
+    ).toHaveAttribute("href", "/fiyatlandirma");
     await expect(page.getByRole("link", { name: "Kariyer", exact: true }).first()).toHaveAttribute(
       "href",
       "/career",
@@ -58,6 +61,7 @@ test.describe("Faz 1 kamu navigasyonu", () => {
     await expect(page.getByRole("link", { name: "Panele geç" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Anasayfaya geç" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Anasayfaya gir" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Çalışma alanına geç" })).toHaveCount(0);
     await expect(
       page.getByText("Web siteni analiz et, tek tıkla kurumsal siteni oluştur ya da ürün ve teklif metinlerini kayıt olmadan hazırla."),
     ).toBeVisible();

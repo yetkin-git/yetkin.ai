@@ -395,7 +395,7 @@ async function deliverForward(row: {
     return { ok: true };
   }
 
-  return { ok: false, error: "Tedarikçi webhook veya e-posta tanımlı değil." };
+  return { ok: false, error: "Tedarikçi webhook veya e-posta tanımlı olmalı." };
 }
 
 /** QUEUED → SENT veya FAILED (+ inbox). */

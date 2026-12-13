@@ -24,6 +24,7 @@ export const REKLAM_AIMS = [
   { id: "whatsapp", label: "WhatsApp mesajı" },
   { id: "call", label: "Telefon araması" },
   { id: "visit", label: "Mağaza ziyareti" },
+  { id: "ecommerce", label: "E-Ticaret / Ürün Satışı" },
 ] as const;
 
 export type ReklamAim = (typeof REKLAM_AIMS)[number]["id"];
@@ -32,6 +33,15 @@ export const REKLAM_AIM_CTA: Record<ReklamAim, string> = {
   whatsapp: "WhatsApp’tan yaz",
   call: "Hemen ara",
   visit: "Mağazaya uğra",
+  ecommerce: "Satın al",
+};
+
+/** Meta Ads Manager `Call To Action` sütunu — resmi enum. */
+export const REKLAM_AIM_META_CTA: Record<ReklamAim, string> = {
+  whatsapp: "WHATSAPP_MESSAGE",
+  call: "CALL_NOW",
+  visit: "LEARN_MORE",
+  ecommerce: "SHOP_NOW",
 };
 
 export const REKLAM_DISCLAIMER =

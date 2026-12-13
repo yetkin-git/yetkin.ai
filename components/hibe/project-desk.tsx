@@ -208,8 +208,8 @@ export function HibeProjectDesk({
           </li>
         ))}
       </ol>
-      <p className="text-sm leading-6 text-[var(--muted)]">
-        Taslak günlük hakla üretilir. Tam dosya listedeki tam proje tutarını cüzdandan düşer.
+      <p className="text-sm leading-6 text-[var(--muted)]" data-hibe-payment-copy="">
+        Ücretsiz ön taslak hazır; resmi formata uygun Tam Proje Dosyası tek seferlik paket tutarıyla açılır.
       </p>
       {planNote ? (
         <section className="rounded-2xl border border-amber-200 bg-amber-50 p-4" data-hibe-plan-note="">

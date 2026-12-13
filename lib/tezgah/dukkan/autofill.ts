@@ -59,9 +59,9 @@ const SYSTEM_PROMPT = [
   'JSON şeması: {"services": string[], "packages": [{"name": string, "description": string, "priceLabel": string}], "hours": string, "faq": [{"question": string, "answer": string}]}',
   "Kurallar:",
   "- services: 3 veya 4 adet kısa ve net hizmet/ürün adı (her biri 4–65 karakter, emoji yok).",
-  "- packages: 2 veya 3 adet vitrin paketi. Fiyat uydurma; priceLabel alanında yalnız 'Teklif al' veya 'Fiyat için yaz' kullan.",
+  "- packages: 2 veya 3 adet vitrin paketi. Fiyat yazma; priceLabel alanında yalnız 'Teklif al' veya 'Fiyat için yaz' kullan.",
   "- hours: Sektöre uygun tek satır çalışma saatleri (ör. 'Hafta içi 09:00–18:00, Cumartesi 09:00–14:00', 10–90 karakter).",
-  "- faq: 2 veya 3 adet kısa ve gerçekçi soru-cevap (adres, fiyat veya tıbbi/hukuki garanti uydurma).",
+  "- faq: 2 veya 3 adet kısa ve gerçekçi soru-cevap (adres, fiyat veya tıbbi/hukuki garanti ekleme).",
   "- Hiçbir alanda '|' karakteri veya satır sonu kullanma.",
 ].join("\n");
 

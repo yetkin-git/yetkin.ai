@@ -124,7 +124,7 @@ describe("giriş dönüşü — köprü ön-doldurması kaybolmaz", () => {
   it("signup ilk değer işareti query'li hedefte de çalışır", () => {
     // Varsayılan hedef + signup → Tezgâh ilk değer anı.
     expect(resolveAuthCallbackNext({ next: "/dashboard", type: "signup" })).toBe(
-      "/tezgah?tool=proposal&ilk=1",
+      "/tezgah?tool=tetkik&ilk=1",
     );
     // Açık köprü hedefi verilmişse kullanıcının niyeti korunur.
     expect(resolveAuthCallbackNext({ next: "/panel/hibe?kaynak=hibe", type: "signup" })).toBe(

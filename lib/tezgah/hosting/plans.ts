@@ -18,6 +18,9 @@ export const HOSTED_SITE_PERIOD_MS = HOSTED_SITE_PERIOD_DAYS * 24 * 60 * 60 * 10
 export const HOSTED_SITE_CATALOG_MODULE = "tezgah" as const;
 export const HOSTED_SITE_CATALOG_UNIT_PREFIX = "hosted-" as const;
 
+/** PayTR tarayıcı dönüşü — yayın tahsilatı Sitelerim masasına iner. */
+export const HOSTED_SITE_RETURN_DESK = "sitelerim" as const;
+
 export type HostedSitePlan = {
   tier: HostedSiteTier;
   /** Kullanıcıya görünen ad. */
@@ -55,7 +58,7 @@ export const HOSTED_SITE_PLANS: Readonly<Record<HostedSiteTier, HostedSitePlan>>
   },
   kurumsal: {
     tier: "kurumsal",
-    label: "Kurumsal Yayın",
+    label: "Site Yayını Kurumsal",
     unitKey: "hosted-kurumsal",
     monthlyRevisionQuota: 40,
     customDomain: true,
@@ -183,7 +186,7 @@ export type HostedSiteDomainGate =
 export const HOSTED_SITE_DOMAIN_NOT_ACTIVE_MESSAGE =
   "Özel alan adı için yayın aboneliğin aktif olmalı. Önce yayın paketi başlat.";
 export const HOSTED_SITE_DOMAIN_UPGRADE_MESSAGE =
-  "Özel alan adı Standart veya Kurumsal Yayın paketinde. Basit paketten yükselt.";
+  "Özel alan adı Standart veya Site Yayını Kurumsal paketinde. Basit paketten yükselt.";
 
 /**
  * Özel alan adı bağlama kapısı: yalnız `status === "active"`, abonelik süresi dolmamış

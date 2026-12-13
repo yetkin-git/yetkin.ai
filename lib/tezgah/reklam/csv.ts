@@ -1,4 +1,4 @@
-import { TEZGAH_DELIVERY_SIGNATURE } from "@/lib/tezgah/delivery-signature";
+import { REKLAM_AIM_CTA, REKLAM_AIM_META_CTA, type ReklamAim } from "@/lib/tezgah/reklam/copy";
 import type { ReklamPackage } from "@/lib/tezgah/reklam/types";
 
 const FORMULA_START = /^[=+\-@\t]/;
@@ -20,7 +20,14 @@ export function reklamCsvCell(value: string): string {
 
 function toCsv(columns: readonly string[], rows: readonly (readonly string[])[]): string {
   const lines = [columns, ...rows].map((cells) => cells.map((cell) => reklamCsvCell(cell)).join(","));
-  return `\uFEFF${lines.join("\n")}\n# ${TEZGAH_DELIVERY_SIGNATURE}`;
+  return `\uFEFF${lines.join("\n")}\n`;
+}
+
+function metaCallToAction(pack: ReklamPackage): string {
+  const match = (Object.entries(REKLAM_AIM_CTA) as [ReklamAim, string][]).find(
+    ([, phrase]) => phrase === pack.aimCta,
+  );
+  return match ? REKLAM_AIM_META_CTA[match[0]] : REKLAM_AIM_META_CTA.visit;
 }
 
 export const REKLAM_GOOGLE_CSV_COLUMNS = [
@@ -67,7 +74,7 @@ export function buildMetaAdsCsv(pack: ReklamPackage): string {
     `${variant.heading} · ${pack.aimCta}`,
     variant.metaPrimary,
     variant.metaHeadline,
-    pack.aimCta,
+    metaCallToAction(pack),
     `Kadraj: ${variant.frame} | Görsel üstü yazı: ${variant.overlay} | Gösterilmeyecek: ${variant.hidden}`,
   ]);
   return toCsv(REKLAM_META_CSV_COLUMNS, rows);

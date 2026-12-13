@@ -245,4 +245,30 @@ describe("tetkik SSRF kalkanı", () => {
       },
     );
   });
+
+  it("403 bot koruması ve AbortError zaman aşımını ayırır", async () => {
+    const inspected = inspectTetkikUrl("https://ornek.test/");
+    expect(inspected.ok).toBe(true);
+    if (!inspected.ok) {
+      return;
+    }
+    await expect(
+      fetchPublicHomepage(inspected.url, {
+        lookup: async () => PUBLIC,
+        clock: () => 1_000,
+        fetch: async () => new Response("no", { status: 403, headers: { "content-type": "text/html" } }),
+      }),
+    ).rejects.toMatchObject({ kind: "blocked" });
+    await expect(
+      fetchPublicHomepage(inspected.url, {
+        lookup: async () => PUBLIC,
+        clock: () => 1_000,
+        fetch: async () => {
+          const error = new Error("aborted");
+          error.name = "AbortError";
+          throw error;
+        },
+      }),
+    ).rejects.toMatchObject({ kind: "timeout" });
+  });
 });

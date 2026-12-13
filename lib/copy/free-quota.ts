@@ -17,7 +17,7 @@ export const MEMBER_QUOTA_EMPTY_LINE =
   `${FREE_QUOTA_PUBLIC_LINE}. Pro, 30 günlük erişim paketidir.`;
 
 /**
- * Ana sayfa "Web Yıldızları" kartının altındaki **gerçek kural**.
+ * Ana sayfa "Öne Çıkan Araçlar" kartının altındaki **gerçek kural**.
  * Genel Tezgâh kotası (`FREE_QUOTA_PUBLIC_LINE`) bu iki araç için geçerli değildir.
  */
 export const WEB_STARS_RULE_LINE =

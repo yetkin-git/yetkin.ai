@@ -216,9 +216,19 @@ export function HibeOsCockpit({
           </span>
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-emerald-800">Tam Proje Dosyası</p>
-            <p className="mt-1 text-sm leading-6">
-              {price.priceLabel ? <strong>{price.priceLabel}</strong> : "Fiyat şu an yayınlanmadı. Ücretsiz taslak çalışmaya devam eder."}
-              {price.proActive ? " Tezgâh Pro aktif. Tam dosya yine liste tutarıyla tahsil edilir." : ""}
+            <p className="mt-1 text-sm leading-6" data-hibe-payment-copy="">
+              {price.priceLabel ? (
+                <>
+                  Ücretsiz ön taslak hazır; resmi formata uygun Tam Proje Dosyası tek seferlik paket tutarıyla açılır (
+                  <strong>{price.priceLabel}</strong>).
+                </>
+              ) : (
+                <>
+                  Ücretsiz ön taslak hazır; resmi formata uygun Tam Proje Dosyası tek seferlik paket tutarıyla açılır.
+                  Fiyat şu an yayınlanmadı; ücretsiz taslak çalışmaya devam eder.
+                </>
+              )}
+              {price.proActive ? " Tezgâh Pro, tam dosya tutarını düşürmez." : ""}
             </p>
             <HibeGrantDossierBuy priceLabel={price.priceLabel} />
           </div>

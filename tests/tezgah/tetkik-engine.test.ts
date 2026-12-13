@@ -14,8 +14,14 @@ import {
 } from "@/lib/tezgah/tetkik/engine";
 import { resetTetkikDomainClaimsForTests } from "@/lib/tezgah/tetkik/domain-claim";
 import { resetTezgahQuotaForTests } from "@/lib/tezgah/quota";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { tetkikSystemPrompt } from "@/lib/tezgah/tetkik/prompts";
-import { TETKIK_REJECTED_MESSAGE } from "@/lib/tezgah/tetkik/rubric";
+import {
+  TETKIK_BLOCKED_MESSAGE,
+  TETKIK_REJECTED_MESSAGE,
+  TETKIK_TIMEOUT_MESSAGE,
+} from "@/lib/tezgah/tetkik/rubric";
 import { tetkikGenerateRequestSchema } from "@/lib/tezgah/tetkik/schema";
 import { tetkikHostKey } from "@/lib/tezgah/tetkik/site-address";
 
@@ -177,6 +183,16 @@ describe("tetkik motoru", () => {
     expect(result.businessName).toBe("Karaoğlu Fırın");
     expect(result.freelancerName).toBe("");
     expect(result.agencyName).toBeNull();
+    expect(result.analysis).not.toBeNull();
+    expect(result.techSeo?.some((row) => row.id === "robotsTxt")).toBe(true);
+    expect(result.pageSnippet).toMatchObject({ title: "Fırın", h1: "", canonical: "", ogTitle: "" });
+  });
+
+  it("generate API yanıtı analysis, techSeo ve pageSnippet taşır", () => {
+    const route = readFileSync(join(process.cwd(), "app/api/tezgah/tetkik/generate/route.ts"), "utf8");
+    expect(route).toContain("techSeo: result.techSeo");
+    expect(route).toContain("pageSnippet: result.pageSnippet");
+    expect(route).toContain("analysis: result.analysis");
   });
 
   it("yalın alan adı ve boş marka için title'dan marka üretir", async () => {
@@ -283,6 +299,32 @@ describe("tetkik motoru", () => {
       },
     );
     expect(unread).toMatchObject({ ok: false, status: 503, error: TEZGAH_FAIL_MESSAGE, remaining: 1 });
+
+    const wafBlocked = await generateTetkikReport(
+      { actorId: "guest:198.51.100.23", guest: true, request: REQUEST },
+      {
+        now: () => NOW,
+        lookup: async () => ["93.184.216.34"],
+        fetch: async () => new Response("denied", { status: 403, headers: { "content-type": "text/html" } }),
+        invoke: async () => okText("olmamalı"),
+      },
+    );
+    expect(wafBlocked).toMatchObject({ ok: false, status: 503, error: TETKIK_BLOCKED_MESSAGE, remaining: 1 });
+
+    const timedOut = await generateTetkikReport(
+      { actorId: "guest:198.51.100.24", guest: true, request: REQUEST },
+      {
+        now: () => NOW,
+        lookup: async () => ["93.184.216.34"],
+        fetch: async () => {
+          const error = new Error("aborted");
+          error.name = "AbortError";
+          throw error;
+        },
+        invoke: async () => okText("olmamalı"),
+      },
+    );
+    expect(timedOut).toMatchObject({ ok: false, status: 503, error: TETKIK_TIMEOUT_MESSAGE, remaining: 1 });
 
     const again = await generateTetkikReport({ actorId, guest: true, request: REQUEST }, okDeps);
     expect(again.ok).toBe(true);

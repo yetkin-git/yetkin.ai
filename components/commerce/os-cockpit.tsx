@@ -188,19 +188,21 @@ function LicenseStatusBand({ license }: { license: EcommerceLicenseBand }) {
           variant="secondary"
           className="!shrink-0 !bg-white !text-slate-950 shadow-md hover:!bg-blue-50"
           data-license-activate=""
+          data-license-plan-picker=""
         >
-          {license.trialEligible ? "30 Gün Ücretsiz Başlat →" : "Lisansı Aktifleştir →"}
+          {license.trialEligible ? "30 Gün Ücretsiz Başlat →" : "Paket seç ve aktifleştir →"}
         </LinkButton>
       )}
     </section>
   );
 }
 
+/** Günlük iş haritası — tek bakışta operasyon sırası. */
 const FLOW_STEPS: Array<{ tab: OsTab; title: string }> = [
-  { tab: "havuz", title: "Ürün Ekle (Fiyat & Stok)" },
-  { tab: "kanallar", title: "Kanal Bağla" },
-  { tab: "siparis", title: "Sipariş & Kargo" },
-  { tab: "buyume", title: "Kârını Gör" },
+  { tab: "havuz", title: "Havuz & Ürün" },
+  { tab: "kanallar", title: "Kanal Eşleme" },
+  { tab: "siparis", title: "Sipariş" },
+  { tab: "buyume", title: "Kargo & Kâr" },
 ];
 
 function flowDone(view: OsCockpitView): boolean[] {
@@ -221,32 +223,63 @@ function MrpFlowBar({
   const done = flowDone(view);
   const current = done.findIndex((item) => !item);
   return (
-    <ol className="mb-4 grid gap-2 sm:grid-cols-4" aria-label="E-ticaret akışı">
-      {FLOW_STEPS.map((step, index) => {
-        const state = done[index] ? "bitti" : current === index ? "sıradaki" : "bekliyor";
-        return (
-          <li key={step.tab}>
-            <button
-              type="button"
-              className={cn(
-                "flex h-full w-full items-center gap-2 rounded-2xl border px-3 py-2 text-left text-sm",
-                state === "bitti"
-                  ? "border-emerald-200 bg-emerald-50"
-                  : state === "sıradaki"
-                    ? "border-[var(--safir)] bg-[var(--safir-soft)]"
-                    : "border-[var(--border)] bg-[var(--surface)]",
-              )}
-              onClick={() => onSelect(step.tab)}
-            >
-              <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--foreground)] text-xs font-semibold text-[var(--surface)]">
-                {index + 1}
-              </span>
-              <span className="font-semibold">{step.title}</span>
-            </button>
-          </li>
-        );
-      })}
-    </ol>
+    <section className="mb-4" data-daily-flow="" aria-labelledby="eticaret-gunluk-akis">
+      <p id="eticaret-gunluk-akis" className="mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">
+        Bugün ne yapacağım?
+      </p>
+      <ol className="grid gap-2 sm:grid-cols-4" aria-label="Günlük iş akışı">
+        {FLOW_STEPS.map((step, index) => {
+          const state = done[index] ? "bitti" : current === index ? "sıradaki" : "bekliyor";
+          return (
+            <li key={step.tab}>
+              <button
+                type="button"
+                className={cn(
+                  "flex h-full w-full items-center gap-2 rounded-2xl border px-3 py-2 text-left text-sm",
+                  state === "bitti"
+                    ? "border-emerald-200 bg-emerald-50"
+                    : state === "sıradaki"
+                      ? "border-[var(--safir)] bg-[var(--safir-soft)]"
+                      : "border-[var(--border)] bg-[var(--surface)]",
+                )}
+                onClick={() => onSelect(step.tab)}
+              >
+                <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--foreground)] text-xs font-semibold text-[var(--surface)]">
+                  {index + 1}
+                </span>
+                <span className="font-semibold">{step.title}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
+function ZeroStoreOnboarding({ onAddFirstProduct }: { onAddFirstProduct: () => void }) {
+  return (
+    <section
+      className="mb-4 rounded-2xl border border-blue-200 bg-gradient-to-br from-blue-50 via-white to-emerald-50 p-5 shadow-sm"
+      data-zero-store-onboarding=""
+      aria-labelledby="eticaret-onboarding-heading"
+    >
+      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-blue-800">İlk gün</p>
+      <h2 id="eticaret-onboarding-heading" className="mt-1 text-lg font-semibold tracking-tight text-[var(--foreground)]">
+        Mağazanı Kur ve Satışa Başla
+      </h2>
+      <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">
+        Önce mağazayı aç; ardından ürünü havuza yaz, kanalları eşle, sipariş ve kargoyu buradan yönet.
+      </p>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <LinkButton href={cockpitHref("/magazam/yeni")} size="md" data-onboarding-new-store="">
+          Yeni Mağaza Aç
+        </LinkButton>
+        <Button type="button" size="md" variant="outline" onClick={onAddFirstProduct} data-onboarding-first-product="">
+          İlk Ürünü Havuza Ekle
+        </Button>
+      </div>
+    </section>
   );
 }
 
@@ -431,9 +464,17 @@ export function EcommerceOsCockpit({
     });
   }
 
+  function addFirstProduct() {
+    selectTab("havuz");
+    window.requestAnimationFrame(() => {
+      document.getElementById("eticaret-urun-studio")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }
+
   return (
     <div className="mt-4" data-os-cockpit="">
       <LicenseStatusBand license={license} />
+      {view.stores.length === 0 ? <ZeroStoreOnboarding onAddFirstProduct={addFirstProduct} /> : null}
       <MrpFlowBar view={view} onSelect={selectTab} />
       <CockpitMetrics view={view} onSelect={selectTab} />
       <EcommerceContextualBridges cameFrom={bridgeCameFrom} />
@@ -819,10 +860,10 @@ function ChannelTab({
         >
           <p className="font-semibold">{licenseBlock} bağlamak için lisans gerekir.</p>
           <p className="mt-1 leading-6">
-            {licenseBlock} bağlantısı aktif mağaza lisansı ister. Lisansı aktifleştir, ardından API anahtarını kaydet.
+            {licenseBlock} bağlantısı aktif mağaza lisansı ister. Paketi seçip aktifleştir, ardından API anahtarını kaydet.
           </p>
-          <LinkButton href={cockpitHref(activateHref)} size="sm" className="mt-3">
-            Lisansı Aktifleştir →
+          <LinkButton href={cockpitHref(activateHref)} size="sm" className="mt-3" data-license-plan-picker="">
+            Paket seç ve aktifleştir →
           </LinkButton>
         </div>
       ) : null}

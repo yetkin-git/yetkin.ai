@@ -1,4 +1,4 @@
-import { careerCoachRequestSchema } from "@/lib/career/coach-contract";
+import { careerCoachRequestSchema, coachVerifiedBadgeTitles } from "@/lib/career/coach-contract";
 import { runCareerCoach } from "@/lib/career/coach";
 import { loadCareerBoard } from "@/lib/career/load";
 import { CAREER_COACH_SEN } from "@/lib/copy/sen-voice/career-coach";
@@ -14,15 +14,6 @@ import {
 } from "@/lib/kernel/security/http-rate-limit";
 
 export const auth = "session" as const;
-
-function academyBadgeTitles(
-  stamps: readonly { sourceKind: string; title: string }[],
-): string[] {
-  return stamps
-    .filter((stamp) => stamp.sourceKind === "ACADEMY_CERTIFICATE")
-    .map((stamp) => stamp.title.trim())
-    .filter((title) => title.length > 0);
-}
 
 export async function POST(request: Request) {
   const requestId = resolveRequestId(request);
@@ -44,7 +35,7 @@ export async function POST(request: Request) {
     }
 
     const board = await loadCareerBoard(user.id);
-    const verifiedBadges = academyBadgeTitles(board?.stamps ?? []);
+    const verifiedBadges = coachVerifiedBadgeTitles(board?.stamps ?? []);
     const result = await runCareerCoach({
       userId: user.id,
       request: parsed.data,

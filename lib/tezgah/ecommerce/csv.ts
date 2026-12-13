@@ -10,6 +10,8 @@ export const ECOMMERCE_CSV_COLUMNS = [
   "SEO Başlık",
   "SEO Açıklama",
   "Etiketler",
+  "Kategori",
+  "Müşteri Soru-Cevap",
 ] as const;
 
 export type EcommerceCsvInput = {
@@ -26,6 +28,8 @@ export type ParsedEcommerceCard = {
   seoTitle: string;
   seoDescription: string;
   tags: string;
+  category: string;
+  faq: string;
 };
 
 function csvCell(value: string): string {
@@ -115,16 +119,24 @@ function parseSections(markdown: string): Map<string, string> {
   return sections;
 }
 
+function parseCategoryLine(markdown: string): string {
+  const match = markdown.replace(/\r\n/g, "\n").match(/^Kategori:\s*(.+)$/im);
+  return (match?.[1] ?? "").trim();
+}
+
 export function parseEcommerceMarkdown(input: EcommerceCsvInput): ParsedEcommerceCard {
   const sections = parseSections(input.markdown);
 
   let rawTitle = "";
   let rawDescription = "";
   let rawKeywords = "";
+  let rawFaq = "";
 
   for (const [key, value] of sections.entries()) {
     if (!rawTitle && key.includes("baslik")) {
       rawTitle = value;
+    } else if (!rawFaq && (key.includes("soru") || key.includes("yanit") || key.includes("sss"))) {
+      rawFaq = value;
     } else if (!rawDescription && (key.includes("aciklama") || key.includes("urun"))) {
       rawDescription = value;
     } else if (!rawKeywords && (key.includes("seo") || key.includes("anahtar") || key.includes("etiket"))) {
@@ -152,6 +164,9 @@ export function parseEcommerceMarkdown(input: EcommerceCsvInput): ParsedEcommerc
     .filter((item) => item.length > 0)
     .join(", ");
 
+  const category = parseCategoryLine(input.markdown) || (input.category ?? "").trim();
+  const faq = stripMarkdownFormatting(rawFaq);
+
   return {
     sku: buildSku(title),
     title,
@@ -159,7 +174,9 @@ export function parseEcommerceMarkdown(input: EcommerceCsvInput): ParsedEcommerc
     detailedDescription,
     seoTitle,
     seoDescription,
-    tags: tags || (input.category ?? "").trim(),
+    tags: tags || category,
+    category,
+    faq,
   };
 }
 
@@ -177,6 +194,8 @@ export function buildEcommerceCsv(input: EcommerceCsvInput): string {
     parsed.seoTitle,
     parsed.seoDescription,
     parsed.tags,
+    parsed.category,
+    parsed.faq,
   ];
   const lines = [ECOMMERCE_CSV_COLUMNS, row].map((cells) => cells.map((cell) => csvCell(cell)).join(","));
   return `\uFEFF${lines.join("\n")}\n# ${TEZGAH_DELIVERY_SIGNATURE}`;

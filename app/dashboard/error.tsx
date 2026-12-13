@@ -1,6 +1,7 @@
 "use client";
 
 import { RoomErrorView } from "@/components/ui/room-error";
+import { ANASAYFA_NAV_LABEL } from "@/lib/copy/platform-discovery";
 import { PUBLIC_SEN } from "@/lib/copy/sen-voice/public";
 
 export default function DashboardError({
@@ -14,10 +15,10 @@ export default function DashboardError({
     <RoomErrorView
       error={error}
       retry={retry}
-      eyebrow="Anasayfa"
+      eyebrow={ANASAYFA_NAV_LABEL}
       description={PUBLIC_SEN.error.rooms.dashboard}
       backHref="/dashboard"
-      backLabel="Anasayfaya dön"
+      backLabel="Çalışma alanıma dön"
     />
   );
 }

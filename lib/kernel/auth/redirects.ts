@@ -28,15 +28,15 @@ export const AUTH_CALLBACK_DEFAULT_NEXT = "/dashboard";
  * durur: giriş yapan mevcut kullanıcı kokpite döner, **yeni** kullanıcı üretime girer.
  *
  * Neden sorgu dizesi burada yok: `next` ayrıştırıcısı (doğru biçimde) sorguyu
- * düşürür — açık yön savunması query'yi taşımaz. `/tezgah` zaten varsayılan olarak
- * teklif aracını açar (`TEZGAH_DESK_DEFAULT = "proposal"`), yani hedef birebir
- * aynı ekrandır. `ilk=1` işareti doğrulama dönüşünde eklenir
+ * düşürür — açık yön savunması query'yi taşımaz. `/tezgah` varsayılan olarak
+ * Web Site Analizi'ni açar (`TEZGAH_DESK_DEFAULT = "tetkik"`); ana sayfa birincil
+ * CTA ile aynı vaat. `ilk=1` işareti doğrulama dönüşünde eklenir
  * (`markSignupFirstValueLanding`).
  */
 export const AUTH_SIGNUP_FIRST_VALUE_NEXT = "/tezgah" as const;
 
 /**
- * Kayıt doğrulaması dönüşünde `?tool=proposal&ilk=1` işaretini ekler.
+ * Kayıt doğrulaması dönüşünde `?tool=tetkik&ilk=1` işaretini ekler.
  *
  * Yalnız iki koşul birlikteyse: `type=signup` (e-posta doğrulaması) **ve** hedef
  * varsayılan Tezgâh yoludur. Kullanıcı özel bir `next` verdiyse ona dokunulmaz;
@@ -52,7 +52,7 @@ export function markSignupFirstValueLanding(input: {
   if (input.next !== AUTH_SIGNUP_FIRST_VALUE_NEXT) {
     return input.next;
   }
-  return `${AUTH_SIGNUP_FIRST_VALUE_NEXT}?tool=proposal&${SIGNUP_FIRST_VALUE_PARAM}=1`;
+  return `${AUTH_SIGNUP_FIRST_VALUE_NEXT}?tool=tetkik&${SIGNUP_FIRST_VALUE_PARAM}=1`;
 }
 
 /** Kayıt sonrası "ilk değer" işareti. Sorgu parametresi adı — tek yerde. */
@@ -79,6 +79,7 @@ const NEXT_EXACT = new Set([
   "/register",
   "/kurumsal",
   "/kurumsal/ilanlar",
+  "/fiyatlandirma",
 ]);
 /** Vatandaş odaları + sığınaklar. `/admin` kökü dönüş değildir. Satış kataloğu ayrı durur. Donmuş oda next değil. Junior ders listesi dönüş yoludur. */
 const NEXT_PREFIXES = [
@@ -98,7 +99,36 @@ const NEXT_PREFIXES = [
   "/hibe",
   "/ilan",
   "/vize",
+  "/kasa",
+  "/fiyatlandirma",
 ] as const;
+
+/**
+ * K3 — satın alma / kasa niyeti.
+ * `next` ödeme veya paket yüzeyi ise kayıt sonrası e-posta doğrulama
+ * beklerken kullanıcıya yumuşak geçiş (ücretsiz Tezgâh + doğrulama sonrası dönüş) sunulur.
+ * E-posta doğrulamasını baypas etmez; ödeme API'leri oturum ister.
+ */
+export function isPurchaseIntentNext(raw: string | null | undefined): boolean {
+  const parsed = parseSafeAuthNext(raw);
+  if (!parsed) {
+    return false;
+  }
+  const path = parsed.pathname;
+  if (path === "/fiyatlandirma" || path === "/kasa" || path === "/cuzdan") {
+    return true;
+  }
+  if (path.startsWith("/kasa/") || path.startsWith("/cuzdan/")) {
+    return true;
+  }
+  if (path === "/e-ticaret" || path.startsWith("/panel/e-ticaret")) {
+    return true;
+  }
+  if (path === "/junior/checkout" || path.startsWith("/junior/checkout/")) {
+    return true;
+  }
+  return false;
+}
 
 function stripTrailingSlash(origin: string): string {
   return origin.replace(/\/+$/, "");
@@ -182,13 +212,18 @@ function sanitizeFikirValue(raw: string | null): string | null {
   return limited;
 }
 
-/** `fikir` uzunluk sınırlı düz metin; `sekme` yalnız allowlist. */
+/** `fikir` uzunluk sınırlı düz metin; `sekme`/`mod` yalnız allowlist. */
 function sanitizeGuestContextSearch(rawQuery: string): string {
   const params = new URLSearchParams(rawQuery);
   const out = new URLSearchParams();
   const sekme = params.get("sekme")?.trim().toLowerCase() ?? "";
   if (SAFE_NEXT_SEKME.has(sekme)) {
     out.set("sekme", sekme);
+  }
+  // Vitrin CTA `/panel/hibe?mod=agency` — giriş/kayıt köprüsünde ajans masası korunur.
+  const mod = params.get("mod")?.trim().toLowerCase() ?? "";
+  if (mod === "agency") {
+    out.set("mod", "agency");
   }
   const fikir = sanitizeFikirValue(params.get("fikir"));
   if (fikir) {

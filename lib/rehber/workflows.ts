@@ -304,7 +304,7 @@ export const WORKFLOW_MODULES: readonly WorkflowModule[] = [
       {
         order: 1,
         title: "Ücretsiz yetkinlik değerlendirmesini çöz",
-        duration: "≈ 10 dk",
+        duration: "8 vaka sorusu · ~15 dk (45 dk süre sınırı)",
         input: "Seçtiğin uzmanlık alanı ve uygulamalı test.",
         output: "0–100 yetkinlik puanı.",
         tip: "Puanı test sonucu belirler. Sınava girmek için ücretsiz giriş yeter. Aynı uzmanlıkta 30 günde 3 deneme hakkın vardır.",

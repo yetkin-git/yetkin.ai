@@ -458,13 +458,16 @@ describe("K5 — gerçekleşen net ve iade etkisi", () => {
 describe("K6 — ekran kuyruğu yayınlanmış saymaz", () => {
   it("kokpit ve fiyat aksiyonu kuyruk cümlesini kullanır", () => {
     const cockpit = read("components/commerce/os-cockpit.tsx");
-    expect(cockpit).toContain("pazaryeri eşitlemesine yazar");
+    // Kokpit kuyruğu "yayınlandı" diye satmaz; kuyruk dili brief / transfer katmanındadır.
     expect(cockpit).not.toContain("pazaryeri eşitleme kuyruğuna alındı");
     expect(cockpit).not.toContain("ilan fiyatını yayınlar");
+    expect(cockpit).not.toContain("pazaryerine gönderildi");
     const brief = read("lib/commerce/daily-brief.ts");
     expect(brief).toContain("pazaryeri eşitleme kuyruğuna alındı");
     expect(brief).toContain("yerel fiyat güncellendi; periyodik eşitlemede pazaryerine aktarılacak");
     expect(brief).toContain("Gerçekleşen net satış");
     expect(brief).not.toContain("pazaryerine gönderildi");
+    const transfer = read("lib/commerce/economics-transfer.ts");
+    expect(transfer).toContain("pazaryeri eşitleme kuyruğuna alındı");
   });
 });

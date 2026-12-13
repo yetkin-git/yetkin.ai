@@ -78,7 +78,8 @@ export const CATALOG_OPENABLE_UNITS = [
     currencyCode: SETTLEMENT_CURRENCY,
     minMinor: 1,
     maxMinor: 50_000_000,
-    description: "Eski Yetkin Commerce aylık satırı. Yeni tahsilat starter/growth/scale okur.",
+    description:
+      "Eski miras satır (kamu vitrininde gösterilmez; starter/growth/scale kullanılır)",
   },
   {
     moduleKey: "commerce",
@@ -117,7 +118,7 @@ export const CATALOG_OPENABLE_UNITS = [
     currencyCode: SETTLEMENT_CURRENCY,
     minMinor: 1,
     maxMinor: 50_000_000,
-    description: "Tezgâh Pro aylık abonelik. Tutar Super Admin satırındadır. Satır yoksa ücretli yol kapalıdır.",
+    description: "30 Günlük Tek Seferlik Erişim Paketi (otomatik yenileme yok)",
   },
   {
     moduleKey: "tezgah",
@@ -165,7 +166,7 @@ export const CATALOG_OPENABLE_UNITS = [
     minMinor: 1,
     maxMinor: 50_000_000,
     description:
-      "Kurumsal Yayın, 30 günlük: yetkin.ai/v/adres + özel alan adı + SEO/Schema + ayda 40 sohbet revizyonu. Tutar Super Admin satırındadır. Satır yoksa satılmaz.",
+      "Site Yayını Kurumsal, 30 günlük: yetkin.ai/v/adres + özel alan adı + SEO/Schema + ayda 40 sohbet revizyonu. Tutar Super Admin satırındadır. Satır yoksa satılmaz.",
   },
   {
     moduleKey: "hibe",
@@ -219,8 +220,7 @@ export const CATALOG_OPENABLE_UNITS = [
     currencyCode: SETTLEMENT_CURRENCY,
     minMinor: 1,
     maxMinor: 50_000_000,
-    description:
-      "YetkinCV kamuya açık yayın mührü (tek seferlik). Sınav, puan, SWOT ve 30/60/90 ücretsizdir; bu satır yalnız kamuya açık kart + uzman dizini görünürlüğünü açar. Satın alma tek başına puan basmaz.",
+    description: "YetkinCV kamu profil yayın ücreti (sınav ücretsizdir)",
   },
   {
     moduleKey: "kurumsal",

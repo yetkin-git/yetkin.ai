@@ -125,6 +125,7 @@ export function parseHomepageHtml(source: string): ParsedHomepage {
   let viewport = "";
   let robots = "";
   let openGraph = false;
+  let ogTitle = "";
   for (const raw of collectOpenTags(html, "meta")) {
     const attrs = readAttrs(raw);
     const name = (attrs.get("name") ?? "").toLowerCase();
@@ -141,6 +142,9 @@ export function parseHomepageHtml(source: string): ParsedHomepage {
     }
     if (/^og:(title|description|image)$/.test(property) && content) {
       openGraph = true;
+    }
+    if (property === "og:title" && content && !ogTitle) {
+      ogTitle = visibleText(content).slice(0, 120);
     }
   }
 
@@ -226,6 +230,7 @@ export function parseHomepageHtml(source: string): ParsedHomepage {
     canonical,
     robots,
     openGraph,
+    ogTitle,
   };
 }
 
@@ -236,5 +241,7 @@ export function pageSnippetFromParsed(parsed: ParsedHomepage): TetkikPageSnippet
     metaDescription: parsed.metaDescription.slice(0, 200),
     h1: parsed.h1Text.slice(0, 160),
     ctaTexts: parsed.ctaTexts.slice(0, 6),
+    canonical: parsed.canonical.slice(0, 300),
+    ogTitle: parsed.ogTitle.slice(0, 120),
   };
 }

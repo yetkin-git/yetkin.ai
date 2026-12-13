@@ -34,17 +34,26 @@ function nextFrom(html: string, type: "register" | "login", target: string): str
   return new URL(expected, "https://yetkin.ai").searchParams.get("next");
 }
 
+function renderPricing(odeme?: string) {
+  return PricingPage({ searchParams: Promise.resolve({ odeme }) });
+}
+
 function creditCard(html: string): string {
   const card = html.match(/<article data-vitrine-item="tezgah:credit-pack"[\s\S]*?<\/article>/u)?.[0];
   expect(card).toBeDefined();
   return card ?? "";
 }
 
-function setCatalogAmount(creditPack: number | null, grantDossier: number | null = 49_350): void {
+function setCatalogAmount(
+  creditPack: number | null,
+  grantDossier: number | null = 49_350,
+  grantAgency: number | null = null,
+): void {
   setTezgahEntitlementReadersForTests({
     catalogAmount: async (module, unit) => {
       if (module === "tezgah" && unit === "credit-pack") return creditPack;
       if (module === "hibe" && unit === "dossier") return grantDossier;
+      if (module === "hibe" && unit === "agency") return grantAgency;
       return null;
     },
   });
@@ -100,11 +109,13 @@ describe("public purchase next steps", () => {
   it("keeps the free Hibe scan separate from price and preserves the actual project tab", async () => {
     const vitrine = await loadPublicPricingVitrine();
     expect(vitrine.grantDossier.href).toBe("/hibe#hibe-proje-dosyasi");
+    expect(vitrine.grantAgency.honesty).toBe("planned");
     const anonymous = renderToStaticMarkup(await HibePage());
     const target = PUBLIC_SEN.hibe.dossierPanelHref;
     expect(anonymous).toContain("Tarama ücretsizdir ve hesap gerektirmez.");
     expect(anonymous).toContain('id="hibe-proje-dosyasi"');
     expect(anonymous).toContain(`Tek seferlik ücret: ${vitrine.grantDossier.priceLabel}.`);
+    expect(anonymous).not.toContain("data-hibe-agency-vitrine");
     expect(resolvePostLoginPath(nextFrom(anonymous, "login", target))).toBe(target);
     const next = nextFrom(anonymous, "register", target);
     const callback = resolveAuthCallbackNext({ next, type: "signup" });
@@ -120,6 +131,33 @@ describe("public purchase next steps", () => {
     expect(unavailable).toContain("şu an bir fiyat gösterilemiyor");
     expect(unavailable).not.toContain(target);
     expect(unavailable).toContain("Tarama ücretsizdir ve hesap gerektirmez.");
+  });
+
+  it("shows the live Hibe agency pack with panel bridge when catalog is open", async () => {
+    setCatalogAmount(12_340, 49_350, 499_000);
+    const vitrine = await loadPublicPricingVitrine();
+    expect(vitrine.grantAgency).toMatchObject({
+      honesty: "live",
+      amountMinor: 499_000,
+      href: PUBLIC_SEN.hibe.agencyVitrineHref,
+    });
+    const target = PUBLIC_SEN.hibe.agencyPanelHref;
+    const anonymous = renderToStaticMarkup(await HibePage());
+    expect(anonymous).toContain('data-hibe-agency-vitrine=""');
+    expect(anonymous).toContain(`Tek seferlik ücret: ${vitrine.grantAgency.priceLabel}`);
+    expect(resolvePostLoginPath(nextFrom(anonymous, "login", target))).toBe(target);
+    expect(resolveAuthCallbackNext({ next: nextFrom(anonymous, "register", target), type: "signup" })).toBe(
+      target,
+    );
+
+    stubs.getSession.mockResolvedValue({ id: "member" });
+    const member = renderToStaticMarkup(await HibePage());
+    expect(member).toContain(`href="${target}"`);
+    expect(member).toContain(PUBLIC_SEN.hibe.agencyMemberCta);
+
+    const pricing = renderToStaticMarkup(await renderPricing());
+    expect(pricing).toContain('data-vitrine-item="hibe:agency"');
+    expect(pricing).toContain(vitrine.grantAgency.priceLabel);
   });
 
   it("uses active catalog price, distinguishes credit from Pro, and does not imply immediate checkout", async () => {
@@ -138,7 +176,7 @@ describe("public purchase next steps", () => {
       "/e-ticaret?plan=scale",
     ]);
 
-    const anonymous = creditCard(renderToStaticMarkup(await PricingPage()));
+    const anonymous = creditCard(renderToStaticMarkup(await renderPricing()));
     expect(anonymous).toContain("Üretim kredisi için hesap aç");
     expect(anonymous).toContain("Üretim hakkın dolduğunda");
     expect(anonymous).toContain("ücretsiz kotadan ve 30 günlük Pro erişiminden ayrıdır");
@@ -148,14 +186,14 @@ describe("public purchase next steps", () => {
     expect(resolveTezgahDeskTool(new URL(callback, "https://yetkin.ai").searchParams.get("tool"))).toBe("ecommerce");
 
     stubs.getSession.mockResolvedValue({ id: "member" });
-    const member = creditCard(renderToStaticMarkup(await PricingPage()));
+    const member = creditCard(renderToStaticMarkup(await renderPricing()));
     expect(member).toContain(`href="${target}"`);
     expect(member).toContain("Tezgâh’a git");
     expect(member).not.toContain("Üretim kredisi için hesap aç");
   });
 
   it("renders monthly plans as three aligned columns with one trial note and a separate credit block", async () => {
-    const html = renderToStaticMarkup(await PricingPage());
+    const html = renderToStaticMarkup(await renderPricing());
     const cards = [...html.matchAll(/<article data-vitrine-item="commerce:[a-z]+"[\s\S]*?<\/article>/gu)].map(
       (match) => match[0],
     );
@@ -166,18 +204,23 @@ describe("public purchase next steps", () => {
       expect(card.match(/data-vitrine-trial-headline/gu)).toHaveLength(1);
       expect(card).toContain("data-pricing-cta");
     }
-    const plansGrid = html.match(/<ul class="[^"]*md:grid-cols-3">[\s\S]*?<\/ul><p[^>]*data-pricing-micro="grid"/u)?.[0];
+    const plansGrid = html.match(/data-pricing-commerce-plans=""[\s\S]*?data-pricing-micro="grid"/u)?.[0];
     expect(plansGrid).toBeDefined();
     expect(plansGrid).not.toContain("tezgah:credit-pack");
-    expect(html.indexOf("tezgah:credit-pack")).toBeGreaterThan(html.indexOf('data-pricing-micro="grid"'));
+    expect(html.indexOf("tezgah:credit-pack")).toBeLessThan(html.indexOf('data-pricing-micro="grid"'));
+    expect(html.indexOf("tezgah:credit-pack")).toBeLessThan(html.indexOf("data-pricing-commerce-plans"));
+    expect(html).toContain("data-pricing-hosted-plans");
+    expect(html).toContain("tezgah:hosted-basit");
   });
 
   it.each([null, 12_341])("does not offer missing or invalid credit prices (%s)", async (amount) => {
     setCatalogAmount(amount);
     const vitrine = await loadPublicPricingVitrine();
     expect(vitrine.tezgahCreditPack).toMatchObject({ amountMinor: null, href: null, honesty: "planned" });
-    const html = creditCard(renderToStaticMarkup(await PricingPage()));
+    const html = creditCard(renderToStaticMarkup(await renderPricing()));
     expect(html).toContain("Şu an satışa kapalı");
-    expect(html).not.toContain("<a ");
+    // K2: planned kartta satın alma yok; yalnız ücretsiz deneme / aktivasyon soft CTA.
+    expect(html).toContain('data-pricing-intent="try_free_while_planned"');
+    expect(html).not.toContain('data-pricing-intent="buy"');
   });
 });

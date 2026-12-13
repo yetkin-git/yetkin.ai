@@ -19,7 +19,11 @@ import { inspectTetkikUrl, TetkikAccessError } from "@/lib/tezgah/tetkik/guard";
 import { guardTetkikNarrative } from "@/lib/tezgah/tetkik/narrative";
 import { parseHomepageHtml, pageSnippetFromParsed } from "@/lib/tezgah/tetkik/parse-html";
 import { clipTetkikNarrative, tetkikSystemPrompt, tetkikUserPrompt } from "@/lib/tezgah/tetkik/prompts";
-import { TETKIK_REJECTED_MESSAGE } from "@/lib/tezgah/tetkik/rubric";
+import {
+  TETKIK_BLOCKED_MESSAGE,
+  TETKIK_REJECTED_MESSAGE,
+  TETKIK_TIMEOUT_MESSAGE,
+} from "@/lib/tezgah/tetkik/rubric";
 import { tetkikGenerateRequestSchema, type TetkikGenerateRequest } from "@/lib/tezgah/tetkik/schema";
 import { scoreTetkik } from "@/lib/tezgah/tetkik/score";
 import { normalizeTetkikSiteAddress, tetkikHostKey } from "@/lib/tezgah/tetkik/site-address";
@@ -206,8 +210,16 @@ export async function generateTetkikReport(
   try {
     page = await fetchPublicHomepage(inspected.url, deps);
   } catch (error) {
-    if (error instanceof TetkikAccessError && error.kind === "rejected") {
-      return restore(TETKIK_REJECTED_MESSAGE, 400);
+    if (error instanceof TetkikAccessError) {
+      if (error.kind === "rejected") {
+        return restore(TETKIK_REJECTED_MESSAGE, 400);
+      }
+      if (error.kind === "blocked") {
+        return restore(TETKIK_BLOCKED_MESSAGE, 503);
+      }
+      if (error.kind === "timeout") {
+        return restore(TETKIK_TIMEOUT_MESSAGE, 503);
+      }
     }
     return restore(TEZGAH_FAIL_MESSAGE, 503);
   }

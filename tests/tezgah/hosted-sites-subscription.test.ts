@@ -38,6 +38,12 @@ const PAGE = "<!doctype html><html><head><title>x</title></head><body><h1>Merhab
 const SITE_ID = "ckabcdef1234567890abcdefg";
 
 describe("Faz 2 / Adım 2 — yayın paketleri", () => {
+  it("ödeme dönüşü Sitelerim masasına iner", () => {
+    expect(read("lib/tezgah/hosting/plans.ts")).toContain('HOSTED_SITE_RETURN_DESK = "sitelerim"');
+    expect(read("lib/tezgah/hosting/subscription.ts")).toContain("HOSTED_SITE_RETURN_DESK");
+    expect(read("lib/kernel/payments/paytr/checkout.ts")).toContain('"sitelerim"');
+  });
+
   it("üç paketin aylık revizyon hakkı ve özellik kapıları", () => {
     expect(HOSTED_SITE_PLANS.basit).toMatchObject({ monthlyRevisionQuota: 5, customDomain: false, seoSchema: false });
     expect(HOSTED_SITE_PLANS.standart).toMatchObject({ monthlyRevisionQuota: 15, customDomain: true, seoSchema: false });
@@ -116,7 +122,7 @@ describe("Faz 2 / Adım 2 — özel alan adı kilidi", () => {
   it("basit paket yükseltme uyarısı alır", () => {
     const gate = checkHostedSiteDomainGate({ status: "active", tier: "basit", subscriptionEndsAt: FUTURE }, NOW);
     expect(gate).toMatchObject({ ok: false, reason: "upgrade_required" });
-    expect(gate.ok ? "" : gate.message).toMatch(/Standart veya Kurumsal/);
+    expect(gate.ok ? "" : gate.message).toMatch(/Standart veya Site Yayını Kurumsal/);
   });
 
   it("pasif, taslak, askıdaki, süresi dolmuş veya bitişsiz site geçemez", () => {

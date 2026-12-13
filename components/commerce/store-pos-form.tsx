@@ -82,7 +82,7 @@ export function StorePosForm({ storeId }: { storeId: string }) {
     setApiKey("");
     setApiSecret("");
     setSalt("");
-    setNotice("POS anahtarları mühürlendi. Düz anahtar saklanmaz.");
+    setNotice("POS anahtarları kaydedildi. Düz anahtar saklanmaz.");
     router.refresh();
   }
 
@@ -111,8 +111,8 @@ export function StorePosForm({ storeId }: { storeId: string }) {
   return (
     <div className="grid gap-4" data-store-pos="">
       <p className="text-sm text-[var(--muted)]">
-        Kendi PayTR veya iyzico hesabını bağla. Tahsilat Yetkin kasasına değil, senin merchant
-        hesabına gider. Anahtarlar mühürlenir; GET yalnız son 4 haneyi döner.
+        Kendi PayTR veya iyzico hesabını bağla. Tahsilat Yetkin kasasına gitmez; senin merchant
+        hesabına gider. Anahtarlar korunur; GET yalnız son 4 haneyi döner.
       </p>
       {existing ? (
         <p className="text-sm">
@@ -120,7 +120,7 @@ export function StorePosForm({ storeId }: { storeId: string }) {
           {existing.lastError ? ` · ${existing.lastError}` : ""}
         </p>
       ) : (
-        <p className="text-sm text-[var(--muted)]">Henüz POS bağlı değil. Büyüme planı gerekir.</p>
+        <p className="text-sm text-[var(--muted)]">POS bağlantısı yok. Büyüme planı gerekir.</p>
       )}
       <div>
         <Label htmlFor="pos-provider">Sağlayıcı</Label>

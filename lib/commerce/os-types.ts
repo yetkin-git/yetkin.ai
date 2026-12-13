@@ -103,11 +103,11 @@ export type EcommerceLicenseBand = {
   gate: boolean;
   /**
    * Üç kademeli güncel fiyat şeridi.
-   * Örnek: `Başlangıç ₺1.990 • Büyüme ₺3.990 • Kurumsal ₺7.990 / Ay`
+   * Örnek: `Başlangıç ₺1.990 • Büyüme ₺3.990 • E-Ticaret Kurumsal ₺7.990 / Ay`
    * Eski `commerce / monthly` (₺1.490) satırı kullanılmaz.
    */
   priceLabel: string | null;
-  /** Seçili / havuz mağazasının plan adı (Başlangıç, Büyüme, Kurumsal). */
+  /** Seçili / havuz mağazasının plan adı (Başlangıç, Büyüme, E-Ticaret Kurumsal). */
   activePlanTitle: string | null;
   /** Paket seçimi / lisans ekranı. */
   activateHref: string;

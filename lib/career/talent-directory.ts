@@ -22,6 +22,9 @@ export const TALENT_DIRECTORY_JOBS_HREF = "/ilan" as const;
 export const TALENT_DIRECTORY_JOBS_CTA = "Açık Kurumsal İlanları İncele" as const;
 export const CAREER_VITRIN_RULE =
   "Vitrinde görünmek için yayın ücreti gerekir ve aynı grupta en az 5 yayınlanmış profil olmalıdır." as const;
+/** Kamu vitrin CTA'sının yanında k=5 dürüstlük notu. Kişisel /vize bağı eşikten bağımsızdır. */
+export const CAREER_DIRECTORY_LISTING_NOTE =
+  "Aynı uzmanlık ve şehir grubunda en az 5 onaylı profil oluştuğunda dizinde listelenir; kişisel doğrulama linkin anında aktiftir" as const;
 export const TALENT_DIRECTORY_EMPTY_MESSAGE =
   `Henüz yayınlanmış profil yok. 8 soruluk uygulamalı testi çöz. ${CAREER_VITRIN_RULE}` as const;
 export const TALENT_DIRECTORY_UNAVAILABLE_MESSAGE =

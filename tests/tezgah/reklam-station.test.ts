@@ -156,8 +156,11 @@ describe("reklam istasyonu — A/B matris, kalkan, CSV, köprü", () => {
     expect(google).toContain("Campaign,Ad Group,Headline 1");
     expect(google).toContain("'=SUM(A1:A9)");
     expect(google).toContain("'@STS");
+    expect(google).not.toContain("Yetkin teslim imzası");
     expect(meta).toContain("Campaign Name,Ad Set Name,Ad Name,Primary Text");
     expect(meta).toContain("'+cmd|");
+    expect(meta).toContain("WHATSAPP_MESSAGE");
+    expect(meta).not.toContain("Yetkin teslim imzası");
     expect(REKLAM_GOOGLE_CSV_FILENAME).toBe("google-ads-kampanya.csv");
     expect(REKLAM_META_CSV_FILENAME).toBe("meta-ads-kampanya.csv");
 

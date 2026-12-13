@@ -57,6 +57,8 @@ export async function POST(request: Request) {
         remaining: result.remaining,
         limit: result.limit,
         guest: result.guest,
+        lane: result.lane,
+        unlimited: result.unlimited,
       },
       200,
       requestId,

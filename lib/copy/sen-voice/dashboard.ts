@@ -7,6 +7,9 @@ import { ANASAYFA_NAV_LABEL } from "@/lib/copy/platform-discovery";
 const WELCOME_TITLE = "Hoş Geldin";
 const OVERVIEW_TITLE = ANASAYFA_NAV_LABEL;
 
+/** Rol / sistem sabitleri (`SUPER_ADMIN`, `ADMIN`, `USER`) isim sayılmaz. */
+const ROLE_CODE_TOKEN = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+$|^[A-Z]{2,}$/;
+
 function greetingGivenName(displayName: string | null | undefined): string | null {
   const trimmed = displayName?.trim();
   if (!trimmed) {
@@ -14,6 +17,10 @@ function greetingGivenName(displayName: string | null | undefined): string | nul
   }
   const [first] = trimmed.split(/\s+/);
   if (!first || first.includes("@")) {
+    return null;
+  }
+  // UPPER_SNAKE_CASE veya tamamen büyük harfli rol kodları karşılama ismine girmez.
+  if (ROLE_CODE_TOKEN.test(first)) {
     return null;
   }
   return first;
@@ -42,7 +49,7 @@ export const DASHBOARD_SEN = {
   welcomeLead: "E-Ticaret, YetkinHibe, Tezgâh, kariyer ve kurumsal İK adımların tek ekranda.",
   featured:
     "Hibe dosyanı YetkinHibe’de açarsın. Kariyer odasından 30 günlük planını kurarsın.",
-  /** Oturumsuz Anasayfa — kişisel nabız yok. */
+  /** Oturumsuz çalışma alanı — kişisel nabız yok. */
   publicPanel: {
     eyebrow: "Öğrenci paneli",
     title: OVERVIEW_TITLE,
@@ -118,7 +125,7 @@ export const DASHBOARD_SEN = {
     commerceNone: "Henüz mağaza açılmadı",
     commerceDraft: "Vitrin taslak",
     commerceManageCta: "Kokpiti Aç",
-    commerceOpenCta: "Kokpiti Aç",
+    commerceOpenCta: "Yeni Mağaza Aç",
     careerTitle: "Kariyer & Cüzdan",
     careerWallet: "Bakiye",
     careerPlanReady: "Doğrulanmış rozetin hazır. 30 günlük plan Kariyer'de açılır.",

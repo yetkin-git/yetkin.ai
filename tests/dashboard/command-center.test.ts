@@ -104,8 +104,8 @@ describe("komuta merkezi projeksiyonu", () => {
 
     expect(commerce.stats[0]?.value).toBe("0");
     expect(commerce.detail).toBe("Henüz mağaza açılmadı");
-    expect(commerce.cta).toBe("Kokpiti Aç");
-    expect(commerce.href).toBe("/panel/e-ticaret");
+    expect(commerce.cta).toBe("Yeni Mağaza Aç");
+    expect(commerce.href).toBe("/magazam/yeni");
 
     expect(hibe.href).toBe("/panel/hibe");
     expect(hibe.stats[0]?.value).toBe("—");

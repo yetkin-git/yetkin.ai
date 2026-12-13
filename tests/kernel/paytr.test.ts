@@ -356,6 +356,9 @@ describe("PayTR port", () => {
     expect(buildPaytrMerchantBrowserReturnUrl("https://yetkin.ai", "tezgah", "TZP0123456789AB")).toBe(
       "https://yetkin.ai/cuzdan?masa=tezgah&merchant_oid=TZP0123456789AB",
     );
+    expect(buildPaytrMerchantBrowserReturnUrl("https://yetkin.ai", "sitelerim", "HST0123456789AB")).toBe(
+      "https://yetkin.ai/cuzdan?masa=sitelerim&merchant_oid=HST0123456789AB",
+    );
     // Nötr masa (`cuzdan`) sorgu yazmaz; tanınmayan masa da yazmaz.
     expect(buildPaytrMerchantBrowserReturnUrl("https://yetkin.ai", "cuzdan")).toBe(
       "https://yetkin.ai/cuzdan",

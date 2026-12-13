@@ -26,15 +26,18 @@ import {
  * - `min-h-11` dokunma hedefi — mevcut ana sayfa bağlarıyla aynı erişilebilirlik.
  * - Hesap aksiyonları (`Giriş Yap` / `Ücretsiz Başla`) `HomeAccountNav`'dan gelir:
  *   `getSession()` Suspense içinde okunur, HTML kabuğu bloklanmaz.
- * - "Ön Panel" (`/`) marka bloğunun yanında ayrı, görünür bir bağdır: "Ön Panel mi Anasayfa mı?"
- *   tereddüdü olmasın. Anasayfa (`/dashboard`) yalnız `HomeAccountNav` içindeki "Anasayfaya geç"tir.
+ * - "Anasayfa" (`/`) marka bloğunun yanında ayrı, görünür bir bağdır. Kokpit
+ *   (`/dashboard`) yalnız `HomeAccountNav` içindeki "Çalışma alanına geç"tir.
+ * - "Fiyatlandırma" üst menüde görünür (K1): satın alma niyeti footer'a gömülmez.
  * - Etiketler `lib/copy/platform-discovery.ts` sabitlerinden okunur; rota yolları değişmez.
+ * - `flex-wrap` + kompakt `px-2` menü: dar ekranda Fiyatlandırma eklense de taşma olmaz.
  */
 
 export const PUBLIC_TOP_BAR_PATHS = [
   { href: "/e-ticaret", label: "E-Ticaret" },
   { href: "/hibe", label: "YetkinHibe" },
   { href: "/tezgah", label: TEZGAH_NAV_LABEL },
+  { href: "/fiyatlandirma", label: "Fiyatlandırma" },
   { href: "/career", label: "Kariyer" },
   { href: "/kurumsal", label: "Kurumsal" },
   { href: "/rehber", label: REHBER_NAV_LABEL },

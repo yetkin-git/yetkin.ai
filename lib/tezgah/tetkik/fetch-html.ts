@@ -44,6 +44,14 @@ function isRedirect(status: number): boolean {
   return status === 301 || status === 302 || status === 303 || status === 307 || status === 308;
 }
 
+function isTimeoutFailure(error: unknown): boolean {
+  if (!error || typeof error !== "object") {
+    return false;
+  }
+  const name = "name" in error ? String((error as { name?: unknown }).name) : "";
+  return name === "AbortError" || name === "TimeoutError";
+}
+
 function isHtmlContentType(header: string | null): boolean {
   if (!header) {
     return true;
@@ -162,7 +170,10 @@ export async function fetchPublicHomepage(
         ? await injectedFetch(current.href, requestInit)
         : // Üretim yolu: doğrulanmış IP `lookup` kancasına sabitlenir.
           await fetchViaPinnedHttps(current.href, { ...requestInit, dispatcher });
-    } catch {
+    } catch (error) {
+      if (isTimeoutFailure(error)) {
+        throw new TetkikAccessError("timeout");
+      }
       throw new TetkikAccessError("unreadable");
     }
     const ttfbMs = Math.max(0, clock() - started);
@@ -185,6 +196,11 @@ export async function fetchPublicHomepage(
       }
       current = next;
       continue;
+    }
+
+    if (response.status === 403 || response.status === 429) {
+      await response.body?.cancel().catch(() => undefined);
+      throw new TetkikAccessError("blocked");
     }
 
     if (response.status < 200 || response.status >= 300 || !isHtmlContentType(response.headers.get("content-type"))) {

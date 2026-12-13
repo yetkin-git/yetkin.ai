@@ -186,6 +186,9 @@ function StudioPhotoCard({
         <p className="mt-1 text-sm text-[var(--muted)]" data-studio-produced="">
           {produced}
         </p>
+        <p className="mt-1 text-sm text-[var(--muted)]" data-studio-gallery-plan="">
+          Çekim planı kare sayısı (1 ana görsel + plan)
+        </p>
         {/* eslint-disable-next-line @next/next/no-img-element -- data URL stüdyo önizlemesi */}
         <img
           src={delivery.dataUrl}

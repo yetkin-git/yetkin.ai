@@ -108,33 +108,60 @@ function failed(checks: readonly TetkikCheck[], ids: readonly TetkikCheckId[]): 
   return checks.some((check) => set.has(check.id) && !check.passed);
 }
 
+function pageHeadTechSeoSignals(parsed: ParsedHomepage): TetkikTechSeoSignal[] {
+  const canonical = parsed.canonical.trim();
+  const ogTitle = parsed.ogTitle.trim();
+  const ogOk = parsed.openGraph || ogTitle.length > 0;
+  return [
+    {
+      id: "canonical",
+      label: "Kanonik Bağlantı",
+      status: canonical.length > 0 ? "found" : "missing",
+      detail:
+        canonical.length > 0
+          ? `Asıl sayfa adresi işaretli: ${canonical.slice(0, 180)}`
+          : "Kanonik bağlantı yok; arama motoru hangi adresi asıl sayfa sayacağını net göremez.",
+    },
+    {
+      id: "openGraph",
+      label: "Sosyal Paylaşım Etiketi",
+      status: ogOk ? "found" : "missing",
+      detail: ogOk
+        ? ogTitle
+          ? `Sosyal paylaşım başlığı var: ${ogTitle.slice(0, 120)}`
+          : "Sosyal paylaşım etiketi var."
+        : "Sosyal paylaşım etiketi yok; WhatsApp ve Facebook önizlemesinde başlık zayıf kalır.",
+    },
+  ];
+}
+
 function actionFor(checks: readonly TetkikCheck[]): TetkikAction {
   const structuralGap = failed(checks, TETKIK_STRUCTURAL);
   const doorGap = failed(checks, TETKIK_CONVERSION);
   if (structuralGap) {
     const namedGate = failed(checks, TETKIK_SHOP_GATES);
     const shop = namedGate
-      ? "Ölçülen sayfada dükkanın iskeleti eksik. Önce 3. Aşama — Yeni Dijital Dükkan. Başlık, mobil çerçeve, güvenli adres ve şişkin sayfa kapanmadan reklam konuşulmaz."
-      : "Ölçülen sayfada dükkanın iskeleti eksik. Önce 3. Aşama — Yeni Dijital Dükkan. Bu eksikler kapanmadan reklam konuşulmaz.";
+      ? "Ölçülen sayfada dükkanın iskeleti eksik. Önce modern vitrini kur. Başlık, mobil çerçeve, güvenli adres ve şişkin sayfa kapanmadan reklam konuşulmaz."
+      : "Ölçülen sayfada dükkanın iskeleti eksik. Önce modern vitrini kur. Bu eksikler kapanmadan reklam konuşulmaz.";
     const door = doorGap
-      ? " Dönüşüm kapısı da kapalı. 4. Aşama — Reklam Paketi, dükkan kurulup kapı açılınca gelir."
+      ? " Dönüşüm kapısı da kapalı. Dükkan kurulup kapı açılınca reklam konuşulur."
       : "";
     return {
       stage: "shop",
-      title: "3. Aşama — Yeni Dijital Dükkan",
+      title: "Sitenin Temel İskeleti Eksik — Modern Vitrinini Kur",
       body: `${shop}${door}`,
     };
   }
   if (doorGap) {
     return {
       stage: "ads",
-      title: "4. Aşama — Reklam Paketi",
-      body: "İskelet ayakta. Eksik olan kapı: WhatsApp, telefon, form veya çağrı. 4. Aşama — Reklam Paketi, bu kapı açıldıktan sonra konuşulur.",
+      title: "İletişim Kapın Kapalı — Önce WhatsApp ve Formu Aç",
+      body: "İskelet ayakta. Eksik olan kapı: WhatsApp, telefon, form veya çağrı. Bu kapı açıldıktan sonra reklam konuşulur.",
     };
   }
   return {
     stage: "ready",
-    title: "Kapı açık",
+    title: "Dönüşüm Kapıların Hazır — Müşteri Çekmeye Başla",
     body: "Ölçülen iskelet ve dönüşüm kapısı yerinde. Reklam, dükkan ayaktayken ayrıca konuşulur.",
   };
 }
@@ -176,9 +203,10 @@ export function scoreTetkik(parsed: ParsedHomepage, measures: TetkikMeasures): T
     return check;
   });
   const score = ordered.reduce((sum, check) => sum + check.earned, 0);
-  const techSeo = measures.techSeo
+  const rootSeo = measures.techSeo
     ? techSeoSignalsFromProbes(measures.techSeo)
     : uncheckedTechSeoSignals("Ana sayfa skoru; kök SEO dosyası bu çağrıda ölçülmedi.");
+  const techSeo = [...rootSeo, ...pageHeadTechSeoSignals(parsed)];
   return {
     score,
     maxScore: TETKIK_MAX_SCORE,

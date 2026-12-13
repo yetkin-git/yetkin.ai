@@ -57,7 +57,8 @@ function escapeRegExp(value: string): string {
 }
 
 function jargonRegExp(term: string): RegExp {
-  if (term === "BPS") return /(?<![A-Za-z0-9])BPS(?![A-Za-z0-9])/g;
+  // Kod kimliği (`PERCENT_BPS`) müşteri cümlesi değildir; yalnız bağımsız BPS yakalanır.
+  if (term === "BPS") return /(?<![A-Za-z0-9_])BPS(?![A-Za-z0-9_])/g;
   if (term === "SHA-256") return /SHA-?256/gi;
   if (term === "checksum") return /(?<![A-Za-z0-9])checksum(?![A-Za-z0-9])/gi;
   if (term === "vize") {

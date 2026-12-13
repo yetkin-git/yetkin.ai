@@ -43,6 +43,9 @@ describe("sektörel dijital dükkan yapısal mühürleri", () => {
       expect(html).toContain(DUKKAN_CTA_LABEL[sector.cta]);
       expect(html).toContain("https://wa.me/905321112233");
       expect(html).toContain("tel:+905321112233");
+      expect(html).toContain("max-width:68rem");
+      expect(html).toContain("wa-fab");
+      expect(html).toContain("clamp(");
       expect(html).toContain('action="https://api.whatsapp.com/send"');
       expect(html).not.toMatch(/<img\b/i);
       expect(html).not.toMatch(/fonts\.google|cdn\.tailwind|<script/i);

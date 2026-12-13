@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import type { Route } from "next";
 import { commerceMutate } from "@/components/commerce/api";
 import { PaytrCheckoutIframe } from "@/components/kernel/paytr-checkout-iframe";
+import { CheckoutBillingFields } from "@/components/legal/checkout-billing-fields";
 import { CheckoutConsentFields } from "@/components/legal/checkout-consent-fields";
+import { useCheckoutBilling } from "@/components/legal/use-checkout-billing";
 import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
 import { cn } from "@/components/ui/cn";
@@ -13,7 +15,8 @@ import { SEN_VOICE } from "@/lib/copy/sen-voice";
 import {
   CHECKOUT_AUTO_RENEWAL_CONSENT_PAYLOAD,
 } from "@/lib/kernel/legal/checkout-consent";
-import { PROFILE_BILLING_SURFACE_HREF } from "@/lib/kernel/identity/types";
+import { PROFILE_BILLING_PATH, PROFILE_BILLING_SURFACE_HREF } from "@/lib/kernel/identity/types";
+import { withRailApiVersion } from "@/lib/ui/rail-client-fetch";
 import { readPaytrIframeSrcFromCheckout } from "@/lib/kernel/payments/paytr/iframe-embed";
 import { formatMinor } from "@/lib/kernel/money/format";
 import { COMMERCE_TRIAL_VERIFY_MINOR } from "@/lib/commerce/subscription-lifecycle";
@@ -69,6 +72,8 @@ export function LicenseCheckout({
 }) {
   const copy = SEN_VOICE.magazam;
   const router = useRouter();
+  const { form, setForm, hadSaved, hydrated, complete, payload } = useCheckoutBilling();
+  const [billingSaved, setBillingSaved] = useState(license.billingReady);
   /**
    * Seçili paket. URL'de `?plan=` varsa o, yoksa `null`: kullanıcı seçmeden
    * ödeme başlamaz. Bu state H1 regresyonunun tek kalkanıdır.
@@ -121,10 +126,11 @@ export function LicenseCheckout({
     }));
   }
 
+  const billingOk = billingSaved || complete;
   const ready =
     catalogOpen &&
     planChosen &&
-    license.billingReady &&
+    billingOk &&
     offer != null &&
     currentConsent?.distance &&
     currentConsent.digital &&
@@ -144,6 +150,31 @@ export function LicenseCheckout({
           ? copy.renew
           : copy.pay;
 
+  async function ensureBillingSaved(): Promise<boolean> {
+    if (billingSaved) {
+      return true;
+    }
+    const billingPayload = payload();
+    if (!billingPayload.ok) {
+      setError(billingPayload.error);
+      return false;
+    }
+    const response = await fetch(
+      PROFILE_BILLING_PATH,
+      withRailApiVersion({
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(billingPayload.billing),
+      }),
+    );
+    if (!response.ok) {
+      setError("Fatura künyesi kaydedilemedi. Alanları kontrol edip yeniden dene.");
+      return false;
+    }
+    setBillingSaved(true);
+    return true;
+  }
+
   async function pay() {
     if (!ready || !offer) {
       return;
@@ -155,6 +186,10 @@ export function LicenseCheckout({
     setError("");
     setIframeUrl(null);
     setSettled("");
+    if (!(await ensureBillingSaved())) {
+      setPending(false);
+      return;
+    }
     const result = await commerceMutate<Record<string, unknown>>(
       `/api/commerce/stores/${storeId}/subscription`,
       "POST",
@@ -323,7 +358,7 @@ export function LicenseCheckout({
             <p className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm leading-6 text-amber-950">
               {COMMERCE_TRIAL_KEY_REQUIRED_MESSAGE}
             </p>
-            {license.billingReady ? (
+            {billingOk ? (
               <LinkButton href={PROFILE_BILLING_SURFACE_HREF as Route} variant="outline" size="sm">
                 {copy.billingLink}
               </LinkButton>
@@ -353,11 +388,17 @@ export function LicenseCheckout({
           {renewalAmountMinor != null ? <span className="ml-1 text-xs text-[var(--muted)]">/ Ay</span> : null}
         </p>
       ) : null}
-      {license.billingReady ? null : (
+      {billingOk ? null : (
         <div className="grid gap-2" data-license-billing-required="">
-          <p className="text-sm">{copy.billingMissing}</p>
+          <p className="text-sm">
+            Fatura künyesini burada tamamla; mağaza lisans sepetin ve seçtiğin paket korunur.
+          </p>
+          <CheckoutBillingFields value={form} onChange={setForm} hadSaved={hadSaved} />
+          {!hydrated ? (
+            <p className="text-sm text-[var(--muted)]">Künye yükleniyor…</p>
+          ) : null}
           <LinkButton href={PROFILE_BILLING_SURFACE_HREF as Route} variant="outline" size="sm">
-            {copy.billingLink}
+            Profilde düzenle
           </LinkButton>
         </div>
       )}

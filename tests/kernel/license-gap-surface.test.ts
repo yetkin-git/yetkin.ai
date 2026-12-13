@@ -42,6 +42,8 @@ describe("CLEARED lisans alarmı yüzeyi", () => {
     const gap = readSrc("lib/kernel/payments/license-gap.ts");
     expect(gap).toContain('ACADEMY_LICENSE_PURPOSE_PREFIX = "academy-license:"');
     expect(gap).toContain('JUNIOR_LICENSE_PURPOSE = "junior-license:yearly"');
+    expect(gap).toContain('TEZGAH_PRO_LICENSE_PURPOSE = "tezgah-license:pro"');
+    expect(gap).toContain('TEZGAH_CREDIT_LICENSE_PURPOSE = "tezgah-credit:pack"');
     expect(gap).toContain('kind: "license_gap"');
     expect(gap).not.toContain("@/lib/academy");
     expect(gap).not.toContain("@/lib/junior");

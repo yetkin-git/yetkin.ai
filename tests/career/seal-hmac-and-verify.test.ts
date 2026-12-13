@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 import {
   careerSealCanonicalPayload,
   CAREER_SEAL_HMAC_LAB_FALLBACK,
+  CAREER_SEAL_HMAC_PRODUCTION_MISSING,
+  resolveCareerSealHmacSecret,
   signCareerSealHmac,
   verifyCareerSealHmac,
 } from "@/lib/career/seal-hmac";
@@ -38,6 +40,23 @@ describe("Y4 / F2.2 — seal HMAC + verify ucu", () => {
       present: false,
       valid: false,
     });
+  });
+
+  it("production'da gizli yoksa lab fallback'e düşmez", () => {
+    expect(() =>
+      resolveCareerSealHmacSecret({
+        NODE_ENV: "production",
+        CAREER_SEAL_HMAC_SECRET: "",
+        SUPABASE_JWT_SECRET: "",
+      }),
+    ).toThrow(CAREER_SEAL_HMAC_PRODUCTION_MISSING);
+    expect(
+      resolveCareerSealHmacSecret({
+        NODE_ENV: "test",
+        CAREER_SEAL_HMAC_SECRET: "",
+        SUPABASE_JWT_SECRET: "",
+      }),
+    ).toBe(CAREER_SEAL_HMAC_LAB_FALLBACK);
   });
 
   it("bozuk imzayı reddeder", () => {

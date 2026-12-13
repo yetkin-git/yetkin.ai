@@ -86,7 +86,7 @@ export const COMMERCE_PLANS: readonly CommercePlanSpec[] = [
       "Kampanya simülatörü",
       "Çok kaynaklı fırsat radarı",
       "CSV toplu işlem",
-      "Tedarikçi katalog köprüsü",
+      "Tedarikçi ürün aktarımı",
       "Vitrin pixel ve indirim kuponu",
       "Kendi POS ile vitrin tahsilatı",
     ],
@@ -105,7 +105,7 @@ export const COMMERCE_PLANS: readonly CommercePlanSpec[] = [
   {
     code: "SCALE",
     unit: "scale",
-    title: "Kurumsal",
+    title: "E-Ticaret Kurumsal",
     summary: "Sınırsız mağaza ve SKU, toplu etiket, öncelikli tarama.",
     listPriceMinor: 799_000,
     storeLimit: null,
@@ -241,7 +241,7 @@ export function featureUpgradeMessage(feature: CommercePlanFeature): string {
     case "priorityScan":
       return "Öncelikli tarama Kurumsal planda. Planını yükselt, kuyruğa gir.";
     case "supplierBridge":
-      return "Tedarik köprüsü Büyüme planında. Planını yükselt, katalogu bağla.";
+      return "Tedarik köprüsü Büyüme planında. Planını yükselt, ürün aktarımını bağla.";
     case "storePixels":
       return "Vitrin piksel ayarı için açık lisans gerekir. Lisans ekranından paket seç.";
     case "storeCoupons":

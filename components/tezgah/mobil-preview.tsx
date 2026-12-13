@@ -104,7 +104,10 @@ export function MobilPreview({
             </pre>
           </details>
         ) : null}
-        <div className="mt-4 flex flex-wrap items-center gap-2 print:hidden">
+        <div className="mt-4 flex flex-wrap items-center gap-2 print:hidden" data-mobil-primary-cta="">
+          <LinkButton href="/tezgah/sitelerim" variant="primary" data-mobil-publish="">
+            Bu Vitrini Yayına Al
+          </LinkButton>
           {unlocked ? (
             <>
               <Button type="button" variant="secondary" onClick={() => download(MOBIL_FILENAME, html, "text/html;charset=utf-8")}>

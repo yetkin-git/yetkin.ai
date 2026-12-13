@@ -33,6 +33,36 @@ describe("CareerCv model ve dışa aktarım (K3, Y5, O1)", () => {
       cvText: "ğüşıöçİı Türkçe karakterli özet metni burada.",
     });
     expect(fromCoach.summary).toContain("ğüşıöçİı");
+    expect(fromCoach.experiences).toEqual([]);
+
+    const structured = careerCvFromCoachText({
+      fullName: "Ayşe Yılmaz",
+      cvText: [
+        "Özet",
+        "Pazaryeri operasyonu yürüttüm.",
+        "Deneyim",
+        "Operasyon sorumlusu — Demo Market — 2022-2024",
+        "Eğitim",
+        "Anadolu Üniversitesi — İşletme — 2018",
+        "Diller",
+        "İngilizce (B2)",
+        "Bağlantılar",
+        "Portföy: https://example.com/portfolio",
+      ].join("\n"),
+    });
+    expect(structured.summary).toContain("Pazaryeri");
+    expect(structured.experiences[0]).toMatchObject({
+      title: "Operasyon sorumlusu",
+      company: "Demo Market",
+      period: "2022-2024",
+    });
+    expect(structured.educations[0]).toMatchObject({
+      school: "Anadolu Üniversitesi",
+      degree: "İşletme",
+      period: "2018",
+    });
+    expect(structured.languages[0]).toEqual({ name: "İngilizce", level: "B2" });
+    expect(structured.links[0]?.url).toBe("https://example.com/portfolio");
   });
 
   it("Türkçe karakterli PDF ve DOCX üretir", () => {

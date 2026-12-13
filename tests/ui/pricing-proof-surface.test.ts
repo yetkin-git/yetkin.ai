@@ -24,13 +24,15 @@ const ZERO: HomeSocialProof = {
 };
 
 describe("ana sayfa sosyal kanıt — sahte veri yasağı", () => {
-  it("tüm sayaçlar sıfırken hiçbir satır üretmez (boş şerit)", () => {
+  it("tüm sayaçlar sıfırken kanıt satırı üretmez; güven şeridi yine basılır (D5)", () => {
     expect(buildHomeProofLines(ZERO)).toEqual([]);
-    // Veri yoksa bileşen hiçbir şey basmaz.
+    // D5: sosyal kanıt yokken boşluk kalmaz — sabit güven rozetleri her zaman basılır.
     const strip = readSrc("components/public/home-social-proof-strip.tsx");
-    expect(strip).toContain("lines.length === 0");
-    expect(strip).toContain("return null");
+    expect(strip).toContain("data-home-trust-strip");
+    expect(strip).toContain("HOME_TRUST_BADGES");
     expect(strip).toContain("data-home-social-proof");
+    expect(strip).toContain("lines.length > 0");
+    expect(strip).not.toContain("return null");
   });
 
   it("eşiğin altındaki sayaç yayımlanmaz; eşik aşılınca satır çıkar", () => {
@@ -109,12 +111,14 @@ describe("fiyatlandırma karşılaştırma matrisi", () => {
       "Pazaryeri Entegrasyonu",
       "Hibe Dosyası",
       "YetkinCV Pasaportu",
+      "Web Site Analizi (tetkik)",
+      "Canlı site yayını",
       "Öncelikli Destek",
     ]) {
       expect(page, feature).toContain(feature);
     }
     // Sütunlar paket kimlikleriyle hizalı.
-    for (const column of ["Ücretsiz", "Tezgâh Pro", "E-Ticaret", "Hibe Dosyası", "YetkinCV", "Kurumsal"]) {
+    for (const column of ["Ücretsiz", "Tezgâh Pro", "E-Ticaret", "Hibe Dosyası", "YetkinCV", "Aday Eleme"]) {
       expect(page, column).toContain(column);
     }
   });
@@ -148,6 +152,10 @@ describe("fiyatlandırma karşılaştırma matrisi", () => {
     expect(vitrine).toContain("Uygunluk taraması ücretsiz.");
     expect(vitrine).toContain("Tam proje dosyası tek seferlik");
     expect(vitrine).toContain("ilan hakkın aynı gün açılır");
+    expect(vitrine).toContain("grantAgency");
+    expect(vitrine).toContain("readHibeCatalogAmount");
+    expect(vitrine).toContain("loadKurumsalOfferPrices");
+    expect(vitrine).not.toContain("Ajans lisansı: 10 mağaza");
     expect(vitrine).not.toContain("Talebinizi");
     expect(vitrine).not.toContain("self-servis talep");
     expect(page).toContain("data-pricing-decision");
@@ -161,5 +169,17 @@ describe("fiyatlandırma karşılaştırma matrisi", () => {
     expect(readSrc("app/(public)/hibe/page.tsx")).toContain("PUBLIC_GRANT_PROGRAM_LIST");
     expect(readSrc("lib/pricing/public-vitrine.ts")).toContain("PUBLIC_GRANT_PROGRAM_LIST");
     expect(readSrc("lib/copy/seo.ts")).toContain("PUBLIC_GRANT_PROGRAM_LIST");
+  });
+
+  it("P4: fatura rozeti yasal e-Arşiv gerçeğiyle hizalıdır; anında GİB vaadi yok", () => {
+    const badges = readSrc("lib/pricing/home-trust-badges.ts");
+    expect(badges).toContain("Kurumsal e-Arşiv fatura");
+    expect(badges).toContain("Ödeme sonrası faturan e-postana iletilir");
+    expect(badges).not.toContain("Anında fatura");
+    const pricing = readSrc("app/(public)/fiyatlandirma/page.tsx");
+    expect(pricing).toContain("Kurumsal e-Arşiv fatura");
+    expect(pricing).not.toContain("Fatura tahsilatta kesilir");
+    expect(pricing).toContain("sticky left-0 z-10");
+    expect(pricing).toContain("border-r border-[var(--border)]");
   });
 });

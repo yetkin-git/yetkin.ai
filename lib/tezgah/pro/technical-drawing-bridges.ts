@@ -1,4 +1,5 @@
 import type { Route } from "next";
+import { formatPazaryeriProductBlock } from "@/lib/tezgah/pazaryeri/parse";
 
 /** Teknik çizim → kargo desi hesaplayıcı (saas-builder / cargo). */
 export function technicalDrawingSaasHandoffHref(input: {
@@ -33,13 +34,15 @@ export function technicalDrawingPazaryeriHandoffHref(input: {
   const productName = input.productName.trim().slice(0, 80) || "Ürün";
   const material = (input.material?.trim() || "").slice(0, 60);
   const dims = `${input.widthMm}×${input.heightMm}×${input.depthMm} mm`;
-  const line = material
-    ? `${productName} | Ölçü: ${dims} | ${material}`
-    : `${productName} | Ölçü: ${dims}`;
+  const products = formatPazaryeriProductBlock({
+    name: productName,
+    measure: dims,
+    material: material || undefined,
+  });
   const params = new URLSearchParams({
     tool: "pazaryeri",
     market: "trendyol",
-    products: line.slice(0, 400),
+    products: products.slice(0, 2000),
   });
   return `/tezgah?${params.toString()}` as Route;
 }

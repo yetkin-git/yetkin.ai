@@ -24,8 +24,14 @@ export const COMMERCE_LICENSE_PURPOSE = "commerce-license:monthly" as const;
 /** Faz 3 / §4.3 — YetkinCV kamuya açık yayın mührü (tek seferlik 290 TL). */
 export const CAREER_PUBLICATION_PURPOSE = "career-license:yetkincv-publication" as const;
 
+/** PayTR Tezgâh Pro 30 günlük paket. Kernel dikeyi import etmez; dizgi kancayla aynıdır. */
+export const TEZGAH_PRO_LICENSE_PURPOSE = "tezgah-license:pro" as const;
+
+/** PayTR Tezgâh üretim kredisi paketi. */
+export const TEZGAH_CREDIT_LICENSE_PURPOSE = "tezgah-credit:pack" as const;
+
 /** Tezgâh barındırılan site aboneliği. Niyet `hosted-site:{tier}:{siteId}` (`HOSTED_SITE_PURPOSE_PREFIX`). */
-export type LicenseGapProduct = "academy" | "junior" | "commerce" | "career" | "hosted";
+export type LicenseGapProduct = "academy" | "junior" | "commerce" | "career" | "hosted" | "tezgah";
 
 export type LicenseGapReason =
   | "missing_purchase"
@@ -72,6 +78,11 @@ export type LicenseGapSnapshot = {
   careerPublicationSeats?: readonly CareerPublicationSeat[];
   /** Opsiyonel: aboneliği uzatan siparişler (`hosted_sites.applied_merchant_oids`). Verilmezse tüm site siparişleri eksik sayılır. */
   hostedSiteAppliedOids?: readonly string[];
+  /**
+   * Opsiyonel: Tezgâh Pro (`tezgah_subscriptions.applied_merchant_oids`) ve
+   * kredi (`tezgah_credit_balances.applied_merchant_oids`). Verilmezse Pro/kredi siparişleri eksik sayılır.
+   */
+  tezgahAppliedOids?: readonly string[];
   /** SUCCEEDED kart iadesi. Lisans yok ama para geri dönmüşse alarm sayılmaz. */
   refundedMerchantOids: readonly string[];
 };
@@ -113,13 +124,23 @@ export function isCommerceLicensePurpose(purpose: string): boolean {
   );
 }
 
+export function isTezgahLicensePurpose(purpose: string): boolean {
+  return (
+    purpose === TEZGAH_PRO_LICENSE_PURPOSE ||
+    purpose === TEZGAH_CREDIT_LICENSE_PURPOSE ||
+    purpose === "TEZGAH_PRO" ||
+    purpose === "TEZGAH_CREDIT"
+  );
+}
+
 export function isClearedLicensePurpose(purpose: string): boolean {
   return (
     purpose.startsWith(ACADEMY_LICENSE_PURPOSE_PREFIX) ||
     purpose === JUNIOR_LICENSE_PURPOSE ||
     isCommerceLicensePurpose(purpose) ||
     purpose === CAREER_PUBLICATION_PURPOSE ||
-    purpose.startsWith(HOSTED_SITE_PURPOSE_PREFIX)
+    purpose.startsWith(HOSTED_SITE_PURPOSE_PREFIX) ||
+    isTezgahLicensePurpose(purpose)
   );
 }
 
@@ -145,7 +166,13 @@ function classifyOrder(
   commerceByOwner: ReadonlyMap<string, readonly CommerceLicenseSeat[]>,
   careerPublishedOids: ReadonlySet<string>,
   hostedAppliedOids: ReadonlySet<string>,
+  tezgahAppliedOids: ReadonlySet<string>,
 ): LicenseGap | null {
+  if (isTezgahLicensePurpose(order.purpose)) {
+    return tezgahAppliedOids.has(order.merchantOid)
+      ? null
+      : gap(order, "tezgah", "missing_subscription");
+  }
   if (order.purpose.startsWith(HOSTED_SITE_PURPOSE_PREFIX)) {
     // Para alındı ama site aboneliği hiç uzamadı: operatör müdahalesi gerekir.
     return hostedAppliedOids.has(order.merchantOid)
@@ -247,6 +274,9 @@ export function evaluateClearedLicenseGaps(snapshot: LicenseGapSnapshot): Licens
   const hostedAppliedOids = new Set(
     (snapshot.hostedSiteAppliedOids ?? []).map((oid) => oid.trim()).filter((oid) => oid.length > 0),
   );
+  const tezgahAppliedOids = new Set(
+    (snapshot.tezgahAppliedOids ?? []).map((oid) => oid.trim()).filter((oid) => oid.length > 0),
+  );
   const gaps: LicenseGap[] = [];
   const compensated: LicenseGap[] = [];
   for (const order of snapshot.orders) {
@@ -260,6 +290,7 @@ export function evaluateClearedLicenseGaps(snapshot: LicenseGapSnapshot): Licens
       commerceByOwner,
       careerPublishedOids,
       hostedAppliedOids,
+      tezgahAppliedOids,
     );
     if (!missing) {
       continue;

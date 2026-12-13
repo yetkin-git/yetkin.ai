@@ -42,6 +42,9 @@ const WEB_ANALYSIS_HREF = "/tezgah?tool=tetkik" as const;
 const WEB_BUILDER_HREF = "/tezgah?tool=dukkan" as const;
 const YETKINCV_EXAM_HREF = "/career#yetkincv" as const;
 const HIBE_DOSSIER_SECTION_ID = "hibe-proje-dosyasi" as const;
+const HIBE_AGENCY_SECTION_ID = "hibe-ajans-paketi" as const;
+/** Panel ajans masası — `mod=agency` sekme yokken ajans sekmesini açar. */
+const HIBE_AGENCY_PANEL_HREF = "/panel/hibe?mod=agency" as const;
 
 /** Rail SEN aksı — kamu yüzeyi (iniş, hata, 404). Müze sen-voice kopyalanmaz. */
 export const PUBLIC_SEN = {
@@ -74,17 +77,16 @@ export const PUBLIC_SEN = {
     primaryCta: "Web Siteni Ücretsiz Analiz Et",
     buildHref: WEB_BUILDER_HREF,
     buildCta: "Web Sitesi Oluştur",
-    /** Hero sağ vitrin kartı ("Web Yıldızları"): rozet + her aksiyon için tek satırlık açıklama. */
-    showcaseBadge: "Web Yıldızları",
-    showcaseKicker: "Öne çıkan araçlar",
+    /** Hero sağ vitrin kartı: rozet + her aksiyon için tek satırlık açıklama. */
+    showcaseBadge: "Öne Çıkan Araçlar",
+    showcaseKicker: "Kayıt olmadan dene",
     primaryHint: "SEO, hız ve dönüşüm karnesi.",
     buildHint: "Basit, Standart, Kurumsal hazır site.",
     tezgahHubHref: TEZGAH_HUB_HREF,
     /** Tezgâh hattının ilk iki istasyonuna basılan vitrin rozeti. */
     benchFeaturedLabel: "Öne Çıkan",
-    /** E-ticaret ürün açıklaması kısayolu — vitrin, zincir ve 1. kart bunu kullanır. */
+    /** E-ticaret ürün açıklaması kısayolu — vitrin, huni ve 1. kart bunu kullanır. */
     productDescriptionHref: PRODUCT_DESCRIPTION_HREF,
-    freeLessonCta: "Ücretsiz Dersi İzle",
     loginCta: "Giriş Yap",
     registerCta: "Kayıt Ol",
     cockpitCta: ANASAYFA_ENTER_CTA,
@@ -152,43 +154,33 @@ export const PUBLIC_SEN = {
         href: "/tezgah?tool=mobil",
       },
     ],
-    chainKicker: "Beş halka",
-    chainTitle: "Üret → Sat → Finanse et → Kanıtla → Ekibini Kur",
+    /**
+     * Dönüşüm hunisi (O3/D1): tekrarlayan "Beş halka" yerine üç net adım.
+     * Ücretsiz Dene → Sonucu Gör → Paket Seç.
+     */
+    chainKicker: "Nasıl başlarım?",
+    chainTitle: "Ücretsiz dene → Sonucu gör → Paket seç",
     chain: [
       {
         step: "1",
-        title: "Üret",
-        body: "Teklif ve ürün metnini kayıt olmadan çıkarırsın; görseli sonra eklersin.",
-        href: PRODUCT_DESCRIPTION_HREF,
+        title: "Ücretsiz dene",
+        body: "Web analizi veya ürün açıklamasını kayıt olmadan çalıştır.",
+        href: WEB_ANALYSIS_HREF,
         cta: "Ücretsiz dene",
       },
       {
         step: "2",
-        title: "Sat",
-        body: "Trendyol, Hepsiburada, Amazon TR ve N11 kârını tek panelde görürsün.",
-        href: PROFIT_AUDIT_HREF,
-        cta: "Pazaryeri kârını hesapla",
+        title: "Sonucu gör",
+        body: "Teklif ve ürün metni taslağını anında al; işine yarayan çıktıyı kaydet.",
+        href: PRODUCT_DESCRIPTION_HREF,
+        cta: "Tezgâhı aç",
       },
       {
         step: "3",
-        title: "Finanse et",
-        body: "Açık destek çağrılarıyla ön uyumunu gör. Nihai kararı başvurduğun kurum verir.",
-        href: "/hibe#home-grant",
-        cta: "Ücretsiz taramayı aç",
-      },
-      {
-        step: "4",
-        title: "Kanıtla",
-        body: "Ücretsiz uygulamalı sınavı incele. Sınava girmek ve puanını almak için hesabınla devam et.",
-        href: YETKINCV_EXAM_HREF,
-        cta: "Ücretsiz sınavı incele",
-      },
-      {
-        step: "5",
-        title: "Ekibini Kur",
-        body: "Adayı uygulamalı testle puanlar, görüşmeye çağırırsın.",
-        href: "/kurumsal",
-        cta: "Ekibini kur",
+        title: "Paket seç",
+        body: "Kota yetmeyince Pro, kredi veya e-ticaret lisansını net fiyatla seç.",
+        href: "/fiyatlandirma",
+        cta: "Fiyatlandırmayı aç",
       },
     ],
     tracksKicker: "Hızlı giriş",
@@ -238,7 +230,7 @@ export const PUBLIC_SEN = {
     resourcesKicker: "Kaynaklar",
     resourcesTitle: "Platform Rehberi ve Açık Araçlar",
     resourcesLead:
-      "Açık araçlar kayıt istemeden çalışır. Sözlük, rehber ve vitrin ise platformu tanıtan bilgi içeriğidir; iş aracı değildir.",
+      "Açık araçlar kayıt istemeden çalışır. Sözlük, rehber ve vitrin platformu tanıtan bilgi içeriğidir; iş aracı sayılmaz.",
     resourceGroups: {
       tool: {
         title: "Açık araçlar",
@@ -347,9 +339,15 @@ export const PUBLIC_SEN = {
     dossierSectionId: HIBE_DOSSIER_SECTION_ID,
     dossierVitrineHref: `/hibe#${HIBE_DOSSIER_SECTION_ID}`,
     dossierPanelHref: "/panel/hibe?sekme=proje",
+    agencySectionId: HIBE_AGENCY_SECTION_ID,
+    agencyVitrineHref: `/hibe#${HIBE_AGENCY_SECTION_ID}`,
+    agencyPanelHref: HIBE_AGENCY_PANEL_HREF,
     registerCta: "Proje dosyası için hesap aç",
     loginCta: "Giriş yap ve proje sekmesine geç",
     memberCta: "Panelde proje sekmesini aç",
+    agencyRegisterCta: "Ajans paketi için hesap aç",
+    agencyLoginCta: "Giriş yap ve ajans masasına geç",
+    agencyMemberCta: "Panelde ajans masasını aç",
   },
   error: {
     eyebrow: YETKIN_BRAND,
@@ -366,7 +364,7 @@ export const PUBLIC_SEN = {
       academy: "Akademi odası yüklenemedi. Tekrar dene veya listeye dön.",
       career: "Kariyer sayfası yüklenemedi. Tekrar dene veya Kariyer'e dön.",
       freelancer: "Freelancer odası yüklenemedi. Tekrar dene veya Freelancer İlan Panosu'na dön.",
-      dashboard: "Anasayfa yüklenemedi. Tekrar dene veya anasayfaya dön.",
+      dashboard: "Çalışma alanı yüklenemedi. Tekrar dene veya çalışma alanına dön.",
       fiyatlandirma: "Fiyatlar yüklenemedi. Yeniden dene veya panele dön.",
       kasa: "Ödeme sayfası yüklenemedi. Yeniden dene veya panele dön.",
       cuzdan: "Cüzdan yüklenemedi. Yeniden dene veya panele dön.",

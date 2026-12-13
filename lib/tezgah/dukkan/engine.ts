@@ -16,6 +16,7 @@ import {
 } from "@/lib/tezgah/dukkan/render";
 import {
   dukkanGenerateRequestSchema,
+  formatDukkanGenerateError,
   readDukkanDraft,
   type DukkanDraft,
   type DukkanGenerateRequest,
@@ -25,7 +26,7 @@ import { openTemplateGate, settleTemplateGate, type TemplateGateMode } from "@/l
 import { markTemplatePreview } from "@/lib/tezgah/template-preview";
 
 /**
- * `preview`: yalnız filigranlı `previewHtml` (Basit seviyede ücretsiz). `html`, `zipBase64` ve
+ * `preview`: yalnız filigranlı `previewHtml` (tüm seviyelerde ücretsiz). `html`, `zipBase64` ve
  * `guide` yoktur. `full`: sunucu hak/kredi doğrulamasından sonra tam HTML ve ZIP döndürür.
  */
 export type DukkanGenerateResult =
@@ -77,10 +78,10 @@ function bytesToBase64(bytes: Uint8Array): string {
  * Web Site Oluşturucu (Basit / Standart / Kurumsal). Şablon basımı; AI maliyeti yoktur.
  *
  * Ticari kapı (sunucuda):
- * - **Basit** + `delivery: "preview"`: ücretsiz, hak düşmez. Yalnız filigranlı önizleme döner.
+ * - Her seviye + `delivery: "preview"`: ücretsiz, hak düşmez. Yalnız filigranlı önizleme döner.
  * - **Basit** + `delivery: "download"`: ortak üretim hakkı veya kredi düşer; tam HTML/ZIP döner.
- * - **Standart / Kurumsal**: Tezgâh Pro penceresi veya tekil kredi doğrulanmadan çalışmaz
- *   (önizleme dahil). Ücretsiz havuz düşmez; ücretsiz hak kapıyı açmaz. Başarıda tam teslimat döner.
+ * - **Standart / Kurumsal** + `delivery: "download"`: Tezgâh Pro penceresi veya tekil kredi.
+ *   Ücretsiz havuz düşmez; ücretsiz hak kapıyı açmaz. Başarıda tam teslimat döner.
  *
  * Yapısal mühürler geçmezse ya da sayfa 500 KB ve üstündeyse üretim reddedilir; bu durumda hak düşmez.
  * Sahte 100/100 hız skoru yoktur. Cüzdana yalnız kredi hattı başarı sonrası yazılır.
@@ -114,7 +115,7 @@ export async function generateDukkanPage(
 
   const parsed = dukkanGenerateRequestSchema.safeParse(input.request);
   if (!parsed.success) {
-    return fail("Alanları kısa ve net doldur.", 400);
+    return fail(formatDukkanGenerateError(parsed.error), 400);
   }
   const draft = readDukkanDraft(parsed.data);
   if (!draft) {
@@ -136,8 +137,8 @@ export async function generateDukkanPage(
     return fail(TEZGAH_FAIL_MESSAGE, 503);
   }
 
-  // Basit önizleme: ücretsiz, hak düşmez, temiz çıktı verilmez.
-  if (!paidLevel && !wantsDownload) {
+  // Filigranlı önizleme: tüm seviyelerde ücretsiz, hak düşmez, temiz çıktı verilmez.
+  if (!wantsDownload) {
     return {
       ok: true,
       tool: "dukkan",

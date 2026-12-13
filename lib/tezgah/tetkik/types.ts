@@ -21,8 +21,10 @@ export type TetkikAction = {
 
 export type TetkikTechSeoStatus = "found" | "missing" | "unchecked";
 
+export type TetkikTechSeoId = "robotsTxt" | "sitemapXml" | "canonical" | "openGraph";
+
 export type TetkikTechSeoSignal = {
-  id: "robotsTxt" | "sitemapXml";
+  id: TetkikTechSeoId;
   label: string;
   status: TetkikTechSeoStatus;
   detail: string;
@@ -34,6 +36,8 @@ export type TetkikPageSnippet = {
   metaDescription: string;
   h1: string;
   ctaTexts: string[];
+  canonical: string;
+  ogTitle: string;
 };
 
 export type TetkikReport = {
@@ -81,4 +85,5 @@ export type ParsedHomepage = {
   canonical: string;
   robots: string;
   openGraph: boolean;
+  ogTitle: string;
 };

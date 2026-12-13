@@ -77,14 +77,16 @@ describe("ana sayfa sekizli tezgâh vitrini", () => {
     expect(chainAt).toBeGreaterThan(tasksAt);
     expect(benchAt).toBeGreaterThan(chainAt);
 
-    expect(home.chain).toHaveLength(5);
-    expect(home.chainTitle).toBe("Üret → Sat → Finanse et → Kanıtla → Ekibini Kur");
-    expect(home.chain[0]).toMatchObject({ href: home.productDescriptionHref, title: "Üret" });
+    expect(home.chain).toHaveLength(3);
+    expect(home.chainTitle).toBe("Ücretsiz dene → Sonucu gör → Paket seç");
+    expect(home.chain[0]).toMatchObject({ href: home.primaryHref, title: "Ücretsiz dene" });
+    expect(home.chain[2]).toMatchObject({ href: "/fiyatlandirma", title: "Paket seç" });
     expect(page).toContain("href={copy.primaryHref}");
     expect(page).toContain("copy.chain");
+    expect(page).toContain("lg:grid-cols-3");
     expect(page).not.toContain("HomeOfferSection");
     expect(page).not.toContain("Hazırlanıyor");
-    expect(home.chain.map((step) => step.title)).toEqual(["Üret", "Sat", "Finanse et", "Kanıtla", "Ekibini Kur"]);
+    expect(home.chain.map((step) => step.title)).toEqual(["Ücretsiz dene", "Sonucu gör", "Paket seç"]);
     expect(home.title).not.toContain("İşverenlerle Buluş");
     expect(home.description).not.toContain("teklif ver");
   });
@@ -141,7 +143,8 @@ describe("ana sayfa sekizli tezgâh vitrini", () => {
     expect(home.bench.map((item) => item.href).join("\n")).not.toContain("/career");
     expect(page).not.toContain("/freelancer");
     expect(home.tracks.map((track) => track.href)).toEqual([home.productDescriptionHref, "/e-ticaret", "/hibe#home-grant", "/kurumsal"]);
-    expect(home.chain.some((step) => step.href === "/career#yetkincv")).toBe(true);
+    expect(home.chain.some((step) => step.href === "/fiyatlandirma")).toBe(true);
+    expect(home.tracks.some((track) => track.href === "/kurumsal")).toBe(true);
     const lower = text.toLocaleLowerCase("tr");
     expect(lower).not.toMatch(/(?<!\p{L})siz\p{L}*/u);
   });

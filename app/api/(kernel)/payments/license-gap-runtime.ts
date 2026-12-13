@@ -9,6 +9,8 @@ import {
   CAREER_PUBLICATION_PURPOSE,
   COMMERCE_LICENSE_PURPOSE,
   JUNIOR_LICENSE_PURPOSE,
+  TEZGAH_CREDIT_LICENSE_PURPOSE,
+  TEZGAH_PRO_LICENSE_PURPOSE,
   type CareerPublicationSeat,
   type LicenseGapPorts,
   type LicenseGapSnapshot,
@@ -37,7 +39,7 @@ function parseHostedAppliedOids(raw: string): string[] {
  */
 export async function loadLicenseGapSnapshot(): Promise<LicenseGapSnapshot> {
   const prisma = getPrisma();
-  const [orders, academySeats, juniorSeats, commerceSeats, careerSeals, hostedSites, refunds] =
+  const [orders, academySeats, juniorSeats, commerceSeats, careerSeals, hostedSites, tezgahSubs, tezgahCredits, refunds] =
     await Promise.all([
       prisma.paymentOrder.findMany({
         where: {
@@ -49,6 +51,8 @@ export async function loadLicenseGapSnapshot(): Promise<LicenseGapSnapshot> {
             { purpose: COMMERCE_LICENSE_PURPOSE },
             { purpose: CAREER_PUBLICATION_PURPOSE },
             { purpose: { startsWith: HOSTED_SITE_PURPOSE_PREFIX } },
+            { purpose: TEZGAH_PRO_LICENSE_PURPOSE },
+            { purpose: TEZGAH_CREDIT_LICENSE_PURPOSE },
           ],
         },
         select: {
@@ -72,6 +76,14 @@ export async function loadLicenseGapSnapshot(): Promise<LicenseGapSnapshot> {
         where: { appliedMerchantOids: { not: "" } },
         select: { appliedMerchantOids: true },
       }),
+      prisma.tezgahSubscription.findMany({
+        where: { appliedMerchantOids: { not: "" } },
+        select: { appliedMerchantOids: true },
+      }),
+      prisma.tezgahCreditBalance.findMany({
+        where: { appliedMerchantOids: { not: "" } },
+        select: { appliedMerchantOids: true },
+      }),
       prisma.walletCardRefund.findMany({
         where: { status: "SUCCEEDED", merchantOid: { not: null } },
         select: { merchantOid: true },
@@ -81,6 +93,10 @@ export async function loadLicenseGapSnapshot(): Promise<LicenseGapSnapshot> {
     row.publicationPaidMerchantOid ? [{ merchantOid: row.publicationPaidMerchantOid }] : [],
   );
   const hostedSiteAppliedOids = hostedSites.flatMap((row) => parseHostedAppliedOids(row.appliedMerchantOids));
+  const tezgahAppliedOids = [
+    ...tezgahSubs.flatMap((row) => parseHostedAppliedOids(row.appliedMerchantOids)),
+    ...tezgahCredits.flatMap((row) => parseHostedAppliedOids(row.appliedMerchantOids)),
+  ];
   return {
     // `userId: { not: null }` filtresi tip düzeyinde daraltmıyor; misafir satırı
     // gelirse kariyer/koltuk eşleşmesi zaten düşer ve alarm üretmez.
@@ -92,6 +108,7 @@ export async function loadLicenseGapSnapshot(): Promise<LicenseGapSnapshot> {
     commerceSeats,
     careerPublicationSeats,
     hostedSiteAppliedOids,
+    tezgahAppliedOids,
     refundedMerchantOids: refunds.flatMap((row) => (row.merchantOid ? [row.merchantOid] : [])),
   };
 }

@@ -1,12 +1,18 @@
 import { describe, expect, it } from "vitest";
+import {
+  ecommercePazaryeriHref,
+  ecommerceReklamHref,
+  ecommerceStudioPhotoHref,
+} from "@/lib/tezgah/ecommerce/bridges";
 import { buildEcommerceCsv, ECOMMERCE_CSV_COLUMNS, parseEcommerceMarkdown } from "@/lib/tezgah/ecommerce/csv";
 import { buildTetkikCsv, TETKIK_CSV_COLUMNS, tetkikCsvFileName } from "@/lib/tezgah/tetkik/csv";
 import type { TetkikReport } from "@/lib/tezgah/tetkik/types";
 import * as feedbackRoute from "@/app/api/tezgah/feedback/route";
 
 describe("Tezgâh E-Ticaret CSV dışa aktarımı", () => {
-  it("UTF-8 BOM ve 7 e-ticaret sütunu ile ürün kartını CSV üretir", () => {
+  it("UTF-8 BOM, kategori ve müşteri soru-cevap sütunlarıyla ürün kartını CSV üretir", () => {
     const markdown = [
+      "Kategori: Aksesuar > Cüzdan > Deri Cüzdan",
       "## Başlık",
       "El Yapımı Hakiki Deri Cüzdan - Kahverengi",
       "",
@@ -18,20 +24,26 @@ describe("Tezgâh E-Ticaret CSV dışa aktarımı", () => {
       "deri cüzdan, el yapımı cüzdan, erkek cüzdan, kahverengi cüzdan",
       "",
       "## Müşteri sorusu yanıtı",
-      "Hediye kutusunda gönderilir.",
+      "Hediye kutusunda gönderilir mi? Evet, kutusunda gider.",
     ].join("\n");
 
     const parsed = parseEcommerceMarkdown({ markdown, productName: "Deri Cüzdan" });
     expect(parsed.sku).toBe("YTK-EL-YAPIMI-HAKIKI-DERI-CU");
     expect(parsed.title).toBe("El Yapımı Hakiki Deri Cüzdan - Kahverengi");
     expect(parsed.tags).toContain("deri cüzdan");
+    expect(parsed.category).toBe("Aksesuar > Cüzdan > Deri Cüzdan");
+    expect(parsed.faq).toContain("Hediye kutusunda gönderilir mi");
 
     const csv = buildEcommerceCsv({ markdown, productName: "Deri Cüzdan" });
     expect(csv.startsWith("\uFEFF")).toBe(true);
     const headerLine = csv.slice(1).split("\n")[0];
     expect(headerLine).toBe(ECOMMERCE_CSV_COLUMNS.join(","));
+    expect(ECOMMERCE_CSV_COLUMNS).toContain("Kategori");
+    expect(ECOMMERCE_CSV_COLUMNS).toContain("Müşteri Soru-Cevap");
     expect(csv).toContain("El Yapımı Hakiki Deri Cüzdan - Kahverengi");
     expect(csv).toContain("deri cüzdan, el yapımı cüzdan");
+    expect(csv).toContain("Aksesuar > Cüzdan > Deri Cüzdan");
+    expect(csv).toContain("Hediye kutusunda gönderilir mi");
   });
 
   it("formül enjeksiyonu karakterlerini tek tırnak ile korur", () => {
@@ -48,6 +60,52 @@ describe("Tezgâh E-Ticaret CSV dışa aktarımı", () => {
     expect(csv).toContain("\"'=HYPERLINK");
     expect(csv).toContain("'+100 TL indirimli");
     expect(csv).toContain("'@etiket");
+  });
+
+  it("form kategori yedeğini ve soru-cevap formül kalkanını korur", () => {
+    const markdown = [
+      "## Başlık",
+      "Battaniye",
+      "## Ürün açıklaması",
+      "Pamuk",
+      "## Müşteri sorusu yanıtı",
+      "=CMD()",
+    ].join("\n");
+    const parsed = parseEcommerceMarkdown({ markdown, category: "Anne ve bebek" });
+    expect(parsed.category).toBe("Anne ve bebek");
+    expect(parsed.faq).toBe("=CMD()");
+    expect(buildEcommerceCsv({ markdown, category: "Anne ve bebek" })).toContain("'=CMD()");
+  });
+
+  it("komşu tezgâh köprüleri ürün adı ve özellikleri query ile taşır", () => {
+    const studio = ecommerceStudioPhotoHref({
+      productName: "Pamuklu bebek battaniyesi",
+      features: "100×100 cm, yıkanabilir pamuk",
+    });
+    expect(studio).toContain("tool=studio-photo");
+    expect(studio).toContain("productName=");
+    expect(studio).toContain("features=");
+    const ads = ecommerceReklamHref({
+      productName: "Pamuklu bebek battaniyesi",
+      features: "100×100 cm, yıkanabilir pamuk",
+    });
+    expect(ads).toContain("tool=reklam");
+    expect(ads).toContain("businessName=");
+    expect(ads).toContain("offer=");
+    expect(ads).toContain("aim=ecommerce");
+    const catalog = ecommercePazaryeriHref({
+      productName: "Pamuklu bebek battaniyesi",
+      features: "100×100 cm, yıkanabilir pamuk",
+      category: "Anne ve bebek",
+      brand: "SoftHome",
+      market: "trendyol",
+    });
+    expect(catalog).toContain("tool=pazaryeri");
+    expect(catalog).toContain("market=trendyol");
+    const products = new URL(String(catalog), "https://yetkin.ai").searchParams.get("products") ?? "";
+    expect(products).toContain("Pamuklu bebek battaniyesi");
+    expect(products).toContain("Kategori: Anne ve bebek");
+    expect(products).toContain("Olcu:");
   });
 });
 

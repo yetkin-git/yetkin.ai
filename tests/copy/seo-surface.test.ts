@@ -641,8 +641,8 @@ describe("Aşama 4 SEM — Kalite Puanı anahtar kelime ve dönüşüm kancası"
     expect(CAREER_SEN.eyebrow.toLocaleLowerCase("tr")).toBe("kariyer");
     expect(CAREER_SEN.title.toLocaleLowerCase("tr")).toBe("kariyer");
     expect(CAREER_SEN.description.toLocaleLowerCase("tr")).toContain("yetkincv");
-    expect(PUBLIC_SEN.home.chainTitle.toLocaleLowerCase("tr")).toContain("üret");
-    expect(PUBLIC_SEN.home.chainTitle.toLocaleLowerCase("tr")).toContain("ekibini kur");
+    expect(PUBLIC_SEN.home.chainTitle.toLocaleLowerCase("tr")).toContain("ücretsiz dene");
+    expect(PUBLIC_SEN.home.chainTitle.toLocaleLowerCase("tr")).toContain("paket seç");
     expect(readSrc("app/(public)/page.tsx")).toContain("<h2");
     expect(readSrc("app/(public)/page.tsx")).toContain("home-chain-heading");
     expect(readSrc("app/(public)/page.tsx")).toContain("home-tracks-heading");

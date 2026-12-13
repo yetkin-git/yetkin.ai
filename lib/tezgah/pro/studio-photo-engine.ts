@@ -69,12 +69,15 @@ export async function generateStudioPhotoPack(
     guest: boolean;
     request: StudioPhotoGenerateRequest;
     commandKey?: string | null;
+    email?: string | null;
+    emailConfirmedAt?: string | null;
   },
   deps: GenerateStudioPhotoDeps = {},
 ): Promise<StudioPhotoGenerateResult> {
   const parsed = studioPhotoGenerateRequestSchema.safeParse(input.request);
   const now = deps.now?.() ?? new Date();
-  const open = () => peekTezgahQuota(input.actorId, input.guest, now, "lite");
+  const identity = { email: input.email, emailConfirmedAt: input.emailConfirmedAt };
+  const open = () => peekTezgahQuota(input.actorId, input.guest, now, "lite", identity);
   if (!parsed.success) {
     const quota = await open();
     return {
@@ -106,6 +109,7 @@ export async function generateStudioPhotoPack(
     now,
     input.commandKey ? { key: input.commandKey, requestHash: tezgahRequestHash(input.request) } : null,
     "lite",
+    identity,
   );
   if (!slot.allowed) {
     return {

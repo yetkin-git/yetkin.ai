@@ -20,8 +20,11 @@ export function parseSiteMeta(value: unknown): SiteMeta {
   return parsed.success ? parsed.data : {};
 }
 
-const TITLE_RE = /<title[^>]*>([\s\S]*?)<\/title>/i;
-const DESCRIPTION_RE = /<meta\s+name=["']description["']\s+content=["']([^"']*)["']/i;
+const TITLE_RE = new RegExp("<title[^>]*>([\\s\\S]*?)</title>", "i");
+const DESCRIPTION_RE = new RegExp(
+  "<meta\\s+name=[\"']description[\"']\\s+content=[\"']([^\"']*)[\"']",
+  "i",
+);
 
 function decodeBasicEntities(value: string): string {
   return value
@@ -32,7 +35,7 @@ function decodeBasicEntities(value: string): string {
     .replace(/&#39;|&#x27;/g, "'");
 }
 
-/** Üretilen sayfadan başlık/açıklama çıkarır (düz metin; HTML olarak basılmaz). */
+/** Üretilen sayfadan başlık/açıklama çıkarır (düz metin; HTML gömülmez). */
 export function extractSiteMetaFromHtml(html: string): Pick<SiteMeta, "title" | "description"> {
   const title = TITLE_RE.exec(html)?.[1];
   const description = DESCRIPTION_RE.exec(html)?.[1];

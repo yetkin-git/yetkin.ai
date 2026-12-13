@@ -96,7 +96,10 @@ export default async function HibeOsPage({
         description="Firma uygunluğu, hazırlık planı, açık destek programları ve proje dosyası."
       />
       <HibeOsCockpit
-        tab={parseHibeTab(one("sekme"))}
+        tab={
+          // Vitrin CTA `/panel/hibe?mod=agency` — sekme yokken ajans masasını aç.
+          one("mod") === "agency" && !one("sekme") ? "ajans" : parseHibeTab(one("sekme"))
+        }
         data={data}
         seed={seed}
         grantId={one("grantId") ?? ""}

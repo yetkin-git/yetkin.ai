@@ -46,6 +46,8 @@ export default async function WalletPage({
         currencyCode: settled.currencyCode,
       }
     : null;
+  // P2: webhook henüz PENDING iken boş ekran yerine durum bandı + kısa poll.
+  const pendingMerchantOid = merchantOid && !purchase ? merchantOid : null;
   const [board, identity] = await Promise.all([
     loadWalletBoard(session.id),
     loadIdentityBoard(session.id),
@@ -59,7 +61,7 @@ export default async function WalletPage({
   return (
     <RoomFrame>
       <PageHeader eyebrow={copy.eyebrow} title={copy.title} description={copy.description} />
-      <CuzdanReturnSignal purchase={purchase} />
+      <CuzdanReturnSignal purchase={purchase} pendingMerchantOid={pendingMerchantOid} />
       <StatGrid
         columns={3}
         items={[

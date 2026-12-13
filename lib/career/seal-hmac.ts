@@ -44,10 +44,13 @@ function isVitestEnv(env: Record<string, string | undefined>): boolean {
   return env.VITEST === "true";
 }
 
+export const CAREER_SEAL_HMAC_PRODUCTION_MISSING =
+  "CAREER_SEAL_HMAC_SECRET (veya SUPABASE_JWT_SECRET ≥16) production ortamında zorunludur." as const;
+
 /**
  * 1) `CAREER_SEAL_HMAC_SECRET` ≥16
  * 2) `SUPABASE_JWT_SECRET` ≥16 üzerinden domain-ayrılmış derive
- * 3) Lab / Vitest sabit
+ * 3) Lab / Vitest sabit — production'da yasak (fail-closed)
  */
 export function resolveCareerSealHmacSecret(
   env: Record<string, string | undefined> = process.env,
@@ -63,7 +66,7 @@ export function resolveCareerSealHmacSecret(
   if (env.NODE_ENV !== "production" || isVitestEnv(env)) {
     return CAREER_SEAL_HMAC_LAB_FALLBACK;
   }
-  return CAREER_SEAL_HMAC_LAB_FALLBACK;
+  throw new Error(CAREER_SEAL_HMAC_PRODUCTION_MISSING);
 }
 
 export function signCareerSealHmac(

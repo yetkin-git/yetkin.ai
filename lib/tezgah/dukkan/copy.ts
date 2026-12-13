@@ -29,9 +29,9 @@ export const DUKKAN_LEVELS = [
 ] as const;
 
 /**
- * Ticari kapı. `basit`: üretim ve canlı önizleme ücretsiz; HTML/ZIP indirmesi sunucuda hak/kredi ister.
- * `standart` ve `kurumsal`: üretim ve önizleme dahil her şey satın alma (Tezgâh Pro penceresi veya
- * tekil üretim kredisi) doğrulaması ister; ücretsiz havuzdan düşmez.
+ * Ticari kapı. Tüm seviyelerde `delivery: "preview"` filigranlı ve ücretsizdir; hak düşmez.
+ * `basit` + `download`: HTML/ZIP sunucuda hak/kredi ister.
+ * `standart` / `kurumsal` + `download`: Tezgâh Pro penceresi veya tekil kredi; ücretsiz havuz düşmez.
  */
 export const DUKKAN_FREE_LEVEL_ID = "basit" as const;
 
@@ -49,8 +49,8 @@ export const DUKKAN_LEGACY_LEVEL_ALIASES: Readonly<Record<string, DukkanLevelId>
 export type DukkanLevelId = (typeof DUKKAN_LEVELS)[number]["id"];
 export type DukkanLevel = (typeof DUKKAN_LEVELS)[number];
 
-/** Eski istekler (seviyesiz) paket ve SSS taşıyordu; varsayılan bu yüzden `standart`. */
-export const DUKKAN_DEFAULT_LEVEL: DukkanLevelId = "standart";
+/** İlk boyama ve seviyesiz istek: ücretsiz «aha» anı. Ücretli seviye önizleme sonrası yükseltmedir. */
+export const DUKKAN_DEFAULT_LEVEL: DukkanLevelId = "basit";
 
 export function dukkanLevelById(id: DukkanLevelId): DukkanLevel {
   const level = DUKKAN_LEVELS.find((item) => item.id === id);

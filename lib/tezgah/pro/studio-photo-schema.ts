@@ -11,7 +11,7 @@ function enumIds<T extends string>(ids: readonly T[]): [T, ...T[]] {
 
 export const studioPhotoGenerateRequestSchema = z.strictObject({
   productName: z.string().trim().min(2).max(80),
-  features: z.string().trim().min(2).max(400),
+  features: z.string().trim().min(2).max(800),
   scene: z.enum(enumIds(STUDIO_SCENES.map((scene) => scene.value))),
   galleryCount: z
     .union([z.string(), z.number()])

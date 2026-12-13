@@ -258,7 +258,7 @@ export default async function ETicaretVitrinePage({
             Üç plan
           </p>
           <h2 id="eticaret-planlar" className="mt-1 scroll-mt-24 text-xl font-semibold tracking-tight text-[var(--foreground)]">
-            Başlangıç, Büyüme ve Kurumsal
+            Başlangıç, Büyüme ve E-Ticaret Kurumsal
           </h2>
           <p className="mt-1 text-sm text-[var(--muted)]">
             Denemeye uygunsan: {TRIAL_COPY.headline}. Onayladığın aylık yenileme deneme bitince başlar.

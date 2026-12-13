@@ -19,6 +19,12 @@ export const TETKIK_DISCLAIMER =
 
 export const TETKIK_REJECTED_MESSAGE =
   "Adres https ile başlamalı ve herkese açık bir site olmalı.";
+/** 403 / 429 — WAF veya bot koruması. Kota iade edilir. */
+export const TETKIK_BLOCKED_MESSAGE =
+  "Bu site otomatik taramaya kapalı (bot koruması aktif); ücretsiz hakkın iade edildi.";
+/** AbortError / zaman aşımı. Kota iade edilir. */
+export const TETKIK_TIMEOUT_MESSAGE =
+  "Site yanıt süresi aşıldı; ücretsiz hakkın iade edildi.";
 
 export const TETKIK_WEIGHTS = {
   title: 8,

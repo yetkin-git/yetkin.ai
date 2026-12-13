@@ -11,6 +11,7 @@ import { LinkButton } from "@/components/ui/link-button";
 import { TipPanel } from "@/components/ui/public-hero";
 import { SmartTextarea } from "@/components/ui/smart-textarea";
 import type { CareerCoachDossier, CareerCoachGoal } from "@/lib/career/coach-contract";
+import { careerCvFromCoachText } from "@/lib/career/cv-model";
 import { CAREER_SEN } from "@/lib/copy/sen-voice/career";
 import { CAREER_COACH_SEN } from "@/lib/copy/sen-voice/career-coach";
 import { parseRailClientJson } from "@/lib/ui/parse-rail-json";
@@ -122,24 +123,55 @@ export function AiCareerStudio({ verifiedBadges }: { verifiedBadges: readonly st
       const current = currentParsed.data.cv;
       const fullName = typeof current?.fullName === "string" ? current.fullName : "";
       if (fullName.trim().length < 2) {
-        setError("Aktarım yalnız özeti günceller. Önce CV bilgilerinde adını kaydet.");
+        setError("Aktarım için önce CV stüdyosunda adını kaydet.");
         return;
       }
+      const draft = careerCvFromCoachText({
+        fullName,
+        headline: typeof current?.headline === "string" ? current.headline : "",
+        city: typeof current?.city === "string" ? current.city : "",
+        cvText,
+      });
       const response = await fetch(
         "/api/career/cv",
         withRailApiVersion({
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            fullName,
-            headline: typeof current?.headline === "string" ? current.headline : "",
-            city: typeof current?.city === "string" ? current.city : "",
-            summary: cvText.slice(0, 4000),
-            experiences: Array.isArray(current?.experiences) ? current.experiences : [],
-            educations: Array.isArray(current?.educations) ? current.educations : [],
-            skills: Array.isArray(current?.skills) ? current.skills : [],
-            languages: Array.isArray(current?.languages) ? current.languages : [],
-            links: Array.isArray(current?.links) ? current.links : [],
+            fullName: draft.fullName,
+            headline: draft.headline || (typeof current?.headline === "string" ? current.headline : ""),
+            city: draft.city || (typeof current?.city === "string" ? current.city : ""),
+            summary: draft.summary,
+            experiences:
+              draft.experiences.length > 0
+                ? draft.experiences
+                : Array.isArray(current?.experiences)
+                  ? current.experiences
+                  : [],
+            educations:
+              draft.educations.length > 0
+                ? draft.educations
+                : Array.isArray(current?.educations)
+                  ? current.educations
+                  : [],
+            skills:
+              draft.skills.length > 0
+                ? draft.skills
+                : Array.isArray(current?.skills)
+                  ? current.skills
+                  : [],
+            languages:
+              draft.languages.length > 0
+                ? draft.languages
+                : Array.isArray(current?.languages)
+                  ? current.languages
+                  : [],
+            links:
+              draft.links.length > 0
+                ? draft.links
+                : Array.isArray(current?.links)
+                  ? current.links
+                  : [],
             contactOptIn: current?.contactOptIn === true,
           }),
         }),
@@ -149,7 +181,7 @@ export function AiCareerStudio({ verifiedBadges }: { verifiedBadges: readonly st
         setError(parsed.error || copy.error);
         return;
       }
-      setCopyNotice("CV özeti güncellendi. Adın ve şehrin duruyor.");
+      setCopyNotice("Koç taslağı deneyim, eğitim ve özet alanlarıyla CV editörüne aktarıldı.");
     } catch {
       setError(copy.error);
     } finally {

@@ -156,7 +156,10 @@ export function DukkanPreview({
         />
 
         <div className="border-t border-[var(--border)] p-4 sm:p-5">
-          <div className="flex flex-wrap items-center gap-2 print:hidden">
+          <div className="flex flex-wrap items-center gap-2 print:hidden" data-dukkan-primary-cta="">
+            <LinkButton href="/tezgah/sitelerim" variant="primary" data-dukkan-publish="">
+              Bu Siteyi Yayına Al
+            </LinkButton>
             {unlocked ? (
               <>
                 <Button type="button" variant="secondary" onClick={() => downloadHtml(DUKKAN_FILENAME, html)}>
@@ -190,7 +193,7 @@ export function DukkanPreview({
           </div>
 
           <div className="mt-3 flex flex-wrap gap-2 print:hidden" data-dukkan-bridges="">
-            <LinkButton href={reklamHref} variant="success" size="sm" data-dukkan-reklam-handoff="">
+            <LinkButton href={reklamHref} variant="outline" size="sm" data-dukkan-reklam-handoff="">
               Bu Site İçin Reklam Paketi Oluştur
             </LinkButton>
             <LinkButton href={dukkanEcommerceHref(signedIn)} variant="outline" size="sm" data-dukkan-ecommerce="">
@@ -272,8 +275,8 @@ export function DukkanPreview({
                 </div>
 
                 <div className="flex shrink-0 items-center gap-2">
-                  <LinkButton href="/tezgah/sitelerim" variant="primary" size="sm">
-                    Sitelerim / Yayına Al
+                  <LinkButton href="/tezgah/sitelerim" variant="primary" size="sm" data-dukkan-publish-fullscreen="">
+                    Bu Siteyi Yayına Al
                   </LinkButton>
                   <Button
                     type="button"

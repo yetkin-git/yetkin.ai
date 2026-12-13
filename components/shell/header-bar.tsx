@@ -65,7 +65,7 @@ export function HeaderBar({
           data-shell-header-actions=""
         >
           {lessonKey ? <JuniorLessonHeaderNav lessonKey={lessonKey} /> : <NavHistoryControls />}
-          {/* Emniyet sübabı: Anasayfa, modül ve ders sayfalarında tek tıkla kamu Ön Panel'e dönüş. */}
+          {/* Emniyet sübabı: çalışma alanı ve modül sayfalarında tek tıkla kamu Anasayfa'ya dönüş. */}
           <Link
             href="/"
             data-shell-home-link=""

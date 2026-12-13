@@ -1,5 +1,7 @@
 import {
+  PAZARYERI_DEFAULT_CATEGORY,
   PAZARYERI_MAX_BLOCK,
+  PAZARYERI_MAX_INPUT,
   PAZARYERI_MAX_NAME,
   PAZARYERI_MAX_PRODUCTS,
 } from "@/lib/tezgah/pazaryeri/copy";
@@ -112,6 +114,58 @@ export function formatPriceTlCell(priceMinor: number): string {
 }
 
 /**
+ * Köprü çıktısı: `Ad | Marka` + `Kategori:` + isteğe bağlı `Olcu:` / `Malzeme:`.
+ * Boru işareti alanlardan silinir; parser fiyat/stok sanmaz.
+ */
+export function formatPazaryeriProductBlock(input: {
+  name: string;
+  brand?: string;
+  category?: string;
+  measure?: string;
+  material?: string;
+}): string {
+  const name = (input.name.trim().replaceAll("|", " ").replace(/\s+/g, " ").slice(0, PAZARYERI_MAX_NAME) || "Ürün");
+  const brand = (input.brand ?? "").trim().replaceAll("|", ",").replace(/\s+/g, " ").slice(0, 80);
+  const categoryRaw = (input.category ?? "").trim().slice(0, 80);
+  const category = categoryRaw.length >= 2 ? categoryRaw : PAZARYERI_DEFAULT_CATEGORY;
+  const lines = [brand ? `${name} | ${brand}` : name, `Kategori: ${category}`];
+  const measure = (input.measure ?? "").trim().replaceAll("|", " ").slice(0, 400);
+  if (measure.length >= 1) {
+    lines.push(`Olcu: ${measure}`);
+  }
+  const material = (input.material ?? "").trim().replaceAll("|", " ").slice(0, 400);
+  if (material.length >= 1) {
+    lines.push(`Malzeme: ${material}`);
+  }
+  return lines.join("\n");
+}
+
+function headIssue(line: string, index: number): string | null {
+  const parts = line.split("|").map((part) => part.trim());
+  if (parts.length > 4) {
+    return `Ürün ${index}: ilk satır en fazla 4 bölüm olmalı (Ad | Marka | Fiyat | Stok).`;
+  }
+  const name = parts[0] ?? "";
+  if (name.length < 2 || name.length > PAZARYERI_MAX_NAME) {
+    return `Ürün ${index}: ürün adı 2 ile ${PAZARYERI_MAX_NAME} karakter arasında olmalı.`;
+  }
+  if (parts.length === 1) {
+    return null;
+  }
+  const brandRaw = parts[1] ?? "";
+  if (brandRaw.length > 80) {
+    return `Ürün ${index}: marka en fazla 80 karakter olabilir.`;
+  }
+  if (parts.length >= 3 && parseTlToMinor(parts[2] ?? "") === undefined) {
+    return `Ürün ${index}: fiyatı TL sayısı olarak yaz (örn. 1499).`;
+  }
+  if (parts.length >= 4 && parseStockQty(parts[3] ?? "") === undefined) {
+    return `Ürün ${index}: stok tam sayı olmalı.`;
+  }
+  return null;
+}
+
+/**
  * İlk satır: düz ad veya `Ürün Adı | Marka | Fiyat (TL) | Stok`.
  * Eksik sütunlar boş kabul edilir.
  */
@@ -121,55 +175,52 @@ export function parseProductHead(line: string): {
   priceMinor: number | null;
   stockQty: number | null;
 } | null {
+  if (headIssue(line, 1)) {
+    return null;
+  }
   const parts = line.split("|").map((part) => part.trim());
   if (parts.length === 1) {
-    const name = parts[0] ?? "";
-    if (name.length < 2 || name.length > PAZARYERI_MAX_NAME) {
-      return null;
-    }
-    return { name, brand: null, priceMinor: null, stockQty: null };
-  }
-  if (parts.length > 4) {
-    return null;
-  }
-  const name = parts[0] ?? "";
-  if (name.length < 2 || name.length > PAZARYERI_MAX_NAME) {
-    return null;
+    return { name: parts[0] ?? "", brand: null, priceMinor: null, stockQty: null };
   }
   const brandRaw = parts[1] ?? "";
-  if (brandRaw.length > 80) {
-    return null;
-  }
   const price = parts.length >= 3 ? parseTlToMinor(parts[2] ?? "") : null;
-  if (price === undefined) {
-    return null;
-  }
   const stock = parts.length >= 4 ? parseStockQty(parts[3] ?? "") : null;
-  if (stock === undefined) {
+  if (price === undefined || stock === undefined) {
     return null;
   }
   return {
-    name,
+    name: parts[0] ?? "",
     brand: brandRaw.length > 0 ? brandRaw : null,
     priceMinor: price,
     stockQty: stock,
   };
 }
 
-function parseBlock(block: string): PazaryeriProduct | null {
+type ParsedBlock =
+  | { ok: true; product: PazaryeriProduct }
+  | { ok: false; error: string };
+
+function parseBlockDetailed(block: string, index: number): ParsedBlock {
   if (block.length > PAZARYERI_MAX_BLOCK) {
-    return null;
+    return {
+      ok: false,
+      error: `Ürün ${index}: blok en fazla ${PAZARYERI_MAX_BLOCK} karakter olabilir.`,
+    };
   }
   const lines = block
     .split("\n")
     .map((line) => line.trim())
     .filter((line) => line.length > 0);
-  if (lines.length < 2) {
-    return null;
+  if (lines.length < 1) {
+    return { ok: false, error: `Ürün ${index}: ürün adı yaz.` };
+  }
+  const headError = headIssue(lines[0] ?? "", index);
+  if (headError) {
+    return { ok: false, error: headError };
   }
   const head = parseProductHead(lines[0] ?? "");
   if (!head) {
-    return null;
+    return { ok: false, error: `Ürün ${index}: ilk satır okunamadı.` };
   }
   let category: string | null = null;
   let brand = head.brand;
@@ -181,17 +232,26 @@ function parseBlock(block: string): PazaryeriProduct | null {
   for (const line of lines.slice(1)) {
     const splitAt = line.indexOf(":");
     if (splitAt <= 0 || splitAt > 40) {
-      return null;
+      return {
+        ok: false,
+        error: `Ürün ${index}: «Anahtar: Değer» satırı yaz (örn. Renk: Ekru).`,
+      };
     }
     const key = line.slice(0, splitAt).trim();
     const value = line.slice(splitAt + 1).trim();
     if (key.length < 1 || key.length > 40 || value.length < 1 || value.length > 400) {
-      return null;
+      return {
+        ok: false,
+        error: `Ürün ${index}: özellik satırı «Anahtar: Değer» olmalı (değer 1–400 karakter).`,
+      };
     }
     const folded = foldKey(key);
     if (folded === "kategori") {
       if (category || value.length < 2 || value.length > 80) {
-        return null;
+        return {
+          ok: false,
+          error: `Ürün ${index}: kategori 2–80 karakter olmalı ve bir kez yazılır.`,
+        };
       }
       category = value;
       continue;
@@ -202,7 +262,7 @@ function parseBlock(block: string): PazaryeriProduct | null {
     if (folded === "fiyat" || folded === "fiyati") {
       const parsed = parseTlToMinor(value);
       if (parsed === undefined) {
-        return null;
+        return { ok: false, error: `Ürün ${index}: fiyatı TL sayısı olarak yaz (örn. 1499).` };
       }
       priceMinor = parsed;
       continue;
@@ -210,14 +270,14 @@ function parseBlock(block: string): PazaryeriProduct | null {
     if (folded === "stok" || folded === "stokadedi") {
       const parsed = parseStockQty(value);
       if (parsed === undefined) {
-        return null;
+        return { ok: false, error: `Ürün ${index}: stok tam sayı olmalı.` };
       }
       stockQty = parsed;
       continue;
     }
     if (folded === "marka") {
       if (value.length < 1 || value.length > 80) {
-        return null;
+        return { ok: false, error: `Ürün ${index}: marka 1–80 karakter olmalı.` };
       }
       brand = value;
       continue;
@@ -234,36 +294,61 @@ function parseBlock(block: string): PazaryeriProduct | null {
     seen.add(column);
     fields.push({ column, value });
   }
-  if (!category) {
-    return null;
-  }
+  const resolvedCategory = category ?? PAZARYERI_DEFAULT_CATEGORY;
   if (brand) {
     fields.unshift({ column: "Marka", value: brand });
   }
   return {
-    name: head.name,
-    category,
-    brand,
-    priceMinor,
-    stockQty,
-    fields,
-    other: other.join(" | "),
+    ok: true,
+    product: {
+      name: head.name,
+      category: resolvedCategory,
+      brand,
+      priceMinor,
+      stockQty,
+      fields,
+      other: other.join(" | "),
+    },
   };
+}
+
+/** Boş veya bozuk satırda Türkçe uyarı. Geçerliyse `null`. */
+export function describePazaryeriProductsIssue(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (trimmed.length < 2) {
+    return "«Ürün satırları» alanını doldur (en az 2 karakter).";
+  }
+  if (trimmed.length > PAZARYERI_MAX_INPUT) {
+    return `«Ürün satırları» en fazla ${PAZARYERI_MAX_INPUT} karakter olabilir.`;
+  }
+  const blocks = splitBlocks(raw);
+  if (blocks.length === 0) {
+    return "En az bir ürün bloğu yaz. Blokları boş satırla ayır.";
+  }
+  if (blocks.length > PAZARYERI_MAX_PRODUCTS) {
+    return `En fazla ${PAZARYERI_MAX_PRODUCTS} ürün girebilirsin.`;
+  }
+  for (let index = 0; index < blocks.length; index += 1) {
+    const parsed = parseBlockDetailed(blocks[index] ?? "", index + 1);
+    if (!parsed.ok) {
+      return parsed.error;
+    }
+  }
+  return null;
 }
 
 /** Boş satırla ayrılmış bloklar. Bozuk, taşan veya tavan üstü istek null döner; hak düşmez. */
 export function parsePazaryeriProducts(raw: string): PazaryeriProduct[] | null {
-  const blocks = splitBlocks(raw);
-  if (blocks.length === 0 || blocks.length > PAZARYERI_MAX_PRODUCTS) {
+  if (describePazaryeriProductsIssue(raw)) {
     return null;
   }
   const products: PazaryeriProduct[] = [];
-  for (const block of blocks) {
-    const product = parseBlock(block);
-    if (!product) {
+  for (const block of splitBlocks(raw)) {
+    const parsed = parseBlockDetailed(block, products.length + 1);
+    if (!parsed.ok) {
       return null;
     }
-    products.push(product);
+    products.push(parsed.product);
   }
   return products;
 }

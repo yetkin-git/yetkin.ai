@@ -4,6 +4,19 @@ import { CAREER_COACH_DISCLAIMER, CAREER_COACH_SEN } from "@/lib/copy/sen-voice/
 
 export const CAREER_COACH_PATH = "/api/career/coach" as const;
 
+/** Koça bağlanan doğrulanmış kaynaklar: Akademi sertifikası ve 70+ YetkinCV puan kartı. */
+export const CAREER_COACH_VERIFIED_SOURCE_KINDS = ["ACADEMY_CERTIFICATE", "YETKINCV_SEAL"] as const;
+
+export function coachVerifiedBadgeTitles(
+  stamps: readonly { sourceKind: string; title: string }[],
+): string[] {
+  const allowed = new Set<string>(CAREER_COACH_VERIFIED_SOURCE_KINDS);
+  return stamps
+    .filter((stamp) => allowed.has(stamp.sourceKind))
+    .map((stamp) => stamp.title.trim())
+    .filter((title) => title.length > 0);
+}
+
 export const CAREER_COACH_GOALS = ["full_time", "freelancer", "own_business"] as const;
 
 export type CareerCoachGoal = (typeof CAREER_COACH_GOALS)[number];

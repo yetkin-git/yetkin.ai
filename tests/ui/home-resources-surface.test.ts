@@ -42,10 +42,11 @@ describe("Faz 2 SEO — yetim sayfa kapanışı ve sitemap kapsamı", () => {
     expect(page).toContain("{resource.cta}");
     expect(page).toContain("href={resource.href as Route}");
 
-    // Dürüst ayrım: açık araçlar ile platform tanıtım içeriği ayrı gruplarda basılır.
-    expect(page).toContain("data-home-resources-group");
-    expect(page).toContain("copy.resourceGroups[kind]");
-    expect(page).toContain("resource.kind === kind");
+    // O3: ana sayfada yalnız açık araçlar basılır; platform rehberi footer keşfinde kalır.
+    expect(page).toContain('data-home-resources-group="tool"');
+    expect(page).toContain("copy.resourceGroups.tool");
+    expect(page).toContain('resource.kind === "tool"');
+    expect(page).not.toContain('data-home-resources-group="platform"');
 
     // Tam kart tıklanabilirliği: kart sınıfı + stretched link; ayrı alt buton yok.
     const section = page.slice(page.indexOf("data-home-resources="), page.indexOf("<LandingFaq"));
@@ -62,7 +63,15 @@ describe("Faz 2 SEO — yetim sayfa kapanışı ve sitemap kapsamı", () => {
   it("keşif yüzeyleri (/sozluk, /tetkik, /rehber, /career/vitrin, /pazaryeri-kar-hesaplama) doğrudan bağ alır", () => {
     const copy = SEN_VOICE.public.home;
     const hrefs = copy.resources.map((row) => row.href);
-    expect(hrefs).toEqual(["/sozluk", "/tetkik", "/rehber", "/career/vitrin", "/pazaryeri-kar-hesaplama"]);
+    expect(hrefs).toEqual([
+      "/sozluk",
+      "/tetkik",
+      "/rehber",
+      "/career/vitrin",
+      "/pazaryeri-kar-hesaplama",
+      "/sanal-pos-komisyon-hesaplama",
+      "/kargo-desi-hesaplama",
+    ]);
 
     // Her satır başlık + gövde + CTA taşır; boş kart basılmaz.
     for (const row of copy.resources) {
@@ -83,6 +92,8 @@ describe("Faz 2 SEO — yetim sayfa kapanışı ve sitemap kapsamı", () => {
       "/rehber": "platform",
       "/career/vitrin": "platform",
       "/pazaryeri-kar-hesaplama": "tool",
+      "/sanal-pos-komisyon-hesaplama": "tool",
+      "/kargo-desi-hesaplama": "tool",
     });
 
     // Hiçbiri korumalı ya da kapalı bir odaya gitmez.

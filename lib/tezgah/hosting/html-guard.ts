@@ -20,7 +20,7 @@ export function inspectHostedHtml(html: string): HostedHtmlVerdict {
     return { ok: false, reason: "Site içeriği yayın boyut sınırını aşıyor." };
   }
   if (!/<html[\s>]/i.test(html) && !/<body[\s>]/i.test(html)) {
-    return { ok: false, reason: "Site içeriği geçerli bir sayfa değil." };
+    return { ok: false, reason: "Site içeriği geçerli bir sayfa olmalı." };
   }
   const withoutData = html.replace(JSON_LD_BLOCK, "");
   if (/<script/i.test(withoutData)) {

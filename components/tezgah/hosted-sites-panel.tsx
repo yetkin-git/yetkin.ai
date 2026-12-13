@@ -445,7 +445,7 @@ function SiteCard({
         ) : (
           <p className="text-sm leading-6 text-[var(--muted)]">
             {live
-              ? "Özel alan adı Standart veya Kurumsal Yayın paketinde. Yukarıdan paketini yükselt."
+              ? "Özel alan adı Standart veya Site Yayını Kurumsal paketinde. Yukarıdan paketini yükselt."
               : "Özel alan adı için yayın aboneliğin aktif olmalı. Yukarıdan bir paket başlat."}
           </p>
         )}

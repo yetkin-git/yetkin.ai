@@ -40,7 +40,9 @@ import {
 import { resetTezgahEntitlementReadersForTests, setTezgahEntitlementReadersForTests } from "@/lib/tezgah/paid-lane";
 import { crc32, readStoreZipEntries } from "@/lib/tezgah/pro/zip";
 import { resetTezgahQuotaForTests } from "@/lib/tezgah/quota";
+import { tetkikExtractWhatsapp } from "@/lib/tezgah/tetkik/handoff";
 import { parseHomepageHtml } from "@/lib/tezgah/tetkik/parse-html";
+import type { TetkikReport } from "@/lib/tezgah/tetkik/types";
 
 const ROOT = process.cwd();
 
@@ -166,6 +168,9 @@ describe("Masa 3 — dukkan istasyonu (72 → 88+)", () => {
     expect(dukkanEcommerceHref(false)).toContain(encodeURIComponent("/panel/e-ticaret?sekme=havuz"));
 
     const preview = readSrc("components/tezgah/dukkan-preview.tsx");
+    expect(preview).toContain("Bu Siteyi Yayına Al");
+    expect(preview).toContain("/tezgah/sitelerim");
+    expect(preview).toContain("data-dukkan-publish");
     expect(preview).toContain("Bu Site İçin Reklam Paketi Oluştur");
     expect(preview).toContain("E-Ticaret Mağazası Aç");
     expect(preview).toContain("data-dukkan-reklam-handoff");
@@ -211,11 +216,11 @@ describe("Web Site Oluşturucu — Basit / Standart / Kurumsal", () => {
     ]);
     // "Pro" yalnız Tezgâh'ın 30 günlük paketidir; site seviyesi etiketinde geçmez.
     expect(DUKKAN_LEVELS.some((level) => /\bpro\b/i.test(`${level.id} ${level.label}`))).toBe(false);
-    expect(DUKKAN_DEFAULT_LEVEL).toBe("standart");
+    expect(DUKKAN_DEFAULT_LEVEL).toBe("basit");
     const { level: _level, ...legacy } = BASE;
     void _level;
     const parsed = dukkanGenerateRequestSchema.parse(legacy);
-    expect(parsed.level).toBe("standart");
+    expect(parsed.level).toBe("basit");
     expect(parsed.delivery).toBe("preview");
     expect(dukkanGenerateRequestSchema.safeParse({ ...BASE, level: "kurumsal" }).success).toBe(true);
     // Eski istemcilerin `pro` değeri sözleşmeyi bozmaz; Kurumsal'a eşlenir.
@@ -223,7 +228,7 @@ describe("Web Site Oluşturucu — Basit / Standart / Kurumsal", () => {
     expect(dukkanGenerateRequestSchema.safeParse({ ...BASE, level: "premium" }).success).toBe(false);
   });
 
-  it("seviye kapısı: yalnız Basit ücretsiz önizlemeli; Standart ve Kurumsal satın alma ister", () => {
+  it("seviye kapısı: önizleme tüm seviyelerde ücretsizdir; Standart ve Kurumsal indirme satın alma ister", () => {
     expect(DUKKAN_FREE_LEVEL_ID).toBe("basit");
     expect(DUKKAN_LEVELS.map((level) => [level.id, isDukkanPaidLevel(level.id)])).toEqual([
       ["basit", false],
@@ -466,6 +471,11 @@ describe("Web Site Oluşturucu — Basit / Standart / Kurumsal", () => {
     expect(failed.ok).toBe(false);
 
     const workbench = readSrc("components/tezgah/workbench.tsx");
+    expect(workbench).toContain('delivery: "preview"');
+    expect(workbench).toContain("tetkikExtractWhatsapp");
+    expect(workbench).toContain('level: "basit"');
+    expect(workbench).not.toContain("services: services || current.services");
+    expect(workbench).toContain("fieldTouched");
     expect(workbench).toContain("/api/tezgah/dukkan/autofill");
     expect(workbench).toContain("✨ AI ile Alanları Doldur");
     expect(workbench).toContain("Gelişmiş Vitrin Detayları (İsteğe Bağlı)");
@@ -476,7 +486,26 @@ describe("Web Site Oluşturucu — Basit / Standart / Kurumsal", () => {
     expect(workbench).toContain("✓ Geçerli");
     expect(workbench).toContain("data-dukkan-missing-summary");
     expect(workbench).toContain('scrollIntoView({ behavior: "smooth", block: "center" })');
+    expect(workbench).toContain("tetkikExtractWhatsapp");
     expect(workbench).not.toContain("DUKKAN_DEFAULT_TONE_ID");
     expect(workbench).toContain("InlineSpinner");
+  });
+
+  it("tetkik metninden TR cep numarasını WhatsApp alanına çevirir", () => {
+    const report = {
+      narrative: "Sipariş için 0532 111 22 33 yazın.",
+      pageSnippet: {
+        title: "",
+        metaDescription: "",
+        h1: "",
+        ctaTexts: [],
+        canonical: "",
+        ogTitle: "",
+      },
+      checks: [],
+      opportunities: [],
+    } as unknown as TetkikReport;
+    expect(tetkikExtractWhatsapp(report)).toBe("05321112233");
+    expect(tetkikExtractWhatsapp({ ...report, narrative: "sabit hat 0212 111 22 33" })).toBeNull();
   });
 });

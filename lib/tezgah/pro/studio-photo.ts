@@ -175,7 +175,7 @@ export function buildStudioPhoto(
   produced?: { widthPx: number; heightPx: number } | null,
 ): StudioPhotoPack | null {
   const productName = oneLine(input.productName, 80);
-  const features = oneLine(input.features, 400);
+  const features = oneLine(input.features, 800);
   const scene = studioSceneById(input.scene);
   if (!scene || productName.length < 2 || features.length < 2) {
     return null;

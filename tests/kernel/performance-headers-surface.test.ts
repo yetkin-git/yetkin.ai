@@ -76,8 +76,11 @@ describe("amiral performans mühürleri — Gzip / cache / istek", () => {
     const strip = readSrc("components/legal/legal-colophon-strip.tsx");
     expect(footer).toContain("prefetch={false}");
     expect(strip).toContain("prefetch={false}");
-    expect(footer).toContain('href={link.href.replace("@", "%40")}');
-    expect(strip).toContain('href={link.href.replace("@", "%40")}');
+    expect(footer).not.toContain("mailto:");
+    expect(strip).not.toContain("mailto:");
+    expect(readSrc("components/legal/legal-section-articles.tsx")).toContain(
+      'LEGAL_SUPPORT_MAILTO.replace("@", "%40")',
+    );
     expect(readSrc("lib/copy/json-ld.ts")).toContain("u0040");
     expect(readStyleBundle()).toContain('"Segoe UI"');
     expect(readStyleBundle()).not.toContain("@font-face");

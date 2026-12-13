@@ -6,7 +6,11 @@ import { getPrisma } from "@/lib/kernel/db";
 import { fetchPublicHomepage, type FetchPublicHomepageDeps } from "@/lib/tezgah/tetkik/fetch-html";
 import { inspectTetkikUrl, TetkikAccessError } from "@/lib/tezgah/tetkik/guard";
 import { parseHomepageHtml } from "@/lib/tezgah/tetkik/parse-html";
-import { TETKIK_REJECTED_MESSAGE } from "@/lib/tezgah/tetkik/rubric";
+import {
+  TETKIK_BLOCKED_MESSAGE,
+  TETKIK_REJECTED_MESSAGE,
+  TETKIK_TIMEOUT_MESSAGE,
+} from "@/lib/tezgah/tetkik/rubric";
 import { scoreTetkik } from "@/lib/tezgah/tetkik/score";
 import { normalizeTetkikSiteAddress } from "@/lib/tezgah/tetkik/site-address";
 import { probeTechSeoFiles } from "@/lib/tezgah/tetkik/tech-seo";
@@ -48,13 +52,13 @@ const snapshotSchema = z.object({
   techSeo: z
     .array(
       z.object({
-        id: z.enum(["robotsTxt", "sitemapXml"]),
-        label: z.string().min(1).max(40),
+        id: z.enum(["robotsTxt", "sitemapXml", "canonical", "openGraph"]),
+        label: z.string().min(1).max(80),
         status: z.enum(["found", "missing", "unchecked"]),
         detail: z.string().max(240),
       }),
     )
-    .max(4)
+    .max(8)
     .optional(),
 });
 
@@ -139,8 +143,16 @@ export async function measureDeterministicTetkik(
     }
     return { ok: true, snapshot: parsedSnapshot.data };
   } catch (error) {
-    if (error instanceof TetkikAccessError && error.kind === "rejected") {
-      return { ok: false, error: TETKIK_REJECTED_MESSAGE, status: 400 };
+    if (error instanceof TetkikAccessError) {
+      if (error.kind === "rejected") {
+        return { ok: false, error: TETKIK_REJECTED_MESSAGE, status: 400 };
+      }
+      if (error.kind === "blocked") {
+        return { ok: false, error: TETKIK_BLOCKED_MESSAGE, status: 503 };
+      }
+      if (error.kind === "timeout") {
+        return { ok: false, error: TETKIK_TIMEOUT_MESSAGE, status: 503 };
+      }
     }
     return { ok: false, error: TETKIK_PUBLIC_READ_FAIL, status: 503 };
   }

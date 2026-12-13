@@ -85,8 +85,16 @@ export async function GET(request: Request) {
           quota.limit,
           quota.lane,
           quota.guest,
+          quota.unlimited,
         )
-      : tezgahPoolQuotaLineForLane(key, quota.remaining, quota.limit, quota.lane, quota.guest);
+      : tezgahPoolQuotaLineForLane(
+          key,
+          quota.remaining,
+          quota.limit,
+          quota.lane,
+          quota.guest,
+          quota.unlimited,
+        );
     return jsonOk(
       {
         remaining: quota.remaining,

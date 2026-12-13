@@ -1,5 +1,6 @@
 import type { Route } from "next";
 import type { StudioSceneId } from "@/lib/tezgah/pro/options";
+import { formatPazaryeriProductBlock } from "@/lib/tezgah/pazaryeri/parse";
 
 /** Görsel stüdyo → pazaryeri kataloğu. Ürün adı ve sahneye göre market ön-dolgulu. */
 export function studioPhotoPazaryeriHandoffHref(input: {
@@ -8,14 +9,17 @@ export function studioPhotoPazaryeriHandoffHref(input: {
   features?: string;
 }): Route {
   const productName = input.productName.trim().slice(0, 80) || "Ürün";
-  const features = (input.features?.trim() || `${productName} stüdyo görseli.`).slice(0, 400);
+  const features = (input.features?.trim() || `${productName} stüdyo görseli.`).slice(0, 800);
   const market =
     input.scene === "amazon-white" ? "amazon" : input.scene === "trendyol-white" ? "trendyol" : "trendyol";
-  const products = features.includes(productName) ? features : `${productName} | ${features}`;
+  const products = formatPazaryeriProductBlock({
+    name: productName,
+    measure: features,
+  });
   const params = new URLSearchParams({
     tool: "pazaryeri",
     market,
-    products: products.slice(0, 400),
+    products: products.slice(0, 2000),
   });
   return `/tezgah?${params.toString()}` as Route;
 }
@@ -34,6 +38,7 @@ export function studioPhotoReklamHandoffHref(input: {
     businessName: productName,
     sector: "eticaret",
     place: "Türkiye",
+    aim: "ecommerce",
     offer,
   });
   return `/tezgah?${params.toString()}` as Route;

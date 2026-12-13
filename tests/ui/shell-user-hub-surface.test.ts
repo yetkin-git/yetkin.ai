@@ -70,7 +70,7 @@ describe("kabuk kullanıcı hub yüzeyi", () => {
       readSrc("lib/dronlar/kayit.ts"),
       readSrc("lib/kernel/modules.ts"),
     ].join("\n");
-    expect(rooms).toContain('label: "Anasayfa"');
+    expect(rooms).toContain('label: "Çalışma Alanım"');
     expect(rooms).not.toContain('label: "Ana Panel"');
     expect(rooms).toContain('label: "E-Ticaret"');
     expect(rooms).toContain('label: "YetkinHibe"');

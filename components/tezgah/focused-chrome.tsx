@@ -59,6 +59,14 @@ export function TezgahFocusedChrome({
       data-tezgah-compact=""
     >
       <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <Link
+          href="/tezgah"
+          aria-label="Tüm Tezgâh araçlarına dön"
+          data-tezgah-hub-return=""
+          className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-[var(--muted)] transition hover:bg-[var(--surface-muted)] hover:text-[var(--foreground)]"
+        >
+          ← Tüm Araçlar
+        </Link>
         <p className="truncate text-sm font-semibold text-[var(--foreground)]" data-tezgah-compact-label="">
           {activeLabel}
         </p>

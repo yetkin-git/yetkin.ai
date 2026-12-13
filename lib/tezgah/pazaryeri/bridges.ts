@@ -10,7 +10,7 @@ export function pazaryeriStudioPhotoHandoffHref(input: {
   const productName = input.productName.trim().slice(0, 80) || "Ürün";
   const features = (
     input.features?.trim() || `${productName} için pazaryeri vitrin görseli.`
-  ).slice(0, 400);
+  ).slice(0, 800);
   const scene = studioSceneFromMarket(input.market.trim());
   const params = new URLSearchParams({
     tool: "studio-photo",
@@ -43,6 +43,7 @@ export function pazaryeriReklamHandoffHref(input: {
     businessName,
     sector: "eticaret",
     place: "Türkiye",
+    aim: "ecommerce",
     offer: offerParts.join(" ").slice(0, 400),
   });
   return `/tezgah?${params.toString()}` as Route;

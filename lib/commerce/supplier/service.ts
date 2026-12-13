@@ -1005,7 +1005,7 @@ export async function importSupplierCatalogItem(
     where: { id: parsed.value.catalogItemId, status: "ACTIVE" },
   });
   if (!catalogItem) {
-    return commerceFail(404, "Katalog kalemi bulunamadı.");
+    return commerceFail(404, "Tedarik ürünü bulunamadı.");
   }
   const access = await prisma.storeSupplierLink.findFirst({
     where: {

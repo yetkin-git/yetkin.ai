@@ -35,7 +35,9 @@ import {
 import { loadCareerEvidence } from "@/lib/career/evidence";
 import { loadCareerJobMatchBoard } from "@/lib/career/job-match-load";
 import { UNREAD_CAREER_JOB_MATCH_BOARD, type CareerJobMatchBoard } from "@/lib/career/job-matcher";
+import { coachVerifiedBadgeTitles } from "@/lib/career/coach-contract";
 import { loadLatestYetkinCvCard, loadYetkinCvAttemptBudget } from "@/lib/career/yetkincv-store";
+import { readYetkinCvPublicationAmount } from "@/lib/career/yetkincv-publication";
 import { buildCareerRoadmap } from "@/lib/career/roadmap";
 import { buildCareerSwot, type CareerEvidence } from "@/lib/career/swot";
 import { loadCareerDeskTasks } from "@/lib/career/desk-load";
@@ -169,7 +171,7 @@ async function SignedInCareerPage({
   fromOutput?: string | null;
 }) {
   const session = await requirePageSession();
-  const [board, deskTasks, yetkinCard, matchBoard, careerCv, tezgahProofs, applicationStatuses, interviewInvites, attemptBudget, examPrefill] =
+  const [board, deskTasks, yetkinCard, matchBoard, careerCv, tezgahProofs, applicationStatuses, interviewInvites, attemptBudget, examPrefill, publicationAmount] =
     await Promise.all([
       loadCareerBoard(session.id),
       loadCareerDeskTasks(session.id),
@@ -181,15 +183,14 @@ async function SignedInCareerPage({
       listInterviewInvitesForTalent(session.id).catch(() => []),
       loadYetkinCvAttemptBudget(session.id).catch(() => null),
       fromOutput ? loadTezgahOutputExamPrefill(session.id, fromOutput).catch(() => "") : Promise.resolve(""),
+      readYetkinCvPublicationAmount().catch(() => null),
     ]);
   const actionLive = await loadSignedInActionLive(session.id, board);
   const evidence = await loadCareerEvidence(session.id).catch(() => null);
   const stamps = board?.stamps ?? [];
   const portfolio = board?.portfolio ?? [];
   const copy = SEN_VOICE.career;
-  const verifiedBadges = stamps
-    .filter((stamp) => stamp.sourceKind === "ACADEMY_CERTIFICATE")
-    .map((stamp) => stamp.title);
+  const verifiedBadges = coachVerifiedBadgeTitles(stamps);
   const featured = stamps[0] ?? null;
   const publicTalentHref = featured ? careerStampPublicHref(featured) : null;
   const shareModel =
@@ -247,11 +248,14 @@ async function SignedInCareerPage({
         initialCard={yetkinCard}
         initialCvText={examPrefill}
         attemptBudget={attemptBudget}
+        publicationAmountMinor={publicationAmount}
       />
       <MeritSealBand
         stamps={stamps}
         proofCount={portfolio.length}
         publicTalentHref={publicTalentHref}
+        sharePath={yetkinCard?.published ? yetkinCard.verifyPath : null}
+        shareTitle={yetkinCard ? `YetkinCV ${yetkinCard.score}/100` : null}
       />
       <CareerJobMatchPanel board={matchBoard} activeSlug={coachTarget(matchBoard, hedef)?.slug ?? null} />
       <ApplicationStatusCards cards={applicationStatuses} />

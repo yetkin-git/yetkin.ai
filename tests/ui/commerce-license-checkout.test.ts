@@ -33,6 +33,19 @@ const success = {
   data: { kind: "iframe", iframeUrl: "https://www.paytr.com/odeme/guvenli/test-token" },
 };
 
+function billingEnvelope() {
+  return Response.json({
+    ok: true,
+    apiVersion: "1",
+    error: null,
+    data: { billing: null, profile: {} },
+  });
+}
+
+function commerceFetchCalls(fetchMock: ReturnType<typeof vi.fn>) {
+  return fetchMock.mock.calls.filter(([input]) => !String(input).includes("/api/profile/billing"));
+}
+
 function submit() {
   return document.querySelector<HTMLButtonElement>("[data-license-submit]")!;
 }
@@ -68,10 +81,25 @@ describe("Commerce checkout reconfirmation", () => {
   let host: HTMLDivElement;
   let root: Root;
   const fetchMock = vi.fn();
+  const commerceQueue: Array<Response | Error> = [];
 
   beforeEach(async () => {
     (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    commerceQueue.length = 0;
     fetchMock.mockReset();
+    fetchMock.mockImplementation(async (input) => {
+      if (String(input).includes("/api/profile/billing")) {
+        return billingEnvelope();
+      }
+      const next = commerceQueue.shift();
+      if (next instanceof Error) {
+        throw next;
+      }
+      if (next) {
+        return next;
+      }
+      throw new Error(`unmocked fetch ${String(input)}`);
+    });
     vi.stubGlobal("fetch", fetchMock);
     ({ host, root } = await mountCheckout());
   });
@@ -84,21 +112,24 @@ describe("Commerce checkout reconfirmation", () => {
 
   it("shows fresh paid terms, clears all three consents and requires another explicit submit", async () => {
     const updatedPrice = PRICE + 10_000;
-    fetchMock.mockResolvedValueOnce(Response.json(fail, {
-      status: 409,
-      headers: {
-        [COMMERCE_CHECKOUT_OFFER_HEADER]: JSON.stringify({
-          planCode: "starter", trial: false, initialAmountMinor: updatedPrice,
-          renewalAmountMinor: updatedPrice, blockedReason: "consumed",
-        }),
-      },
-    })).mockResolvedValueOnce(Response.json(success));
+    commerceQueue.push(
+      Response.json(fail, {
+        status: 409,
+        headers: {
+          [COMMERCE_CHECKOUT_OFFER_HEADER]: JSON.stringify({
+            planCode: "starter", trial: false, initialAmountMinor: updatedPrice,
+            renewalAmountMinor: updatedPrice, blockedReason: "consumed",
+          }),
+        },
+      }),
+      Response.json(success),
+    );
     expect(submit().disabled).toBe(true);
     await acceptAll();
     await act(async () => submit().click());
 
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    const requestInit = fetchMock.mock.calls[0]?.[1];
+    expect(commerceFetchCalls(fetchMock)).toHaveLength(1);
+    const requestInit = commerceFetchCalls(fetchMock)[0]?.[1];
     expect(JSON.parse(String(requestInit?.body))).toMatchObject({
       expectedTrial: true, expectedInitialAmountMinor: COMMERCE_TRIAL_VERIFY_MINOR, expectedRenewalAmountMinor: PRICE,
     });
@@ -109,12 +140,12 @@ describe("Commerce checkout reconfirmation", () => {
     expect(checkboxes().map(({ checked }) => checked)).toEqual([false, false, false]);
     expect(submit().disabled).toBe(true);
     await act(async () => submit().click());
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(commerceFetchCalls(fetchMock)).toHaveLength(1);
 
     await acceptAll();
     await act(async () => submit().click());
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    const [original, confirmed] = fetchMock.mock.calls.map(([, options]) => options);
+    expect(commerceFetchCalls(fetchMock)).toHaveLength(2);
+    const [original, confirmed] = commerceFetchCalls(fetchMock).map(([, options]) => options);
     expect(confirmed.headers.get("Idempotency-Key")).not.toBe(original.headers.get("Idempotency-Key"));
     expect(JSON.parse(confirmed.body)).toMatchObject({
       expectedTrial: false, expectedInitialAmountMinor: updatedPrice, expectedRenewalAmountMinor: updatedPrice,
@@ -123,13 +154,13 @@ describe("Commerce checkout reconfirmation", () => {
   });
 
   it("reuses the same idempotency key after a network failure", async () => {
-    fetchMock.mockRejectedValueOnce(new Error("network failure")).mockResolvedValueOnce(Response.json(success));
+    commerceQueue.push(new Error("network failure"), Response.json(success));
     await acceptAll();
     await act(async () => submit().click());
     expect(document.querySelector("[data-test-paytr]")).toBeNull();
     await act(async () => submit().click());
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    const [original, retry] = fetchMock.mock.calls.map(([, options]) => options);
+    expect(commerceFetchCalls(fetchMock)).toHaveLength(2);
+    const [original, retry] = commerceFetchCalls(fetchMock).map(([, options]) => options);
     expect(retry.headers.get("Idempotency-Key")).toBe(original.headers.get("Idempotency-Key"));
     expect(document.querySelector("[data-test-paytr]")).not.toBeNull();
   });
@@ -148,13 +179,14 @@ describe("Commerce license billing + trial gates (P0)", () => {
     host.remove();
   });
 
-  it("disables submit and anchors fatura künyesi to PROFILE_BILLING_SURFACE_HREF when billingReady is false", async () => {
+  it("disables submit and opens inline fatura künyesi when billingReady is false", async () => {
     ({ host, root } = await mountCheckout({
       license: { billingReady: false, trialEligible: false, trialBlockedReason: "no_key" },
     }));
 
     expect(submit().disabled).toBe(true);
     expect(document.querySelector("[data-license-billing-required]")).not.toBeNull();
+    expect(document.querySelector("[data-license-billing-required] input")).not.toBeNull();
     const link = document.querySelector<HTMLAnchorElement>("[data-license-billing-required] a");
     expect(link?.getAttribute("href")).toBe(PROFILE_BILLING_SURFACE_HREF);
     expect(PROFILE_BILLING_SURFACE_HREF).toBe("/profil#fatura-kunyesi");

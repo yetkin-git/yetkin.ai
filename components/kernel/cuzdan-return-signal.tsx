@@ -14,17 +14,25 @@
  * - `sessionStorage` + `transaction_id` (merchantOid) ile **idempotent**:
  *   sayfa yenilemede mükerrer `purchase` gitmez.
  * - `masa` ürün bağlamıdır; buton satın alınan masaya tek tıkla geçirir.
+ * - P2: `merchant_oid` var ama emir henüz PENDING ise başarı iddia edilmez;
+ *   kısa süreli `router.refresh()` yoklaması ile webhook yarışı kapanır.
  */
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { Route } from "next";
 import { trackPurchase } from "@/lib/kernel/telemetry/funnel";
 import { buttonClassName } from "@/components/ui/button";
 import { markPurchaseEmitted } from "@/components/kernel/kasa-return-panel";
 
+/** Webhook yarışı: 2,5 sn aralık × en fazla ~15 sn. */
+const PENDING_POLL_MS = 2_500;
+const PENDING_POLL_MAX_MS = 15_000;
+
 const RETURN_HREF = {
   tezgah: "/tezgah",
+  sitelerim: "/tezgah/sitelerim",
   "e-ticaret": "/panel/e-ticaret",
   hibe: "/panel/hibe",
   junior: "/junior",
@@ -34,7 +42,8 @@ const RETURN_HREF = {
 } as const satisfies Record<string, Route>;
 
 const RETURN_LABEL = {
-  tezgah: "Tezgâh Pro'ya Dön",
+  tezgah: "Tezgâh'a Dön",
+  sitelerim: "Sitelerime Dön",
   "e-ticaret": "E-Ticaret Paneline Geç",
   hibe: "Hibe Proje Dosyasına Geç",
   junior: "Junior Derslerine Geç",
@@ -60,6 +69,9 @@ export function cuzdanReturnDesk(raw: string | null | undefined): CuzdanReturnDe
   if (value === "tezgah") {
     return "tezgah";
   }
+  if (value === "sitelerim" || value === "hosted") {
+    return "sitelerim";
+  }
   if (value === "kurumsal" || value === "ilan") {
     return "kurumsal";
   }
@@ -84,8 +96,20 @@ export type CuzdanVerifiedPurchase = {
   currencyCode: string;
 };
 
-export function CuzdanReturnSignal({ purchase }: { purchase: CuzdanVerifiedPurchase | null }) {
+export function CuzdanReturnSignal({
+  purchase,
+  pendingMerchantOid = null,
+}: {
+  purchase: CuzdanVerifiedPurchase | null;
+  /**
+   * URL'de `merchant_oid` var ama sunucu henüz PAID/CLEARED görmedi.
+   * Başarı iddia edilmez; yalnız durum bandı + kısa poll.
+   */
+  pendingMerchantOid?: string | null;
+}) {
+  const router = useRouter();
   const [emitted, setEmitted] = useState(false);
+  const [pendingTimedOut, setPendingTimedOut] = useState(false);
 
   useEffect(() => {
     if (!purchase) {
@@ -104,36 +128,92 @@ export function CuzdanReturnSignal({ purchase }: { purchase: CuzdanVerifiedPurch
     setEmitted(true);
   }, [purchase]);
 
-  if (!purchase) {
+  useEffect(() => {
+    if (purchase || !pendingMerchantOid) {
+      return;
+    }
+    setPendingTimedOut(false);
+    const started = Date.now();
+    const timer = window.setInterval(() => {
+      if (Date.now() - started >= PENDING_POLL_MAX_MS) {
+        window.clearInterval(timer);
+        setPendingTimedOut(true);
+        return;
+      }
+      router.refresh();
+    }, PENDING_POLL_MS);
+    // İlk yenilemeyi hemen dene — webhook çoğu zaman 1–2 sn içindedir.
+    router.refresh();
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [purchase, pendingMerchantOid, router]);
+
+  if (purchase) {
+    const desk = cuzdanReturnDesk(purchase.desk);
+    // Ş3 / B-03 — hibe dönüşünde ödeme anahtarı masaya taşınır: kullanıcı formu baştan
+    // doldurmaz, dosya üretimi aynı `commandKey` ile bağlanır.
+    const returnHref =
+      desk === "hibe"
+        ? (`${RETURN_HREF.hibe}?sekme=proje&odeme=${encodeURIComponent(purchase.merchantOid)}` as Route)
+        : RETURN_HREF[desk];
+    return (
+      <div
+        className="mt-4 rounded-2xl border border-emerald-300 bg-emerald-50/70 p-4"
+        data-cuzdan-return-ok=""
+        data-cuzdan-return-desk={desk}
+        data-cuzdan-return-oid={purchase.merchantOid}
+        suppressHydrationWarning
+      >
+        <p className="text-sm font-semibold text-emerald-900">Ödeme alındı.</p>
+        <p className="mt-1 text-sm leading-6 text-emerald-900/80">
+          {desk === "kurumsal" || desk === "career"
+            ? "Paketin hesabına işlendi."
+            : "Bakiyen ve satın aldığın paket hesabına işlendi."}
+          {emitted ? " Dönüşüm ölçümü kaydedildi." : ""}
+        </p>
+        <div className="mt-3">
+          <Link href={returnHref} className={buttonClassName("primary", "md")}>
+            {RETURN_LABEL[desk]}
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (!pendingMerchantOid) {
     return null;
   }
 
-  const desk = cuzdanReturnDesk(purchase.desk);
-  // Ş3 / B-03 — hibe dönüşünde ödeme anahtarı masaya taşınır: kullanıcı formu baştan
-  // doldurmaz, dosya üretimi aynı `commandKey` ile bağlanır.
-  const returnHref =
-    desk === "hibe"
-      ? (`${RETURN_HREF.hibe}?sekme=proje&odeme=${encodeURIComponent(purchase.merchantOid)}` as Route)
-      : RETURN_HREF[desk];
   return (
     <div
-      className="mt-4 rounded-2xl border border-emerald-300 bg-emerald-50/70 p-4"
-      data-cuzdan-return-ok=""
-      data-cuzdan-return-desk={desk}
-      data-cuzdan-return-oid={purchase.merchantOid}
+      className="mt-4 rounded-2xl border border-amber-300 bg-amber-50/70 p-4"
+      data-cuzdan-return-pending=""
+      data-cuzdan-return-oid={pendingMerchantOid}
+      data-cuzdan-return-pending-timeout={pendingTimedOut ? "1" : "0"}
+      role="status"
+      aria-live="polite"
       suppressHydrationWarning
     >
-      <p className="text-sm font-semibold text-emerald-900">Ödeme alındı.</p>
-      <p className="mt-1 text-sm leading-6 text-emerald-900/80">
-        {desk === "kurumsal" || desk === "career"
-          ? "Paketin hesabına işlendi."
-          : "Bakiyen ve satın aldığın paket hesabına işlendi."}
-        {emitted ? " Dönüşüm ölçümü kaydedildi." : ""}
-      </p>
-      <div className="mt-3">
-        <Link href={returnHref} className={buttonClassName("primary", "md")}>
-          {RETURN_LABEL[desk]}
-        </Link>
+      <div className="flex items-start gap-3">
+        {!pendingTimedOut ? (
+          <span
+            aria-hidden="true"
+            className="mt-0.5 inline-block h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-amber-300 border-t-amber-700"
+          />
+        ) : null}
+        <div>
+          <p className="text-sm font-semibold text-amber-950">
+            {pendingTimedOut
+              ? "Ödeme hâlâ işleniyor olabilir."
+              : "Ödemen onaylanıyor, hesabına tanımlanıyor…"}
+          </p>
+          <p className="mt-1 text-sm leading-6 text-amber-950/80">
+            {pendingTimedOut
+              ? "Banka onayı biraz gecikebilir. Sayfayı yenileyebilir veya birkaç saniye sonra tekrar bakabilirsin. Başarı, banka bildirimi gelmeden burada gösterilmez."
+              : "Banka bildirimi birkaç saniye sürebilir. Bu ekran otomatik yenilenir; başarı iddia edilmez."}
+          </p>
+        </div>
       </div>
     </div>
   );

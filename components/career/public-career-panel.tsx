@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { Route } from "next";
 import { CareerPathBar } from "@/components/career/career-path-bar";
 import { YetkinCvStation } from "@/components/career/yetkincv-station";
 import { VisaPageFrame, VisaWaxSeal } from "@/components/kernel/visa-wax-seal";
@@ -24,11 +25,11 @@ export function PublicCareerPanel({ plan }: { plan?: ReactNode }) {
         description={copy.lead}
         actions={
           <div className="flex flex-wrap gap-2">
-            <LinkButton href="/vize" size="sm">
-              {copy.verifyCta}
+            <LinkButton href={copy.examHref as Route} size="sm">
+              {copy.examCta}
             </LinkButton>
-            <LinkButton href="#yetkincv" variant="outline" size="sm">
-              {copy.academyCta}
+            <LinkButton href="/vize" variant="outline" size="sm">
+              {copy.verifyCta}
             </LinkButton>
             <LinkButton href="/login" variant="secondary" size="sm">
               {copy.loginCta}

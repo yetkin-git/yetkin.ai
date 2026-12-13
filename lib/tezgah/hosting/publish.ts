@@ -74,7 +74,7 @@ export async function publishHostedSite(
 ): Promise<PublishHostedSiteResult> {
   const slug = input.slug;
   if (!isHostedSiteSlug(slug) || isReservedHostedSiteSlug(slug)) {
-    return { ok: false, status: 400, error: "Adres geçerli değil. Küçük harf, rakam ve tire kullan." };
+    return { ok: false, status: 400, error: "Adres geçersiz. Küçük harf, rakam ve tire kullan." };
   }
   const prisma = getPrisma();
   const output = await prisma.tezgahOutput.findFirst({

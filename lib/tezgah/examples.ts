@@ -4,14 +4,22 @@ import type { TezgahDeskToolId } from "@/lib/tezgah/catalog";
 export const TEZGAH_EXAMPLES: Record<TezgahDeskToolId, Record<string, string>> = {
   proposal: {
     jobPost:
-      "Mahalle fırını için tek sayfalık tanıtım istiyorum. WhatsApp sipariş butonu olsun, menü üç ürünle sınırlı kalsın.",
-    expertise: "Web sitesi ve vitrin metni",
+      "Kayseri'de üretim yapan KOBİ için B2B e-ticaret vitrini ve ERP stok/sipariş entegrasyonu istiyoruz. Excel sipariş akışı kapanacak; bayi paneli, stok düşümü ve fatura köprüsü teslim kapsamında olsun. Keşif sonrası netleşecek kalemler hariç 6 haftada canlıya alınsın.",
+    expertise:
+      "KOBİ e-ticaret altyapısı, ERP entegrasyonu ve sipariş otomasyonu; saha kurulumu ve eğitim dahil.",
     deliveryMode: "standard",
+    senderCompany: "Marmara Dijital Çözümler Ltd. Şti.",
+    clientCompany: "Anadolu Metal A.Ş.",
+    budgetOrTimeline: "180.000 TL + KDV, 6 hafta teslim",
   },
   ecommerce: {
     productName: "Pamuklu bebek battaniyesi",
+    market: "trendyol",
+    brand: "SoftHome",
     category: "Anne ve bebek",
-    features: "100×100 cm, yıkanabilir pamuk, ekru renk, 0-3 yaş",
+    targetAudience: "0-3 yaş bebek, günlük ev kullanımı",
+    features:
+      "100×100 cm, 220 GSM yıkanabilir pamuk, ekru renk, çift taraflı, makinede 30 °C yıkanır, hassas cilt için yumuşak doku",
   },
   tetkik: {
     url: "https://ornek-dukkan.com",
@@ -19,7 +27,7 @@ export const TEZGAH_EXAMPLES: Record<TezgahDeskToolId, Record<string, string>> =
   dukkan: {
     businessName: "Karaoğlu Fırın",
     sector: "restoran",
-    level: "standart",
+    level: "basit",
     place: "Kadıköy, İstanbul",
     whatsapp: "05320000000",
     services: "Taze ekmek\nPoğaça\nSimit",

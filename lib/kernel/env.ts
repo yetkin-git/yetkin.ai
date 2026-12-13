@@ -11,6 +11,8 @@ const envSchema = z.object({
   NEXT_PUBLIC_APP_URL: z.string().optional(),
   NEXT_PUBLIC_SETTLEMENT_CURRENCY: z.string().optional(),
   NEXT_PUBLIC_GA_ID: z.string().optional(),
+  /** GA4 Measurement Protocol — PayTR begin_checkout. Boşsa sunucu olayı gitmez. */
+  GA4_CHECKOUT_API_SECRET: z.string().optional(),
   GA4_PROPERTY_ID: z.string().optional(),
   GOOGLE_SERVICE_ACCOUNT_JSON: z.string().optional(),
   GOOGLE_SERVICE_ACCOUNT_JSON_BASE64: z.string().optional(),

@@ -133,7 +133,8 @@ describe("yetkin.ai marka / favicon yüzeyi", () => {
     expect(PUBLIC_SEN.home.trust.join("\n")).not.toContain("iFrame");
     expect(PUBLIC_SEN.home.trust.join("\n")).not.toContain("güvenli ödeme altyapısı");
     expect(PUBLIC_SEN.home.trust.join("\n")).not.toContain("Ödeme henüz bağlanmadı / pasif");
-    expect(readSrc("app/(public)/page.tsx")).toContain("copy.trust.map");
+    expect(readSrc("app/(public)/page.tsx")).toContain("HomeSocialProofStrip");
+    expect(readSrc("components/public/home-social-proof-strip.tsx")).toContain("HOME_TRUST_BADGES");
     expect(readSrc("app/(public)/page.tsx")).not.toContain("SecurePaymentMarks");
     expect(readSrc("app/(public)/page.tsx")).not.toContain("data-home-payment-marks");
     expect(readSrc("app/(public)/page.tsx")).not.toContain("ACADEMY_GROWTH_SKU_SLUGS");

@@ -84,14 +84,14 @@ describe("e-ticaret kokpit kuralları", () => {
     const amounts = commercePlanOpenAmounts();
     expect(amounts).toEqual({ starter: 199_000, growth: 399_000, scale: 799_000 });
     const ribbon = formatCommercePlanPriceRibbon(amounts);
-    expect(ribbon).toBe("Başlangıç ₺1.990 • Büyüme ₺3.990 • Kurumsal ₺7.990 / Ay");
+    expect(ribbon).toBe("Başlangıç ₺1.990 • Büyüme ₺3.990 • E-Ticaret Kurumsal ₺7.990 / Ay");
     expect(ribbon).not.toContain("1.490");
     expect(commerceLicenseActivateHref("store_1")).toBe("/magazam/store_1/lisans");
     expect(commerceLicenseActivateHref("store_1", "growth")).toBe("/magazam/store_1/lisans?plan=growth");
     expect(commerceLicenseActivateHref(null)).toBe("/magazam/yeni");
     const ui = readFileSync(join(ROOT, "components/commerce/os-cockpit.tsx"), "utf8");
     expect(ui).toContain("İlk 30 gün ücretsiz, ardından");
-    expect(ui).toContain("Lisansı Aktifleştir →");
+    expect(ui).toContain("Paket seç ve aktifleştir →");
     expect(ui).toContain("data-license-activate");
     expect(ui).not.toContain("149000");
     expect(ui).not.toContain("1.490");

@@ -170,11 +170,12 @@ function analysisTextAllowed(text: string, frozenScore?: number): boolean {
   return true;
 }
 
+/** Tek skor bandı: 75+ güçlü, 45–74 iyileştirme, 45 altı kritik. */
 export function scoreTone(score: number): "good" | "warn" | "bad" {
-  if (score >= 70) {
+  if (score >= 75) {
     return "good";
   }
-  if (score >= 40) {
+  if (score >= 45) {
     return "warn";
   }
   return "bad";

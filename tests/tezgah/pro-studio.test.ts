@@ -9,6 +9,7 @@ import {
   readCounterDeadline,
   SAAS_INSTALL_GUIDE_HEADING,
 } from "@/lib/tezgah/pro/saas-builder";
+import { studioPhotoGenerateRequestSchema } from "@/lib/tezgah/pro/studio-photo-schema";
 import { buildStudioPhoto } from "@/lib/tezgah/pro/studio-photo";
 import { buildTechnicalDrawing } from "@/lib/tezgah/pro/technical-drawing";
 import { readStoreZip } from "@/lib/tezgah/pro/zip";
@@ -34,6 +35,23 @@ describe("görsel stüdyo", () => {
     expect(pack?.markdown).not.toContain("Ölçülen kare");
     expect(pack?.prompt).toContain("2:3");
     expect(pack?.markdown).not.toMatch(/₺|\bTL\b/);
+    const longFeatures = "a".repeat(800);
+    expect(
+      studioPhotoGenerateRequestSchema.safeParse({
+        productName: "Bez çanta",
+        features: longFeatures,
+        scene: "trendyol-white",
+        galleryCount: 4,
+      }).success,
+    ).toBe(true);
+    expect(
+      studioPhotoGenerateRequestSchema.safeParse({
+        productName: "Bez çanta",
+        features: `${longFeatures}x`,
+        scene: "trendyol-white",
+        galleryCount: 4,
+      }).success,
+    ).toBe(false);
   });
 
   it("amazon sahnesi 1:1 hedef standardını taşır", () => {

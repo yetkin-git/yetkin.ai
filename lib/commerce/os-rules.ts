@@ -116,7 +116,7 @@ export function commercePlanOpenAmounts(): CommercePlanUnitAmounts {
 
 /**
  * Kokpit lisans şeridi. Üç kademeyi tek satırda basar.
- * Örnek: `Başlangıç ₺1.990 • Büyüme ₺3.990 • Kurumsal ₺7.990 / Ay`
+ * Örnek: `Başlangıç ₺1.990 • Büyüme ₺3.990 • E-Ticaret Kurumsal ₺7.990 / Ay`
  */
 export function formatCommercePlanPriceRibbon(amounts: CommercePlanUnitAmounts): string {
   const parts = COMMERCE_PLANS.map(

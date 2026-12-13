@@ -1,13 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { PaytrCheckoutIframe } from "@/components/kernel/paytr-checkout-iframe";
+import { CheckoutBillingFields } from "@/components/legal/checkout-billing-fields";
 import { CheckoutConsentFields } from "@/components/legal/checkout-consent-fields";
+import { useCheckoutBilling } from "@/components/legal/use-checkout-billing";
 import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
-import { TEZGAH_CATALOG_CLOSED_MESSAGE, TEZGAH_MEMBER_PAID_MESSAGE } from "@/lib/tezgah/catalog";
+import {
+  TEZGAH_CATALOG_CLOSED_MESSAGE,
+  TEZGAH_CREDIT_PACK_SIZE,
+  TEZGAH_MEMBER_PAID_MESSAGE,
+  TEZGAH_TETKIK_MEMBER_PAID_MESSAGE,
+} from "@/lib/tezgah/catalog";
 import { CHECKOUT_LEGAL_CONSENT_PAYLOAD } from "@/lib/kernel/legal/checkout-consent";
+import { PROFILE_BILLING_PATH, PROFILE_SURFACE_PATH } from "@/lib/kernel/identity/types";
 import { readPaytrIframeSrcFromCheckout } from "@/lib/kernel/payments/paytr/iframe-embed";
 import { withRailApiVersion } from "@/lib/ui/rail-client-fetch";
 
@@ -20,14 +28,30 @@ type Offers = {
   billingReady: boolean;
 };
 
-export function TezgahUpgradeCard() {
+export function TezgahUpgradeCard({ focusTool }: { focusTool?: string }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const tetkikFocus = focusTool === "tetkik";
+  const { form, setForm, hadSaved, hydrated, complete, payload } = useCheckoutBilling();
   const [offers, setOffers] = useState<Offers | null>(null);
   const [distanceAccepted, setDistanceAccepted] = useState(false);
   const [digitalAccepted, setDigitalAccepted] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [iframeUrl, setIframeUrl] = useState<string | null>(null);
+  const [billingReady, setBillingReady] = useState(false);
+
+  const returnPath = useMemo(() => {
+    const query = searchParams.toString();
+    const base = pathname || "/tezgah";
+    return query ? `${base}?${query}` : base;
+  }, [pathname, searchParams]);
+
+  const profileReturnHref = useMemo(() => {
+    const next = encodeURIComponent(returnPath);
+    return `${PROFILE_SURFACE_PATH}?next=${next}` as const;
+  }, [returnPath]);
 
   useEffect(() => {
     let cancelled = false;
@@ -36,6 +60,7 @@ export function TezgahUpgradeCard() {
       .then((body: { ok?: boolean; data?: Offers }) => {
         if (!cancelled && body.ok !== false && body.data) {
           setOffers(body.data);
+          setBillingReady(Boolean(body.data.billingReady));
         }
       })
       .catch(() => {
@@ -48,8 +73,46 @@ export function TezgahUpgradeCard() {
     };
   }, []);
 
+  useEffect(() => {
+    if (hydrated && (hadSaved || complete)) {
+      setBillingReady(true);
+    }
+  }, [hydrated, hadSaved, complete]);
+
   const paywall = Boolean(offers?.pro.open || offers?.creditPack.open);
-  const ready = paywall && offers?.billingReady && distanceAccepted && digitalAccepted && !pending;
+  const billingOk = billingReady || complete;
+  const ready = paywall && billingOk && distanceAccepted && digitalAccepted && !pending;
+
+  const headline = tetkikFocus
+    ? TEZGAH_TETKIK_MEMBER_PAID_MESSAGE
+    : paywall
+      ? TEZGAH_MEMBER_PAID_MESSAGE
+      : TEZGAH_CATALOG_CLOSED_MESSAGE;
+
+  async function ensureBillingSaved(): Promise<boolean> {
+    if (billingReady && hadSaved && complete) {
+      return true;
+    }
+    const billingPayload = payload();
+    if (!billingPayload.ok) {
+      setError(billingPayload.error);
+      return false;
+    }
+    const response = await fetch(
+      PROFILE_BILLING_PATH,
+      withRailApiVersion({
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(billingPayload.billing),
+      }),
+    );
+    if (!response.ok) {
+      setError("Fatura künyesi kaydedilemedi. Alanları kontrol edip yeniden dene.");
+      return false;
+    }
+    setBillingReady(true);
+    return true;
+  }
 
   async function pay(kind: "pro" | "credit-pack") {
     if (!ready) {
@@ -59,6 +122,9 @@ export function TezgahUpgradeCard() {
     setError("");
     setIframeUrl(null);
     try {
+      if (!(await ensureBillingSaved())) {
+        return;
+      }
       const response = await fetch(
         "/api/tezgah/checkout",
         withRailApiVersion({
@@ -97,22 +163,37 @@ export function TezgahUpgradeCard() {
     }
   }
 
+  const creditLabel = offers?.creditPack.credits ?? TEZGAH_CREDIT_PACK_SIZE;
+
   return (
     <div className="print:hidden">
       <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4">
         <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">
-          30 günlük erişim paketi · 500 kredi (otomatik yenileme yok)
+          {tetkikFocus
+            ? `${creditLabel}'lu üretim kredisi · Pro paket tetkik hakkı vermez`
+            : "30 günlük erişim paketi · 500 kredi (otomatik yenileme yok)"}
         </p>
-        <h2 className="mt-1 text-lg font-semibold text-[var(--foreground)]">
-          {paywall ? TEZGAH_MEMBER_PAID_MESSAGE : TEZGAH_CATALOG_CLOSED_MESSAGE}
-        </h2>
+        <h2 className="mt-1 text-lg font-semibold text-[var(--foreground)]">{headline}</h2>
+        {tetkikFocus ? (
+          <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
+            Tezgâh Pro web site analizine ek hak açmaz. Yeni analiz için doğrudan {creditLabel}
+            &apos;lu Üretim Kredisi Paketi&apos;ni seç.
+          </p>
+        ) : null}
         {paywall && offers ? (
           <div className="mt-4 grid gap-3">
-            {offers.billingReady ? null : (
+            {billingOk ? null : (
               <div className="grid gap-2">
-                <p className="text-sm text-[var(--muted)]">Fatura künyesi olmadan tahsilat açılmaz.</p>
-                <LinkButton href="/profil" variant="outline" size="sm">
-                  Fatura künyesi
+                <p className="text-sm text-[var(--muted)]">
+                  Fatura künyesini burada tamamla; Tezgâh sepetin ve odaklandığın araç korunur.
+                </p>
+                {hydrated ? (
+                  <CheckoutBillingFields value={form} onChange={setForm} hadSaved={hadSaved} />
+                ) : (
+                  <p className="text-sm text-[var(--muted)]">Künye yükleniyor…</p>
+                )}
+                <LinkButton href={profileReturnHref} variant="outline" size="sm">
+                  Profilde düzenle (dönüş: Tezgâh)
                 </LinkButton>
               </div>
             )}
@@ -123,16 +204,43 @@ export function TezgahUpgradeCard() {
               onDigitalChange={setDigitalAccepted}
             />
             <div className="flex flex-wrap gap-2">
-              {offers.pro.open ? (
-                <Button type="button" disabled={!ready} onClick={() => void pay("pro")}>
-                  Tezgâh Pro {offers.pro.priceLabel}
-                </Button>
-              ) : null}
-              {offers.creditPack.open ? (
-                <Button type="button" variant="outline" disabled={!ready} onClick={() => void pay("credit-pack")}>
-                  {offers.creditPack.credits} kredi {offers.creditPack.priceLabel}
-                </Button>
-              ) : null}
+              {tetkikFocus ? (
+                <>
+                  {offers.creditPack.open ? (
+                    <Button type="button" disabled={!ready} onClick={() => void pay("credit-pack")}>
+                      {creditLabel}&apos;lu Üretim Kredisi {offers.creditPack.priceLabel}
+                    </Button>
+                  ) : null}
+                  {offers.pro.open ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={!ready}
+                      onClick={() => void pay("pro")}
+                    >
+                      Tezgâh Pro {offers.pro.priceLabel}
+                    </Button>
+                  ) : null}
+                </>
+              ) : (
+                <>
+                  {offers.pro.open ? (
+                    <Button type="button" disabled={!ready} onClick={() => void pay("pro")}>
+                      Tezgâh Pro {offers.pro.priceLabel}
+                    </Button>
+                  ) : null}
+                  {offers.creditPack.open ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={!ready}
+                      onClick={() => void pay("credit-pack")}
+                    >
+                      {creditLabel} kredi {offers.creditPack.priceLabel}
+                    </Button>
+                  ) : null}
+                </>
+              )}
             </div>
             {error ? <p className="text-sm text-[var(--rose)]">{error}</p> : null}
             {iframeUrl ? (
@@ -150,7 +258,8 @@ export function TezgahUpgradeCard() {
           </div>
         ) : (
           <p className="mt-3 text-sm leading-6 text-[var(--muted)]">
-            Aylık kredi • Her ayın 1&apos;inde yenilenir. Fiyat satırı listede yok. Satın alma kapalı.
+            30 günlük tek seferlik paket • Otomatik yenileme yok. Fiyat satırı listede yok. Satın alma
+            kapalı.
           </p>
         )}
       </div>

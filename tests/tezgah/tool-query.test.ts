@@ -50,7 +50,7 @@ describe("tezgâh araç sorgusu", () => {
     expect(tezgahRelocatedOsHref("ecommerce")).toBeNull();
     expect(tezgahRelocatedOsHref("proposal")).toBeNull();
     expect(resolveTezgahDeskTool("ecommerce")).toBe("ecommerce");
-    expect(resolveTezgahDeskTool(null)).toBe("proposal");
+    expect(resolveTezgahDeskTool(null)).toBe("tetkik");
     expect([...TEZGAH_DESK_TOOL_IDS]).toEqual([
       "ecommerce",
       "proposal",

@@ -194,14 +194,14 @@ function parseCouponBody(raw: unknown):
     return { ok: false, error: "Kupon kodu en az 2 karakter olmalı." };
   }
   if (!isStoreCouponType(body.type)) {
-    return { ok: false, error: "Kupon tipi PERCENT_BPS veya FIXED_MINOR olmalı." };
+    return { ok: false, error: "Kupon tipi yüzde veya sabit tutar olmalı." };
   }
   const value = typeof body.value === "number" ? body.value : Number(body.value);
   if (!Number.isInteger(value) || value < 1) {
     return { ok: false, error: "İndirim değeri geçersiz." };
   }
   if (body.type === "PERCENT_BPS" && value > 10_000) {
-    return { ok: false, error: "Yüzde indirim en fazla %100 (10000 bps)." };
+    return { ok: false, error: "Yüzde indirim en fazla %100 olabilir." };
   }
   const minSubtotalMinor =
     body.minSubtotalMinor == null
@@ -355,7 +355,7 @@ export async function patchStoreCoupon(
       return commerceFail(422, "İndirim değeri geçersiz.");
     }
     if (existing.type === "PERCENT_BPS" && value > 10_000) {
-      return commerceFail(422, "Yüzde indirim en fazla %100 (10000 bps).");
+      return commerceFail(422, "Yüzde indirim en fazla %100 olabilir.");
     }
     data.value = value;
   }

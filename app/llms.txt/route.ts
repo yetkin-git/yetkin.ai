@@ -72,6 +72,8 @@ export async function GET() {
     "",
     ...productSection(vitrine.freeStart, PAGE_SEO.tezgah.path),
     ...productSection(vitrine.tezgahPro, PAGE_SEO.pricing.path),
+    ...productSection(vitrine.tezgahCreditPack, PAGE_SEO.pricing.path),
+    ...vitrine.hostedPlans.flatMap((plan) => productSection(plan, PAGE_SEO.pricing.path)),
     ...productSection(vitrine.commerce, PAGE_SEO.eTicaret.path),
     ...vitrine.commercePlans.flatMap((plan) => productSection(plan, PAGE_SEO.eTicaret.path)),
     ...productSection(vitrine.grantDossier, PAGE_SEO.pricing.path),

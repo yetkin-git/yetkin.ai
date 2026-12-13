@@ -89,10 +89,11 @@ export async function loadVerifiedPurchase(input: {
 export function deskForPurpose(purpose: string | null | undefined): string {
   const value = purpose?.trim() ?? "";
   const folded = value.toLowerCase();
+  if (folded.startsWith("hosted-site:") || value === "HOSTED_SITE") {
+    return "sitelerim";
+  }
   if (
     folded.startsWith("tezgah-license") ||
-    folded.startsWith("hosted-site:") ||
-    value === "HOSTED_SITE" ||
     value === "TEZGAH_PRO" ||
     value === "TEZGAH_CREDIT"
   ) {

@@ -17,6 +17,7 @@ import {
   type YetkinCvRoleId,
   type YetkinCvVerticalId,
 } from "@/lib/career/yetkincv-options";
+import type { AmountMinor } from "@/lib/kernel/money/amount-minor";
 import { parseRailClientJson } from "@/lib/ui/parse-rail-json";
 import { withRailApiVersion } from "@/lib/ui/rail-client-fetch";
 
@@ -40,11 +41,13 @@ export function YetkinCvStation({
   initialCard = null,
   initialCvText = "",
   attemptBudget = null,
+  publicationAmountMinor = null,
 }: {
   signedIn: boolean;
   initialCard?: YetkinCvCardView | null;
   initialCvText?: string;
   attemptBudget?: Partial<Record<YetkinCvVerticalId, number>> | null;
+  publicationAmountMinor?: AmountMinor | null;
 }) {
   const router = useRouter();
   const [roleId, setRoleId] = useState<YetkinCvRoleId>("corporate");
@@ -271,7 +274,11 @@ export function YetkinCvStation({
       ) : null}
       {step === 3 && card ? (
         <div className="space-y-3">
-          <YetkinCvCard card={card} />
+          <YetkinCvCard
+            card={card}
+            amountMinor={publicationAmountMinor}
+            signedIn={signedIn}
+          />
           <Button
             type="button"
             variant="outline"

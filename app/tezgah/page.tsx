@@ -64,8 +64,8 @@ export default async function TezgahPage({
           data-tezgah-first-visit=""
           className="rounded-[var(--radius-card)] border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm leading-6 text-emerald-950 print:hidden"
         >
-          Hoş geldin. Aşağıya müşteri ihtiyacını yaz, «Üret»e bas: kapsam, teslimat adımları ve
-          teklif metnini hazır alacaksın. Hiçbir şeyi elle kurman gerekmez.
+          Hoş geldin. Site adresini yaz, «Analizi Başlat»a bas: SEO, ikna ve dönüşüm karnesini
+          hazır alacaksın. Hiçbir şeyi elle kurman gerekmez.
         </p>
       ) : null}
       <Suspense

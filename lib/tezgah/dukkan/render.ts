@@ -158,7 +158,7 @@ function resolveFaq(draft: DukkanDraft, hoursLine: string): DukkanFaqItem[] {
   return [
     { question: "Nasıl iletişime geçerim?", answer: "WhatsApp'tan yaz veya Hemen ara düğmesiyle ara." },
     { question: "Çalışma saatleri nedir?", answer: hoursLine },
-    { question: "Hangi bölgeye hizmet veriyorsunuz?", answer: `Hizmet bölgesi: ${draft.place}.` },
+    { question: "Hangi bölgeye hizmet veriyorsun?", answer: `Hizmet bölgesi: ${draft.place}.` },
   ];
 }
 
@@ -224,9 +224,9 @@ export function dukkanPublishGuide(draft: DukkanDraft): string {
   const levelNotes: Record<DukkanLevelId, string> = {
     basit: "Basit seviye tek sayfalık iletişim ve WhatsApp vitrinidir. Paket, yorum ve SSS bölümü yoktur; bunlar için Standart seviyeyi seç.",
     standart:
-      "Standart seviye paket/fiyat kartları, müşteri yorumları ve SSS bölümlerini ekler. Boş bıraktığın paket ve SSS hizmet, saat ve bölge bilgisinden türetilir; yorum uydurulmaz — yorum yazmadıysan bölüm WhatsApp'tan yorum isteyen bir çağrı gösterir.",
+      "Standart seviye paket/fiyat kartları, müşteri yorumları ve SSS bölümlerini ekler. Boş bıraktığın paket ve SSS hizmet, saat ve bölge bilgisinden türetilir; yorum yazmadıysan bölüm WhatsApp'tan yorum isteyen bir çağrı gösterir.",
     kurumsal:
-      "Kurumsal seviye çok bölümlü bir yapı (üst menü, hakkımızda, süreç, paketler, yorumlar, SSS, iletişim), SEO meta etiketleri, sosyal paylaşım (Open Graph) ve Schema (JSON-LD) içerir. Yorum uydurulmaz.",
+      "Kurumsal seviye çok bölümlü bir yapı (üst menü, hakkımızda, süreç, paketler, yorumlar, SSS, iletişim), SEO meta etiketleri, sosyal paylaşım (Open Graph) ve Schema (JSON-LD) içerir. Yorum yalnız sen yazarsan görünür.",
   };
   const seoStep =
     draft.level === "kurumsal"
@@ -287,32 +287,37 @@ export function dukkanExtraFiles(draft: DukkanDraft): ZipTextFile[] {
 const BASE_CSS = `:root{--paper:__PAPER__;--ink:__INK__;--accent:__ACCENT__;--accent-ink:__ACCENT_INK__;--line:__LINE__}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:var(--paper);color:var(--ink);line-height:1.5}
-main{max-width:40rem;margin:0 auto;padding:1.5rem 1.25rem 6.5rem}
-.mark{width:3rem;height:3rem;color:var(--accent)}
-.hero-media{margin:1rem 0 0;border-radius:1rem;overflow:hidden;border:1px solid var(--line);background:var(--paper)}
+body{margin:0;font-family:ui-sans-serif,system-ui,"Segoe UI",sans-serif;background:var(--paper);color:var(--ink);line-height:1.65;letter-spacing:-0.011em}
+main{max-width:68rem;margin:0 auto;padding:1.75rem 1.35rem 7rem}
+.mark{width:3.25rem;height:3.25rem;color:var(--accent);filter:drop-shadow(0 10px 18px color-mix(in srgb,var(--accent) 28%,transparent))}
+.hero{position:relative;overflow:hidden;border-radius:1.6rem;padding:1.75rem 1.4rem 1.6rem;border:1px solid color-mix(in srgb,var(--line) 80%,transparent);box-shadow:0 22px 50px color-mix(in srgb,var(--ink) 8%,transparent)}
+.hero:not(.has-media){background:radial-gradient(120% 90% at 100% 0%,color-mix(in srgb,var(--accent) 32%,transparent),transparent 58%),linear-gradient(165deg,color-mix(in srgb,var(--accent) 16%,var(--paper)),var(--paper))}
+.hero.has-media{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 8%,var(--paper)),var(--paper))}
+.hero-media{margin:1.1rem 0 0;border-radius:1.15rem;overflow:hidden;border:1px solid var(--line);background:var(--paper);box-shadow:0 16px 32px color-mix(in srgb,var(--ink) 10%,transparent)}
 .hero-media img{display:block;width:100%;max-height:22rem;object-fit:cover}
-.kicker{margin:0.75rem 0 0;font-size:0.8rem;letter-spacing:0.08em;text-transform:uppercase}
-.place{margin:0.25rem 0 0}
-h1{margin:0.35rem 0 0;font-size:2rem;line-height:1.15}
-.lead{margin:0.75rem 0 0;font-size:1.05rem}
-.actions{display:flex;flex-wrap:wrap;gap:0.5rem;margin:1rem 0 0}
-a.cta,button{display:inline-block;background:var(--accent);color:var(--accent-ink);text-decoration:none;border:0;border-radius:999px;padding:0.7rem 1rem;font:inherit;font-weight:700;cursor:pointer}
-h2{margin:2rem 0 0.75rem;font-size:1.25rem}
-ul,ol{list-style:none;padding:0;margin:0;display:grid;gap:0.5rem}
-li{padding:0.75rem 0.9rem;border:1px solid var(--line);border-radius:0.75rem}
+.kicker{display:inline-flex;align-items:center;margin:0.85rem 0 0;padding:0.28rem 0.7rem;border-radius:999px;font-size:0.72rem;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;background:color-mix(in srgb,var(--accent) 14%,var(--paper));color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 28%,transparent)}
+.place{margin:0.45rem 0 0;font-size:0.95rem;opacity:0.78}
+h1{margin:0.45rem 0 0;font-size:clamp(1.85rem,4.2vw,3.05rem);line-height:1.08;letter-spacing:-0.035em;font-weight:780}
+.lead{margin:0.9rem 0 0;font-size:clamp(1.05rem,1.6vw,1.28rem);max-width:38rem;line-height:1.55}
+.actions{display:flex;flex-wrap:wrap;gap:0.55rem;margin:1.2rem 0 0}
+a.cta,button{display:inline-block;background:var(--accent);color:var(--accent-ink);text-decoration:none;border:0;border-radius:999px;padding:0.78rem 1.15rem;font:inherit;font-weight:700;cursor:pointer;box-shadow:0 10px 22px color-mix(in srgb,var(--accent) 28%,transparent);transition:transform .15s ease,filter .15s ease}
+a.cta:hover,button:hover{filter:brightness(1.06);transform:translateY(-1px)}
+h2{margin:2.4rem 0 0.9rem;font-size:clamp(1.2rem,2.2vw,1.65rem);letter-spacing:-0.02em}
+ul,ol{list-style:none;padding:0;margin:0;display:grid;gap:0.7rem}
+li{padding:1rem 1.1rem;border:1px solid var(--line);border-radius:1.05rem;background:color-mix(in srgb,var(--paper) 82%,white);box-shadow:0 10px 26px color-mix(in srgb,var(--ink) 6%,transparent)}
 .packs li,.faq li,.reviews li,.steps li{display:grid;gap:0.35rem}
 .packs .price{font-weight:700;color:var(--accent)}
 p{margin:0.5rem 0 0}
 form{display:grid;gap:0.6rem;margin-top:0.75rem}
-textarea{width:100%;min-height:6rem;padding:0.7rem;border:1px solid var(--line);border-radius:0.75rem;background:var(--paper);color:var(--ink);font:inherit}
+textarea{width:100%;min-height:6rem;padding:0.8rem;border:1px solid var(--line);border-radius:0.9rem;background:var(--paper);color:var(--ink);font:inherit}
 .form-hint{margin:0;font-size:0.8rem;opacity:0.65}
-.dock{position:fixed;left:0;right:0;bottom:0;display:flex;gap:0.5rem;padding:0.75rem 1rem;background:var(--paper);border-top:1px solid var(--line)}
+.dock{position:fixed;left:0;right:0;bottom:0;display:flex;gap:0.5rem;padding:0.75rem 1rem;background:color-mix(in srgb,var(--paper) 92%,transparent);border-top:1px solid var(--line);backdrop-filter:blur(10px)}
+.wa-fab{position:fixed;right:1rem;bottom:5.2rem;z-index:6;display:inline-flex;align-items:center;gap:0.45rem;padding:0.85rem 1.2rem;border-radius:999px;background:var(--accent);color:var(--accent-ink);text-decoration:none;font-weight:800;box-shadow:0 14px 32px color-mix(in srgb,var(--accent) 42%,transparent)}
 .credit{margin:2rem 0 0;font-size:0.75rem;letter-spacing:0.02em;opacity:0.55;text-align:center}
 .credit a{color:inherit;text-decoration:none}
 .credit a:hover{text-decoration:underline}
-@media (min-width:40rem){main{padding-bottom:2.5rem}.dock{display:none}}
-@media (min-width:960px){main{max-width:1120px}.hero.has-media{display:grid;grid-template-columns:1.1fr 0.9fr;gap:2rem;align-items:center}.hero.has-media .hero-media{margin:0}.hero.has-media .hero-media img{max-height:none;min-height:18rem}.services,.packs{grid-template-columns:1fr 1fr}}`;
+@media (min-width:40rem){main{padding-bottom:2.75rem}.dock{display:none}.wa-fab{bottom:1.25rem}}
+@media (min-width:960px){main{max-width:68rem}.hero.has-media{display:grid;grid-template-columns:1.1fr 0.9fr;gap:2rem;align-items:center}.hero.has-media .hero-media{margin:0}.hero.has-media .hero-media img{max-height:none;min-height:18rem}.services,.packs{grid-template-columns:1fr 1fr}}`;
 
 /** Koyu zemin (Gece Vitrini): mailto bağlantısı varsayılan maviyle boğulmasın. */
 const GECE_MAIL_CSS = `
@@ -321,17 +326,17 @@ a.mail:hover,a.mail:focus{color:#ffe9b0;text-decoration:underline;text-decoratio
 a.mail:focus-visible{outline:2px solid #ffe9b0;outline-offset:3px}`;
 
 const PRO_CSS = `
-section[id]{scroll-margin-top:4.5rem}
-.top{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.4rem 1rem;padding:0.7rem 1.25rem;background:var(--paper);border-bottom:1px solid var(--line)}
-.top .brand{font-weight:800;color:var(--ink);text-decoration:none}
-.top nav{display:flex;flex-wrap:wrap;gap:0.25rem 0.9rem;font-size:0.9rem}
+section[id]{scroll-margin-top:4.75rem}
+.top{position:sticky;top:0;z-index:4;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.4rem 1rem;padding:0.8rem 1.35rem;background:color-mix(in srgb,var(--paper) 88%,transparent);border-bottom:1px solid var(--line);backdrop-filter:blur(14px)}
+.top .brand{font-weight:800;color:var(--ink);text-decoration:none;letter-spacing:-0.02em}
+.top nav{display:flex;flex-wrap:wrap;gap:0.25rem 0.95rem;font-size:0.9rem}
 .top nav a{color:var(--ink);font-weight:600;text-decoration:none}
-main.wide{max-width:64rem}
+main.wide{max-width:68rem}
 ul.cards,ol.steps{grid-template-columns:repeat(auto-fit,minmax(14rem,1fr))}
-.hero{padding-top:0.5rem}
-footer{max-width:64rem;margin:0 auto;padding:0 1.25rem 6.5rem}
+.hero{padding:2rem 1.6rem 1.8rem}
+footer{max-width:68rem;margin:0 auto;padding:0 1.35rem 6.5rem}
 @media (min-width:40rem){footer{padding-bottom:2.5rem}}
-@media (min-width:960px){main.wide,footer{max-width:1120px}.services,.packs,ul.cards{grid-template-columns:1fr 1fr}}`;
+@media (min-width:960px){main.wide,footer{max-width:68rem}.services,.packs,ul.cards{grid-template-columns:1fr 1fr}}`;
 
 export function renderDukkanHtml(draft: DukkanDraft): string {
   if (!/^905\d{9}$/.test(draft.whatsapp)) {
@@ -491,7 +496,8 @@ ${heroCopy}
   const dock = `<nav class="dock">
 <a class="cta" href="${waHref}" target="_blank" rel="noopener">WhatsApp</a>
 <a class="cta" href="tel:+${phone}">Hemen ara</a>
-</nav>`;
+</nav>
+<a class="wa-fab" href="${waHref}" target="_blank" rel="noopener">WhatsApp</a>`;
 
   const head = `<!DOCTYPE html>
 <html lang="tr">

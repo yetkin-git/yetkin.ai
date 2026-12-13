@@ -4,7 +4,7 @@
  * - `vitrin`: dış vitrin üst menüsü (`PublicTopBar`). Misafir her zaman burada kalır;
  *   oturumlu kullanıcı da dış menüden geldiyse sol Sidebar'a atılmaz.
  * - `panel`: koyu sol Sidebar'lı iç platform kabuğu (`ShellChrome`). Yalnız oturumlu
- *   çalışma modunda — "Anasayfaya geç" (`/dashboard`) veya sidebar modül rotaları.
+ *   çalışma modunda — "Çalışma alanına geç" (`/dashboard`) veya sidebar modül rotaları.
  *
  * Kip bir arayüz tercihidir (güvenlik kararı değil): yetki her zaman sunucuda
  * `getSession` / `requirePageSession` ile verilir. Çerez yalnız kabuk seçer.

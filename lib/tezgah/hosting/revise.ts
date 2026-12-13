@@ -220,7 +220,7 @@ export async function reviseHostedSite(
   });
   if (saved.count === 0) {
     await refund("site_not_active");
-    return { ok: false, status: 403, error: "Site artık aktif değil. Hakkın korundu." };
+    return { ok: false, status: 403, error: "Site yayını kapalı. Hakkın korundu." };
   }
   const row = await prisma.hostedSite.findUnique({
     where: { id: site.id },

@@ -210,9 +210,9 @@ describe("Tezgâh kamu yüzeyi", () => {
     expect(report).toContain("data-tetkik-analysis-card");
     expect(report).toContain("window.print()");
     expect(report).toContain("print:hidden");
-    expect(report).toContain("Raporu eyleme dönüştür (kendi başına hemen uygula)");
+    expect(report).toContain("Eksikleri Hemen Gider — Tek Tıkla Harekete Geç");
     expect(report).toContain("Hazır Düzeltme & SEO Uygulama Paketi");
-    expect(report).toContain("Hazır Düzeltme Paketini Üret");
+    expect(report).toContain("Önerilen Metinleri Kopyala");
     expect(report).toContain("Sıfırdan Satış Odaklı Yeni Vitrin Kur");
     expect(report).toContain("Yeni Vitrinimi Otomatik Kur");
     expect(report).toContain("data-tetkik-revision");
@@ -443,6 +443,7 @@ describe("Tezgâh kamu yüzeyi", () => {
       "WhatsApp mesajı",
       "Telefon araması",
       "Mağaza ziyareti",
+      "E-Ticaret / Ürün Satışı",
     ]);
     const workbench = readSrc("components/tezgah/workbench.tsx");
     expect(workbench).toContain("/api/tezgah/reklam/generate");
@@ -486,7 +487,11 @@ describe("Tezgâh kamu yüzeyi", () => {
     expect(workbench).toContain("useSearchParams");
     expect(workbench).toContain("GoogleContinueButton");
     expect(workbench).toContain("tezgahToolAnchorPath");
-    expect(workbench).toContain('router.replace(tezgahDeskHref(id, deskTaskId) as Route, { scroll: false })');
+    // Hub → araç: push (geçmişte `/tezgah` kalsın). Odak içi geçiş: replace.
+    expect(workbench).toContain("focusedEntry");
+    expect(workbench).toContain("router.push(href, { scroll: false })");
+    expect(workbench).toContain("router.replace(href, { scroll: false })");
+    expect(workbench).toContain("tezgahDeskHref(id, deskTaskId)");
     expect(workbench).not.toContain("academyCheckoutHref");
     expect(workbench).not.toContain("Stüdyo Kotası Yükselt");
     expect(workbench).not.toContain("Kurs satın almak aylık kredi havuzunu yükseltmez.");
@@ -519,6 +524,9 @@ describe("Tezgâh kamu yüzeyi", () => {
     expect(workbench).toContain("TezgahFocusedChrome");
     const focusedChrome = readSrc("components/tezgah/focused-chrome.tsx");
     expect(focusedChrome).toContain("data-tezgah-compact");
+    expect(focusedChrome).toContain('href="/tezgah"');
+    expect(focusedChrome).toContain("data-tezgah-hub-return");
+    expect(focusedChrome).toContain("← Tüm Araçlar");
     expect(focusedChrome).toContain("Diğer Araçlar");
     expect(focusedChrome).toContain("data-tezgah-tool-menu");
     expect(focusedChrome).toContain('href="/tezgah/sitelerim"');
@@ -528,10 +536,25 @@ describe("Tezgâh kamu yüzeyi", () => {
     expect(workbench).toContain("data-tezgah-groups");
     expect(workbench).toContain("TEZGAH_START_LINE");
     const ecommerce = TEZGAH_TOOLS.find((tool) => tool.id === "ecommerce");
+    expect(ecommerce?.cta).toBeNull();
+    expect(ecommerce?.fields.map((field) => field.name)).toEqual([
+      "productName",
+      "market",
+      "brand",
+      "category",
+      "targetAudience",
+      "features",
+    ]);
     const category = ecommerce?.fields.find((field) => field.name === "category");
     expect(category?.label).toBe("Kategori (bilmiyorsan boş bırak — biz buluruz)");
     expect(category?.placeholder).toBe("Kategoriyi yaz (veya boş bırak)...");
     expect(category?.optional).toBe(true);
+    expect(workbench).toContain("ecommerceStudioPhotoHref");
+    expect(workbench).toContain("ecommerceReklamHref");
+    expect(workbench).toContain("ecommercePazaryeriHref");
+    expect(workbench).toContain("Ürün Görseli Hazırla");
+    expect(workbench).toContain("Reklam Metni Yaz");
+    expect(workbench).toContain("Pazaryeri Kataloğuna Ekle");
     // Y4 — e-ticaret kartı UI'si workbench'ten çıktı; gerçek yeri
     // `components/commerce/product-card-studio.tsx`. Kategori çipleri orada yaşar.
     const studio = readSrc("components/commerce/product-card-studio.tsx");

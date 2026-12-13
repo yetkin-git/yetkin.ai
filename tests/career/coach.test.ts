@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildFallbackDossier,
   careerCoachRequestSchema,
+  coachVerifiedBadgeTitles,
   dossierFromModelText,
   fallbackCareerDialogue,
   scrubCareerCoachText,
@@ -163,6 +164,17 @@ describe("kariyer koçu", () => {
     const route = readFileSync(join(ROOT, "app/api/career/coach/route.ts"), "utf8");
     expect(route).toContain('export const auth = "session"');
     expect(route).toContain("loadCareerBoard");
+    expect(route).toContain("coachVerifiedBadgeTitles");
     expect(isLlmMutationPath("/api/career/coach")).toBe(true);
+  });
+
+  it("YetkinCV mührünü Akademi sertifikasıyla birlikte doğrulanmış rozete alır", () => {
+    expect(
+      coachVerifiedBadgeTitles([
+        { sourceKind: "ACADEMY_CERTIFICATE", title: "Ofiste Yapay Zekâ" },
+        { sourceKind: "YETKINCV_SEAL", title: "E-Ticaret · 82" },
+        { sourceKind: "FREELANCER_CONTRACT", title: "Sözleşme" },
+      ]),
+    ).toEqual(["Ofiste Yapay Zekâ", "E-Ticaret · 82"]);
   });
 });

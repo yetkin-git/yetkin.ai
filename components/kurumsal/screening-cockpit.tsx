@@ -160,6 +160,7 @@ export function KurumsalScreeningCockpit({
   const taxError = taxTouched && taxDigits.length >= 10 && !taxValid ? "VKN 10 haneli olmalı." : "";
   const formLocked =
     signedIn && quota != null && (quota.state === "missing" || quota.state === "exhausted" || quota.state === "unsold");
+  const showMissingGuide = signedIn && quota?.state === "missing";
 
   function selectVertical(next: KurumsalJobVerticalId) {
     setVertical(next);
@@ -438,14 +439,52 @@ export function KurumsalScreeningCockpit({
               Paket şu an satışa kapalı. Ön talep formundan yazabilirsin.
             </p>
           ) : null}
-          {signedIn && formLocked ? (
+          {showMissingGuide ? (
+            <section
+              className="mt-4 rounded-2xl border border-blue-200 bg-gradient-to-br from-blue-50 via-white to-slate-50 p-4"
+              data-kurumsal-missing-guide=""
+              aria-labelledby="kurumsal-baslangic-heading"
+            >
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-blue-800">İlk işveren</p>
+              <h3 id="kurumsal-baslangic-heading" className="mt-1 text-base font-semibold tracking-tight">
+                3 Adımlı Başlangıç Rehberi
+              </h3>
+              <ol className="mt-3 grid gap-2 text-sm leading-6">
+                <li className="rounded-xl border border-blue-100 bg-white px-3 py-2">
+                  <span className="font-semibold text-blue-900">1) Fatura Künyeni Tamamla</span>
+                  <span className="mt-0.5 block text-[var(--muted)]">
+                    Ad, adres ve telefon olmadan tahsilat açılmaz. Künyeyi yukarıdaki formda doldur.
+                  </span>
+                </li>
+                <li className="rounded-xl border border-blue-100 bg-white px-3 py-2">
+                  <span className="font-semibold text-blue-900">2) İlan Paketini Etkinleştir</span>
+                  <span className="mt-0.5 block text-[var(--muted)]">
+                    {purchaseLive
+                      ? `Paketi satın al — ${screeningPrice.label}. Her paket ilan kotası verir.`
+                      : "Paket şu an satışa kapalıysa ön talep bırak; açılınca burada etkinleşir."}
+                  </span>
+                </li>
+                <li className="rounded-xl border border-blue-100 bg-white px-3 py-2">
+                  <span className="font-semibold text-blue-900">
+                    3) İlk İlanını Yayınla ve YetkinCV Adaylarını Eşleştir
+                  </span>
+                  <span className="mt-0.5 block text-[var(--muted)]">
+                    Kota açılınca ilan formu buraya gelir; adaylar ağırlıklı YetkinCV testiyle kısa listeye düşer.
+                  </span>
+                </li>
+              </ol>
+              {!purchaseLive ? (
+                <a href="/kurumsal#kurumsal-teklif" className={buttonClassName("primary", "md", "mt-3")}>
+                  Ön talep bırak
+                </a>
+              ) : null}
+            </section>
+          ) : signedIn && formLocked ? (
             <div className="mt-4 grid gap-3">
               <p className="text-sm leading-6">
                 {quota?.state === "unsold"
                   ? `${KURUMSAL_SCREENING_PRODUCT_NAME} şu an satışa kapalı. Ön talep bırak.`
-                  : quota?.state === "exhausted"
-                    ? "İlan hakkın bitti. Yeni paket açmadan form kapanır."
-                    : `${KURUMSAL_SCREENING_PRODUCT_NAME} henüz hesabında yok.`}
+                  : "İlan hakkın bitti. Yeni paket açmadan form kapanır."}
               </p>
               {quota?.state === "unsold" ? (
                 <a href="/kurumsal#kurumsal-teklif" className={buttonClassName("primary", "md")}>

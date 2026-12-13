@@ -17,8 +17,8 @@ import { classifyPaymentOrderPurpose } from "@/lib/kernel/payments/order-purpose
 import { paytrPaymentProvider } from "@/lib/kernel/payments/paytr/adapter";
 import {
   assertPaytrLiveUserIp,
-  buildPaytrMerchantBrowserReturnUrl,
   isPaytrProductionSafetyError,
+  normalizePaytrMerchantReturnUrl,
   resolvePaytrMerchantAppOrigin,
 } from "@/lib/kernel/payments/paytr/checkout";
 import { tryGetPaytrIframeUrl } from "@/lib/kernel/payments/paytr/iframe-embed";
@@ -188,10 +188,8 @@ export async function placeTezgahGuestCheckout(
   }
 
   const paytrUser = paytrUserFromBilling(input.billing);
-  const returnUrl = buildPaytrMerchantBrowserReturnUrl(
-    resolvePaytrMerchantAppOrigin(),
-    "tezgah",
-    merchantOid,
+  const returnUrl = normalizePaytrMerchantReturnUrl(
+    `${resolvePaytrMerchantAppOrigin().replace(/\/+$/, "")}/fiyatlandirma?odeme=misafir-ok`,
   );
   try {
     const checkout = await paytrPaymentProvider.beginCheckout({

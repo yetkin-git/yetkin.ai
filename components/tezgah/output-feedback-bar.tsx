@@ -58,7 +58,7 @@ export function TezgahOutputFeedbackBar({
         data-tezgah-feedback-thanks=""
         className="mt-4 flex items-center justify-between rounded-xl border border-emerald-200/80 bg-emerald-50/70 px-4 py-2.5 text-sm text-emerald-900 print:hidden"
       >
-        <span>Geri bildiriminiz kaydedildi, teşekkürler</span>
+        <span>Geri bildirimin kaydedildi, teşekkürler</span>
       </div>
     );
   }
@@ -70,7 +70,7 @@ export function TezgahOutputFeedbackBar({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-sm font-medium text-[var(--foreground)]">
-          Bu çıktı işinize yaradı mı?
+          Bu çıktı işine yaradı mı?
         </span>
         <div className="flex flex-wrap items-center gap-2">
           <Button

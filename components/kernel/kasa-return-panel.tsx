@@ -13,6 +13,7 @@ const KASA_RETURN_REDIRECT_MS = 3_000;
 
 const KASA_RETURN_HREF = {
   tezgah: "/tezgah",
+  sitelerim: "/tezgah/sitelerim",
   "e-ticaret": "/panel/e-ticaret",
   hibe: "/panel/hibe",
   junior: "/junior",
@@ -23,7 +24,8 @@ const KASA_RETURN_HREF = {
 
 /** Dönüş buton metni — satın alınan masaya tek tıkla geçiş. */
 const KASA_RETURN_LABEL = {
-  tezgah: "Tezgâh Pro'ya Dön",
+  tezgah: "Tezgâh'a Dön",
+  sitelerim: "Sitelerime Dön",
   "e-ticaret": "E-Ticaret Paneline Geç",
   hibe: "Hibe Proje Dosyasına Geç",
   junior: "Junior Derslerine Geç",
@@ -75,6 +77,9 @@ export function kasaReturnDesk(raw: string | null | undefined): KasaReturnDesk {
   }
   if (value === "cuzdan") {
     return "cuzdan";
+  }
+  if (value === "sitelerim" || value === "hosted") {
+    return "sitelerim";
   }
   return "tezgah";
 }

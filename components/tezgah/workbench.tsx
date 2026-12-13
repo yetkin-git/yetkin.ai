@@ -7,11 +7,12 @@ import dynamic from "next/dynamic";
 import type { Route } from "next";
 import { GoogleContinueButton } from "@/components/auth/google-continue-button";
 import { useIdempotencyKey } from "@/components/kernel/use-idempotency-key";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClassName } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/components/ui/cn";
 import { parseBridgeKaynak } from "@/lib/kernel/contextual-bridge-params";
 import { applyTezgahBridgeSeed, tezgahBridgeHintFor } from "@/lib/kernel/contextual-bridge-seed";
+import { TETKIK_FREE_RULE_LINE } from "@/lib/copy/free-quota";
 import { SEN_VOICE } from "@/lib/copy/sen-voice";
 import {
   IconBriefcase,
@@ -42,6 +43,7 @@ import {
 import { EcommerceDraftTransfer } from "@/components/tezgah/ecommerce-draft-transfer";
 import { TezgahSurfaceSkeleton } from "@/components/tezgah/surface-skeleton";
 import {
+  DUKKAN_DEFAULT_LEVEL,
   DUKKAN_FILENAME,
   DUKKAN_ZIP_FILENAME,
   type DukkanLevelId,
@@ -53,14 +55,15 @@ import {
   normalizeDukkanHeroImage,
   normalizeDukkanLocation,
   normalizeDukkanWhatsapp,
-  parseDukkanFaq,
-  parseDukkanPackages,
-  parseDukkanReviews,
+  describeDukkanFaqIssue,
+  describeDukkanPackagesIssue,
+  describeDukkanReviewsIssue,
   parseDukkanServices,
 } from "@/lib/tezgah/dukkan/schema";
 import { MOBIL_FILENAME, MOBIL_ZIP_FILENAME } from "@/lib/tezgah/mobil/copy";
 import type { MobilSealResult } from "@/lib/tezgah/mobil/render";
-import { PAZARYERI_FILENAME } from "@/lib/tezgah/pazaryeri/copy";
+import { PAZARYERI_FILENAME, PAZARYERI_MAX_INPUT } from "@/lib/tezgah/pazaryeri/copy";
+import { describePazaryeriProductsIssue } from "@/lib/tezgah/pazaryeri/parse";
 import {
   REKLAM_FILE_STEM,
   REKLAM_GOOGLE_CSV_FILENAME,
@@ -86,6 +89,7 @@ import {
 } from "@/lib/tezgah/dukkan/latest-draft";
 import {
   TEZGAH_CATALOG_CLOSED_MESSAGE,
+  TEZGAH_CREDIT_PACK_SIZE,
   TEZGAH_DESK_DEFAULT,
   TEZGAH_FREE_MONTHLY_CREDITS,
   TEZGAH_GUEST_QUOTA_MESSAGE,
@@ -120,8 +124,14 @@ import { guessSaasWidgetFromFeature } from "@/lib/tezgah/pro/saas-builder";
 import type { StudioPhotoDelivery } from "@/components/tezgah/pro-studio-preview";
 import { TezgahOutputFeedbackBar } from "@/components/tezgah/output-feedback-bar";
 import { buildEcommerceCsv } from "@/lib/tezgah/ecommerce/csv";
-import { proposalHibeAnalysisHref, proposalKurumsalScreeningHref, PROPOSAL_YETKINCV_HREF } from "@/lib/tezgah/proposal/bridges";
+import { proposalHibeAnalysisHref, proposalKurumsalScreeningHref } from "@/lib/tezgah/proposal/bridges";
 import { buildProposalDocx, buildProposalPdf } from "@/lib/tezgah/proposal/document";
+import { proposalSharePayload } from "@/lib/tezgah/proposal/share";
+import { ecommercePazaryeriHref, ecommerceReklamHref, ecommerceStudioPhotoHref } from "@/lib/tezgah/ecommerce/bridges";
+import { ECOMMERCE_MARKET_DEFAULT } from "@/lib/tezgah/ecommerce/copy";
+import { TEZGAH_ECOMMERCE_FIELD_LIMITS, TEZGAH_PROPOSAL_FIELD_LIMITS } from "@/lib/tezgah/schema";
+import { encodeTetkikArchive } from "@/lib/tezgah/tetkik/archive";
+import { tetkikDukkanBrief, tetkikExtractWhatsapp } from "@/lib/tezgah/tetkik/handoff";
 import { normalizeTetkikSiteAddress } from "@/lib/tezgah/tetkik/site-address";
 import type { TetkikReport } from "@/lib/tezgah/tetkik/types";
 import { withRailApiVersion } from "@/lib/ui/rail-client-fetch";
@@ -135,6 +145,29 @@ type QuotaBody = {
   unlimited?: boolean;
   line?: string;
 };
+
+function mergeQuotaPatch(
+  current: QuotaBody | null,
+  data: {
+    remaining?: number;
+    limit?: number;
+    guest?: boolean;
+    lane?: string;
+    unlimited?: boolean;
+    line?: string;
+    poolKey?: string;
+  },
+): QuotaBody {
+  return {
+    remaining: typeof data.remaining === "number" ? data.remaining : current?.remaining ?? 0,
+    limit: typeof data.limit === "number" ? data.limit : current?.limit ?? 0,
+    guest: typeof data.guest === "boolean" ? data.guest : current?.guest === true,
+    lane: typeof data.lane === "string" ? data.lane : current?.lane,
+    unlimited: typeof data.unlimited === "boolean" ? data.unlimited : current?.unlimited,
+    poolKey: typeof data.poolKey === "string" ? data.poolKey : current?.poolKey,
+    line: typeof data.line === "string" ? data.line : undefined,
+  };
+}
 
 type TetkikPayload = TetkikReport & QuotaBody;
 
@@ -283,7 +316,46 @@ function toolMark(id: TezgahToolId): { Icon: (props: { className?: string }) => 
 function fieldIssue(field: TezgahField, values: Record<string, string>): string | null {
   const value = (values[field.name] ?? "").trim();
   if (field.name === "category") {
-    return value.length <= 80 ? null : `«${field.label}» en fazla 80 karakter olabilir.`;
+    const max = TEZGAH_ECOMMERCE_FIELD_LIMITS.category;
+    return value.length <= max ? null : `«${field.label}» en fazla ${max} karakter olabilir.`;
+  }
+  if (field.name === "productName") {
+    const max = TEZGAH_ECOMMERCE_FIELD_LIMITS.productName;
+    return value.length >= 2 && value.length <= max
+      ? null
+      : value.length < 2
+        ? `«${field.label}» alanını doldur (en az 2 karakter).`
+        : `«${field.label}» en fazla ${max} karakter olabilir.`;
+  }
+  if (field.name === "features") {
+    const max = TEZGAH_ECOMMERCE_FIELD_LIMITS.features;
+    return value.length >= 2 && value.length <= max
+      ? null
+      : value.length < 2
+        ? `«${field.label}» alanını doldur (en az 2 karakter).`
+        : `«${field.label}» en fazla ${max} karakter olabilir.`;
+  }
+  if (field.name === "brand") {
+    const max = TEZGAH_ECOMMERCE_FIELD_LIMITS.brand;
+    if (!value) {
+      return null;
+    }
+    return value.length >= 2 && value.length <= max
+      ? null
+      : value.length < 2
+        ? `«${field.label}» en az 2 karakter olmalı.`
+        : `«${field.label}» en fazla ${max} karakter olabilir.`;
+  }
+  if (field.name === "targetAudience") {
+    const max = TEZGAH_ECOMMERCE_FIELD_LIMITS.targetAudience;
+    if (!value) {
+      return null;
+    }
+    return value.length >= 2 && value.length <= max
+      ? null
+      : value.length < 2
+        ? `«${field.label}» en az 2 karakter olmalı.`
+        : `«${field.label}» en fazla ${max} karakter olabilir.`;
   }
   if (field.name === "url") {
     return normalizeTetkikSiteAddress(value) !== null ? null : "Site adresini https ile veya alan adı olarak yaz.";
@@ -306,42 +378,19 @@ function fieldIssue(field: TezgahField, values: Record<string, string>): string 
       .split(/\r?\n/)
       .map((line) => line.trim())
       .filter((line) => line.length > 0);
-    if (lines.length > 6) {
-      return "En fazla 6 vitrin paketi satırı girebilirsiniz.";
-    }
-    return parseDukkanPackages(value) !== null
-      ? null
-      : "Her satır «Paket adı | Kapsam | Fiyat veya Teklif» biçiminde 3 bölüm olmalıdır.";
+    return describeDukkanPackagesIssue(value);
   }
   if (field.name === "faq") {
     if (!value) {
       return null;
     }
-    const lines = value
-      .split(/\r?\n/)
-      .map((line) => line.trim())
-      .filter((line) => line.length > 0);
-    if (lines.length > 5) {
-      return "En fazla 5 SSS satırı girebilirsiniz.";
-    }
-    return parseDukkanFaq(value) !== null
-      ? null
-      : "Her satır «Soru | Kısa cevap» biçiminde 2 bölüm olmalıdır.";
+    return describeDukkanFaqIssue(value);
   }
   if (field.name === "reviews") {
     if (!value) {
       return null;
     }
-    const lines = value
-      .split(/\r?\n/)
-      .map((line) => line.trim())
-      .filter((line) => line.length > 0);
-    if (lines.length > 4) {
-      return "En fazla 4 müşteri yorumu satırı girebilirsiniz.";
-    }
-    return parseDukkanReviews(value) !== null
-      ? null
-      : "Her satır «Müşteri adı | Kısa yorum» biçiminde 2 bölüm olmalıdır.";
+    return describeDukkanReviewsIssue(value);
   }
   if (field.name === "hours") {
     return value.length === 0 || (value.length >= 2 && value.length <= 120)
@@ -373,7 +422,7 @@ function fieldIssue(field: TezgahField, values: Record<string, string>): string 
     }
     return normalizeDukkanEmail(value) !== null
       ? null
-      : "Geçerli bir e-posta adresi girin (örn. info@isletmeniz.com).";
+      : "Geçerli bir e-posta adresi gir (örn. info@isletmen.com).";
   }
   if (field.name === "businessName" || field.name === "place") {
     if (field.optional && !value) {
@@ -392,6 +441,44 @@ function fieldIssue(field: TezgahField, values: Record<string, string>): string 
     const digits = value.replace(/[^\d]/g, "");
     return digits.length >= 1 && digits.length <= 8 ? null : `«${field.label}» alanına geçerli bir tutar yaz.`;
   }
+  if (field.name === "jobPost") {
+    const max = TEZGAH_PROPOSAL_FIELD_LIMITS.jobPost;
+    return value.length >= 2 && value.length <= max
+      ? null
+      : value.length < 2
+        ? `«${field.label}» alanını doldur (en az 2 karakter).`
+        : `«${field.label}» en fazla ${max} karakter olabilir.`;
+  }
+  if (field.name === "expertise") {
+    const max = TEZGAH_PROPOSAL_FIELD_LIMITS.expertise;
+    return value.length >= 2 && value.length <= max
+      ? null
+      : value.length < 2
+        ? `«${field.label}» alanını doldur (en az 2 karakter).`
+        : `«${field.label}» en fazla ${max} karakter olabilir.`;
+  }
+  if (field.name === "senderCompany" || field.name === "clientCompany") {
+    const max = TEZGAH_PROPOSAL_FIELD_LIMITS[field.name];
+    if (!value) {
+      return null;
+    }
+    return value.length >= 2 && value.length <= max
+      ? null
+      : value.length < 2
+        ? `«${field.label}» en az 2 karakter olmalı.`
+        : `«${field.label}» en fazla ${max} karakter olabilir.`;
+  }
+  if (field.name === "budgetOrTimeline") {
+    const max = TEZGAH_PROPOSAL_FIELD_LIMITS.budgetOrTimeline;
+    if (!value) {
+      return null;
+    }
+    return value.length >= 2 && value.length <= max
+      ? null
+      : value.length < 2
+        ? `«${field.label}» en az 2 karakter olmalı.`
+        : `«${field.label}» en fazla ${max} karakter olabilir.`;
+  }
   if (field.optional) {
     return value.length === 0 || value.length >= 2 ? null : `«${field.label}» en az 2 karakter olmalı.`;
   }
@@ -409,7 +496,7 @@ function fieldIssue(field: TezgahField, values: Record<string, string>): string 
       return "En az 3 hizmet satırı girin (her satıra bir hizmet).";
     }
     if (lines.length > 5) {
-      return "En fazla 5 hizmet satırı girebilirsiniz.";
+      return "En fazla 5 hizmet satırı girebilirsin.";
     }
     return parseDukkanServices(value) !== null
       ? null
@@ -425,7 +512,13 @@ function fieldIssue(field: TezgahField, values: Record<string, string>): string 
       : "WhatsApp numarası 10–11 haneli geçerli bir cep numarası olmalıdır (örn. 05XX XXX XX XX).";
   }
   if (field.name === "products") {
-    return value.length >= 2 && value.length <= 4000 ? null : `«${field.label}» alanını doldur (en az 2 karakter).`;
+    if (value.length < 2) {
+      return "«Ürün satırları» alanını doldur (en az 2 karakter).";
+    }
+    if (value.length > PAZARYERI_MAX_INPUT) {
+      return `«Ürün satırları» en fazla ${PAZARYERI_MAX_INPUT} karakter olabilir.`;
+    }
+    return describePazaryeriProductsIssue(value);
   }
   if (field.name === "offer") {
     return value.length >= 2 && value.length <= 400 ? null : `«${field.label}» 2 ile 400 karakter arasında olmalı.`;
@@ -502,7 +595,7 @@ function dukkanHeroDataUrlByteLength(dataUrl: string): number {
 
 async function compressDukkanHeroImage(file: File): Promise<string> {
   if (!DUKKAN_ALLOWED_IMAGE_TYPES.has(file.type)) {
-    throw new Error("Yalnızca PNG, JPEG veya WebP görsel yükleyebilirsiniz.");
+    throw new Error("Yalnızca PNG, JPEG veya WebP görsel yükleyebilirsin.");
   }
   if (file.size <= 0 || file.size > DUKKAN_MAX_IMAGE_FILE_BYTES) {
     throw new Error("Görsel boyutu en fazla 5 MB olabilir.");
@@ -688,12 +781,16 @@ function FieldControl({
 }) {
   if (field.kind === "textarea") {
     const maxLength =
-      field.name === "services" || field.name === "packages" || field.name === "faq" || field.name === "reviews"
+      field.name === "jobPost"
+        ? TEZGAH_PROPOSAL_FIELD_LIMITS.jobPost
+        : field.name === "features"
+          ? TEZGAH_ECOMMERCE_FIELD_LIMITS.features
+        : field.name === "services" || field.name === "packages" || field.name === "faq" || field.name === "reviews"
         ? 450
         : field.name === "offer"
           ? 400
           : field.name === "products"
-            ? 4000
+            ? PAZARYERI_MAX_INPUT
             : field.name === "project"
               ? 1500
               : field.name === "scheduleWindows"
@@ -800,7 +897,22 @@ function FieldControl({
       maxLength={
         field.name === "url"
           ? 300
-          : field.name === "businessName" || field.name === "category" || field.name === "place"
+          : field.name === "expertise"
+            ? TEZGAH_PROPOSAL_FIELD_LIMITS.expertise
+            : field.name === "senderCompany"
+              ? TEZGAH_PROPOSAL_FIELD_LIMITS.senderCompany
+              : field.name === "clientCompany"
+                ? TEZGAH_PROPOSAL_FIELD_LIMITS.clientCompany
+                : field.name === "budgetOrTimeline"
+                  ? TEZGAH_PROPOSAL_FIELD_LIMITS.budgetOrTimeline
+          : field.name === "brand"
+            ? TEZGAH_ECOMMERCE_FIELD_LIMITS.brand
+            : field.name === "targetAudience"
+              ? TEZGAH_ECOMMERCE_FIELD_LIMITS.targetAudience
+          : field.name === "businessName" ||
+              field.name === "category" ||
+              field.name === "place" ||
+              field.name === "productName"
             ? 80
             : field.name === "hours"
               ? 120
@@ -835,6 +947,10 @@ function isTetkikPayload(data: unknown): data is TetkikPayload {
     return false;
   }
   const row = data as Partial<TetkikPayload>;
+  const analysisOk = row.analysis === undefined || row.analysis === null || typeof row.analysis === "object";
+  const techSeoOk = row.techSeo === undefined || Array.isArray(row.techSeo);
+  const snippetOk =
+    row.pageSnippet === undefined || (typeof row.pageSnippet === "object" && row.pageSnippet !== null);
   return (
     row.tool === "tetkik" &&
     typeof row.score === "number" &&
@@ -842,7 +958,10 @@ function isTetkikPayload(data: unknown): data is TetkikPayload {
     typeof row.disclaimer === "string" &&
     Array.isArray(row.checks) &&
     typeof row.remaining === "number" &&
-    typeof row.limit === "number"
+    typeof row.limit === "number" &&
+    analysisOk &&
+    techSeoOk &&
+    snippetOk
   );
 }
 
@@ -1065,6 +1184,9 @@ export function TezgahWorkbench({
     if (id === "saas-builder" && !seeded.widget && seeded.feature && seeded.feature.trim().length >= 2) {
       seeded.widget = guessSaasWidgetFromFeature(seeded.feature);
     }
+    if (id === "dukkan" && !seeded.level) {
+      seeded.level = DUKKAN_DEFAULT_LEVEL;
+    }
     // Bağlamsal köprü: `kaynak=hibe|kurumsal` → teklif yazıcıya şablon/ipucu.
     // Kural saf modülde: yalnız `proposal` aracı, yalnız boş alanlar dolar.
     const bridged = applyTezgahBridgeSeed({
@@ -1075,6 +1197,7 @@ export function TezgahWorkbench({
     });
     return {
       deliveryMode: "standard",
+      ...(id === "ecommerce" ? { market: ECOMMERCE_MARKET_DEFAULT } : {}),
       ...bridged,
       ...(name ? { freelancerName: name } : {}),
     };
@@ -1154,6 +1277,18 @@ export function TezgahWorkbench({
       });
     }
     draftHydrated.current = toolId;
+  }, [toolId]);
+
+  useEffect(() => {
+    if (toolId !== "ecommerce") {
+      return;
+    }
+    setValues((current) => {
+      if ((current.market ?? "").trim()) {
+        return current;
+      }
+      return { ...current, market: ECOMMERCE_MARKET_DEFAULT };
+    });
   }, [toolId]);
 
   /** Sitelerim'e gidip dönünce önizleme sıfırlanmasın: son dukkan taslağını geri yükle. */
@@ -1370,9 +1505,16 @@ export function TezgahWorkbench({
       pendingTool.current = id;
       setToolId(id);
       resetDeliverable();
-      router.replace(tezgahDeskHref(id, deskTaskId) as Route, { scroll: false });
+      const href = tezgahDeskHref(id, deskTaskId) as Route;
+      // Hub → ilk odak: geçmişte `/tezgah` kalsın (Geri hub'a dönsün).
+      // Odak içi araç değişimi: geçmişi şişirmemek için replace.
+      if (focusedEntry) {
+        router.replace(href, { scroll: false });
+      } else {
+        router.push(href, { scroll: false });
+      }
     },
-    [deskTaskId, resetDeliverable, router, setHandoff],
+    [deskTaskId, focusedEntry, resetDeliverable, router, setHandoff],
   );
 
   useLayoutEffect(() => {
@@ -1900,7 +2042,7 @@ export function TezgahWorkbench({
         setCatalog(null);
         setReklamFiles(null);
         setQuota({ remaining: data.remaining, limit: data.limit, guest: data.guest === true });
-        keepGuestOutput(data.url || "Web site analizi", data.narrative || data.url);
+        keepGuestOutput(data.url || "Web site analizi", encodeTetkikArchive(data));
         rotateProductionKey();
         return;
       }
@@ -1924,11 +2066,11 @@ export function TezgahWorkbench({
           location: (values.location ?? "").trim(),
           email: (values.email ?? "").trim(),
         };
-        // Basit: ücretsiz önizleme (indirme ayrı adımda hak/kredi ister).
-        // Standart/Kurumsal: sunucu satın almayı doğrular; başarıda tam teslimat gelir.
+        // İlk üretim: tüm seviyelerde filigranlı ücretsiz önizleme.
+        // Temiz HTML/ZIP indirme `requestTemplateDownload` ile `delivery: "download"` ister.
         const request: ShopRequest = {
           ...payload,
-          delivery: payload.level === "basit" ? "preview" : "download",
+          delivery: "preview",
         };
         const response = await fetch(
           "/api/tezgah/dukkan/generate",
@@ -2124,6 +2266,9 @@ export function TezgahWorkbench({
       for (const field of active.fields) {
         payload[field.name] = (values[field.name] ?? "").trim();
       }
+      if (active.id === "ecommerce" && !payload.market) {
+        payload.market = ECOMMERCE_MARKET_DEFAULT;
+      }
       const response = await fetch(
         "/api/tezgah/generate",
         withRailApiVersion({
@@ -2141,19 +2286,18 @@ export function TezgahWorkbench({
           limit?: number;
           guest?: boolean;
           firstOutput?: boolean;
+          lane?: string;
+          unlimited?: boolean;
+          line?: string;
         };
       };
       if (!response.ok || body.ok === false || !body.data?.markdown) {
         setMarkdown("");
         setError(typeof body.error === "string" ? body.error : "Çıktı üretilemedi.");
         if (typeof body.data?.remaining === "number" && typeof body.data.limit === "number") {
-          setQuota({
-            remaining: body.data.remaining,
-            limit: body.data.limit,
-            guest: body.data.guest === true,
-          });
+          setQuota(mergeQuotaPatch(quota, body.data));
         } else if (response.status === 429 && quota) {
-          setQuota({ ...quota, remaining: 0 });
+          setQuota({ ...quota, remaining: 0, line: undefined });
         }
         return;
       }
@@ -2165,11 +2309,7 @@ export function TezgahWorkbench({
       setReklamFiles(null);
       keepGuestOutput(values.productName || values.expertise || active.label, body.data.markdown);
       if (typeof body.data.remaining === "number" && typeof body.data.limit === "number") {
-        setQuota({
-          remaining: body.data.remaining,
-          limit: body.data.limit,
-          guest: body.data.guest === true,
-        });
+        setQuota(mergeQuotaPatch(quota, body.data));
       }
       // 4.4: aktivasyon hunisinin tek gerçek ölçüsü. Sunucu yalnız ilk kalıcı
       // çıktıda `firstOutput: true` döner; istemci karar vermez.
@@ -2212,6 +2352,7 @@ export function TezgahWorkbench({
           quota.limit,
           quota.lane,
           quota.guest,
+          quota.unlimited === true,
         ))
       : "Hakkın okunuyor";
 
@@ -2356,7 +2497,7 @@ export function TezgahWorkbench({
       ) : null}
       {showMemberCard && signedIn ? (
         <div className="print:hidden" data-tezgah-member-convert="">
-          <TezgahUpgradeCard />
+          <TezgahUpgradeCard focusTool={active.id} />
           <p className="mt-3 text-sm leading-6 text-[var(--muted)]">
             Pro, 30 günlük erişim paketidir. Otomatik yenileme yoktur.
           </p>
@@ -2389,14 +2530,22 @@ export function TezgahWorkbench({
                 Örnekle doldur
               </Button>
             </div>
-            {dukkan && handoff?.kind === "dukkan" ? (
+              {dukkan && handoff?.kind === "dukkan" ? (
               <p className="mb-2 text-sm leading-5 text-[var(--foreground)]" data-tetkik-handoff="">
-                Web Site Analizi bulguların otomatik aktarıldı; şimdi hazır çözümünü üretebilirsin.
+                Web Site Analizi bulguların üst bantta duruyor. Kontrol etiketlerini hizmet satırına yazmadık.
+                İşletme adı hazır; WhatsApp bulunduysa numarayı taşıdık. Şimdi{" "}
+                <strong>«AI ile Alanları Doldur»</strong> ile hizmetleri doldur.
                 {handoff.pageTitle ? ` Ölçülen sayfa başlığı: ${handoff.pageTitle}.` : ""}
                 {handoff.url ? (
                   <>
                     {" "}
                     Adres: <span className="break-all">{handoff.url}</span>.
+                  </>
+                ) : null}
+                {handoff.detail ? (
+                  <>
+                    {" "}
+                    <span className="mt-2 block whitespace-pre-wrap text-[var(--muted)]">{handoff.detail}</span>
                   </>
                 ) : null}
               </p>
@@ -2457,12 +2606,13 @@ export function TezgahWorkbench({
                     const isValid = isOptional ? trimmed.length > 0 && issue === null : issue === null;
                     // Boş zorunlu alan → «Seçim gerekli»; geçerli değer (ör. Ton seçildi) → «✓ Geçerli».
                     const showValidBadge = isValid;
+                    const fieldTouched = dukkanSubmitAttempted || Boolean(dukkanTouched[field.name]);
                     const showError =
                       issue !== null &&
                       (isOptional
                         ? trimmed.length > 0
-                        : dukkanSubmitAttempted || Boolean(dukkanTouched[field.name]) || trimmed.length > 0);
-                    const needsSelectionBadge = !isOptional && !isValid && trimmed.length === 0;
+                        : fieldTouched || trimmed.length > 0);
+                    const needsSelectionBadge = !isOptional && !isValid && trimmed.length === 0 && fieldTouched;
                     const showInvalidBadge = !isValid && showError && !needsSelectionBadge;
                     const isHeroDataUrl =
                       field.name === "heroImage" && trimmed.startsWith("data:image/");
@@ -2537,11 +2687,6 @@ export function TezgahWorkbench({
                                   setDukkanImageUploadError("");
                                 }
                                 setValues((current) => ({ ...current, [field.name]: next }));
-                                setDukkanTouched((current) =>
-                                  current[field.name]
-                                    ? current
-                                    : { ...current, [field.name]: true },
-                                );
                               }}
                             />
                           )}
@@ -2633,7 +2778,7 @@ export function TezgahWorkbench({
                                 </div>
                                 <Button
                                   type="button"
-                                  variant="secondary"
+                                  variant={handoff?.kind === "dukkan" ? "primary" : "secondary"}
                                   size="sm"
                                   disabled={!dukkanAutofillReady || dukkanAutofillPending}
                                   data-dukkan-autofill=""
@@ -2753,6 +2898,11 @@ export function TezgahWorkbench({
                   </div>
                 ))
               )}
+              {tetkik ? (
+                <p className="text-xs leading-5 text-[var(--muted)]" data-tetkik-free-rule="">
+                  {TETKIK_FREE_RULE_LINE}
+                </p>
+              ) : null}
               {dukkan && dukkanSubmitAttempted
                 ? (() => {
                     const levelForSummary = (values.level ?? "").trim();
@@ -2837,7 +2987,7 @@ export function TezgahWorkbench({
                   </Button>
                   <span className="text-xs text-[var(--muted)]" data-tezgah-cost="">
                     {dukkanPaidLevel
-                      ? "Satın alma gerekir · 1 üretim hakkı veya kredi harcar"
+                      ? "Önizleme ücretsiz · indirme ve yayın satın alma ister"
                       : dukkan || mobil
                         ? TEZGAH_TEMPLATE_QUOTA_LINE
                         : quotaExempt
@@ -2872,14 +3022,21 @@ export function TezgahWorkbench({
                   if (businessName.length < 2) {
                     return;
                   }
+                  const detail = tetkikDukkanBrief(report);
+                  const foundWhatsapp = tetkikExtractWhatsapp(report);
                   setHandoff({
                     kind: "dukkan",
                     businessName,
                     pageTitle: report.pageTitle.trim(),
                     url: report.url.trim(),
-                    detail: "",
+                    detail,
                   });
-                  setValues((current) => ({ ...current, businessName }));
+                  setValues((current) => ({
+                    ...current,
+                    businessName,
+                    level: "basit",
+                    ...(foundWhatsapp ? { whatsapp: foundWhatsapp } : {}),
+                  }));
                   selectTool("dukkan", { keepHandoff: true });
                 }}
                 onCodePack={() => {
@@ -2930,6 +3087,29 @@ export function TezgahWorkbench({
                 outputKey={`${report.url}-${report.measuredAt}`}
                 outputId={outputId}
               />
+              <section className="mt-6 print:hidden" data-tetkik-credit-cta="">
+                <Card
+                  title={`${TEZGAH_CREDIT_PACK_SIZE}'lu Üretim Kredisi Paketi`}
+                  eyebrow="Yeni analiz"
+                >
+                  <p className="text-sm leading-6 text-[var(--foreground)]">
+                    Ücretsiz hakkın bu karnede doldu. Yeni bir alan adı veya tekrar analiz için doğrudan{" "}
+                    {TEZGAH_CREDIT_PACK_SIZE}&apos;lu Üretim Kredisi Paketi gerekir. Pro paket tetkik hakkı
+                    açmaz.
+                  </p>
+                  {signedIn ? (
+                    <div className="mt-4">
+                      <TezgahUpgradeCard focusTool="tetkik" />
+                    </div>
+                  ) : (
+                    <div className="mt-4">
+                      <LinkButton href={registerHref} variant="success">
+                        Kayıt ol, {TEZGAH_CREDIT_PACK_SIZE}&apos;lu krediye geç
+                      </LinkButton>
+                    </div>
+                  )}
+                </Card>
+              </section>
             </div>
           ) : (
             <div className="print:hidden">
@@ -3138,6 +3318,39 @@ export function TezgahWorkbench({
                       >
                         E-Ticaret CSV İndir
                       </Button>
+                      <LinkButton
+                        href={ecommerceStudioPhotoHref({
+                          productName: values.productName ?? "",
+                          features: values.features ?? "",
+                        })}
+                        variant="outline"
+                        size="sm"
+                      >
+                        Ürün Görseli Hazırla
+                      </LinkButton>
+                      <LinkButton
+                        href={ecommerceReklamHref({
+                          productName: values.productName ?? "",
+                          features: values.features ?? "",
+                        })}
+                        variant="outline"
+                        size="sm"
+                      >
+                        Reklam Metni Yaz
+                      </LinkButton>
+                      <LinkButton
+                        href={ecommercePazaryeriHref({
+                          productName: values.productName ?? "",
+                          features: values.features ?? "",
+                          category: values.category ?? "",
+                          brand: values.brand ?? "",
+                          market: values.market ?? "",
+                        })}
+                        variant="outline"
+                        size="sm"
+                      >
+                        Pazaryeri Kataloğuna Ekle
+                      </LinkButton>
                     </>
                   ) : null}
                   <Button type="button" variant="secondary" onClick={() => void copyOutput()}>
@@ -3181,6 +3394,17 @@ export function TezgahWorkbench({
                       >
                         PDF İndir
                       </Button>
+                      <a
+                        className={buttonClassName("secondary")}
+                        href={proposalSharePayload(markdown).whatsappHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        WhatsApp ile Gönder
+                      </a>
+                      <a className={buttonClassName("secondary")} href={proposalSharePayload(markdown).mailtoHref}>
+                        E-posta ile Gönder
+                      </a>
                     </>
                   ) : null}
                 </div>
@@ -3191,11 +3415,7 @@ export function TezgahWorkbench({
                         outputId={outputId}
                         label="YetkinCV Portföyüne Kanıt Olarak Ekle"
                       />
-                    ) : (
-                      <LinkButton href={PROPOSAL_YETKINCV_HREF as Route} variant="outline" size="sm">
-                        YetkinCV Portföyüne Kanıt Olarak Ekle
-                      </LinkButton>
-                    )}
+                    ) : null}
                     <LinkButton
                       href={proposalHibeAnalysisHref({
                         expertise: values.expertise ?? "",
@@ -3243,7 +3463,9 @@ export function TezgahWorkbench({
         </div>
       </div>
       {markdown || report || shop || catalog || pro || studio ? (
-        <TezgahOutputBridge toolId={active.id} outputId={outputId} signedIn={signedIn} />
+        active.id === "proposal" ? null : (
+          <TezgahOutputBridge toolId={active.id} outputId={outputId} signedIn={signedIn} />
+        )
       ) : null}
     </div>
   );

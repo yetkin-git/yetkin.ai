@@ -87,7 +87,7 @@ describe("pazaryeri katalog fabrikası", () => {
     );
     expect(fat.length).toBeGreaterThan(500);
     expect(parsePazaryeriProducts(fat)).toBeNull();
-    expect(parsePazaryeriProducts("Yalnız ad")).toBeNull();
+    expect(parsePazaryeriProducts("Yalnız ad")?.[0]?.category).toBe("Genel");
 
     const parsed = parsePazaryeriProducts(PRODUCTS);
     expect(parsed).not.toBeNull();

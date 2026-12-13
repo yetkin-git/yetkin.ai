@@ -1,8 +1,12 @@
 import type { Route } from "next";
+import { ProofShareBar } from "@/components/career/proof-share-bar";
 import { Card } from "@/components/ui/card";
 import { IconBadge, IconLock } from "@/components/ui/icons";
 import { LinkButton } from "@/components/ui/link-button";
-import { CAREER_VITRIN_RULE, TALENT_DIRECTORY_PATH } from "@/lib/career/talent-directory";
+import {
+  CAREER_DIRECTORY_LISTING_NOTE,
+  TALENT_DIRECTORY_PATH,
+} from "@/lib/career/talent-directory";
 import { CAREER_SEN } from "@/lib/copy/sen-voice/career";
 
 const PREVIEW = 8;
@@ -11,10 +15,14 @@ export function MeritSealBand({
   stamps,
   proofCount,
   publicTalentHref,
+  sharePath = null,
+  shareTitle = null,
 }: {
   stamps: readonly { id: string; title: string }[];
   proofCount: number;
   publicTalentHref: string | null;
+  sharePath?: string | null;
+  shareTitle?: string | null;
 }) {
   const copy = CAREER_SEN.merit;
   const scope = CAREER_SEN.scope;
@@ -93,11 +101,14 @@ export function MeritSealBand({
             </ul>
           </details>
         ) : null}
+        {sharePath ? (
+          <ProofShareBar path={sharePath} title={shareTitle ?? "YetkinCV"} />
+        ) : null}
         <div className="flex flex-col gap-2">
-          <LinkButton href={TALENT_DIRECTORY_PATH} variant="primary" size="sm">
-            Kartını Vitrine Taşı →
+          <LinkButton href={TALENT_DIRECTORY_PATH} variant="outline" size="sm">
+            Yetenek vitrini
           </LinkButton>
-          <p className="text-sm leading-6 text-[var(--muted)]">{CAREER_VITRIN_RULE}</p>
+          <p className="text-sm leading-6 text-[var(--muted)]">{CAREER_DIRECTORY_LISTING_NOTE}</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <div>

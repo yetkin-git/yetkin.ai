@@ -291,6 +291,9 @@ export default function PublicHomePage() {
             </div>
           </aside>
         </div>
+        <Suspense fallback={null}>
+          <HomeSocialProofSlot />
+        </Suspense>
         <section className="relative mt-8 min-h-0" aria-labelledby="home-tracks-heading" data-home-tasks="">
           <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">
             {copy.tracksKicker}
@@ -380,7 +383,7 @@ export default function PublicHomePage() {
             />
           </figure>
           {/* Stepper: dairesel rozetler + bağlantı çizgisi. lg altında dikey ray, lg'de yatay akış. */}
-          <ol className="mt-6 grid gap-4 lg:grid-cols-5">
+          <ol className="mt-6 grid gap-4 lg:grid-cols-3">
             {copy.chain.map((step, index) => (
               <li key={step.step} className="group relative">
                 {index < copy.chain.length - 1 ? (
@@ -518,16 +521,6 @@ export default function PublicHomePage() {
             <GrantEligibilityWidget dossierHref={SEN_VOICE.public.hibe.dossierVitrineHref} />
           </div>
         </div>
-        <Suspense fallback={null}>
-          <HomeSocialProofSlot />
-        </Suspense>
-        <Card variant="ink" title={copy.trustTitle} eyebrow={copy.trustEyebrow} className="mt-8" bodyClassName="text-white/70">
-          <ul className="space-y-2 text-sm">
-            {copy.trust.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
-        </Card>
         <section className="relative mt-10 min-h-0" aria-labelledby="home-resources-heading" data-home-resources="">
           <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">
             {copy.resourcesKicker}
@@ -539,21 +532,19 @@ export default function PublicHomePage() {
             {copy.resourcesTitle}
           </h2>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">{copy.resourcesLead}</p>
-          {(["tool", "platform"] as const).map((kind) => (
-            <div key={kind} className="mt-6" data-home-resources-group={kind}>
-              <h3 className="text-sm font-semibold text-[var(--foreground)]">
-                {copy.resourceGroups[kind].title}
-              </h3>
-              <p className="mt-1 text-sm leading-6 text-[var(--muted)]">{copy.resourceGroups[kind].note}</p>
-              <ul
-                className={`mt-3 grid gap-4 ${kind === "tool" ? "md:grid-cols-2" : "md:grid-cols-3"}`}
-              >
-                {copy.resources
-                  .filter((resource) => resource.kind === kind)
-                  .map((resource) => {
-                    const resourceTone = RESOURCE_CARD_TONE[kind];
-                    const ResourceIcon = RESOURCE_ICON_BY_HREF[resource.href] ?? FileText;
-                    return (
+          {/* O3: yalnız açık araçlar — platform rehberi tekrarı footer keşfinde kalır. */}
+          <div className="mt-6" data-home-resources-group="tool">
+            <h3 className="text-sm font-semibold text-[var(--foreground)]">
+              {copy.resourceGroups.tool.title}
+            </h3>
+            <p className="mt-1 text-sm leading-6 text-[var(--muted)]">{copy.resourceGroups.tool.note}</p>
+            <ul className="mt-3 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+              {copy.resources
+                .filter((resource) => resource.kind === "tool")
+                .map((resource) => {
+                  const resourceTone = RESOURCE_CARD_TONE.tool;
+                  const ResourceIcon = RESOURCE_ICON_BY_HREF[resource.href] ?? FileText;
+                  return (
                     <li key={resource.href}>
                       <Card
                         variant="default"
@@ -578,11 +569,10 @@ export default function PublicHomePage() {
                         </span>
                       </Card>
                     </li>
-                    );
-                  })}
-              </ul>
-            </div>
-          ))}
+                  );
+                })}
+            </ul>
+          </div>
         </section>
         <LandingFaq heading={copy.faqHeading} items={HOME_LANDING_FAQ} />
       </div>

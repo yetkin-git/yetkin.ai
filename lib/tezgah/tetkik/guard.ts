@@ -44,10 +44,12 @@ export type TetkikUrlInspection =
   | { ok: true; url: URL }
   | { ok: false; reason: TetkikUrlReason };
 
-export class TetkikAccessError extends Error {
-  readonly kind: "rejected" | "unreadable";
+export type TetkikAccessKind = "rejected" | "unreadable" | "blocked" | "timeout";
 
-  constructor(kind: "rejected" | "unreadable") {
+export class TetkikAccessError extends Error {
+  readonly kind: TetkikAccessKind;
+
+  constructor(kind: TetkikAccessKind) {
     super(kind);
     this.name = "TetkikAccessError";
     this.kind = kind;

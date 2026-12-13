@@ -1,30 +1,27 @@
 import type { Metadata } from "next";
 import { KurumsalOfferForm } from "@/components/kurumsal/offer-form";
-import { KurumsalOpsDeck } from "@/components/kurumsal/ops-deck";
 import { Card } from "@/components/ui/card";
 import { IconCheck, IconShield } from "@/components/ui/icons";
 import { TipPanel } from "@/components/ui/public-hero";
 import { PageHeader, RoomFrame } from "@/components/ui/page-header";
 import { cn } from "@/components/ui/cn";
-import { buildCitizenLoginHref } from "@/lib/kernel/auth/redirects";
-import { parseBridgeKaynak } from "@/lib/kernel/contextual-bridge-params";
 import { getSession } from "@/lib/kernel/auth/session";
 import { PAGE_SEO, pageMetadata } from "@/lib/copy/seo";
 import { loadKurumsalOfferPrices } from "@/lib/sales/kurumsal-offers";
-import {
-  assertKurumsalScreeningEntitlementStandalone,
-  toKurumsalQuotaPanel,
-} from "@/lib/sales/kurumsal-screening-entitlement";
-import { kurumsalSkillCatalog, loadOwnerKurumsalBoard } from "@/lib/sales/kurumsal-screening-load";
-import type { KurumsalQuotaPanel, OwnerJobView } from "@/lib/sales/kurumsal-screening";
 
 export const metadata: Metadata = pageMetadata(PAGE_SEO.kurumsal);
 export const dynamic = "force-dynamic";
 
 const TRUST_BADGES = [
   "PayTR 3D Secure güvencesi",
-  "Fatura tahsilatta kesilir",
+  "Kurumsal e-Arşiv fatura",
   "Sürpriz ek ücret yok",
+] as const;
+
+const VALUE_LINES = [
+  "İlanı aç, YetkinCV ağırlıklı testle kısa listeyi dakikalar içinde al.",
+  "Her paket ilan kotası verir; kapalı ilanlar kotadan düşmez.",
+  "Doğrulanmış işveren rozeti ve CSV dışa aktarma işveren odasında.",
 ] as const;
 
 function OfferChecks({ lines, featured }: { lines: readonly string[]; featured?: boolean }) {
@@ -56,32 +53,8 @@ function OfferCta({ featured }: { featured?: boolean }) {
   );
 }
 
-export default async function KurumsalSalesPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ kaynak?: string | string[] }>;
-}) {
-  const query = await searchParams;
-  const bridgeCameFrom = parseBridgeKaynak(
-    Array.isArray(query.kaynak) ? query.kaynak[0] : query.kaynak,
-  );
-  const skills = kurumsalSkillCatalog();
+export default async function KurumsalSalesPage() {
   const [prices, session] = await Promise.all([loadKurumsalOfferPrices(), getSession()]);
-  let jobs: OwnerJobView[] = [];
-  let boardUnavailable = false;
-  let quota: KurumsalQuotaPanel | null = null;
-  if (session) {
-    try {
-      jobs = await loadOwnerKurumsalBoard(session.id);
-    } catch {
-      boardUnavailable = true;
-    }
-    try {
-      quota = toKurumsalQuotaPanel(await assertKurumsalScreeningEntitlementStandalone(session.id));
-    } catch {
-      quota = { state: "unknown", used: 0, remaining: 0, quota: 0 };
-    }
-  }
   const teamPrice = prices.teamSeat;
   const screeningPrice = prices.jobScreening;
 
@@ -95,7 +68,7 @@ export default async function KurumsalSalesPage({
         <PageHeader
           eyebrow="Kurumsal İK & Yetenek Seçme"
           title="Doğru adayı dakikalar içinde seç"
-          description="İlanı aç, kriterleri ağırlıklandır, testi sistem uygulasın. Kısa liste dakikalar içinde hazır."
+          description="Satış paketini seç veya talebi bırak. İlan açma, eleme ve kısa liste tam operasyon kokpitinde yürür."
         />
         <ul className="mt-5 flex flex-wrap gap-2">
           {TRUST_BADGES.map((badge) => (
@@ -108,38 +81,37 @@ export default async function KurumsalSalesPage({
             </li>
           ))}
         </ul>
-        <ol className="mt-5 grid gap-2 sm:grid-cols-3" aria-label="Kurumsal yol">
-          {[
-            "1. İlanı ve kriterleri kur",
-            "2. Adayları değerlendir",
-            "3. 70+ puanlı adaylarla görüş",
-          ].map((step) => (
+        <ul className="mt-5 grid gap-2 sm:grid-cols-3" aria-label="Kurumsal değer">
+          {VALUE_LINES.map((line) => (
             <li
-              key={step}
-              className="rounded-xl bg-white px-3 py-2 text-sm font-semibold text-slate-800 shadow-sm ring-1 ring-slate-200"
+              key={line}
+              className="rounded-xl bg-white px-3 py-2 text-sm leading-6 text-slate-800 shadow-sm ring-1 ring-slate-200"
             >
-              {step}
+              {line}
             </li>
           ))}
-        </ol>
-        <a href="/kurumsal/ilanlar" className="mt-4 inline-flex text-sm font-semibold text-[var(--safir)]">
-          İlan & Eleme Kokpitini Aç
-        </a>
+        </ul>
+        <div className="mt-5 flex flex-wrap gap-3">
+          {session ? (
+            <a
+              href="/kurumsal/ilanlar"
+              className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[var(--safir)] px-4 text-sm font-semibold text-white hover:bg-[var(--safir-deep)]"
+              data-kurumsal-cockpit-cta=""
+            >
+              İlan & Eleme Kokpitine Geç
+            </a>
+          ) : (
+            <a href="/kurumsal/ilanlar" className="inline-flex text-sm font-semibold text-[var(--safir)]">
+              İlan & Eleme Kokpitini Aç
+            </a>
+          )}
+          <a href="#kurumsal-paketler" className="inline-flex text-sm font-semibold text-slate-700 hover:underline">
+            Paketleri gör
+          </a>
+        </div>
       </section>
-      <div className="pt-4">
-        <KurumsalOpsDeck
-          jobs={jobs}
-          skills={skills}
-          boardUnavailable={boardUnavailable}
-          signedIn={Boolean(session)}
-          loginHref={buildCitizenLoginHref("/kurumsal")}
-          screeningPrice={prices.jobScreening}
-          offerHref="#kurumsal-teklif"
-          bridgeCameFrom={bridgeCameFrom}
-          quota={quota}
-        />
-      </div>
-      <div className="grid items-stretch gap-4 pt-4 lg:grid-cols-2">
+
+      <div id="kurumsal-paketler" className="grid scroll-mt-6 items-stretch gap-4 pt-6 lg:grid-cols-2">
         <article className="relative flex h-full flex-col rounded-[var(--radius-card)] bg-gradient-to-br from-slate-900 via-blue-950 to-indigo-950 p-6 text-white shadow-xl ring-2 ring-blue-500">
           <span className="absolute -top-3 left-5 rounded-full bg-blue-500 px-3 py-1 text-[11px] font-bold tracking-wide text-white shadow-md">
             İK Paketi
@@ -165,7 +137,16 @@ export default async function KurumsalSalesPage({
           >
             {screeningPrice.label}
           </p>
-          <OfferCta featured />
+          {session ? (
+            <a
+              href="/kurumsal/ilanlar"
+              className="mt-5 inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-white px-4 text-sm font-semibold text-slate-950 shadow-md hover:bg-blue-50"
+            >
+              Kokpitte paketi etkinleştir
+            </a>
+          ) : (
+            <OfferCta featured />
+          )}
         </article>
         <article className="flex h-full flex-col rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-6 shadow-sm">
           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">
@@ -176,10 +157,10 @@ export default async function KurumsalSalesPage({
           </h2>
           <OfferChecks
             lines={[
-      "Şirket çalışanları için toplu yetkinlik ölçümü.",
-      "Doğrulanabilir yetkinlik sertifikası.",
-      "Tek teklif, kurumsal fatura künyesi.",
-      "Ekip koltukları teklifle açılır.",
+              "Şirket çalışanları için toplu yetkinlik ölçümü.",
+              "Doğrulanabilir yetkinlik sertifikası.",
+              "Tek teklif, kurumsal fatura künyesi.",
+              "Ekip koltukları teklifle açılır.",
             ]}
           />
           <p
@@ -191,6 +172,7 @@ export default async function KurumsalSalesPage({
           <OfferCta />
         </article>
       </div>
+
       <div
         id="kurumsal-teklif"
         className="mt-4 grid scroll-mt-6 items-start gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(16rem,0.7fr)]"
@@ -200,7 +182,11 @@ export default async function KurumsalSalesPage({
         </Card>
         <TipPanel title="Kendin başlatınca ne olur">
           <p className="text-sm leading-6">
-            Talebi bırak; panelin dakikalar içinde açılsın. Bu formda kart çekilmez.
+            Talebi bırak; panelin dakikalar içinde açılsın. Bu formda kart çekilmez. İlan ve eleme işi{" "}
+            <a href="/kurumsal/ilanlar" className="font-semibold text-[var(--safir)] hover:underline">
+              /kurumsal/ilanlar
+            </a>{" "}
+            çalışma odasında yürür.
           </p>
         </TipPanel>
       </div>

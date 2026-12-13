@@ -12,6 +12,7 @@ import {
 } from "@/lib/yetkinhibe/grant-brief-axes";
 import { DUKKAN_LEVELS, DUKKAN_SECTORS, DUKKAN_TONES, DUKKAN_TOOL_LABEL } from "@/lib/tezgah/dukkan/copy";
 import { MOBIL_TOOL_LABEL } from "@/lib/tezgah/mobil/copy";
+import { ECOMMERCE_MARKETS } from "@/lib/tezgah/ecommerce/copy";
 import { PAZARYERI_MARKETS } from "@/lib/tezgah/pazaryeri/copy";
 import {
   SAAS_PLATFORMS,
@@ -123,14 +124,14 @@ export const TEZGAH_TETKIK_PUBLIC_CREDIT_MESSAGE =
 
 /**
  * Şablon araçları (Web Site Oluşturucu `dukkan`, Mobil Vitrin `mobil`) ticari kuralı:
- * - Basit seviye ve Mobil Vitrin: üretim ve canlı önizleme ücretsizdir; tam HTML/ZIP indirmesi
- *   sunucuda hak/kredi kapısından geçer.
- * - Standart ve Kurumsal seviye: üretim ve önizleme dahil satın alma doğrulaması ister.
+ * - Filigranlı canlı önizleme (`delivery: "preview"`) tüm dükkan seviyelerinde ve Mobil Vitrin'de ücretsizdir.
+ * - Basit HTML/ZIP ve Mobil indirme: sunucuda hak/kredi kapısından geçer.
+ * - Standart ve Kurumsal HTML/ZIP: satın alma (Tezgâh Pro penceresi veya tekil kredi) doğrulaması ister.
  */
 export const TEZGAH_TEMPLATE_QUOTA_LINE = "Önizleme ücretsiz · indirme 1 hak/kredi" as const;
 
 export const TEZGAH_TEMPLATE_PAID_LEVEL_MESSAGE =
-  "Standart ve Kurumsal web sitesi satın almayla açılır: 30 günlük Tezgâh Pro erişimi veya tekil üretim kredisi gerekir. Basit seviyede önizleme ücretsizdir.";
+  "Standart ve Kurumsal HTML/ZIP indirmesi satın almayla açılır: 30 günlük Tezgâh Pro erişimi veya tekil üretim kredisi gerekir. Filigranlı önizleme ücretsizdir. Basit seviyede önizleme ücretsizdir.";
 
 export const TEZGAH_TEMPLATE_DOWNLOAD_NOTE =
   "Önizleme ücretsizdir. HTML ve ZIP dosyalarını indirmek 1 üretim hakkı veya kredisi harcar.";
@@ -141,6 +142,9 @@ export const TEZGAH_FAIL_MESSAGE =
   "Üretim tamamlanamadı. Hakkın duruyor; biraz sonra yeniden dene.";
 
 export const TEZGAH_UNLIMITED_QUOTA_LINE = "Sınırsız — hak düşmez" as const;
+
+/** Super Admin / ürün muafiyeti — `remaining/limit = 1` yer tutucusunu basmaz. */
+export const TEZGAH_ADMIN_QUOTA_LINE = "Sınırsız — yönetici erişimi" as const;
 
 export const TEZGAH_TOOL_IDS = TEZGAH_NEXT_TOOL_IDS;
 
@@ -195,7 +199,8 @@ export const TEZGAH_DESK_TOOL_IDS = [
 ] as const satisfies readonly TezgahToolId[];
 export type TezgahDeskToolId = (typeof TEZGAH_DESK_TOOL_IDS)[number];
 
-export const TEZGAH_DESK_DEFAULT: TezgahDeskToolId = "proposal";
+/** Ana sayfa amiral gemisi ile aynı: Web Site Analizi. */
+export const TEZGAH_DESK_DEFAULT: TezgahDeskToolId = "tetkik";
 
 export function isTezgahDeskTool(id: string): id is TezgahDeskToolId {
   return (TEZGAH_DESK_TOOL_IDS as readonly string[]).includes(id);
@@ -254,9 +259,30 @@ export const TEZGAH_TOOLS: readonly TezgahTool[] = [
         kind: "text",
       },
       {
+        name: "market",
+        label: "Hedef satış kanalı",
+        placeholder: "Kanal seç...",
+        kind: "select",
+        options: ECOMMERCE_MARKETS.map((market) => ({ value: market.id, label: market.label })),
+      },
+      {
+        name: "brand",
+        label: "Marka (opsiyonel)",
+        placeholder: "SoftHome",
+        kind: "text",
+        optional: true,
+      },
+      {
         name: "category",
         label: "Kategori (bilmiyorsan boş bırak — biz buluruz)",
         placeholder: "Kategoriyi yaz (veya boş bırak)...",
+        kind: "text",
+        optional: true,
+      },
+      {
+        name: "targetAudience",
+        label: "Hedef kitle / kullanım alanı (opsiyonel — ör. 0-3 yaş bebek, günlük kullanım)",
+        placeholder: "0-3 yaş bebek, günlük ev kullanımı",
         kind: "text",
         optional: true,
       },
@@ -278,25 +304,46 @@ export const TEZGAH_TOOLS: readonly TezgahTool[] = [
       {
         name: "jobPost",
         label: "Müşteri ilanı veya ihtiyacı",
-        placeholder: "Talebi buraya yaz...",
+        placeholder: "Kapsamı, teslimi ve varsa bütçeyi yazın...",
         kind: "textarea",
       },
       {
         name: "expertise",
         label: "Senin uzmanlığın",
-        placeholder: "Uzmanlığını yaz...",
+        placeholder: "Örn. KOBİ e-ticaret altyapısı ve ERP entegrasyonu",
         kind: "text",
       },
       {
         name: "deliveryMode",
-        label: "Bu teklif kime gidiyor?",
-        placeholder: "Mod seç...",
+        label: "Belge türü",
+        placeholder: "Belge türü seç...",
         kind: "select",
         options: [
           { value: "standard", label: "Hizmet & Proje Teklifi (Standart)" },
           { value: "b2b", label: "Sözleşme Eki & Teknik Şartname (B2B)" },
           { value: "summary", label: "Hızlı Fiyat / Kapsam Özeti (Tek Sayfa)" },
         ],
+      },
+      {
+        name: "senderCompany",
+        label: "Teklif veren firma / unvan (opsiyonel)",
+        placeholder: "Örn. Yetkin Dijital Çözümler Ltd. Şti.",
+        kind: "text",
+        optional: true,
+      },
+      {
+        name: "clientCompany",
+        label: "Müşteri firma / kurum (opsiyonel)",
+        placeholder: "Örn. Anadolu Metal A.Ş.",
+        kind: "text",
+        optional: true,
+      },
+      {
+        name: "budgetOrTimeline",
+        label: "Bütçe aralığı ve teslim süresi (opsiyonel — ör. 45.000 TL + KDV, 3 hafta)",
+        placeholder: "45.000 TL + KDV, 3 hafta",
+        kind: "text",
+        optional: true,
       },
     ],
     cta: null,
@@ -426,13 +473,13 @@ export const TEZGAH_TOOLS: readonly TezgahTool[] = [
     id: "dukkan",
     label: DUKKAN_TOOL_LABEL,
     blurb:
-      "Tek tıkla kurumsal veya vitrin web sitesi kurar. Seviyeni seç (Basit, Standart, Kurumsal). Basit önizleme ücretsizdir; HTML/ZIP indirmek hak veya kredi harcar. Standart ve Kurumsal satın almayla açılır.",
+      "Tek tıkla kurumsal veya vitrin web sitesi kurar. Seviyeni seç (Basit, Standart, Kurumsal). Basit önizleme ücretsizdir; HTML/ZIP indirmek hak veya kredi harcar. Standart ve Kurumsal da filigranlı önizlenir; temiz indirme satın almayla açılır.",
     fileStem: "web-site",
     fields: [
       {
         name: "businessName",
         label: "İşletme adı",
-        placeholder: "İşletme adınız",
+        placeholder: "İşletme adın",
         kind: "text",
       },
       {
@@ -512,7 +559,7 @@ export const TEZGAH_TOOLS: readonly TezgahTool[] = [
       {
         name: "email",
         label: "E-posta adresi (isteğe bağlı)",
-        placeholder: "info@isletmeniz.com",
+        placeholder: "info@isletmen.com",
         kind: "text",
         optional: true,
       },
@@ -680,7 +727,7 @@ export const TEZGAH_TOOLS: readonly TezgahTool[] = [
       },
       {
         name: "galleryCount",
-        label: "Galeri adedi",
+        label: "Çekim planı kare sayısı (1 ana görsel + plan)",
         placeholder: "Adet seç",
         kind: "select",
         options: STUDIO_GALLERY_COUNTS,
@@ -853,7 +900,7 @@ export function tezgahRelocatedOsHref(
   return null;
 }
 
-/** Sekme şeridindeki araç. Taşınmış veya boş sorgu teklif yazıcıda kalır. */
+/** Sekme şeridindeki araç. Taşınmış veya boş sorgu Web Site Analizi'nde kalır. */
 export function resolveTezgahDeskTool(raw: string | null | undefined): TezgahDeskToolId {
   const parsed = parseTezgahToolParam(raw);
   if (parsed && isTezgahDeskTool(parsed)) {
@@ -943,6 +990,7 @@ export function tezgahPoolQuotaLine(
 
 /**
  * Havuz satırı + hat bilgisi. `lane` verildiğinde Pro hattı kendi dilini basar;
+ * yönetici / sınırsız ve tekil kredi 1/1 yer tutucusunu basmaz.
  * `lane` yoksa (eski çağrılar) üye kredi satırı korunur.
  */
 export function tezgahPoolQuotaLineForLane(
@@ -951,8 +999,21 @@ export function tezgahPoolQuotaLineForLane(
   limit: number,
   lane?: string,
   guest = false,
+  unlimited = false,
 ): string {
-  if (lane === "pro" && !isTezgahQuotaExemptPool(pool)) {
+  if (pool === "free_template") {
+    return TEZGAH_TEMPLATE_QUOTA_LINE;
+  }
+  if (isTezgahQuotaExemptPool(pool)) {
+    return TEZGAH_UNLIMITED_QUOTA_LINE;
+  }
+  if (lane === "admin" || unlimited) {
+    return lane === "admin" ? TEZGAH_ADMIN_QUOTA_LINE : TEZGAH_UNLIMITED_QUOTA_LINE;
+  }
+  if (lane === "credit") {
+    return `Tekil kredi · kalan ${remaining}`;
+  }
+  if (lane === "pro") {
     if (pool === "tetkik") {
       return `Ömür boyu analiz hakkı · kalan ${remaining}`;
     }
@@ -977,8 +1038,16 @@ export function tezgahToolQuotaLineForLane(
   limit: number,
   lane?: string,
   guest = false,
+  unlimited = false,
 ): string {
-  return tezgahPoolQuotaLineForLane(tezgahPoolForTool(toolId), remaining, limit, lane, guest);
+  return tezgahPoolQuotaLineForLane(
+    tezgahPoolForTool(toolId),
+    remaining,
+    limit,
+    lane,
+    guest,
+    unlimited,
+  );
 }
 
 export const TEZGAH_SEAL_LABEL = "YetkinCV ile Doğrula →" as const;

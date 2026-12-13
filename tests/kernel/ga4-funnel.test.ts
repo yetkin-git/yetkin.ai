@@ -186,23 +186,33 @@ describe("GA4 purchase — /cuzdan dönüşü davranış testi", () => {
     expect(page).toContain("CuzdanReturnSignal");
     expect(page).toContain("loadVerifiedPurchase");
     expect(page).toContain("deskForPurpose");
+    expect(page).toContain("pendingMerchantOid");
     const signal = readSrc("components/kernel/cuzdan-return-signal.tsx");
     expect(signal).toContain("trackPurchase");
     expect(signal).toContain("markPurchaseEmitted");
     expect(signal).toContain("valueMinor");
     expect(signal).toContain("transactionId");
+    // P2: webhook yarışında boş ekran yok — pending bandı + kısa refresh poll.
+    expect(signal).toContain("pendingMerchantOid");
+    expect(signal).toContain("Ödemen onaylanıyor, hesabına tanımlanıyor");
+    expect(signal).toContain("router.refresh");
+    expect(signal).toContain("data-cuzdan-return-pending");
     // Masa bağlamı korunur: satın alınan masaya geçiş butonu.
-    for (const desk of ["tezgah", "e-ticaret", "hibe", "junior", "kurumsal", "career", "cuzdan"] as const) {
+    for (const desk of ["tezgah", "sitelerim", "e-ticaret", "hibe", "junior", "kurumsal", "career", "cuzdan"] as const) {
       expect(signal, desk).toContain(desk);
     }
     expect(signal).toContain('career: "/career"');
     expect(signal).toContain("YetkinCV Kartıma Dön");
+    expect(signal).toContain("Tezgâh'a Dön");
+    expect(signal).toContain("Sitelerime Dön");
     expect(readSrc("app/(kernel)/cuzdan/page.tsx")).not.toContain('sonuc === "ok"');
   });
 
   it("masa ve niyet eşlemesi: ödeme emri niyeti → GA4 masa kimliği", () => {
     expect(deskForPurpose("tezgah-license:pro")).toBe("tezgah");
     expect(deskForPurpose("TEZGAH_CREDIT")).toBe("tezgah");
+    expect(deskForPurpose("hosted-site:basit:cksiteid1234567890abcd")).toBe("sitelerim");
+    expect(deskForPurpose("HOSTED_SITE")).toBe("sitelerim");
     expect(deskForPurpose("commerce-license:monthly")).toBe("e-ticaret");
     expect(deskForPurpose("COMMERCE_LICENSE")).toBe("e-ticaret");
     expect(deskForPurpose("junior-license:yearly")).toBe("junior");

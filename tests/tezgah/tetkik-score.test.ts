@@ -67,7 +67,11 @@ describe("web sitesi tetkik skoru", () => {
     expect(first.score).toBe(100);
     expect(first.disclaimer).toBe(TETKIK_DISCLAIMER);
     expect(first.action.stage).toBe("ready");
+    expect(first.action.title).toBe("Dönüşüm Kapıların Hazır — Müşteri Çekmeye Başla");
     expect(first.action.body).not.toMatch(/fiyat|tutar|₺|müşteri/i);
+    expect(first.techSeo.find((row) => row.id === "canonical")?.status).toBe("found");
+    expect(first.techSeo.find((row) => row.id === "openGraph")?.status).toBe("found");
+    expect(first.pageSnippet.ogTitle).toBe("Karaoğlu Fırın");
 
     const thin = scoreHomepageHtml(THIN_HTML, { https: true, ttfbMs: 900, htmlBytes: 600_000 });
     const thinAgain = scoreHomepageHtml(THIN_HTML, { https: true, ttfbMs: 900, htmlBytes: 600_000 });
@@ -75,8 +79,10 @@ describe("web sitesi tetkik skoru", () => {
     expect(thin.score).toBe(8);
     expect(thin.checks.find((check) => check.id === "https")?.earned).toBe(8);
     expect(thin.action.stage).toBe("shop");
-    expect(thin.action.title).toBe("3. Aşama — Yeni Dijital Dükkan");
+    expect(thin.action.title).toBe("Sitenin Temel İskeleti Eksik — Modern Vitrinini Kur");
     expect(thin.action.body).toContain("kapanmadan reklam");
+    expect(thin.techSeo.find((row) => row.id === "canonical")?.status).toBe("missing");
+    expect(thin.techSeo.find((row) => row.id === "openGraph")?.status).toBe("missing");
     expect(thin.opportunities).toContain(TETKIK_OPPORTUNITY.whatsappOrPhone);
   });
 
@@ -84,7 +90,7 @@ describe("web sitesi tetkik skoru", () => {
     const door = scoreHomepageHtml(DOOR_HTML, FAST);
     expect(door.score).toBe(70);
     expect(door.action.stage).toBe("ads");
-    expect(door.action.title).toBe("4. Aşama — Reklam Paketi");
+    expect(door.action.title).toBe("İletişim Kapın Kapalı — Önce WhatsApp ve Formu Aç");
     expect(door.action.body).toContain("kapı açıldıktan sonra");
     expect(door.action.body).not.toMatch(/fiyat|tutar|₺/);
   });

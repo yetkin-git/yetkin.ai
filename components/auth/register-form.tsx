@@ -4,14 +4,18 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { LinkButton } from "@/components/ui/link-button";
 import { IconCopy, IconKey } from "@/components/ui/icons";
 import { GoogleContinueButton } from "@/components/auth/google-continue-button";
 import { PasswordInput } from "@/components/auth/password-input";
 import { copyTextToClipboard } from "@/components/auth/copy-text";
+import type { Route } from "next";
 import { AUTH_BROWSER_FETCH_TIMEOUT_MS } from "@/lib/kernel/auth/supabase-browser";
 import {
   AUTH_REGISTER_API_PATH,
   AUTH_RESEND_CONFIRMATION_API_PATH,
+  buildCitizenLoginHref,
+  isPurchaseIntentNext,
   readPostLoginPathFromSearch,
 } from "@/lib/kernel/auth/redirects";
 import {
@@ -36,6 +40,8 @@ export function RegisterForm({ nextPath }: { nextPath?: string }) {
   const [error, setError] = useState<string | null>(null);
   const [supportReference, setSupportReference] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [purchaseSoftPath, setPurchaseSoftPath] = useState(false);
+  const [purchaseReturnHref, setPurchaseReturnHref] = useState("/login");
   const [copyNotice, setCopyNotice] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [canResend, setCanResend] = useState(false);
@@ -111,7 +117,11 @@ export function RegisterForm({ nextPath }: { nextPath?: string }) {
         return;
       }
       if (response.ok && data?.pendingVerification === true) {
-        setMessage(copy.pendingVerification);
+        const resolvedNext = readPostLoginPathFromSearch(window.location.search, nextPath);
+        const purchaseIntent = isPurchaseIntentNext(resolvedNext);
+        setPurchaseSoftPath(purchaseIntent);
+        setPurchaseReturnHref(buildCitizenLoginHref(resolvedNext));
+        setMessage(purchaseIntent ? copy.pendingVerificationPurchase : copy.pendingVerification);
         setCanResend(true);
         return;
       }
@@ -277,6 +287,37 @@ export function RegisterForm({ nextPath }: { nextPath?: string }) {
           <p className="text-sm text-[var(--safir)]" role="status" data-testid="register-pending">
             {message}
           </p>
+        ) : null}
+        {purchaseSoftPath && canResend ? (
+          <div
+            className="grid gap-2 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface-muted)] p-3"
+            data-register-purchase-soft-path=""
+          >
+            <LinkButton
+              href={copy.purchaseContinueFreeHref as Route}
+              size="sm"
+              variant="primary"
+              className="!w-full"
+            >
+              {copy.purchaseContinueFreeCta}
+            </LinkButton>
+            <LinkButton
+              href={copy.purchaseGuestCheckoutHref as Route}
+              size="sm"
+              variant="outline"
+              className="!w-full"
+            >
+              {copy.purchaseGuestCheckoutCta}
+            </LinkButton>
+            <LinkButton
+              href={purchaseReturnHref as Route}
+              size="sm"
+              variant="ghost"
+              className="!w-full"
+            >
+              {copy.purchaseReturnAfterVerifyCta}
+            </LinkButton>
+          </div>
         ) : null}
         <Button type="submit" className="w-full" disabled={pending || resendPending}>
           {pending ? copy.pending : canResend ? copy.retrySignup : copy.submit}

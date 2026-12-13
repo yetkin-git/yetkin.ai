@@ -1,3 +1,4 @@
+import { stripTezgahDeliverySignature } from "@/lib/tezgah/delivery-signature";
 import { buildDocxDocument } from "@/lib/yetkinhibe/docx-document";
 import type { DocumentBlock } from "@/lib/yetkinhibe/document-block";
 import { buildPlainPdf } from "@/lib/yetkinhibe/plain-pdf";
@@ -117,9 +118,9 @@ export function proposalMarkdownToBlocks(markdown: string): DocumentBlock[] {
 }
 
 export function buildProposalDocx(markdown: string): Uint8Array {
-  return buildDocxDocument(proposalMarkdownToBlocks(markdown));
+  return buildDocxDocument(proposalMarkdownToBlocks(stripTezgahDeliverySignature(markdown)));
 }
 
 export function buildProposalPdf(markdown: string): Uint8Array {
-  return buildPlainPdf(proposalMarkdownToBlocks(markdown));
+  return buildPlainPdf(proposalMarkdownToBlocks(stripTezgahDeliverySignature(markdown)));
 }

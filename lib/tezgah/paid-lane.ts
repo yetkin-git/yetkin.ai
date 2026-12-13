@@ -560,10 +560,8 @@ export async function fulfillTezgahOrder(input: {
     input.purpose === TEZGAH_PRO_ORDER_PURPOSE ||
     classifyPaymentOrderPurpose(input.purpose) === PAYMENT_ORDER_PURPOSE.TEZGAH_PRO
   ) {
-    const catalog = await liveCatalogAmount(TEZGAH_PRO_MODULE, TEZGAH_PRO_UNIT);
-    if (catalog == null || catalog !== input.amountMinor) {
-      return { applied: false, reason: "catalog" };
-    }
+    // CLEARED sipariş tutarı clearing'de HMAC + katalog anı ile kilitlenmiştir.
+    // Teslim anında güncel katalog satırı farklıysa Pro penceresi atlanmaz.
     try {
       return await getPrisma().$transaction(async (tx) => {
         await bindLedgerStore(tx).lockWallet(input.userId, "TRY");
@@ -631,9 +629,8 @@ export async function fulfillTezgahOrder(input: {
     classifyPaymentOrderPurpose(input.purpose) === PAYMENT_ORDER_PURPOSE.TEZGAH_CREDIT
   ) {
     const unit = perCreditMinor(input.amountMinor);
-    const catalog = await liveCatalogAmount(TEZGAH_PRO_MODULE, TEZGAH_CREDIT_UNIT);
-    if (unit == null || catalog == null || catalog !== input.amountMinor) {
-      return { applied: false, reason: unit == null ? "not_divisible" : "catalog" };
+    if (unit == null) {
+      return { applied: false, reason: "not_divisible" };
     }
     const prisma = getPrisma();
     const existing = await prisma.tezgahCreditBalance.findUnique({ where: { userId: input.userId } });

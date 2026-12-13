@@ -162,7 +162,7 @@ describe("B1 — STARTER varsayılanı ve fail-closed kod çözümü", () => {
     expect(normalizeCommercePlan("GROWTH")).toBe("GROWTH");
     expect(normalizeCommercePlan("growth")).toBe("STARTER");
     expect(highestCommercePlan([])).toBe("STARTER");
-    expect(commercePlanSpec("STARTER").features).toEqual([]);
+    expect(commercePlanSpec("STARTER").features).toEqual(["storePixels", "storeCoupons"]);
   });
 
   it("DB şeması ve göç varsayılanı STARTER yazar", async () => {

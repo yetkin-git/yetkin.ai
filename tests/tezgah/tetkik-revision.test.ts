@@ -28,7 +28,7 @@ function report(name: string, passed: ReadonlySet<TetkikCheckId> = new Set()): T
       opportunity: passed.has(id) ? "" : TETKIK_OPPORTUNITY[id],
     })),
     opportunities: [],
-    action: { stage: "shop", title: "3. Aşama — Yeni Dijital Dükkan", body: "İskelet eksik." },
+    action: { stage: "shop", title: "Sitenin Temel İskeleti Eksik — Modern Vitrinini Kur", body: "İskelet eksik." },
     narrative: "",
   };
 }

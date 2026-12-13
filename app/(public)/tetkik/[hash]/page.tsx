@@ -5,7 +5,21 @@ import { IconArrow } from "@/components/ui/icons";
 import { LinkButton } from "@/components/ui/link-button";
 import { PublicHero } from "@/components/ui/public-hero";
 import { pageMetadata } from "@/lib/copy/seo";
+import { scoreTone } from "@/lib/tezgah/tetkik/analysis";
 import { loadPublicTetkikReport, parsePublicTetkikId, publicTetkikPath } from "@/lib/tezgah/tetkik/public-report";
+import type { TetkikTechSeoSignal } from "@/lib/tezgah/tetkik/types";
+
+const TECH_SEO_STATUS_LABEL: Record<TetkikTechSeoSignal["status"], string> = {
+  found: "Var",
+  missing: "Yok",
+  unchecked: "Ölçülemedi",
+};
+
+const SCORE_BADGE: Record<"good" | "warn" | "bad", string> = {
+  good: "inline-flex rounded-2xl bg-emerald-50 px-4 py-2 text-2xl font-semibold text-emerald-700 ring-1 ring-emerald-200",
+  warn: "inline-flex rounded-2xl bg-amber-50 px-4 py-2 text-2xl font-semibold text-amber-700 ring-1 ring-amber-200",
+  bad: "inline-flex rounded-2xl bg-rose-50 px-4 py-2 text-2xl font-semibold text-rose-700 ring-1 ring-rose-200",
+};
 
 export async function generateMetadata({
   params,
@@ -34,6 +48,7 @@ export default async function TetkikReportPage({
   if (!report) {
     notFound();
   }
+  const tone = scoreTone(report.score);
   return (
     <main className="mx-auto w-full max-w-3xl px-6 pb-16 pt-10">
       <PublicHero
@@ -41,15 +56,7 @@ export default async function TetkikReportPage({
         title={`${report.score} / ${report.maxScore}`}
         description={report.disclaimer}
       >
-        <p
-          className={
-            report.score >= 70
-              ? "inline-flex rounded-2xl bg-emerald-50 px-4 py-2 text-2xl font-semibold text-emerald-700 ring-1 ring-emerald-200"
-              : report.score >= 40
-                ? "inline-flex rounded-2xl bg-amber-50 px-4 py-2 text-2xl font-semibold text-amber-700 ring-1 ring-amber-200"
-                : "inline-flex rounded-2xl bg-rose-50 px-4 py-2 text-2xl font-semibold text-rose-700 ring-1 ring-rose-200"
-          }
-        >
+        <p className={SCORE_BADGE[tone]}>
           {report.score}
           <span className="ml-1 text-base font-medium opacity-70">/ {report.maxScore}</span>
         </p>
@@ -80,17 +87,37 @@ export default async function TetkikReportPage({
           </li>
         ))}
       </ol>
+      {report.techSeo && report.techSeo.length > 0 ? (
+        <section className="mt-8" data-tetkik-public-tech-seo="">
+          <h2 className="mb-3 text-base font-semibold">Teknik SEO sinyalleri</h2>
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {report.techSeo.map((row) => (
+              <li
+                key={row.id}
+                className="rounded-2xl border border-[var(--border)] bg-white p-4"
+                data-tetkik-tech-seo-signal={row.id}
+              >
+                <div className="flex items-baseline justify-between gap-2">
+                  <h3 className="text-sm font-semibold">{row.label}</h3>
+                  <span className="text-xs font-semibold text-[var(--muted)]">{TECH_SEO_STATUS_LABEL[row.status]}</span>
+                </div>
+                <p className="mt-2 text-sm leading-6 text-[var(--muted)]">{row.detail}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <section className="mt-8 rounded-2xl border border-[var(--border)] p-5">
         <h2 className="text-lg font-semibold">{report.action.title}</h2>
         <p className="mt-2 text-sm leading-6 text-[var(--muted)]">{report.action.body}</p>
       </section>
       <div className="mt-8 flex flex-wrap gap-3">
-        <LinkButton href={"/tezgah" as Route}>
-          Bu eksikleri Tezgâh ile kendin düzelt
+        <LinkButton href={"/tezgah?tool=dukkan" as Route}>
+          Bu Sitenin Eksiklerini Yenile — Ücretsiz Vitrin Oluştur
           <IconArrow className="h-3.5 w-3.5" />
         </LinkButton>
-        <LinkButton href={"/career/vitrin" as Route} variant="outline">
-          Onaylı yetenek vitrinine bak
+        <LinkButton href={"/tezgah?tool=tetkik" as Route} variant="outline">
+          Kendi Siteni Ücretsiz Analiz Et
         </LinkButton>
       </div>
     </main>

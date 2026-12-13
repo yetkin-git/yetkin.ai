@@ -193,6 +193,93 @@ export function parseCareerCvDraft(
   };
 }
 
+const COACH_HEADING =
+  /^(#{1,3}\s*)?(özet|deneyim|iş deneyimi|eğitim|diller?|bağlantılar?|portföy|yetkinlik(?:ler)?|skills?|experience|education|languages?|links?)\s*:?\s*$/iu;
+
+function normalizeCoachHeading(raw: string): string {
+  const key = raw.toLocaleLowerCase("tr-TR");
+  if (key.startsWith("deneyim") || key.startsWith("iş deneyimi") || key.startsWith("experience")) {
+    return "experience";
+  }
+  if (key.startsWith("eğitim") || key.startsWith("education")) {
+    return "education";
+  }
+  if (key.startsWith("dil") || key.startsWith("language")) {
+    return "language";
+  }
+  if (key.startsWith("bağlantı") || key.startsWith("portföy") || key.startsWith("link")) {
+    return "link";
+  }
+  if (key.startsWith("yetkinlik") || key.startsWith("skill")) {
+    return "skill";
+  }
+  return "summary";
+}
+
+function splitCoachParts(line: string): string[] {
+  return line
+    .split(/\s+[—–\-]\s+|\s+\|\s+|\s+·\s+/u)
+    .map((part) => part.trim())
+    .filter(Boolean);
+}
+
+function parseCoachExperience(line: string): CareerCvExperience | null {
+  const atMatch = /^(.+?)\s+@\s+(.+?)(?:\s+\((.+)\))?$/u.exec(line);
+  if (atMatch) {
+    return {
+      title: clip(atMatch[1] ?? "", 120),
+      company: clip(atMatch[2] ?? "", 120),
+      period: clip(atMatch[3] ?? "", 60),
+      detail: "",
+    };
+  }
+  const parts = splitCoachParts(line);
+  if (parts.length < 2) {
+    return null;
+  }
+  return {
+    title: clip(parts[0] ?? "", 120),
+    company: clip(parts[1] ?? "", 120),
+    period: clip(parts[2] ?? "", 60),
+    detail: clip(parts.slice(3).join(" — "), 800),
+  };
+}
+
+function parseCoachEducation(line: string): CareerCvEducation | null {
+  const parts = splitCoachParts(line);
+  if (parts.length < 2) {
+    return { school: clip(line, 120), degree: "", period: "" };
+  }
+  return {
+    school: clip(parts[0] ?? "", 120),
+    degree: clip(parts[1] ?? "", 120),
+    period: clip(parts[2] ?? "", 60),
+  };
+}
+
+function parseCoachLanguage(line: string): CareerCvLanguage | null {
+  const match = /^(.+?)\s*[\(—–:\-]\s*(.+?)\)?$/u.exec(line);
+  if (match) {
+    const name = clip(match[1] ?? "", 40);
+    return name ? { name, level: clip(match[2] ?? "", 40) } : null;
+  }
+  const name = clip(line, 40);
+  return name ? { name, level: "" } : null;
+}
+
+function parseCoachLink(line: string): CareerCvLink | null {
+  const urlMatch = /(https?:\/\/\S+)/i.exec(line);
+  if (!urlMatch) {
+    return null;
+  }
+  const url = clip(urlMatch[1] ?? "", 300);
+  const label = clip(line.replace(urlMatch[1] ?? "", "").replace(/^[\s:—–\-]+|[\s:—–\-]+$/g, ""), 60) || "Bağlantı";
+  if (!url || !/^https?:\/\//i.test(url)) {
+    return null;
+  }
+  return { label, url };
+}
+
 /** AI koç düz metin CV'sini yapılandırılmış taslağa taşır. */
 export function careerCvFromCoachText(input: {
   fullName?: string;
@@ -200,16 +287,61 @@ export function careerCvFromCoachText(input: {
   city?: string;
   cvText: string;
 }): CareerCvDraft {
+  const lines = input.cvText.split(/\r?\n/u);
+  const buckets: Record<"summary" | "experience" | "education" | "language" | "link" | "skill", string[]> = {
+    summary: [],
+    experience: [],
+    education: [],
+    language: [],
+    link: [],
+    skill: [],
+  };
+  let current: keyof typeof buckets = "summary";
+  let sawHeading = false;
+  for (const raw of lines) {
+    const line = raw.trim().replace(/^[-*•]\s+/u, "");
+    const heading = COACH_HEADING.exec(line);
+    if (heading) {
+      sawHeading = true;
+      current = normalizeCoachHeading(heading[2] ?? heading[1] ?? "özet") as keyof typeof buckets;
+      continue;
+    }
+    if (line) {
+      buckets[current].push(line);
+    }
+  }
+
+  const experiences = buckets.experience
+    .map(parseCoachExperience)
+    .filter((row): row is CareerCvExperience => row != null)
+    .slice(0, CAREER_CV_LIST_MAX);
+  const educations = buckets.education
+    .map(parseCoachEducation)
+    .filter((row): row is CareerCvEducation => row != null)
+    .slice(0, CAREER_CV_LIST_MAX);
+  const languages = buckets.language
+    .map(parseCoachLanguage)
+    .filter((row): row is CareerCvLanguage => row != null)
+    .slice(0, 12);
+  const links = buckets.link
+    .map(parseCoachLink)
+    .filter((row): row is CareerCvLink => row != null)
+    .slice(0, 12);
+  const skills = readSkills(
+    buckets.skill.flatMap((row) => row.split(/[,;]/u).map((item) => item.trim())),
+  );
+  const summarySource = sawHeading ? buckets.summary.join(" ") : input.cvText;
+
   return {
     fullName: clip(input.fullName ?? "", CAREER_CV_NAME_MAX) || "Ad Soyad",
     headline: clip(input.headline ?? "", CAREER_CV_HEADLINE_MAX),
     city: clip(input.city ?? "", CAREER_CV_CITY_MAX),
-    summary: clip(input.cvText, CAREER_CV_SUMMARY_MAX),
-    experiences: [],
-    educations: [],
-    skills: [],
-    languages: [],
-    links: [],
+    summary: clip(summarySource, CAREER_CV_SUMMARY_MAX),
+    experiences,
+    educations,
+    skills,
+    languages,
+    links,
     contactOptIn: false,
   };
 }

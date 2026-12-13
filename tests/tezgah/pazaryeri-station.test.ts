@@ -18,7 +18,11 @@ import {
   parsePazaryeriCsvTable,
 } from "@/lib/tezgah/pazaryeri/document";
 import { generatePazaryeriCatalog } from "@/lib/tezgah/pazaryeri/engine";
-import { parsePazaryeriProducts, parseTlToMinor } from "@/lib/tezgah/pazaryeri/parse";
+import {
+  describePazaryeriProductsIssue,
+  parsePazaryeriProducts,
+  parseTlToMinor,
+} from "@/lib/tezgah/pazaryeri/parse";
 import { matchPazaryeriTaxonomy } from "@/lib/tezgah/pazaryeri/taxonomy";
 
 const NOW = new Date("2026-11-14T12:00:00+03:00");
@@ -61,6 +65,15 @@ describe("pazaryeri istasyonu — 25 ürün, taksonomi, teslimat, köprü", () =
     expect(parsedPipe?.[0]?.stockQty).toBe(12);
     expect(parsedPipe?.[0]?.brand).toBe("SoftHome");
     expect(parseTlToMinor("1.299,50")).toBe(129_950);
+
+    const unnamedCategory = parsePazaryeriProducts("Pamuklu battaniye | SoftHome | 1499 | 12");
+    expect(unnamedCategory?.[0]?.category).toBe("Genel");
+    expect(describePazaryeriProductsIssue("Pamuklu battaniye | SoftHome | ucuz | 12")).toContain(
+      "fiyatı TL sayısı olarak yaz",
+    );
+    expect(describePazaryeriProductsIssue("Ad | Marka | 10 | 1\n\n".repeat(26).trim())).toContain(
+      "En fazla 25 ürün",
+    );
 
     const bulk = Array.from({ length: 25 }, (_, index) =>
       [`Ürün ${index + 1} | Marka${index + 1} | ${100 + index} | ${index + 1}`, "Kategori: Mutfak", "Renk: Beyaz"].join(
@@ -187,6 +200,10 @@ describe("pazaryeri istasyonu — 25 ürün, taksonomi, teslimat, köprü", () =
     expect(portfolio).toContain("data-pazaryeri-archive-docx");
     expect(portfolio).toContain("data-pazaryeri-archive-pdf");
     expect(portfolio).toContain("PAZARYERI_FILENAME");
+
+    const workbench = readSrc("components/tezgah/workbench.tsx");
+    expect(workbench).toContain("PAZARYERI_MAX_INPUT");
+    expect(workbench).toContain("describePazaryeriProductsIssue");
   });
 
   it("e-ticaret havuzu 25 satır aktarır; studio-photo ve reklam köprüleri ön-dolguludur", () => {
@@ -247,6 +264,7 @@ describe("pazaryeri istasyonu — 25 ürün, taksonomi, teslimat, köprü", () =
     });
     expect(String(reklam)).toContain("tool=reklam");
     expect(String(reklam)).toContain("sector=eticaret");
+    expect(String(reklam)).toContain("aim=ecommerce");
     expect(String(reklam)).toContain("businessName=SoftHome");
     const reklamOffer = new URL(String(reklam), "https://yetkin.ai").searchParams.get("offer") ?? "";
     expect(reklamOffer).toContain("Öne çıkan ürünler");

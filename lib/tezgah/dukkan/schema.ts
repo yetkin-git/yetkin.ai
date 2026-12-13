@@ -36,8 +36,8 @@ export const dukkanGenerateRequestSchema = z
       z.enum(levelIds).optional().default(DUKKAN_DEFAULT_LEVEL),
     ),
     /**
-     * `preview`: canlı önizleme (Basit seviyede ücretsiz, filigranlı). `download`: tam HTML/ZIP.
-     * Standart ve Kurumsal seviyede ayrım yoktur; satın alma doğrulanınca tam teslimat döner.
+     * `preview`: canlı önizleme (tüm seviyelerde ücretsiz, filigranlı). `download`: tam HTML/ZIP.
+     * Standart ve Kurumsal indirme satın alma doğrulaması ister.
      */
     delivery: z.enum(DUKKAN_DELIVERY_MODES).optional().default("preview"),
     place: shortText,
@@ -60,16 +60,28 @@ export const dukkanGenerateRequestSchema = z
       ctx.addIssue({ code: "custom", path: ["services"], message: "hizmet" });
     }
     if (value.packages.trim() && !parseDukkanPackages(value.packages)) {
-      ctx.addIssue({ code: "custom", path: ["packages"], message: "paket" });
+      ctx.addIssue({
+        code: "custom",
+        path: ["packages"],
+        message: describeDukkanPackagesIssue(value.packages) ?? "Vitrin paketleri satırını kontrol et.",
+      });
     }
     if (value.hours.trim() && (value.hours.trim().length < 2 || value.hours.trim().length > 120)) {
       ctx.addIssue({ code: "custom", path: ["hours"], message: "saat" });
     }
     if (value.faq.trim() && !parseDukkanFaq(value.faq)) {
-      ctx.addIssue({ code: "custom", path: ["faq"], message: "sss" });
+      ctx.addIssue({
+        code: "custom",
+        path: ["faq"],
+        message: describeDukkanFaqIssue(value.faq) ?? "SSS satırını kontrol et.",
+      });
     }
     if (value.reviews.trim() && !parseDukkanReviews(value.reviews)) {
-      ctx.addIssue({ code: "custom", path: ["reviews"], message: "yorum" });
+      ctx.addIssue({
+        code: "custom",
+        path: ["reviews"],
+        message: describeDukkanReviewsIssue(value.reviews) ?? "Yorum satırını kontrol et.",
+      });
     }
     if (value.heroImage.trim() && !normalizeDukkanHeroImage(value.heroImage)) {
       ctx.addIssue({ code: "custom", path: ["heroImage"], message: "gorsel" });
@@ -290,6 +302,124 @@ export function parseDukkanReviews(raw: string): DukkanReview[] | null {
     items.push({ author, text });
   }
   return items;
+}
+
+function nonemptyLines(raw: string): string[] {
+  return raw
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
+}
+
+/** Paket satırındaki boru hatasını satır numarasıyla Türkçe söyler. Geçerliyse `null`. */
+export function describeDukkanPackagesIssue(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return null;
+  }
+  const lines = nonemptyLines(trimmed);
+  if (lines.length > 6) {
+    return "En fazla 6 vitrin paketi satırı girebilirsin.";
+  }
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index] ?? "";
+    const n = index + 1;
+    const parts = line.split("|").map((part) => part.trim());
+    if (parts.length !== 3) {
+      return `Satır ${n}: «Paket adı | Kapsam | Fiyat veya Teklif» biçiminde 3 bölüm yaz. Şimdi ${parts.length} bölüm var.`;
+    }
+    const [name, description, priceLabel] = parts;
+    if (!name || !description || !priceLabel) {
+      return `Satır ${n}: paket adı, kapsam ve fiyat etiketinin üçü de dolu olmalı.`;
+    }
+    if (name.length < 2 || name.length > 60) {
+      return `Satır ${n}: paket adı 2–60 karakter olmalı.`;
+    }
+    if (description.length < 2 || description.length > 120) {
+      return `Satır ${n}: paket kapsamı 2–120 karakter olmalı.`;
+    }
+    if (priceLabel.length < 1 || priceLabel.length > 40) {
+      return `Satır ${n}: fiyat etiketi 1–40 karakter olmalı.`;
+    }
+  }
+  return null;
+}
+
+/** SSS satırındaki boru hatasını satır numarasıyla Türkçe söyler. Geçerliyse `null`. */
+export function describeDukkanFaqIssue(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return null;
+  }
+  const lines = nonemptyLines(trimmed);
+  if (lines.length > 5) {
+    return "En fazla 5 SSS satırı girebilirsin.";
+  }
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index] ?? "";
+    const n = index + 1;
+    const parts = line.split("|").map((part) => part.trim());
+    if (parts.length !== 2) {
+      return `Satır ${n}: «Soru | Kısa cevap» biçiminde 2 bölüm yaz. Şimdi ${parts.length} bölüm var.`;
+    }
+    const [question, answer] = parts;
+    if (!question || !answer) {
+      return `Satır ${n}: soru ve cevabın ikisi de dolu olmalı.`;
+    }
+    if (question.length < 2 || question.length > 120) {
+      return `Satır ${n}: soru 2–120 karakter olmalı.`;
+    }
+    if (answer.length < 2 || answer.length > 200) {
+      return `Satır ${n}: cevap 2–200 karakter olmalı.`;
+    }
+  }
+  return null;
+}
+
+/** Yorum satırındaki boru hatasını satır numarasıyla Türkçe söyler. Geçerliyse `null`. */
+export function describeDukkanReviewsIssue(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return null;
+  }
+  const lines = nonemptyLines(trimmed);
+  if (lines.length > 4) {
+    return "En fazla 4 müşteri yorumu satırı girebilirsin.";
+  }
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index] ?? "";
+    const n = index + 1;
+    const parts = line.split("|").map((part) => part.trim());
+    if (parts.length !== 2) {
+      return `Satır ${n}: «Müşteri adı | Kısa yorum» biçiminde 2 bölüm yaz. Şimdi ${parts.length} bölüm var.`;
+    }
+    const [author, text] = parts;
+    if (!author || !text) {
+      return `Satır ${n}: müşteri adı ve yorumun ikisi de dolu olmalı.`;
+    }
+    if (author.length < 2 || author.length > 40) {
+      return `Satır ${n}: müşteri adı 2–40 karakter olmalı.`;
+    }
+    if (text.length < 2 || text.length > 200) {
+      return `Satır ${n}: yorum 2–200 karakter olmalı.`;
+    }
+  }
+  return null;
+}
+
+const PIPE_FIELD_PATHS = new Set(["packages", "faq", "reviews"]);
+
+/** Zod 400 gövdesini KOBİ diline çevirir; borulu alanlarda satır numarası korunur. */
+export function formatDukkanGenerateError(error: z.ZodError): string {
+  const issue = error.issues[0];
+  if (!issue) {
+    return "Alanları kısa ve net doldur.";
+  }
+  const path = String(issue.path[0] ?? "");
+  if (PIPE_FIELD_PATHS.has(path) && issue.message && issue.message !== "paket" && issue.message !== "sss" && issue.message !== "yorum") {
+    return issue.message;
+  }
+  return "Alanları kısa ve net doldur.";
 }
 
 const SAFE_IMAGE_DATA_URL = /^data:image\/(?:png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/;

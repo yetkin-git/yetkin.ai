@@ -11,6 +11,7 @@ import { POST as postDelivery } from "@/app/api/freelancer/contracts/[id]/messag
 import { POST as postRelease } from "@/app/api/freelancer/contracts/[id]/release/route";
 import { GET as getSessionHop } from "@/app/api/(kernel)/auth/session/route";
 import * as sessionApi from "@/lib/kernel/auth/session";
+import * as provisionedCitizen from "@/lib/kernel/auth/require-provisioned-citizen";
 import * as freelancerRuntime from "@/lib/freelancer/runtime";
 import * as prismaIdempotency from "@/lib/kernel/http/prisma-idempotency-store";
 import * as careerRuntime from "@/lib/career/runtime";
@@ -280,6 +281,8 @@ describe("Protokol tanığı — Native Dron vs Core /api/v1", () => {
   beforeEach(() => {
     vi.stubEnv("SUPABASE_JWT_SECRET", TEST_SECRET);
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", TEST_URL);
+    // Bellek portları: UUID oturumda fail-closed DB kapısını test havuzunda bypass et.
+    vi.spyOn(provisionedCitizen, "requireProvisionedCitizen").mockImplementation(async (user) => user);
   });
 
   afterEach(() => {

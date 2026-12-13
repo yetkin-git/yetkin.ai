@@ -302,11 +302,18 @@ describe("tetkik istasyonu — snippet, SEO, PDF, handoff, TTL, misafir hash", (
     expect(reportUi).toContain("PDF İndir");
     expect(reportUi).toContain("Reklam Metni Paketi Oluştur");
     expect(reportUi).toContain("onAdsPack");
+    expect(reportUi).toContain("Önce iletişim kapılarını açman önerilir");
+    expect(reportUi).toContain("Önerilen Metinleri Kopyala");
 
     const workbench = readSrc("components/tezgah/workbench.tsx");
     expect(workbench).toContain('kind: "reklam"');
     expect(workbench).toContain('selectTool("reklam"');
     expect(workbench).toContain("onAdsPack");
+    expect(workbench).toContain("encodeTetkikArchive(data)");
+    expect(workbench).toContain("tetkikDukkanBrief");
+    expect(workbench).toContain("tetkikExtractWhatsapp");
+    expect(workbench).toContain("TETKIK_FREE_RULE_LINE");
+    expect(workbench).toContain("data-tetkik-credit-cta");
     expect(workbench).toContain('resolved !== "reklam"');
   });
 
@@ -327,10 +334,10 @@ describe("tetkik istasyonu — snippet, SEO, PDF, handoff, TTL, misafir hash", (
 
   it("görsel özet halkası, SERP önizleme ve kaynak dağılım şeridi rapor ekranında bağlıdır", () => {
     expect(healthScoreTone(92)).toBe("good");
-    expect(healthScoreTone(80)).toBe("good");
-    expect(healthScoreTone(79)).toBe("warn");
-    expect(healthScoreTone(50)).toBe("warn");
-    expect(healthScoreTone(49)).toBe("bad");
+    expect(healthScoreTone(75)).toBe("good");
+    expect(healthScoreTone(74)).toBe("warn");
+    expect(healthScoreTone(45)).toBe("warn");
+    expect(healthScoreTone(44)).toBe("bad");
 
     const scored = scoreHomepageHtml(RICH_HTML, {
       https: true,
@@ -363,5 +370,13 @@ describe("tetkik istasyonu — snippet, SEO, PDF, handoff, TTL, misafir hash", (
     expect(visualsUi).toContain("Mobil");
     expect(visualsUi).not.toContain("/academy");
     expect(visualsUi).not.toContain("fiyat");
+
+    const publicHash = readSrc("app/(public)/tetkik/[hash]/page.tsx");
+    expect(publicHash).toContain("/tezgah?tool=dukkan");
+    expect(publicHash).toContain("/tezgah?tool=tetkik");
+    expect(publicHash).toContain("Bu Sitenin Eksiklerini Yenile");
+    expect(publicHash).toContain("Kendi Siteni Ücretsiz Analiz Et");
+    expect(publicHash).toContain("data-tetkik-public-tech-seo");
+    expect(publicHash).not.toContain("/career/vitrin");
   });
 });

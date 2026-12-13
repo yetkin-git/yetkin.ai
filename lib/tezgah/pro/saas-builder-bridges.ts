@@ -1,5 +1,4 @@
 import type { Route } from "next";
-import { buildCitizenRegisterHref } from "@/lib/kernel/auth/redirects";
 
 /** Mini SaaS → dijital dükkan vitrini. Başlık ve özellik özeti ön-dolgulu. */
 export function saasBuilderDukkanHandoffHref(input: {
@@ -27,8 +26,7 @@ export function saasBuilderDukkanHandoffHref(input: {
   return `/tezgah?${params.toString()}` as Route;
 }
 
-/** Mini araç → e-ticaret. Misafir kayıt yoluyla, üye doğrudan kokpite gider. */
-export function saasBuilderEcommerceHref(signedIn: boolean): Route {
-  const target = "/panel/e-ticaret";
-  return (signedIn ? target : buildCitizenRegisterHref(target)) as Route;
+/** Mini araç → Tezgâh e-ticaret ürün kartı. Panel oturum duvarına düşmez. */
+export function saasBuilderEcommerceHref(_signedIn?: boolean): Route {
+  return "/tezgah?tool=ecommerce" as Route;
 }

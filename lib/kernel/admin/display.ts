@@ -15,12 +15,20 @@ export const HOLD_BPS_BAND_LABEL = `${HOLD_BPS_MIN}–${HOLD_BPS_MAX} bps` as co
  * `price_catalog_entries` satırında durur; tahta onları listelemez.
  * `kurumsal` canlı B2B eleme paketidir; tahtada "Kurumsal" etiketiyle durur.
  */
-export const ADMIN_CATALOG_LIVE_MODULE_KEYS = ["academy", "tezgah", "commerce", "career", "kurumsal"] as const;
+export const ADMIN_CATALOG_LIVE_MODULE_KEYS = [
+  "academy",
+  "tezgah",
+  "commerce",
+  "hibe",
+  "career",
+  "kurumsal",
+] as const;
 
 const ADMIN_CATALOG_LIVE_MODULE_KEY_SET = new Set<string>(ADMIN_CATALOG_LIVE_MODULE_KEYS);
 
 /** Dron kaydı / donmuş katalog dışı canlı modul etiketi (kurumsal satış yüzeyi). */
 const ADMIN_LIVE_MODULE_LABELS: Record<string, string> = {
+  hibe: "YetkinHibe",
   kurumsal: "Kurumsal",
 };
 

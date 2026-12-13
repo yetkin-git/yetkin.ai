@@ -12,6 +12,8 @@ export const PAZARYERI_MAX_PRODUCTS = 25;
 export const PAZARYERI_MAX_NAME = 80;
 export const PAZARYERI_MAX_BLOCK = 500;
 export const PAZARYERI_MAX_INPUT = 14_000;
+/** `Kategori:` satırı yoksa parse bu değeri basar; ürün düşmez. */
+export const PAZARYERI_DEFAULT_CATEGORY = "Genel";
 
 export const PAZARYERI_MARKETS = [
   { id: "trendyol", label: "Trendyol", titleCap: 100 },

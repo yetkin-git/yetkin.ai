@@ -334,6 +334,14 @@ export function TetkikReportView({
   const markdown = renderTetkikReportMarkdown(report);
   const revision = buildTetkikRevisionPack(report);
   const analysis = report.analysis ?? null;
+  const suggestedRewrites = (analysis?.copyRewrites ?? []).filter((row) => row.suggested.trim().length > 0);
+  const revisionCopy =
+    suggestedRewrites.length > 0
+      ? suggestedRewrites
+          .map((row) => `## ${row.target === "cta" ? "Çağrı" : row.target === "h1" ? "Ana başlık" : "Metin"}\nMevcut: ${row.current}\nÖnerilen: ${row.suggested}`)
+          .join("\n\n")
+      : revision.markdown;
+  const adsWarned = report.action.stage !== "ready";
 
   async function copyReport() {
     try {
@@ -384,7 +392,7 @@ export function TetkikReportView({
 
       <section className="space-y-4 print:hidden" data-tetkik-next="">
         <h2 className="text-lg font-semibold tracking-tight text-[var(--foreground)]">
-          Raporu eyleme dönüştür (kendi başına hemen uygula)
+          Eksikleri Hemen Gider — Tek Tıkla Harekete Geç
         </h2>
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,0.8fr)]">
           <Card
@@ -405,8 +413,12 @@ export function TetkikReportView({
                 </p>
               ) : null}
               <div className="mt-4 flex justify-end">
-                <Button type="button" variant="secondary" size="sm" onClick={() => void copyRevision("all", revision.markdown)}>
-                  {copiedField === "all" ? "Kopyalandı" : "Hazır Düzeltme Paketini Üret"}
+                <Button type="button" variant="secondary" size="sm" onClick={() => void copyRevision("all", revisionCopy)}>
+                  {copiedField === "all"
+                    ? "Kopyalandı"
+                    : suggestedRewrites.length > 0
+                      ? "Önerilen Metinleri Kopyala"
+                      : "Hazır Düzeltme Paketini Kopyala"}
                 </Button>
               </div>
               <ul className="mt-4 space-y-4">
@@ -470,15 +482,24 @@ export function TetkikReportView({
             </div>
           </div>
         </Card>
-        <Card eyebrow="Seçenek 4" title="Reklam Metni Paketi Oluştur" className="print:hidden">
-          <div data-tetkik-ads="">
+        <Card
+          eyebrow="Seçenek 4"
+          title="Reklam Metni Paketi Oluştur"
+          className={adsWarned ? "print:hidden opacity-90" : "print:hidden"}
+        >
+          <div data-tetkik-ads="" data-tetkik-ads-warned={adsWarned ? "true" : "false"}>
             <p className="text-sm leading-6 text-[var(--muted)]">
               Site özeti ve hedefin reklam masasına aktarılır. Üç kanca, Meta ve Google arama metni üretilir.
             </p>
+            {adsWarned ? (
+              <p className="mt-2 text-sm font-medium leading-6 text-amber-800" data-tetkik-ads-gate="">
+                Önce iletişim kapılarını açman önerilir.
+              </p>
+            ) : null}
             <div className="mt-4">
               <Button
                 type="button"
-                variant="secondary"
+                variant={adsWarned ? "outline" : "secondary"}
                 className="w-full whitespace-normal px-4 py-2 text-center"
                 style={{ height: "auto", minHeight: "2.5rem" }}
                 data-tetkik-ads-handoff=""

@@ -17,7 +17,7 @@ import { resolveSurfaceMode, SURFACE_MODE_COOKIE } from "@/lib/ui/surface-mode";
  *
  * - Misafir → `PublicTopBar` kabuğu (oturum yoksa panel yok).
  * - Oturumlu + `vitrin` kipi (dış menüden gelmiş) → `PublicTopBar` kabuğu.
- * - Oturumlu + `panel` kipi (varsayılan; "Anasayfaya geç" / sidebar) → `AppShell`.
+ * - Oturumlu + `panel` kipi (varsayılan; "Çalışma alanına geç" / sidebar) → `AppShell`.
  */
 export async function SurfaceShell({ children }: { children: ReactNode }) {
   const session = await getSession();

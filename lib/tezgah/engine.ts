@@ -40,6 +40,8 @@ export type TezgahGenerateResult =
       remaining: number;
       limit: number;
       guest: boolean;
+      lane: string;
+      unlimited: boolean;
     }
   | {
       ok: false;
@@ -48,6 +50,8 @@ export type TezgahGenerateResult =
       remaining: number;
       limit: number;
       guest: boolean;
+      lane?: string;
+      unlimited?: boolean;
     };
 
 export type GenerateTezgahDeps = InvokeLlmDeps & {
@@ -64,7 +68,23 @@ function clipMarkdown(text: string, cap: number): string {
 }
 
 function proposalAllowedSource(request: Extract<TezgahGenerateRequest, { tool: "proposal" }>): string {
-  return `${request.jobPost}\n${request.expertise}`;
+  return [
+    request.jobPost,
+    request.expertise,
+    request.senderCompany ?? "",
+    request.clientCompany ?? "",
+    request.budgetOrTimeline ?? "",
+  ].join("\n");
+}
+
+function ecommerceAllowedSource(request: Extract<TezgahGenerateRequest, { tool: "ecommerce" }>): string {
+  return [
+    request.productName,
+    request.category,
+    request.brand ?? "",
+    request.targetAudience ?? "",
+    request.features,
+  ].join("\n");
 }
 
 export async function generateTezgahOutput(
@@ -90,6 +110,8 @@ export async function generateTezgahOutput(
       remaining: open.remaining,
       limit: open.limit,
       guest: input.guest,
+      lane: open.lane,
+      unlimited: open.unlimited,
     };
   }
 
@@ -106,6 +128,8 @@ export async function generateTezgahOutput(
       remaining: 0,
       limit: slot.limit,
       guest: input.guest,
+      lane: slot.lane,
+      unlimited: slot.unlimited,
     };
   }
 
@@ -140,8 +164,12 @@ export async function generateTezgahOutput(
   );
 
   let markdown = clipMarkdown(llm?.text ?? "", markdownCap);
-  if (parsed.data.tool === "proposal" && markdown) {
+  if (markdown && parsed.data.tool === "proposal") {
     markdown = applyPriceShield(markdown, proposalAllowedSource(parsed.data));
+    markdown = clipMarkdown(markdown, markdownCap);
+  }
+  if (markdown && parsed.data.tool === "ecommerce") {
+    markdown = applyPriceShield(markdown, ecommerceAllowedSource(parsed.data));
     markdown = clipMarkdown(markdown, markdownCap);
   }
   if (!markdown) {
@@ -156,6 +184,8 @@ export async function generateTezgahOutput(
       remaining: restored.remaining,
       limit: restored.limit,
       guest: input.guest,
+      lane: restored.lane,
+      unlimited: restored.unlimited,
     };
   }
 
@@ -168,6 +198,8 @@ export async function generateTezgahOutput(
       remaining: slot.remaining,
       limit: slot.limit,
       guest: input.guest,
+      lane: slot.lane,
+      unlimited: slot.unlimited,
     };
   }
 
@@ -198,5 +230,7 @@ export async function generateTezgahOutput(
     remaining: slot.remaining,
     limit: slot.limit,
     guest: input.guest,
+    lane: slot.lane,
+    unlimited: slot.unlimited,
   };
 }

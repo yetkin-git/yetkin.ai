@@ -1,5 +1,6 @@
 import type { Route } from "next";
 import { academyCourseTitleBySlug } from "@/lib/academy/course-titles";
+import { ANASAYFA_NAV_LABEL } from "@/lib/copy/platform-discovery";
 import { INDEPENDENT_ROOMS } from "@/lib/dronlar/kayit";
 import { COMMERCE_NAV, KERNEL_SURFACES, KURUMSAL_NAV, VERTICAL_ROOMS } from "@/lib/kernel/modules";
 import { FROZEN_DISK_ROOM_CATALOG } from "@/lib/kernel/compliance/circuit-breakers";
@@ -20,7 +21,8 @@ export type BreadcrumbOverride = {
 };
 
 export const BREADCRUMB_HOME_HREF = "/dashboard" as Route;
-export const BREADCRUMB_HOME_LABEL = "Anasayfa";
+/** Panel hiyerarşisinin kökü — kamu `/` "Anasayfa"sından ayrıdır (O2). */
+export const BREADCRUMB_HOME_LABEL = ANASAYFA_NAV_LABEL;
 
 const HOME: BreadcrumbCrumb = {
   href: BREADCRUMB_HOME_HREF,

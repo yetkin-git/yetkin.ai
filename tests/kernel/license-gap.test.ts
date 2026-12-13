@@ -126,4 +126,47 @@ describe("CLEARED lisans sapması", () => {
     expect(replay.anomaliesWritten).toBe(0);
     expect(anomalies.list()).toHaveLength(2);
   });
+
+  it("CLEARED Tezgâh Pro ve kredi siparişini taranır; oid işlenmişse alarm yok", () => {
+    const missing = evaluateClearedLicenseGaps(
+      snapshot({
+        orders: [
+          {
+            id: "po-pro",
+            userId: USER,
+            merchantOid: "TZP1",
+            purpose: "tezgah-license:pro",
+            amountMinor: 59_000,
+          },
+          {
+            id: "po-credit",
+            userId: USER,
+            merchantOid: "TZC1",
+            purpose: "tezgah-credit:pack",
+            amountMinor: 12_340,
+          },
+        ],
+        tezgahAppliedOids: [],
+      }),
+    );
+    expect(missing.gaps.map((row) => `${row.product}:${row.merchantOid}`)).toEqual([
+      "tezgah:TZP1",
+      "tezgah:TZC1",
+    ]);
+    const matched = evaluateClearedLicenseGaps(
+      snapshot({
+        orders: [
+          {
+            id: "po-pro",
+            userId: USER,
+            merchantOid: "TZP1",
+            purpose: "tezgah-license:pro",
+            amountMinor: 59_000,
+          },
+        ],
+        tezgahAppliedOids: ["TZP1"],
+      }),
+    );
+    expect(matched.gaps).toEqual([]);
+  });
 });

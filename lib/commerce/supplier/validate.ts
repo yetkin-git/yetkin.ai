@@ -315,7 +315,7 @@ export function parseImportBody(raw: unknown):
   const body = raw as Record<string, unknown>;
   const catalogItemId = typeof body.catalogItemId === "string" ? body.catalogItemId.trim() : "";
   if (!catalogItemId || catalogItemId.length > 64) {
-    return { ok: false, error: "Katalog kalemi seçilmelidir." };
+    return { ok: false, error: "Tedarik ürünü seçilmelidir." };
   }
   const targetMarginBps = body.targetMarginBps == null ? 1_500 : intField(body.targetMarginBps, 0, 9_000);
   if (targetMarginBps == null) {

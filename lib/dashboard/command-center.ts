@@ -144,7 +144,7 @@ function commerceCard(stores: CommandStoreRead): CommandCardModel {
       title: copy.commerceTitle,
       stats: [{ label: copy.commerceCount, value: "0" }],
       detail: copy.commerceNone,
-      href: "/panel/e-ticaret",
+      href: "/magazam/yeni",
       cta: copy.commerceOpenCta,
     };
   }

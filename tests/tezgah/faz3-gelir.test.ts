@@ -270,6 +270,8 @@ describe("PAKET 2 — YetkinCV ücretli yayın mührü (§4.3)", () => {
     ).toBe(true);
     // Yayın birimi lisans boşluğu taramasına da girer (para alındı, mühür açılmadı).
     expect(isClearedLicensePurpose(CAREER_PUBLICATION_PURPOSE)).toBe(true);
+    expect(isClearedLicensePurpose("tezgah-license:pro")).toBe(true);
+    expect(isClearedLicensePurpose("tezgah-credit:pack")).toBe(true);
     const gap = evaluateClearedLicenseGaps({
       orders: [
         {
@@ -358,6 +360,8 @@ describe("PAKET 3 — misafir ödeme ve hesap sahiplenme (§4.1)", () => {
     expect(route).not.toContain("provisionConfirmedAuthUser");
     // Sahipsiz satır niyeti iş modülündedir (rota yalnız çağırır).
     expect(readSrc("lib/tezgah/guest-checkout.ts")).toContain("userId: null");
+    expect(readSrc("lib/tezgah/guest-checkout.ts")).toContain("/fiyatlandirma?odeme=misafir-ok");
+    expect(readSrc("lib/tezgah/guest-checkout.ts")).not.toContain("buildPaytrMerchantBrowserReturnUrl");
     expect(
       WEB_ONLY_WRITE_ROUTES.some(
         (row) => row.method === "POST" && row.path === "/api/tezgah/guest-checkout",

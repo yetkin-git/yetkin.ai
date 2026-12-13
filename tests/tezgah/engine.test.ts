@@ -22,6 +22,7 @@ const ecommerce: TezgahGenerateRequest = {
   productName: "Pamuklu battaniye",
   category: "Anne ve bebek",
   features: "100 cm, yıkanabilir",
+  market: "trendyol",
 };
 
 describe("tezgâh üretim motoru", () => {
@@ -32,6 +33,21 @@ describe("tezgâh üretim motoru", () => {
   it("ürün kartı ve teklif sistem metnini taşır; hibe genel yoldan çıkmıştır", () => {
     expect(tezgahSystemPrompt(ecommerce)).toContain("## SEO anahtar kelimeleri");
     expect(tezgahSystemPrompt(ecommerce)).toContain("ürün adından Trendyol ve Hepsiburada uyumlu alt kategoriyi belirle");
+    expect(tezgahSystemPrompt(ecommerce)).toContain("en fazla 100 karakter");
+    expect(tezgahSystemPrompt(ecommerce)).toContain("2 gerçekçi müşteri sorusunu");
+    expect(tezgahSystemPrompt(ecommerce)).toContain("en ucuz");
+    expect(tezgahUserPrompt(ecommerce)).toContain("Satış kanalı: Trendyol");
+    expect(
+      tezgahSystemPrompt({ ...ecommerce, market: "amazon" }),
+    ).toContain("en fazla 200 karakter");
+    expect(
+      tezgahGenerateRequestSchema.safeParse({
+        tool: "ecommerce",
+        productName: "Pamuklu battaniye",
+        category: "Anne ve bebek",
+        features: "100 cm, yıkanabilir",
+      }).success,
+    ).toBe(true);
     expect(
       tezgahSystemPrompt({
         tool: "proposal",
@@ -172,5 +188,32 @@ describe("tezgâh üretim motoru", () => {
     expect(result.ok).toBe(true);
     expect(seen[0]?.user).toContain("Kategori boş.");
     expect(seen[0]?.system).toContain("tek kelimeyse");
+  });
+
+  it("ecommerce çıktısında kullanıcının yazmadığı fiyat ve garanti satırını düşürür", async () => {
+    const result = await generateTezgahOutput(
+      { actorId: "guest:203.0.113.41", guest: true, request: ecommerce },
+      {
+        now: () => NOW,
+        invoke: async () =>
+          okText(
+            [
+              "## Başlık",
+              "Pamuklu battaniye",
+              "## Ürün açıklaması",
+              "- 1499 TL",
+              "- 2 yıl garanti",
+              "- Yıkanabilir pamuk",
+            ].join("\n"),
+          ),
+      },
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      return;
+    }
+    expect(result.markdown).toContain("Yıkanabilir pamuk");
+    expect(result.markdown).not.toContain("1499");
+    expect(result.markdown).not.toMatch(/garanti/i);
   });
 });

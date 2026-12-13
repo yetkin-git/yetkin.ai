@@ -55,6 +55,7 @@ const PAYTR_MERCHANT_WALLET_RETURN_PATH = "/cuzdan";
  */
 export const PAYTR_RETURN_DESKS = [
   "tezgah",
+  "sitelerim",
   "e-ticaret",
   "hibe",
   "junior",

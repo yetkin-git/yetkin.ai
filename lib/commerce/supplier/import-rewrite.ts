@@ -109,7 +109,7 @@ export function buildSupplierRewriteMarkdown(input: SupplierRewriteInput): strin
     "",
     ...bullets,
     "",
-    `Satış metni mağaza dilinde kurulur; stok ve fiyat sunucu kayıtlarından gelir.`,
+    `Satış metni mağaza dilinde kurulur; stok ve fiyat sistem kayıtlarından gelir.`,
     "",
     "## SEO anahtar kelimeleri",
     `${category}, ${title.split(/\s+/).slice(0, 4).join(", ")}, mağaza vitrin, özgün açıklama`,
@@ -247,7 +247,7 @@ export async function assertSupplierFeedProductPublish(
     return {
       ok: false,
       status: 422,
-      error: "Tedarikçi katalog kaynağı yok; yayınlanamaz.",
+      error: "Tedarikçi ürün kaynağı yok; yayınlanamaz.",
     };
   }
   return assertSupplierCopyPublishGate({

@@ -172,6 +172,9 @@ describe("Masa 7 — technical-drawing istasyonu (62 → 89+)", () => {
     const marketParams = new URL(String(market), "https://yetkin.ai").searchParams;
     expect(marketParams.get("products") ?? "").toContain("Meşe raf");
     expect(marketParams.get("products") ?? "").toContain("120×80×40");
+    expect(marketParams.get("products") ?? "").toContain("Kategori: Genel");
+    expect(marketParams.get("products") ?? "").toContain("Olcu:");
+    expect(marketParams.get("products") ?? "").toContain("Malzeme:");
 
     const preview = readSrc("components/tezgah/pro-studio-preview.tsx");
     expect(preview).toContain("data-drawing-saas-handoff");

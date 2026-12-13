@@ -7,9 +7,11 @@ import {
   generateTezgahOutput,
   TEZGAH_PROPOSAL_MAX_OUTPUT_TOKENS,
 } from "@/lib/tezgah/engine";
+import { TEZGAH_DELIVERY_SIGNATURE, withTezgahDeliverySignature } from "@/lib/tezgah/delivery-signature";
 import { applyPriceShield, inventsMoney } from "@/lib/tezgah/guard/price-shield";
-import { tezgahSystemPrompt } from "@/lib/tezgah/prompts";
+import { tezgahSystemPrompt, tezgahUserPrompt } from "@/lib/tezgah/prompts";
 import { buildProposalDocx, buildProposalPdf, proposalMarkdownToBlocks } from "@/lib/tezgah/proposal/document";
+import { proposalSharePayload } from "@/lib/tezgah/proposal/share";
 import {
   consumeTezgahQuota,
   peekTezgahQuota,
@@ -17,7 +19,7 @@ import {
   resetTezgahQuotaForTests,
 } from "@/lib/tezgah/quota";
 import { resetTezgahEntitlementReadersForTests, setTezgahEntitlementReadersForTests } from "@/lib/tezgah/paid-lane";
-import { tezgahGenerateRequestSchema } from "@/lib/tezgah/schema";
+import { TEZGAH_PROPOSAL_FIELD_LIMITS, tezgahGenerateRequestSchema } from "@/lib/tezgah/schema";
 
 const NOW = new Date("2026-11-14T12:00:00+03:00");
 const MEMBER = "user_proposal_station";
@@ -145,7 +147,33 @@ describe("proposal istasyonu — kota, kalkan, teslimat", () => {
         expertise: "Tasarım",
         deliveryMode: "standard",
       }),
+    ).toContain("Türkiye B2B ticari teklif");
+    expect(
+      tezgahSystemPrompt({
+        tool: "proposal",
+        jobPost: "Site yenileme",
+        expertise: "Tasarım",
+        deliveryMode: "standard",
+      }),
     ).toContain("## Kapsam & Teslimat Adımları");
+    expect(
+      tezgahUserPrompt({
+        tool: "proposal",
+        jobPost: "Site yenileme",
+        expertise: "Tasarım",
+        deliveryMode: "standard",
+        senderCompany: "Marmara Dijital",
+        budgetOrTimeline: "45.000 TL + KDV, 3 hafta",
+      }),
+    ).toContain("Teklif veren firma: Marmara Dijital");
+    expect(
+      tezgahUserPrompt({
+        tool: "proposal",
+        jobPost: "Site yenileme",
+        expertise: "Tasarım",
+        deliveryMode: "standard",
+      }),
+    ).toContain("Fiyatlandırma keşif toplantısı sonrası netleştirilecektir");
     expect(
       tezgahSystemPrompt({
         tool: "proposal",
@@ -166,6 +194,21 @@ describe("proposal istasyonu — kota, kalkan, teslimat", () => {
     expect(tezgahGenerateRequestSchema.safeParse({ ...proposalRequest, deliveryMode: "b2b" }).success).toBe(
       true,
     );
+    expect(
+      tezgahGenerateRequestSchema.safeParse({
+        ...proposalRequest,
+        expertise: "x".repeat(TEZGAH_PROPOSAL_FIELD_LIMITS.expertise),
+        senderCompany: "Marmara Dijital",
+        clientCompany: "Anadolu Metal",
+        budgetOrTimeline: "45.000 TL + KDV, 3 hafta",
+      }).success,
+    ).toBe(true);
+    expect(
+      tezgahGenerateRequestSchema.safeParse({
+        ...proposalRequest,
+        expertise: "x".repeat(TEZGAH_PROPOSAL_FIELD_LIMITS.expertise + 1),
+      }).success,
+    ).toBe(false);
 
     const markdown = [
       "## Yönetici Özeti",
@@ -183,6 +226,16 @@ describe("proposal istasyonu — kota, kalkan, teslimat", () => {
     expect(pdf.byteLength).toBeGreaterThan(40);
     expect(String.fromCharCode(docx[0]!, docx[1]!)).toBe("PK");
     expect(String.fromCharCode(pdf[0]!, pdf[1]!, pdf[2]!, pdf[3]!)).toBe("%PDF");
+
+    const signed = withTezgahDeliverySignature(markdown);
+    expect(signed).toContain(TEZGAH_DELIVERY_SIGNATURE);
+    const customerDocx = buildProposalDocx(signed);
+    expect(customerDocx.byteLength).toBeGreaterThan(40);
+    expect(Buffer.from(customerDocx).includes(Buffer.from("yetkin.ai Tezgâhı"))).toBe(false);
+    const share = proposalSharePayload(signed);
+    expect(share.whatsappHref.startsWith("https://wa.me/?text=")).toBe(true);
+    expect(share.mailtoHref.startsWith("mailto:?subject=")).toBe(true);
+    expect(share.whatsappHref).not.toContain(encodeURIComponent(TEZGAH_DELIVERY_SIGNATURE));
   });
 
   it("proposal üretimi yükseltilmiş token tavanı ve kalkan kullanır", async () => {
@@ -251,13 +304,17 @@ describe("proposal UI sözleşmesi", () => {
     const workbench = readSrc("components/tezgah/workbench.tsx");
     expect(workbench).toContain("Word (.docx) İndir");
     expect(workbench).toContain("PDF İndir");
+    expect(workbench).toContain("WhatsApp ile Gönder");
+    expect(workbench).toContain("E-posta ile Gönder");
     expect(workbench).toContain("YetkinCV Portföyüne Kanıt Olarak Ekle");
     expect(workbench).toContain("Bu Proje Kapsamıyla Hibe Ara");
     expect(workbench).toContain("proposalHibeAnalysisHref");
     expect(workbench).toContain("buildProposalDocx");
+    expect(workbench).toContain("mergeQuotaPatch");
+    expect(workbench).toContain("TEZGAH_PROPOSAL_FIELD_LIMITS");
     const upgrade = readSrc("components/tezgah/upgrade-card.tsx");
     expect(upgrade).toContain("30 günlük erişim paketi");
-    expect(upgrade).toContain("Her ayın 1");
+    expect(upgrade).toContain("Otomatik yenileme yok");
     expect(upgrade).not.toContain("İstanbul gece yarısında yenilenir");
   });
 });

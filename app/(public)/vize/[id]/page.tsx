@@ -188,7 +188,7 @@ export default async function PublicTalentPage({
                 Ücretsiz mühürde özet kart basılır; tam kart + paylaşım rozeti ödenince açılır. */}
             {seal.published ? (
               <>
-                <YetkinCvCard card={seal} />
+                <YetkinCvCard card={seal} embedStudioActions={false} />
                 <Card>
                   <p className="text-sm font-medium" data-seal-hmac={hmac.valid ? "valid" : hmac.present ? "invalid" : "legacy"}>
                     {hmac.valid

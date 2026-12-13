@@ -7,19 +7,14 @@ import {
   TETKIK_TTFB_BUDGET_MS,
   type TetkikCheckId,
 } from "@/lib/tezgah/tetkik/rubric";
+import { scoreTone } from "@/lib/tezgah/tetkik/analysis";
 import type { TetkikCheck, TetkikReport } from "@/lib/tezgah/tetkik/types";
 
 export type HealthTone = "good" | "warn" | "bad";
 
-/** 80+ yeşil, 50-79 kehribar, <50 kırmızı. */
+/** 75+ yeşil, 45–74 kehribar, 45 altı kırmızı. `scoreTone` ile aynı tablo. */
 export function healthScoreTone(score: number): HealthTone {
-  if (score >= 80) {
-    return "good";
-  }
-  if (score >= 50) {
-    return "warn";
-  }
-  return "bad";
+  return scoreTone(score);
 }
 
 const TONE_STYLES: Record<
@@ -39,7 +34,7 @@ const TONE_STYLES: Record<
     bg: "bg-[var(--emerald)]",
     softBg: "bg-emerald-50/70 border-emerald-200/80",
     badge: "bg-emerald-100 text-emerald-800 ring-emerald-200",
-    label: "Güçlü Sağlık",
+    label: "Güçlü",
   },
   warn: {
     stroke: "stroke-amber-500",
@@ -492,7 +487,7 @@ export function TetkikSerpPreview({ report }: { report: TetkikReport }) {
     : `${siteName} — Sayfa başlığı (<title>) tanımlanmamış`;
   const displayDesc = rawDesc
     ? truncateText(rawDesc, mode === "desktop" ? 160 : 125)
-    : "Meta açıklama (<meta description>) bulunamadı. Google arama sonuçlarında sayfanızdan rastgele bir metin parçası gösterebilir.";
+    : "Meta açıklama (<meta description>) bulunamadı. Google arama sonuçlarında sayfandan rastgele bir metin parçası gösterebilir.";
 
   return (
     <section

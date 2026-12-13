@@ -80,6 +80,8 @@ export function tetkikUserPrompt(input: {
         snippet.ctaTexts.length > 0
           ? snippet.ctaTexts.map((text) => clip(text, 80))
           : [TETKIK_COPY_UNDEFINED],
+      canonical: clip(snippet.canonical, 180) || TETKIK_COPY_UNDEFINED,
+      ogTitle: clip(snippet.ogTitle, 120) || TETKIK_COPY_UNDEFINED,
     },
     ...(input.techSeo
       ? {

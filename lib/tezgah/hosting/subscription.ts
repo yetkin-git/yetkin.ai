@@ -12,6 +12,7 @@ import {
   computeHostedSiteGrant,
   HOSTED_SITE_CATALOG_MODULE,
   HOSTED_SITE_PLANS,
+  HOSTED_SITE_RETURN_DESK,
   hostedSiteOrderPurpose,
   hostedSiteTierRank,
   parseHostedSiteOrderPurpose,
@@ -34,7 +35,7 @@ import {
  * işlemde eklenir. Aynı `merchantOid` ikinci kez süre veya hak açmaz.
  */
 
-export const HOSTED_SITE_RETURN_DESK = "tezgah" as const;
+export { HOSTED_SITE_RETURN_DESK };
 
 export type HostedSiteCheckoutInput = {
   userId: string;

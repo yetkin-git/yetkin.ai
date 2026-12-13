@@ -10,6 +10,7 @@ import {
   buildCitizenLoginHref,
   buildPasswordResetRedirectTo,
   buildSignupEmailRedirectTo,
+  isPurchaseIntentNext,
   isSafeAuthNextPath,
   markSignupFirstValueLanding,
   resolveAuthCallbackNext,
@@ -43,11 +44,25 @@ describe("Auth redirect sicili", () => {
     expect(isSafeAuthNextPath("/magazam")).toBe(true);
     expect(isSafeAuthNextPath("/e-ticaret")).toBe(true);
     expect(isSafeAuthNextPath("/panel/e-ticaret")).toBe(true);
+    expect(isSafeAuthNextPath("/fiyatlandirma")).toBe(true);
+    expect(isSafeAuthNextPath("/kasa")).toBe(true);
+    expect(isSafeAuthNextPath("/kasa/donus")).toBe(true);
+    expect(isPurchaseIntentNext("/fiyatlandirma")).toBe(true);
+    expect(isPurchaseIntentNext("/kasa")).toBe(true);
+    expect(isPurchaseIntentNext("/e-ticaret?plan=growth")).toBe(true);
+    expect(isPurchaseIntentNext("/panel/e-ticaret")).toBe(true);
+    expect(isPurchaseIntentNext("/tezgah")).toBe(false);
+    expect(isPurchaseIntentNext("/dashboard")).toBe(false);
     expect(isSafeAuthNextPath("/hibe")).toBe(true);
     expect(buildCitizenLoginHref("/hibe")).toBe("/login?next=%2Fhibe");
     expect(resolvePostLoginPath("/hibe?sekme=analiz")).toBe("/hibe?sekme=analiz");
     expect(resolvePostLoginPath("/panel/hibe?sekme=evil&fikir=Depo+yazılımı")).toBe(
       `/panel/hibe?${new URLSearchParams({ fikir: "Depo yazılımı" }).toString()}`,
+    );
+    expect(resolvePostLoginPath("/panel/hibe?mod=agency")).toBe("/panel/hibe?mod=agency");
+    expect(resolvePostLoginPath("/panel/hibe?mod=evil")).toBe("/panel/hibe");
+    expect(buildCitizenLoginHref("/panel/hibe?mod=agency")).toBe(
+      "/login?next=%2Fpanel%2Fhibe%3Fmod%3Dagency",
     );
     expect(resolvePostLoginPath("/panel/e-ticaret?sekme=havuz")).toBe("/panel/e-ticaret?sekme=havuz");
     expect(resolvePostLoginPath("/vize/abc123")).toBe("/vize/abc123");
@@ -104,12 +119,12 @@ describe("Auth redirect sicili", () => {
 
     // Signup + varsayılan hedef → ilk değer anı.
     expect(resolveAuthCallbackNext({ next: "/dashboard", type: "signup" })).toBe(
-      "/tezgah?tool=proposal&ilk=1",
+      "/tezgah?tool=tetkik&ilk=1",
     );
-    expect(resolveAuthCallbackNext({ type: "signup" })).toBe("/tezgah?tool=proposal&ilk=1");
+    expect(resolveAuthCallbackNext({ type: "signup" })).toBe("/tezgah?tool=tetkik&ilk=1");
     // Açık yön denemesi de güvenli hedefe düşer.
     expect(resolveAuthCallbackNext({ next: "https://evil.example", type: "signup" })).toBe(
-      "/tezgah?tool=proposal&ilk=1",
+      "/tezgah?tool=tetkik&ilk=1",
     );
 
     // Özel hedef korunur (kullanıcı ne istediyse oraya gider).
@@ -126,7 +141,7 @@ describe("Auth redirect sicili", () => {
 
     // `ilk` işaretçisi yalnız varsayılan Tezgâh hedefinde eklenir.
     expect(markSignupFirstValueLanding({ next: "/tezgah", type: "signup" })).toBe(
-      "/tezgah?tool=proposal&ilk=1",
+      "/tezgah?tool=tetkik&ilk=1",
     );
     expect(markSignupFirstValueLanding({ next: "/e-ticaret", type: "signup" })).toBe("/e-ticaret");
     expect(markSignupFirstValueLanding({ next: "/tezgah" })).toBe("/tezgah");

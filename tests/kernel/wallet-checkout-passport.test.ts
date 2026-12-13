@@ -81,7 +81,9 @@ describe("Dron cüzdan HMAC kasa pasaportu", () => {
     expect(kasaReturnHref("junior")).toBe("/junior");
     expect(kasaReturnHref("cuzdan")).toBe("/cuzdan");
     expect(kasaReturnLabel("e-ticaret")).toBe("E-Ticaret Paneline Geç");
-    expect(kasaReturnLabel("tezgah")).toBe("Tezgâh Pro'ya Dön");
+    expect(kasaReturnLabel("tezgah")).toBe("Tezgâh'a Dön");
+    expect(kasaReturnLabel("sitelerim")).toBe("Sitelerime Dön");
+    expect(kasaReturnHref("sitelerim")).toBe("/tezgah/sitelerim");
     expect(kasaReturnLabel("junior")).toBe("Junior Derslerine Geç");
     // Tanınmayan masa güvenli varsayılana düşer.
     expect(kasaReturnHref("uydurma")).toBe("/tezgah");

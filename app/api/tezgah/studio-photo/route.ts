@@ -40,6 +40,8 @@ export async function POST(request: Request) {
     const result = await generateStudioPhotoPack({
       actorId: actor.userId,
       guest: actor.guest,
+      email: user.email,
+      emailConfirmedAt: user.emailConfirmedAt,
       request: parsed.data,
       commandKey: command.key,
     });

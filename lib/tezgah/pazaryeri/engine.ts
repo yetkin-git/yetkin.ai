@@ -9,6 +9,7 @@ import { consumeTezgahQuota, peekTezgahQuota, refundTezgahQuota, settleTezgahSlo
 import { PAZARYERI_FILENAME, pazaryeriMarket, type PazaryeriId } from "@/lib/tezgah/pazaryeri/copy";
 import { buildPazaryeriTable, clipPazaryeriTitle, type PazaryeriCsvInput } from "@/lib/tezgah/pazaryeri/csv";
 import {
+  describePazaryeriProductsIssue,
   formatPriceTlCell,
   parsePazaryeriProducts,
   readPazaryeriCopy,
@@ -184,7 +185,7 @@ export async function generatePazaryeriCatalog(
     const quota = await open();
     return {
       ok: false,
-      error: "Alanları kısa ve net doldur.",
+      error: describePazaryeriProductsIssue(parsed.data.products) ?? "Alanları kısa ve net doldur.",
       status: 400,
       remaining: quota.remaining,
       limit: quota.limit,

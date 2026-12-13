@@ -2,7 +2,11 @@ import "server-only";
 
 import { fetchPublicHomepage, type FetchPublicHomepageDeps } from "@/lib/tezgah/tetkik/fetch-html";
 import { inspectTetkikUrl, TetkikAccessError } from "@/lib/tezgah/tetkik/guard";
-import { TETKIK_REJECTED_MESSAGE } from "@/lib/tezgah/tetkik/rubric";
+import {
+  TETKIK_BLOCKED_MESSAGE,
+  TETKIK_REJECTED_MESSAGE,
+  TETKIK_TIMEOUT_MESSAGE,
+} from "@/lib/tezgah/tetkik/rubric";
 import { scoreHomepageHtml, topOpenTetkikGaps } from "@/lib/tezgah/tetkik/score";
 
 export type B2bTetkikMeasure =
@@ -45,8 +49,16 @@ export async function measurePublicTetkik(
       })),
     };
   } catch (error) {
-    if (error instanceof TetkikAccessError && error.kind === "rejected") {
-      return { ok: false, error: TETKIK_REJECTED_MESSAGE };
+    if (error instanceof TetkikAccessError) {
+      if (error.kind === "rejected") {
+        return { ok: false, error: TETKIK_REJECTED_MESSAGE };
+      }
+      if (error.kind === "blocked") {
+        return { ok: false, error: TETKIK_BLOCKED_MESSAGE };
+      }
+      if (error.kind === "timeout") {
+        return { ok: false, error: TETKIK_TIMEOUT_MESSAGE };
+      }
     }
     return { ok: false, error: "Site okunamadı. Adresi kontrol edip yeniden dene." };
   }

@@ -208,8 +208,8 @@ describe("Masa 8 — saas-builder istasyonu (68 → 89+)", () => {
     expect(params.get("businessName") ?? "").toContain("Desi");
     expect(params.get("services") ?? "").toContain("Kargo desi");
     expect(params.get("sector")).toBe("eticaret");
-    expect(saasBuilderEcommerceHref(true)).toBe("/panel/e-ticaret");
-    expect(saasBuilderEcommerceHref(false)).toContain("/register?next=");
+    expect(saasBuilderEcommerceHref(true)).toBe("/tezgah?tool=ecommerce");
+    expect(saasBuilderEcommerceHref(false)).toBe("/tezgah?tool=ecommerce");
 
     const preview = readSrc("components/tezgah/pro-studio-preview.tsx");
     expect(preview).toContain("data-saas-bridges");

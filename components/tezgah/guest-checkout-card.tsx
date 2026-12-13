@@ -15,6 +15,7 @@ import {
   type CheckoutBillingFormState,
 } from "@/lib/kernel/identity/billing-info";
 import { readPaytrIframeSrcFromCheckout } from "@/lib/kernel/payments/paytr/iframe-embed";
+import { TEZGAH_PRO_MONTHLY_CREDITS } from "@/lib/tezgah/catalog";
 import { withRailApiVersion } from "@/lib/ui/rail-client-fetch";
 
 /**
@@ -139,7 +140,7 @@ export function TezgahGuestCheckoutCard() {
           </p>
           <h3 className="mt-1 text-base font-semibold text-[var(--foreground)]">
             {priceLabel
-              ? `Tezgâh Pro — 30 günlük erişim paketi · 500 kredi (otomatik yenileme yok) · ${priceLabel}`
+              ? `Tezgâh Pro — 30 günlük erişim paketi · ${TEZGAH_PRO_MONTHLY_CREDITS} kredi (otomatik yenileme yok) · ${priceLabel}`
               : "Liste fiyatı yükleniyor"}
           </h3>
         </div>

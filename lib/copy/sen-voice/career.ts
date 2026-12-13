@@ -75,8 +75,10 @@ export const CAREER_SEN = {
   /** Oturumsuz Kariyer — kişisel vize defteri yok. */
   publicRoom: {
     eyebrow: "Kariyer",
-    title: "Kariyer",
+    title: "Yapay Zekâ CV Stüdyosu ve Doğrulanmış Yetkinlik Kartı",
     lead: "YetkinCV, rozet ve açık ilanlar. Uygulamalı vaka testini çöz, doğrulanabilir puanını CV'ne ekle. Bu sayfa herkese açıktır; giriş yapınca kendi puanın açılır.",
+    examCta: "Ücretsiz Yetkinlik Testini Başlat",
+    examHref: "/login?next=%2Fcareer%23yetkincv",
     sampleEyebrow: "Örnek kart",
     sampleTitle: "Örnek YetkinCV kartı",
     sampleNote:
@@ -94,7 +96,7 @@ export const CAREER_SEN = {
       "Vaka testini çöz. Puan 0–100 bu oturumda hesaplanır.",
       "Doğrulama kodu ve /vize bağı oluşur. Kayıt yoksa sayfa bunu açıkça söyler.",
     ],
-    verifyCta: "Sertifika doğrula",
+    verifyCta: "Sertifika Doğrula",
     academyCta: "YetkinCV testini aç",
     loginCta: "Giriş yap",
     coachNote:
@@ -169,11 +171,11 @@ export const CAREER_SEN = {
      */
     shareBarTitle: "Doğrulanmış Kartı Paylaş",
     shareBarLead: "Bağlantı herkese açıktır; oturum istemez. Doğrulama kartın kendisindedir.",
-    shareCopyLink: "Bağlantıyı Kopyala",
+    shareCopyLink: "Doğrulama Linkini Kopyala",
     shareCopied: "Kopyalandı",
     shareCopyFail: "Kopyalanamadı",
-    shareLinkedIn: "LinkedIn'e Ekle",
-    shareWhatsApp: "WhatsApp ile Paylaş",
+    shareLinkedIn: "LinkedIn'de Paylaş",
+    shareWhatsApp: "WhatsApp'ta Gönder",
     shareText: "Yetkinliğimi yetkin.ai üzerinde doğrulanabilir kartla kanıtladım.",
     shareTextNamed: (title: string) => `“${title}” rozetimi yetkin.ai üzerinde doğrulanabilir kartla kanıtladım.`,
   },

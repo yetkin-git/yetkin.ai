@@ -23,6 +23,7 @@ import {
   TEZGAH_PRO_MONTHLY_CREDITS,
 } from "@/lib/tezgah/catalog";
 import {
+  readHibeCatalogAmount,
   readTezgahPackAmount,
   resolveHibeDossierPrice,
   TEZGAH_CREDIT_UNIT,
@@ -34,6 +35,12 @@ import {
   PUBLIC_KURUMSAL_QUOTE_LABEL,
   type PriceHonesty,
 } from "@/lib/pricing/showcase-price";
+import { loadKurumsalOfferPrices } from "@/lib/sales/kurumsal-offers";
+import {
+  HOSTED_SITE_PERIOD_DAYS,
+  HOSTED_SITE_PLANS,
+} from "@/lib/tezgah/hosting/plans";
+import { HOSTED_SITE_TIERS } from "@/lib/tezgah/hosting/site-gate";
 
 export type PublicVitrineItem = {
   id: string;
@@ -70,11 +77,19 @@ export type PublicPricingVitrine = {
   tezgahPro: PublicVitrineItem;
   tezgahCreditPack: PublicVitrineItem;
   commerce: PublicVitrineItem;
-  /** Başlangıç, Büyüme, Kurumsal. Tutar katalog satırı; satır yoksa plan açılış tutarı. */
+  /** Başlangıç, Büyüme, E-Ticaret Kurumsal. Tutar katalog satırı; satır yoksa plan açılış tutarı. */
   commercePlans: readonly PublicVitrineItem[];
   grantDossier: PublicVitrineItem;
+  /**
+   * YetkinHibe Ajans / Danışman paketi (`hibe/agency`).
+   * Canlıysa tutar katalogdan; checkout paneldedir (`/panel/hibe?mod=agency`).
+   * Satır yoksa/pasifse `planned` — vitrin kartı basılmaz.
+   */
+  grantAgency: PublicVitrineItem;
   yetkinCv: PublicVitrineItem;
   kurumsal: PublicVitrineItem;
+  /** `tezgah/hosted-basit|standart|kurumsal`. Satır yoksa `planned`. */
+  hostedPlans: readonly PublicVitrineItem[];
 };
 
 const ZERO = toAmountMinor(0);
@@ -147,20 +162,75 @@ export async function loadPublicPricingVitrine(): Promise<PublicPricingVitrine> 
    * `hibe/dossier` birincil, `tezgah/grant-dossier` yedek). Kasa aynı fonksiyonu
    * çağırır; iki yüzey farklı satır görmez.
    */
-  const [tezgahPro, creditPackAmount, commerceEntry, grantDossierPrice, yetkinCvPublicationEntry, starterOffer, growthOffer, scaleOffer] =
-    await Promise.all([
-      catalog.findActiveEntry("tezgah", "pro"),
-      readTezgahPackAmount(),
-      catalog.findActiveEntry("commerce", "monthly"),
-      resolveHibeDossierPrice(),
-      catalog.findActiveEntry("career", "yetkincv-exam"),
-      resolveCommercePlanOffer(catalog, "starter"),
-      resolveCommercePlanOffer(catalog, "growth"),
-      resolveCommercePlanOffer(catalog, "scale"),
-    ]);
+  const [
+    tezgahPro,
+    creditPackAmount,
+    commerceEntry,
+    grantDossierPrice,
+    grantAgencyAmount,
+    yetkinCvPublicationEntry,
+    starterOffer,
+    growthOffer,
+    scaleOffer,
+    hostedBasit,
+    hostedStandart,
+    hostedKurumsal,
+    kurumsalOffers,
+  ] = await Promise.all([
+    catalog.findActiveEntry("tezgah", "pro"),
+    readTezgahPackAmount(),
+    catalog.findActiveEntry("commerce", "monthly"),
+    resolveHibeDossierPrice(),
+    readHibeCatalogAmount("agency"),
+    catalog.findActiveEntry("career", "yetkincv-exam"),
+    resolveCommercePlanOffer(catalog, "starter"),
+    resolveCommercePlanOffer(catalog, "growth"),
+    resolveCommercePlanOffer(catalog, "scale"),
+    catalog.findActiveEntry("tezgah", "hosted-basit"),
+    catalog.findActiveEntry("tezgah", "hosted-standart"),
+    catalog.findActiveEntry("tezgah", "hosted-kurumsal"),
+    loadKurumsalOfferPrices(),
+  ]);
+  const hostedEntries = {
+    basit: hostedBasit,
+    standart: hostedStandart,
+    kurumsal: hostedKurumsal,
+  } as const;
+  const hostedPlans: PublicVitrineItem[] = HOSTED_SITE_TIERS.map((tier) => {
+    const plan = HOSTED_SITE_PLANS[tier];
+    const entry = hostedEntries[tier];
+    return {
+      ...catalogItem({
+        id: `tezgah:${plan.unitKey}`,
+        code: `YAYIN-${tier.toUpperCase()}`,
+        title: plan.label,
+        summary: `Canlı yayın ${HOSTED_SITE_PERIOD_DAYS} gün. Tezgâh Pro ve üretim kredisi bu paketi açmaz.`,
+        lines: [...plan.features, `Tek seferlik ${HOSTED_SITE_PERIOD_DAYS} gün · otomatik yenileme yok`],
+        href: "/tezgah/sitelerim",
+        entry,
+        periodLabel: `${HOSTED_SITE_PERIOD_DAYS} gün`,
+      }),
+      facts: [
+        "yetkin.ai/v/adres canlı yayını bu pakettedir; ZIP indirme ayrı üründür.",
+        "Web Site Analizi (tetkik) bu paketten hak almaz.",
+        entry
+          ? `Tek seferlik ${HOSTED_SITE_PERIOD_DAYS} günlük yayın.`
+          : "Liste açılınca tutar burada görünür.",
+      ],
+    };
+  });
   const grantDossierEntry = grantDossierPrice
     ? { amountMinor: toAmountMinor(grantDossierPrice.amountMinor), isActive: true }
     : null;
+  const grantAgencyEntry =
+    grantAgencyAmount != null
+      ? { amountMinor: toAmountMinor(grantAgencyAmount), isActive: true }
+      : null;
+  const jobScreening = kurumsalOffers.jobScreening;
+  const jobScreeningLive =
+    jobScreening.honesty === "live" &&
+    jobScreening.amountMinor != null &&
+    jobScreening.amountMinor > 0;
   const creditPackEntry = creditPackAmount == null
     ? null
     : { amountMinor: toAmountMinor(creditPackAmount), isActive: true };
@@ -245,7 +315,9 @@ export async function loadPublicPricingVitrine(): Promise<PublicPricingVitrine> 
         lines: [
           `30 günlük pencerede ${TEZGAH_PRO_MONTHLY_CREDITS} üretim hakkı`,
           "Ücretsiz ay içi kullanım bu paketten düşülmez",
-          "Standart ve Kurumsal web siteleri bu paketle (veya tekil üretim kredisiyle) açılır",
+          "Standart ve Kurumsal web siteleri bu paketle (veya tekil üretim kredisiyle) üretilir ve ZIP olarak indirilir",
+          "Web Site Analizi (tetkik): hesap ve alan adı başına 1 ücretsiz analiz; Pro ek hak açmaz, devamı üretim kredisiyledir",
+          "Canlı site yayını (yetkin.ai/v/adres, özel alan) bu pakette yoktur — Sitelerim'den ayrı yayın paketi gerekir",
           "Word ve PDF indirmeleri hesap açmadan da açıktır; site ve mobil vitrin HTML/ZIP indirmesi üretim hakkı veya kredi harcar",
           "Tek seferlik ödeme · 30 gün · aylık otomatik yenileme yok",
         ],
@@ -258,6 +330,7 @@ export async function loadPublicPricingVitrine(): Promise<PublicPricingVitrine> 
         "Örnek: 200 ürün kartı, 150 teklif ve 150 reklam metni.",
         "Tek seferlik ödeme. Otomatik yenileme yok.",
         "İptal adımı gerekmez. Süre bitince ücret kesilmez.",
+        "Web Site Analizi ek hakkı yoktur. Canlı yayın ayrı Sitelerim paketidir.",
       ],
     },
     tezgahCreditPack: {
@@ -290,10 +363,33 @@ export async function loadPublicPricingVitrine(): Promise<PublicPricingVitrine> 
         "Ön tarama ve dosya hazırlanması, kurumun başvuru kararını belirlemez.",
       ],
     },
+    grantAgency: {
+      ...catalogItem({
+        id: "hibe:agency",
+        code: "HIBE-AJANS",
+        title: "YetkinHibe Ajans / Danışman Paketi",
+        summary: "Danışman ve ajans ekipleri için çoklu müşteri hibe masası. Tek seferlik ödeme.",
+        lines: [
+          "Ajans modunda çoklu müşteri profili",
+          "Müşteri–çağrı eşleştirme matrisi",
+          "Panelden tek seferlik satın alma",
+        ],
+        href: PUBLIC_SEN.hibe.agencyVitrineHref,
+        entry: grantAgencyEntry,
+      }),
+      facts: [
+        "Dosya paketinden ayrı üründür.",
+        grantAgencyEntry
+          ? `Tek seferlik ${formatMinorCompact(grantAgencyEntry.amountMinor, SETTLEMENT_CURRENCY)}.`
+          : "Satış açılınca tutar burada görünür.",
+        "Satın alma paneldedir; vitrin yalnızca keşif ve yönlendirmedir.",
+      ],
+      statusLabel: grantAgencyEntry ? "Tek seferlik" : "Şu an satışa kapalı",
+    },
     yetkinCv: {
       id: "career:yetkincv-exam",
       code: "YETKINCV",
-      title: "YetkinCV Uygulamalı Sınav",
+      title: "YetkinCV Doğrulama Kartı Yayını",
       summary: "Sınav, puan, SWOT ve 30/60/90 planı ücretsizdir. Puanı uygulamalı test belirler.",
       facts: [
         "Kapsam: uygulamalı test, puan, SWOT ve 30/60/90 planı.",
@@ -355,26 +451,30 @@ export async function loadPublicPricingVitrine(): Promise<PublicPricingVitrine> 
       },
     },
     commercePlans,
+    hostedPlans,
     kurumsal: {
       id: "kurumsal",
       code: "KURUMSAL",
-      title: "Kurumsal & Ajans Paketleri",
-      summary: "İlan, ağırlıklı test, kısa liste ve görüşme daveti. Ekip rozeti ile ajans lisansı aynı masada.",
+      title: "Kurumsal İlan ve Aday Eleme",
+      summary: "İlan, ağırlıklı test, kısa liste ve görüşme daveti. Çoklu mağaza için e-ticaret Kurumsal (Scale) planı.",
       facts: [
         "Kapsam: ilan, aday puanı, kısa liste ve görüşme daveti.",
-        "Aday eleme ödemesi onaylanınca ilan hakkın aynı gün açılır.",
-        "Ekip rozeti ve ajans için kapsamını yazarsın. Panelin dakikalar içinde açılır.",
+        jobScreeningLive
+          ? `Aday eleme paketi tek seferlik ${jobScreening.label}.`
+          : "Aday eleme ödemesi onaylanınca ilan hakkın aynı gün açılır.",
+        "Çoklu mağaza ihtiyacı e-ticaret Kurumsal (Scale) planındadır; ayrı ajans lisansı satılmaz.",
       ],
       lines: [
         "Aday eleme: ilan, puan, kısa liste ve görüşme daveti.",
-        "Ekip rozeti: 5 ve üzeri koltukta toplu yetkinlik ölçümü.",
-        "Ajans lisansı: 10 mağazaya kadar e-ticaret hesabı.",
+        "Ekip rozeti: 5 ve üzeri koltukta toplu yetkinlik ölçümü (teklif).",
+        "Çoklu mağaza: e-ticaret Kurumsal (Scale) veya teklif formu.",
       ],
-      href: "/kurumsal",
+      // Canlı eleme paketi → satın alma alanı; aksi hâlde teklif formu.
+      href: jobScreeningLive ? "/kurumsal#kurumsal-paket" : "/kurumsal",
       honesty: "live",
-      amountMinor: null,
-      priceLabel: PUBLIC_KURUMSAL_QUOTE_LABEL,
-      statusLabel: PUBLIC_KURUMSAL_QUOTE_LABEL,
+      amountMinor: jobScreeningLive ? toAmountMinor(jobScreening.amountMinor!) : null,
+      priceLabel: jobScreeningLive ? jobScreening.label : PUBLIC_KURUMSAL_QUOTE_LABEL,
+      statusLabel: jobScreeningLive ? "Tek seferlik" : PUBLIC_KURUMSAL_QUOTE_LABEL,
     },
   };
 }

@@ -44,7 +44,8 @@ function priceMajorOf(amountMinor: number | null): string | null {
 
 export default async function HibeVitrinePage() {
   let priceLabel: string | null = null;
-  let productNode = null;
+  let agencyPriceLabel: string | null = null;
+  const productNodes: NonNullable<ReturnType<typeof pricingProductJsonLd>>[] = [];
   const [session, vitrine] = await Promise.all([getSession(), loadPublicPricingVitrine().catch(() => null)]);
   if (vitrine?.grantDossier.honesty === "live") {
     priceLabel = vitrine.grantDossier.priceLabel;
@@ -53,7 +54,7 @@ export default async function HibeVitrinePage() {
      * seferlik dijital teslim olduğu için `monthly` **false** (B5 ile aynı kural).
      * Tutar yoksa şema basılmaz — Google'a "fiyatı var" demek dürüstlük ilkesini bozar.
      */
-    productNode = pricingProductJsonLd({
+    const dossierNode = pricingProductJsonLd({
       id: vitrine.grantDossier.id,
       name: vitrine.grantDossier.title,
       description: vitrine.grantDossier.summary,
@@ -61,11 +62,32 @@ export default async function HibeVitrinePage() {
       path: PAGE_SEO.hibe.path,
       monthly: false,
     });
+    if (dossierNode) {
+      productNodes.push(dossierNode);
+    }
+  }
+  if (
+    vitrine?.grantAgency.honesty === "live" &&
+    vitrine.grantAgency.amountMinor != null &&
+    vitrine.grantAgency.amountMinor > 0
+  ) {
+    agencyPriceLabel = vitrine.grantAgency.priceLabel;
+    const agencyNode = pricingProductJsonLd({
+      id: vitrine.grantAgency.id,
+      name: vitrine.grantAgency.title,
+      description: vitrine.grantAgency.summary,
+      priceMajor: priceMajorOf(vitrine.grantAgency.amountMinor),
+      path: PAGE_SEO.hibe.path,
+      monthly: false,
+    });
+    if (agencyNode) {
+      productNodes.push(agencyNode);
+    }
   }
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-8 px-4 py-8 sm:px-6">
-      <JsonLd data={jsonLdDocument([...(productNode ? [productNode] : []), faqPageJsonLd(FAQ)])} />
+      <JsonLd data={jsonLdDocument([...productNodes, faqPageJsonLd(FAQ)])} />
       <PageHeader
         eyebrow="YetkinHibe"
         title="İşletmen için açık hibe çağrılarını tara"
@@ -94,6 +116,33 @@ export default async function HibeVitrinePage() {
           </div>
         ) : null}
       </section>
+      {agencyPriceLabel ? (
+        <section
+          id={COPY.agencySectionId}
+          className="scroll-mt-24 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4"
+          data-hibe-agency-vitrine=""
+        >
+          <h2 className="text-lg font-semibold">YetkinHibe Ajans / Danışman Paketi</h2>
+          <p className="mt-2 text-sm leading-6">
+            Danışman ve ajans ekipleri için çoklu müşteri hibe masası. Tek seferlik ücret:{" "}
+            {agencyPriceLabel}. Satın alma panelde yapılır.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {session ? (
+              <LinkButton href={COPY.agencyPanelHref as Route}>{COPY.agencyMemberCta}</LinkButton>
+            ) : (
+              <>
+                <LinkButton href={buildCitizenRegisterHref(COPY.agencyPanelHref) as Route}>
+                  {COPY.agencyRegisterCta}
+                </LinkButton>
+                <LinkButton href={buildCitizenLoginHref(COPY.agencyPanelHref) as Route} variant="outline">
+                  {COPY.agencyLoginCta}
+                </LinkButton>
+              </>
+            )}
+          </div>
+        </section>
+      ) : null}
       <section>
         <h2 className="text-lg font-semibold">Sık sorulanlar</h2>
         <dl className="mt-3 space-y-3">
