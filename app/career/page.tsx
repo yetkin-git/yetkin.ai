@@ -15,6 +15,8 @@ import { SealShareGuideButtons, SealShareGuides } from "@/components/career/seal
 import { ApplicationStatusCards } from "@/components/career/application-status-cards";
 import { InterviewInvitePanel } from "@/components/career/interview-invite-panel";
 import { CareerContextualBridges } from "@/components/kernel/contextual-bridge-presets";
+import { LegalColophonStrip } from "@/components/legal/legal-colophon-strip";
+import { AppShell } from "@/components/shell/app-shell";
 import { parseBridgeKaynak, type BridgeKaynak } from "@/lib/kernel/contextual-bridge-params";
 import { loadCareerCv } from "@/lib/career/cv-store";
 import { listTezgahPortfolioForUser, loadTezgahOutputExamPrefill } from "@/lib/career/tezgah-portfolio";
@@ -86,11 +88,14 @@ export default async function CareerPage({
     Array.isArray(query.kaynak) ? query.kaynak[0] : query.kaynak,
   );
   return (
-    <SignedInCareerPage
-      hedef={hedef ?? null}
-      bridgeCameFrom={bridgeCameFrom}
-      fromOutput={fromOutput ?? null}
-    />
+    <AppShell>
+      <SignedInCareerPage
+        hedef={hedef ?? null}
+        bridgeCameFrom={bridgeCameFrom}
+        fromOutput={fromOutput ?? null}
+      />
+      <LegalColophonStrip />
+    </AppShell>
   );
 }
 

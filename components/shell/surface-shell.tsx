@@ -9,11 +9,14 @@ import { getSession } from "@/lib/kernel/auth/session";
 import { resolveSurfaceMode, SURFACE_MODE_COOKIE } from "@/lib/ui/surface-mode";
 
 /**
- * Çift kabuklu rota kabuğu (`/tezgah`, `/career`).
+ * Çift kabuklu rota kabuğu (`/tezgah`; misafir `/career` layout'u).
  *
  * `/e-ticaret`, `/hibe`, `/kurumsal` `app/(public)` altında olduğu için hep temiz üst menülü
- * kabuktadır. Tezgâh ve Kariyer aynı üst menüden açıldığında aynı kabukta kalmalı; koyu sol
- * Sidebar yalnız oturumlu çalışma modunda (`panel`) devreye girer.
+ * kabuktadır. Tezgâh aynı üst menüden açıldığında aynı kabukta kalmalı; koyu sol Sidebar
+ * yalnız oturumlu çalışma modunda (`panel`) devreye girer.
+ *
+ * Oturumlu `/career` kabuğu burada seçilmez — `app/career/page.tsx` doğrudan `AppShell`
+ * basar (`/panel/*` ve `/kurumsal/ilanlar` ile aynı Çalışma Alanı bütünlüğü).
  *
  * - Misafir → `PublicTopBar` kabuğu (oturum yoksa panel yok).
  * - Oturumlu + `vitrin` kipi (dış menüden gelmiş) → `PublicTopBar` kabuğu.

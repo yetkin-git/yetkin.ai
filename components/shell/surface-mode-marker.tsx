@@ -5,7 +5,8 @@ import { SURFACE_MODE_COOKIE, type SurfaceMode } from "@/lib/ui/surface-mode";
 
 /**
  * Görünmez işaretçi: hangi kabuk çizildiyse kipi çereze yazar. Böylece oturumlu kullanıcı
- * dış menüden `/tezgah` / `/career` açınca vitrin kabuğunda kalır; sidebar'dan açınca panelde.
+ * dış menüden `/tezgah` açınca vitrin kabuğunda kalır; sidebar'dan açınca panelde.
+ * Oturumlu `/career` çerezden bağımsız `AppShell` basar.
  */
 export function SurfaceModeMarker({ mode }: { mode: SurfaceMode }) {
   useEffect(() => {

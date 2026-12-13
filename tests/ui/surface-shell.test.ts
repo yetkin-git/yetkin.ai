@@ -19,13 +19,24 @@ describe("Kabuk tutarlılığı — /tezgah ve /career vitrin kabuğu", () => {
     expect(resolveSurfaceMode("bozuk", true)).toBe("panel");
   });
 
-  it("tezgâh ve kariyer yerleşimi doğrudan AppShell basmaz; SurfaceShell seçer", () => {
-    for (const layout of ["app/tezgah/layout.tsx", "app/career/layout.tsx"]) {
-      const src = readSrc(layout);
-      expect(src, layout).toContain("SurfaceShell");
-      expect(src, layout).not.toContain("<AppShell");
-      expect(src, layout).toContain("LegalColophonStrip");
-    }
+  it("tezgâh SurfaceShell seçer; oturumlu kariyer AppShell basar, misafir SurfaceShell kalır", () => {
+    const tezgah = readSrc("app/tezgah/layout.tsx");
+    expect(tezgah).toContain("SurfaceShell");
+    expect(tezgah).not.toContain("<AppShell");
+    expect(tezgah).toContain("LegalColophonStrip");
+
+    const careerLayout = readSrc("app/career/layout.tsx");
+    expect(careerLayout).toContain("SurfaceShell");
+    expect(careerLayout).not.toContain("<AppShell");
+    expect(careerLayout).toContain("LegalColophonStrip");
+    expect(careerLayout).toContain("getSession");
+
+    const careerPage = readSrc("app/career/page.tsx");
+    expect(careerPage).toContain("<AppShell>");
+    expect(careerPage).toContain("SignedInCareerPage");
+    expect(careerPage).toContain("PublicCareerPanel");
+    expect(careerPage).toContain("LegalColophonStrip");
+
     const shell = readSrc("components/shell/surface-shell.tsx");
     expect(shell).toContain("PublicTopBar");
     expect(shell).toContain("AppShell");
