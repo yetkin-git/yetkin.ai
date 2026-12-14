@@ -65,6 +65,7 @@ export const ADMIN_OPS_SURFACE_PATH = "/admin/ops" as const;
 export const ADMIN_OPS_GRANT_PATH = "/api/admin/ops/grant" as const;
 export const ADMIN_OPS_REVOKE_PATH = "/api/admin/ops/certificate-revoke" as const;
 export const ADMIN_OPS_GAP_REFUND_PATH = "/api/admin/ops/license-gap-refund" as const;
+export const ADMIN_OPS_GAP_HEAL_PATH = "/api/admin/ops/license-gap-heal" as const;
 /** B2B fırsat motoru. Yeni oda değildir; `/admin` sığınağının altıdır. */
 export const ADMIN_B2B_SURFACE_PATH = "/admin/b2b" as const;
 /** Otonom outreach kokpiti. Yeni oda değildir; `/admin` sığınağının altıdır. */

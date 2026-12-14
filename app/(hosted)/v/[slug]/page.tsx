@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { buildHostedSiteJsonLd } from "@/lib/tezgah/hosting/json-ld";
 import { loadPublicHostedSite } from "@/lib/tezgah/hosting/store";
 import { isHostedSiteLive } from "@/lib/tezgah/hosting/site-gate";
 import { parseSiteMeta } from "@/lib/tezgah/hosting/site-meta";
@@ -19,6 +20,9 @@ import { parseSiteMeta } from "@/lib/tezgah/hosting/site-meta";
  * `allow-same-origin` **yoktur**; betik çalışmaz, çerez ve oturum okunamaz.
  * Yalnız dış bağlantı ve WhatsApp formu için `allow-popups` / `allow-forms` açıktır
  * (Tezgâh önizlemesiyle aynı küme). Platform çerçevesini örtmek için katman tam ekrandır.
+ *
+ * SEO: `generateMetadata` + üst katmanda JSON-LD (`site_meta`). Yapılandırılmış veri
+ * iframe dışında basılır; sandbox gövde güvenliği bozulmaz.
  */
 export const dynamic = "force-dynamic";
 
@@ -68,8 +72,14 @@ export default async function HostedSitePage({ params }: { params: Promise<{ slu
     return <NotLiveScreen />;
   }
   const meta = parseSiteMeta(site.siteMeta);
+  const jsonLd = buildHostedSiteJsonLd(meta, slug);
   return (
     <main className="fixed inset-0 z-[60] bg-white" data-hosted-site="live">
+      <script
+        type="application/ld+json"
+        data-hosted-site-jsonld=""
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <iframe
         title={meta.title ?? meta.businessName ?? "Site"}
         sandbox={SITE_SANDBOX}

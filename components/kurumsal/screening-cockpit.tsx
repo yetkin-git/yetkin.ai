@@ -20,6 +20,8 @@ import {
   type CheckoutBillingFormState,
 } from "@/lib/kernel/identity/billing-info";
 import { readPaytrIframeSrcFromCheckout } from "@/lib/kernel/payments/paytr/iframe-embed";
+import { TALENT_DIRECTORY_PATH } from "@/lib/career/talent-directory";
+import type { KurumsalOfferQuote } from "@/lib/sales/kurumsal-offers";
 import {
   isKurumsalTaxNumber,
   KURUMSAL_CRITERIA_MAX,
@@ -35,11 +37,23 @@ import {
   type KurumsalSkillOption,
   type OwnerJobView,
 } from "@/lib/sales/kurumsal-screening";
-import type { KurumsalOfferQuote } from "@/lib/sales/kurumsal-offers";
 import { parseRailClientJson } from "@/lib/ui/parse-rail-json";
 import { withRailApiVersion } from "@/lib/ui/rail-client-fetch";
 
 const OPENING_WEIGHTS = ["50", "30", "20"] as const;
+
+function inviteStatusLabel(row: OwnerJobView["applicants"][number]): string {
+  if (!row.invited) {
+    return "";
+  }
+  if (row.inviteStatus === "ACCEPTED") {
+    return row.inviteRespondedAtLabel ? `Kabul Etti · ${row.inviteRespondedAtLabel}` : "Kabul Etti";
+  }
+  if (row.inviteStatus === "DECLINED") {
+    return row.inviteRespondedAtLabel ? `Reddetti · ${row.inviteRespondedAtLabel}` : "Reddetti";
+  }
+  return "Yanıt Bekliyor";
+}
 
 function presetWeights(skills: readonly KurumsalSkillOption[]): Record<string, string> {
   const weights: Record<string, string> = {};
@@ -386,6 +400,11 @@ export function KurumsalScreeningCockpit({
           cameFrom={bridgeCameFrom}
           position={jobs.find((job) => job.isActive)?.title ?? null}
         />
+        <div className="mb-4 flex flex-wrap gap-2" data-kurumsal-vitrin-bridge="">
+          <a href={TALENT_DIRECTORY_PATH} className={buttonClassName("outline", "sm")}>
+            Yetenek Vitrininde Aday Ara
+          </a>
+        </div>
         <Card eyebrow="Adım 1 · İlanı kur" title="İş ilanı ve yetkinlik ağırlığı">
           <p className="text-sm leading-6 text-[var(--foreground)]">
             İlan, paylaştığın adresten başvuru alır. Aday, seçtiğin yetkinliklerin YetkinCV vaka testini çevrim içi
@@ -818,15 +837,23 @@ export function KurumsalScreeningCockpit({
                                 Doğrulama bağı
                               </a>
                             ) : null}
-                            {row.invitable ? (
+                            {row.invitable && !row.invited ? (
                               <button
                                 type="button"
                                 className="mt-1 block text-xs font-semibold text-[var(--safir)] disabled:text-[var(--muted)]"
-                                disabled={jobActionPending || row.invited}
+                                disabled={jobActionPending}
                                 onClick={() => void inviteApplicant(selected, row.id)}
                               >
-                                {row.invited ? "Görüşmeye çağrıldı" : "Görüşmeye çağır"}
+                                Görüşmeye çağır
                               </button>
+                            ) : null}
+                            {row.invited ? (
+                              <span
+                                className="mt-1 block text-xs font-semibold text-[var(--foreground)]"
+                                data-kurumsal-invite-status={row.inviteStatus ?? "PENDING"}
+                              >
+                                {inviteStatusLabel(row)}
+                              </span>
                             ) : null}
                           </td>
                         </tr>

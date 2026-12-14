@@ -23,8 +23,14 @@ import { withRailApiVersion } from "@/lib/ui/rail-client-fetch";
 import { PROFILE_BILLING_SURFACE_HREF } from "@/lib/kernel/identity/types";
 import type { OwnerBoard, OwnerSiteView } from "@/lib/tezgah/hosting/owner-board";
 import {
+  DEFAULT_DOMAIN_A_TARGET,
+  DEFAULT_DOMAIN_CNAME_TARGET,
+} from "@/lib/tezgah/hosting/domain-targets";
+import {
   formatHostedRevisionQuotaRemaining,
   formatHostedSubscriptionEndsAt,
+  hostedSubscriptionDaysRemaining,
+  hostedSubscriptionExpiryUrgent,
 } from "@/lib/tezgah/hosting/site-display";
 
 const CLAIM_OUTPUT_MAX = 80_000;
@@ -81,6 +87,16 @@ function focusHostedSiteCard(slug: string) {
   }
 }
 
+function focusHostedRenewal(slug: string) {
+  const el = document.querySelector(
+    `[data-hosted-site-card="${CSS.escape(slug)}"] [data-hosted-renewal-section]`,
+  );
+  if (el instanceof HTMLElement) {
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    focusHostedSiteCard(slug);
+  }
+}
+
 function findOwnedSlugByTitle(board: OwnerBoard, title: string): string | null {
   const needle = title.trim();
   if (!needle) {
@@ -100,6 +116,7 @@ type DomainResult = {
   domain: string;
   targets: { cname: string; a: string };
   provider: string;
+  providerError?: string;
 };
 
 type PaySelection = { slug: string; tier: string };
@@ -128,21 +145,32 @@ function SiteCard({
   const [quota, setQuota] = useState(site.revisionQuotaRemaining);
   const [live, setLive] = useState(site.live);
   const [status, setStatus] = useState(site.status);
-  const [busy, setBusy] = useState<"revise" | "approve" | "domain" | "visibility" | "delete" | null>(
-    null,
-  );
+  const [busy, setBusy] = useState<
+    "revise" | "approve" | "domain" | "visibility" | "delete" | "seo" | null
+  >(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [domain, setDomain] = useState(site.customDomain ?? "");
   const [domainResult, setDomainResult] = useState<DomainResult | null>(null);
+  const [seoTitle, setSeoTitle] = useState(site.seoTitle);
+  const [seoDescription, setSeoDescription] = useState(site.seoDescription);
 
   useEffect(() => {
     setLive(site.live);
     setStatus(site.status);
     setDraft(site.draftHtml);
     setQuota(site.revisionQuotaRemaining);
-  }, [site.live, site.status, site.draftHtml, site.revisionQuotaRemaining]);
+    setSeoTitle(site.seoTitle);
+    setSeoDescription(site.seoDescription);
+  }, [
+    site.live,
+    site.status,
+    site.draftHtml,
+    site.revisionQuotaRemaining,
+    site.seoTitle,
+    site.seoDescription,
+  ]);
 
   // Yayındayken / durum değişince tutarsız silme onayını bırakma.
   useEffect(() => {
@@ -246,6 +274,28 @@ function SiteCard({
     onDeleted(site.slug);
   }
 
+  async function saveSeo() {
+    setBusy("seo");
+    setError("");
+    setMessage("");
+    const result = await postJson<{ slug: string; siteMeta: { title?: string; description?: string } }>(
+      "/api/tezgah/dukkan/site-meta",
+      { slug: site.slug, title: seoTitle, description: seoDescription },
+    );
+    setBusy(null);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    setSeoTitle(result.data.siteMeta.title ?? "");
+    setSeoDescription(result.data.siteMeta.description ?? "");
+    setMessage("SEO başlık ve açıklama kaydedildi. Canlı sayfa metadata ve JSON-LD güncellenir.");
+    router.refresh();
+  }
+
+  const daysLeft = hostedSubscriptionDaysRemaining(site.subscriptionEndsAt);
+  const expiryUrgent = hostedSubscriptionExpiryUrgent(site.subscriptionEndsAt);
+
   return (
     <article
       data-hosted-site-card={site.slug}
@@ -266,6 +316,28 @@ function SiteCard({
           <p className="text-[var(--muted)]">
             Paket: {site.tier} · Bitiş: {formatHostedSubscriptionEndsAt(site.subscriptionEndsAt)}
           </p>
+          {daysLeft != null ? (
+            <p
+              className={
+                expiryUrgent
+                  ? "font-semibold text-amber-800"
+                  : daysLeft <= 0
+                    ? "font-semibold text-[var(--rose)]"
+                    : "text-[var(--muted)]"
+              }
+              data-hosted-days-left={daysLeft}
+            >
+              {daysLeft <= 0 ? "Süre doldu" : `${daysLeft} gün kaldı`}
+            </p>
+          ) : null}
+          {expiryUrgent ? (
+            <p
+              className="mt-1 inline-flex rounded-full border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-900"
+              data-hosted-expiry-warn=""
+            >
+              7 gün veya daha az · yenile
+            </p>
+          ) : null}
           <p className="text-[var(--muted)]">
             Kalan sohbet revizyonu: {formatHostedRevisionQuotaRemaining(quota)}
           </p>
@@ -350,10 +422,45 @@ function SiteCard({
         </div>
       ) : null}
 
-      <section className="grid gap-2" aria-label="Yayın aboneliği">
+      <section
+        className="grid gap-2"
+        aria-label="Yayın aboneliği"
+        data-hosted-renewal-section=""
+      >
         <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">
           Yayın aboneliği · 30 gün · otomatik yenileme yok
         </p>
+        {expiryUrgent || (daysLeft != null && daysLeft <= 0) ? (
+          <div
+            className="grid gap-2 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3"
+            data-hosted-expiry-renew-card=""
+          >
+            <p className="text-sm leading-6 text-[var(--foreground)]">
+              {daysLeft != null && daysLeft <= 0
+                ? "Yayın süren doldu. Site kapalı; 30 gün daha uzatınca tekrar açılır."
+                : `Yayın süren bitmek üzere (${daysLeft} gün kaldı). Şimdi uzat; otomatik yenileme yok.`}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {board.offers
+                .filter((offer) => offer.open)
+                .map((offer) => (
+                  <Button
+                    key={`urgent-${offer.tier}`}
+                    type="button"
+                    size="sm"
+                    variant="primary"
+                    disabled={payPending}
+                    onClick={() => onPay(site.slug, offer.tier)}
+                    data-hosted-extend-30=""
+                  >
+                    {payPending && paySelection?.slug === site.slug && paySelection.tier === offer.tier
+                      ? "Ödeme açılıyor…"
+                      : `30 Gün Daha Uzat · ${offer.label}`}
+                  </Button>
+                ))}
+            </div>
+          </div>
+        ) : null}
         <div className="grid gap-2 sm:grid-cols-3">
           {board.offers.map((offer) => {
             const selected =
@@ -386,7 +493,7 @@ function SiteCard({
                   >
                     {thisPending
                       ? "Ödeme açılıyor…"
-                      : `${offer.priceLabel} · ${live ? "Yenile" : "Başlat"}`}
+                      : `${offer.priceLabel} · ${live ? "30 Gün Daha Uzat" : "Yayın Paketini Başlat"}`}
                   </Button>
                 ) : (
                   <p className="text-xs text-[var(--muted)]">Satın alma kapalı</p>
@@ -412,8 +519,69 @@ function SiteCard({
         ) : null}
       </section>
 
+      <section className="grid gap-2" aria-label="SEO başlık ve açıklama">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">
+          SEO başlık ve açıklama
+        </p>
+        <label className="grid gap-1 text-xs font-semibold text-[var(--muted)]">
+          SEO Başlık (title)
+          <input
+            className={FIELD}
+            value={seoTitle}
+            onChange={(event) => setSeoTitle(event.target.value)}
+            maxLength={120}
+            placeholder="İşletme adı — şehir"
+            aria-label="SEO başlık"
+          />
+        </label>
+        <label className="grid gap-1 text-xs font-semibold text-[var(--muted)]">
+          SEO Açıklama (description)
+          <textarea
+            className={`${FIELD} min-h-20`}
+            value={seoDescription}
+            onChange={(event) => setSeoDescription(event.target.value)}
+            maxLength={300}
+            placeholder="Kısa, dürüst işletme özeti (en fazla 300 karakter)."
+            aria-label="SEO açıklama"
+          />
+        </label>
+        <Button
+          type="button"
+          size="sm"
+          disabled={busy !== null}
+          onClick={() => void saveSeo()}
+          data-hosted-seo-save=""
+        >
+          {busy === "seo" ? "Kaydediliyor…" : "SEO Bilgilerini Kaydet"}
+        </Button>
+        <p className="text-[11px] leading-snug text-[var(--muted)]">
+          Bu alanlar arama motoru metadata ve sayfa üstündeki JSON-LD’ye yazılır; vitrin iframe
+          güvenliği değişmez.
+        </p>
+      </section>
+
       <section className="grid gap-2" aria-label="Özel alan adı">
         <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">Özel alan adı</p>
+        <div
+          className="grid gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)]/40 p-3"
+          data-hosted-dns-guide=""
+        >
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
+            DNS Kurulum Rehberi (bağlamadan önce)
+          </p>
+          <ul className="grid gap-1 text-sm leading-6 text-[var(--foreground)]">
+            <li>
+              Kök alan (`ornek.com`): <span className="font-mono text-xs">A → {DEFAULT_DOMAIN_A_TARGET}</span>
+            </li>
+            <li>
+              `www`: <span className="font-mono text-xs">CNAME → {DEFAULT_DOMAIN_CNAME_TARGET}</span>
+            </li>
+          </ul>
+          <p className="text-[11px] leading-snug text-[var(--muted)]">
+            Kayıtları alan adı sağlayıcında ekle; yayılım birkaç dakika ile 24 saat sürebilir. Sonra
+            «Bağla ve doğrula»ya bas.
+          </p>
+        </div>
         {canDomain ? (
           <div className="grid gap-2">
             <div className="flex flex-wrap gap-2">
@@ -439,6 +607,11 @@ function SiteCard({
               <p className="text-sm text-[var(--muted)]">
                 DNS&apos;e CNAME {domainResult.targets.cname} veya A {domainResult.targets.a} kaydı ekle; yayılınca
                 yeniden doğrula.
+              </p>
+            ) : null}
+            {domainResult?.providerError ? (
+              <p className="text-sm text-[var(--rose)]" data-hosted-domain-provider-error="">
+                Barındırma sağlayıcısı: {domainResult.providerError}
               </p>
             ) : null}
           </div>
@@ -481,9 +654,23 @@ function SiteCard({
               ) : null}
             </div>
             {quota === 0 ? (
-              <p className="text-sm text-[var(--muted)]">
-                Bu dönemin revizyon hakkı bitti. Paketi yenileyince hak yeniden açılır.
-              </p>
+              <div
+                className="grid gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)]/50 p-3"
+                data-hosted-revision-exhausted=""
+              >
+                <p className="text-sm leading-6 text-[var(--muted)]">
+                  Bu dönemin revizyon hakkı bitti. Paketi yenileyince hak yeniden açılır.
+                </p>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="primary"
+                  onClick={() => focusHostedRenewal(site.slug)}
+                  data-hosted-revision-renew-cta=""
+                >
+                  30 Gün Daha Uzat — Paket Yenile
+                </Button>
+              </div>
             ) : null}
           </>
         ) : (
@@ -615,11 +802,15 @@ function PublishForm({ board }: { board: OwnerBoard }) {
         </label>
         <div className="grid max-w-sm gap-1">
           <Button type="button" size="sm" disabled={busy || slug.trim().length < 3} onClick={() => void publish()}>
-            {busy ? "Kaydediliyor" : existingBySlug ? "Mevcut siteyi güncelle" : "Siteyi ekle"}
+            {busy
+              ? "Taslak Olarak Kaydediliyor..."
+              : existingBySlug
+                ? "Mevcut siteyi güncelle"
+                : "1. Taslağı Ekle → 2. Yayın Paketini Başlat"}
           </Button>
           <p className="text-[11px] font-normal leading-snug text-[var(--muted)]">
-            1) Siteye ekle → 2) Sitelerim listesinde görünür → 3) /v/[slug] yayını, özel alan adı ve sohbetle
-            güncelleme adımlarına geçilir.
+            1) Taslağı ekle → 2) Sitelerim listesinde görünür → 3) Yayın paketini başlat; /v/[slug] yayını,
+            özel alan adı ve sohbetle güncelleme bundan sonra açılır.
           </p>
         </div>
       </div>
@@ -829,14 +1020,14 @@ function LatestDraftCard({ board, onPublished }: { board: OwnerBoard; onPublishe
             data-dukkan-latest-draft-publish=""
           >
             {busy
-              ? "Yayına alınıyor"
+              ? "Taslak Olarak Kaydediliyor..."
               : existingBySlug
                 ? "Mevcut siteyi güncelle"
-                : "Tek tıkla siteye ekle"}
+                : "1. Taslağı Ekle → 2. Yayın Paketini Başlat"}
           </Button>
           <p id="dukkan-latest-next-hint" className="text-[11px] font-normal leading-snug text-[var(--muted)]">
-            1) Siteye ekle → 2) Sitelerim listesinde görünür → 3) /v/[slug] yayını, özel alan adı ve sohbetle
-            güncelleme adımlarına geçilir.
+            1) Taslağı ekle → 2) Sitelerim listesinde görünür → 3) Yayın paketini başlat; /v/[slug] yayını,
+            özel alan adı ve sohbetle güncelleme bundan sonra açılır.
           </p>
         </div>
       </div>

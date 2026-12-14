@@ -158,7 +158,7 @@ export function DukkanPreview({
         <div className="border-t border-[var(--border)] p-4 sm:p-5">
           <div className="flex flex-wrap items-center gap-2 print:hidden" data-dukkan-primary-cta="">
             <LinkButton href="/tezgah/sitelerim" variant="primary" data-dukkan-publish="">
-              Bu Siteyi Yayına Al
+              Sitelerime Ekle ve Yayına Hazırla
             </LinkButton>
             {unlocked ? (
               <>
@@ -276,7 +276,7 @@ export function DukkanPreview({
 
                 <div className="flex shrink-0 items-center gap-2">
                   <LinkButton href="/tezgah/sitelerim" variant="primary" size="sm" data-dukkan-publish-fullscreen="">
-                    Bu Siteyi Yayına Al
+                    Sitelerime Ekle ve Yayına Hazırla
                   </LinkButton>
                   <Button
                     type="button"

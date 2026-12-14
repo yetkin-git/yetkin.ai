@@ -126,6 +126,37 @@ describe("public signup and confirmation", () => {
     expect(stub.upsert).not.toHaveBeenCalled();
   });
 
+  it("carries a safe signup next into emailRedirectTo for register and resend", async () => {
+    const intentRedirect = expect.stringContaining("/auth/callback?next=%2Ffiyatlandirma");
+    stub.signUp.mockResolvedValue(signupResult(signupUser, null, null));
+    stub.resend.mockResolvedValue({ error: null });
+    const response = await register(
+      request("register", { ...signupBody, next: "/fiyatlandirma" }),
+    );
+    expect(response.status).toBe(200);
+    expect(stub.signUp).toHaveBeenCalledWith({
+      email: EMAIL,
+      password: PASSWORD,
+      options: {
+        emailRedirectTo: intentRedirect,
+        data: expect.objectContaining({ is_adult: true }),
+      },
+    });
+    await resend(request("resend-confirmation", { email: EMAIL, next: "/fiyatlandirma" }));
+    expect(stub.resend).toHaveBeenCalledWith({
+      type: "signup",
+      email: EMAIL,
+      options: { emailRedirectTo: intentRedirect },
+    });
+    stub.signUp.mockClear();
+    await register(request("register", { ...signupBody, next: "https://evil.example" }));
+    expect(stub.signUp).toHaveBeenCalledWith(
+      expect.objectContaining({
+        options: expect.objectContaining({ emailRedirectTo: redirectTo }),
+      }),
+    );
+  });
+
   it("preserves a session returned by an otherwise successful GoTrue signup", async () => {
     stub.signUp.mockResolvedValue(signupResult(signupUser, { access_token: "provider-token" }, null));
     const response = await register(request("register", signupBody));

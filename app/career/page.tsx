@@ -264,7 +264,9 @@ async function SignedInCareerPage({
       />
       <CareerJobMatchPanel board={matchBoard} activeSlug={coachTarget(matchBoard, hedef)?.slug ?? null} />
       <ApplicationStatusCards cards={applicationStatuses} />
-      <InterviewInvitePanel initialInvites={interviewInvites} />
+      <section id="davetler" className="scroll-mt-24">
+        <InterviewInvitePanel initialInvites={interviewInvites} />
+      </section>
       <CareerCvEditor initialCv={careerCv} />
       {tezgahProofs.length > 0 ? (
         <Card title="Tezgâh'ta ürettiklerin">

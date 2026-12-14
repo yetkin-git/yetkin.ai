@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import type { Route } from "next";
 import { ClaimOrderForm } from "@/components/auth/claim-order-form";
 import { Card } from "@/components/ui/card";
 import { LinkButton } from "@/components/ui/link-button";
 import { LegalBackToHome } from "@/components/legal/legal-back-to-home";
+import { buildCitizenLoginHref } from "@/lib/kernel/auth/redirects";
 import { unindexedPageMetadata } from "@/lib/copy/seo";
 import { isClaimTokenShaped, loadClaimOrder } from "@/lib/tezgah/guest-claim";
 
@@ -69,7 +71,11 @@ export default async function ClaimOrderPage({
         <Card>
           <p className="text-sm leading-6 text-[var(--muted)]">{claim.message}</p>
           <div className="mt-4 flex flex-wrap gap-2">
-            <LinkButton href="/login" variant="outline" size="sm">
+            <LinkButton
+              href={buildCitizenLoginHref(`/claim/${token}`) as Route}
+              variant="outline"
+              size="sm"
+            >
               Giriş yap
             </LinkButton>
             <LinkButton href="/iletisim" variant="outline" size="sm">

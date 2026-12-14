@@ -123,6 +123,10 @@ describe("kabuk kullanıcı hub yüzeyi", () => {
     expect(header).toContain('href="/ilan"');
     expect(header).toContain("Açık İlanlar");
     expect(header).toContain('"/iletisim#destek-formu"');
+    // P1-5: ikincil kamu bağları mobilde gizlenir; drawer + hesap menüsü kalır.
+    expect(header).toContain("lg:inline-flex");
+    expect(header).toContain("flex-nowrap");
+    expect(header).not.toContain("flex-wrap items-center justify-end");
     expect(hub).toContain('"/iletisim#destek-formu"');
     expect(header).not.toContain('href="/kurumsal"');
     expect(header).not.toContain("Mühürlü ray");

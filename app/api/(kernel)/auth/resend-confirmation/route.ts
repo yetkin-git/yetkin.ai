@@ -22,6 +22,8 @@ export const auth = "public" as const;
 
 const bodySchema = z.object({
   email: z.string().min(3).max(320),
+  /** Allowlist `next` — yeniden gönderimde de niyet korunur. */
+  next: z.string().max(512).optional(),
 });
 
 export async function POST(request: NextRequest) {
@@ -37,6 +39,7 @@ export async function POST(request: NextRequest) {
     if (!email) {
       return jsonFail(AUTH_SEN.register.invalidEmail, 400, requestId, request);
     }
+    const next = parsed.success ? parsed.data.next : undefined;
     const emailLimit = await limitVerificationEmail(request, email);
     if (emailLimit) return emailLimit;
     const { client, applyCookies } = createVerificationCookieClient(request);
@@ -44,7 +47,9 @@ export async function POST(request: NextRequest) {
       const { error } = await client.auth.resend({
         type: "signup",
         email,
-        options: { emailRedirectTo: buildSignupEmailRedirectTo(resolveAuthOrigin(request.nextUrl)) },
+        options: {
+          emailRedirectTo: buildSignupEmailRedirectTo(resolveAuthOrigin(request.nextUrl), next),
+        },
       });
       if (error) {
         logEvent({

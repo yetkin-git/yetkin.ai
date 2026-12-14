@@ -1,6 +1,9 @@
 import "server-only";
 
-import { writeSuperAdminAudit } from "@/lib/kernel/admin/audit-log";
+import {
+  SUPER_ADMIN_AUDIT_SEAL_MISSED,
+  writeSuperAdminAudit,
+} from "@/lib/kernel/admin/audit-log";
 import { bindSuperAdminAuditWriter } from "@/lib/kernel/admin/prisma-super-admin-audit";
 import { getPrisma } from "@/lib/kernel/db";
 import {
@@ -42,20 +45,13 @@ async function sealAudit(input: {
   target: string;
   detail: string;
 }): Promise<void> {
-  try {
-    await writeSuperAdminAudit(bindSuperAdminAuditWriter(getPrisma()), input);
-  } catch {
-    logEvent({
-      level: "error",
-      event: "admin.outreach.audit_missed",
-      route: "/api/admin/outreach",
-      action: input.action,
-      purpose: "seal",
-    });
+  const sealed = await writeSuperAdminAudit(bindSuperAdminAuditWriter(getPrisma()), input);
+  if (!sealed) {
+    throw new ConflictError(SUPER_ADMIN_AUDIT_SEAL_MISSED);
   }
 }
 
-/** Ayar yaması. Şalter veya tavan değişimi denetim mührü bırakır. Dönüş, yazılan satırdır. */
+/** Ayar yaması. Şalter veya tavan değişimi denetim mührü bırakır. Mühür yoksa geri alınır. */
 export async function updateOutreachSettings(input: {
   actorUserId: string;
   isEnabled?: boolean;
@@ -63,36 +59,41 @@ export async function updateOutreachSettings(input: {
   sendHourTrt?: number;
 }): Promise<{ isEnabled: boolean; dailyLimit: number; sendHourTrt: number }> {
   const prisma = getPrisma();
-  const saved = await prisma.outreachSettings.upsert({
-    where: { id: OUTREACH_SETTINGS_ID },
-    create: {
-      id: OUTREACH_SETTINGS_ID,
-      key: OUTREACH_SETTINGS_KEY,
-      isEnabled: input.isEnabled ?? false,
-      dailyLimit: input.dailyLimit ?? 15,
-      sendHourTrt: input.sendHourTrt ?? 9,
-      updatedBy: input.actorUserId,
-    },
-    update: {
-      ...(input.isEnabled !== undefined ? { isEnabled: input.isEnabled } : {}),
-      ...(input.dailyLimit !== undefined ? { dailyLimit: input.dailyLimit } : {}),
-      ...(input.sendHourTrt !== undefined ? { sendHourTrt: input.sendHourTrt } : {}),
-      updatedBy: input.actorUserId,
-    },
-    select: { isEnabled: true, dailyLimit: true, sendHourTrt: true },
+  return prisma.$transaction(async (tx) => {
+    const saved = await tx.outreachSettings.upsert({
+      where: { id: OUTREACH_SETTINGS_ID },
+      create: {
+        id: OUTREACH_SETTINGS_ID,
+        key: OUTREACH_SETTINGS_KEY,
+        isEnabled: input.isEnabled ?? false,
+        dailyLimit: input.dailyLimit ?? 15,
+        sendHourTrt: input.sendHourTrt ?? 9,
+        updatedBy: input.actorUserId,
+      },
+      update: {
+        ...(input.isEnabled !== undefined ? { isEnabled: input.isEnabled } : {}),
+        ...(input.dailyLimit !== undefined ? { dailyLimit: input.dailyLimit } : {}),
+        ...(input.sendHourTrt !== undefined ? { sendHourTrt: input.sendHourTrt } : {}),
+        updatedBy: input.actorUserId,
+      },
+      select: { isEnabled: true, dailyLimit: true, sendHourTrt: true },
+    });
+    const detail = [
+      `engine=${saved.isEnabled ? "on" : "off"}`,
+      `limit=${saved.dailyLimit}`,
+      `hour=${saved.sendHourTrt}TRT`,
+    ].join(" · ");
+    const sealed = await writeSuperAdminAudit(bindSuperAdminAuditWriter(tx), {
+      actorUserId: input.actorUserId,
+      action: "outreach_switch",
+      target: OUTREACH_SETTINGS_ID,
+      detail,
+    });
+    if (!sealed) {
+      throw new ConflictError(SUPER_ADMIN_AUDIT_SEAL_MISSED);
+    }
+    return saved;
   });
-  const detail = [
-    `engine=${saved.isEnabled ? "on" : "off"}`,
-    `limit=${saved.dailyLimit}`,
-    `hour=${saved.sendHourTrt}TRT`,
-  ].join(" · ");
-  await sealAudit({
-    actorUserId: input.actorUserId,
-    action: "outreach_switch",
-    target: OUTREACH_SETTINGS_ID,
-    detail,
-  });
-  return saved;
 }
 
 /**

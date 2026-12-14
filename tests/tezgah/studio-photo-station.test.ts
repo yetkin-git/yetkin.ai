@@ -119,6 +119,8 @@ describe("studio-photo istasyonu — generateImage, iade, dürüst standart, kö
       "amazon-white",
       "lifestyle",
       "ad-square",
+      "reels-story",
+      "web-banner",
     ]);
   });
 

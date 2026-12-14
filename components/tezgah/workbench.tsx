@@ -41,6 +41,7 @@ import {
   type TezgahHistoryItem,
 } from "@/components/tezgah/output-portfolio";
 import { EcommerceDraftTransfer } from "@/components/tezgah/ecommerce-draft-transfer";
+import { PazaryeriProductsEditor } from "@/components/tezgah/pazaryeri-products-editor";
 import { TezgahSurfaceSkeleton } from "@/components/tezgah/surface-skeleton";
 import {
   DUKKAN_DEFAULT_LEVEL,
@@ -780,6 +781,16 @@ function FieldControl({
   invalid?: boolean;
 }) {
   if (field.kind === "textarea") {
+    if (toolId === "pazaryeri" && field.name === "products") {
+      return (
+        <PazaryeriProductsEditor
+          value={value}
+          onChange={onChange}
+          onBlur={onBlur}
+          invalid={invalid}
+        />
+      );
+    }
     const maxLength =
       field.name === "jobPost"
         ? TEZGAH_PROPOSAL_FIELD_LIMITS.jobPost

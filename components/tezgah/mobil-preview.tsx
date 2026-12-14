@@ -1,11 +1,14 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import { ShareLinkQr } from "@/components/tezgah/share-link-qr";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { LinkButton } from "@/components/ui/link-button";
 import { TEZGAH_TEMPLATE_DOWNLOAD_NOTE } from "@/lib/tezgah/catalog";
 import { dukkanReklamHandoffHref } from "@/lib/tezgah/dukkan/bridges";
 import type { DukkanSectorId } from "@/lib/tezgah/dukkan/copy";
+import { slugifyDukkanBusinessName } from "@/lib/tezgah/dukkan/latest-draft";
 import { MOBIL_FILENAME, MOBIL_MANIFEST_FILENAME, MOBIL_ZIP_FILENAME } from "@/lib/tezgah/mobil/copy";
 import { mobilWebsiteHandoffHref } from "@/lib/tezgah/mobil/bridges";
 import type { MobilSealResult } from "@/lib/tezgah/mobil/render";
@@ -72,6 +75,13 @@ export function MobilPreview({
   const unlocked = html !== null && manifest !== null && zipBase64 !== null;
   const websiteHref = mobilWebsiteHandoffHref({ businessName, sector, place, whatsapp, services });
   const reklamHref = dukkanReklamHandoffHref({ businessName, sector, place, services });
+  const suggestedSlug = slugifyDukkanBusinessName(businessName);
+  const [shareUrl, setShareUrl] = useState("");
+
+  useEffect(() => {
+    const origin = window.location.origin.replace(/\/$/, "");
+    setShareUrl(`${origin}/v/${suggestedSlug}`);
+  }, [suggestedSlug]);
 
   return (
     <div data-mobil-preview="">
@@ -106,7 +116,7 @@ export function MobilPreview({
         ) : null}
         <div className="mt-4 flex flex-wrap items-center gap-2 print:hidden" data-mobil-primary-cta="">
           <LinkButton href="/tezgah/sitelerim" variant="primary" data-mobil-publish="">
-            Bu Vitrini Yayına Al
+            Sitelerime Ekle ve Yayına Hazırla
           </LinkButton>
           {unlocked ? (
             <>
@@ -155,6 +165,13 @@ export function MobilPreview({
             Bu Vitrin İçin Reklam Paketi Oluştur
           </LinkButton>
         </div>
+        {shareUrl ? (
+          <ShareLinkQr
+            url={shareUrl}
+            label="Mobil vitrin / canlı adres"
+            caption="Sitelerim’de yayına aldıktan sonra bu adres açılır; şimdiden tara veya kopyala."
+          />
+        ) : null}
       </Card>
     </div>
   );

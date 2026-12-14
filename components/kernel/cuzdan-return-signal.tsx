@@ -94,6 +94,11 @@ export type CuzdanVerifiedPurchase = {
   desk: string;
   amountMinor: number;
   currencyCode: string;
+  /**
+   * Cüzdan kredisi yüklemesi mi? Lisans/paket satın alımlarında false —
+   * başarı metni bakiye vaadi taşımaz.
+   */
+  creditsWallet: boolean;
 };
 
 export function CuzdanReturnSignal({
@@ -167,9 +172,9 @@ export function CuzdanReturnSignal({
       >
         <p className="text-sm font-semibold text-emerald-900">Ödeme alındı.</p>
         <p className="mt-1 text-sm leading-6 text-emerald-900/80">
-          {desk === "kurumsal" || desk === "career"
-            ? "Paketin hesabına işlendi."
-            : "Bakiyen ve satın aldığın paket hesabına işlendi."}
+          {purchase.creditsWallet
+            ? "Bakiyen hesabına işlendi."
+            : "Satın aldığın paket hesabına tanımlandı."}
           {emitted ? " Dönüşüm ölçümü kaydedildi." : ""}
         </p>
         <div className="mt-3">

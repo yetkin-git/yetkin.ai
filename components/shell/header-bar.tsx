@@ -61,7 +61,7 @@ export function HeaderBar({
           <HeaderBreadcrumb />
         </div>
         <div
-          className="ml-0 flex shrink-0 flex-wrap items-center justify-end gap-1 sm:gap-1.5 lg:ml-0"
+          className="ml-0 flex shrink-0 flex-nowrap items-center justify-end gap-1 sm:gap-1.5 lg:ml-0"
           data-shell-header-actions=""
         >
           {lessonKey ? <JuniorLessonHeaderNav lessonKey={lessonKey} /> : <NavHistoryControls />}
@@ -72,35 +72,40 @@ export function HeaderBar({
             className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
           >
             <IconHome className="h-4 w-4" aria-hidden />
-            {ON_PANEL_NAV_LABEL}
+            <span className="hidden min-[400px]:inline">{ON_PANEL_NAV_LABEL}</span>
           </Link>
+          {/*
+            P1-5: 375–430px'te ikincil kamu bağları üst şeridi 2–3 satıra sarıp
+            içeriği itiyordu. Mobilde gizlenir; keşif sol drawer (hamburger) +
+            hesap menüsünden sürer. `lg:` ve üzeri masaüstü şeridini korur.
+          */}
           <Link
             href="/rehber"
-            className="inline-flex min-h-11 items-center rounded-xl px-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
+            className="hidden min-h-11 items-center rounded-xl px-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--surface-muted)] lg:inline-flex"
           >
             {REHBER_NAV_LABEL}
           </Link>
           <Link
             href="/career/vitrin"
-            className="inline-flex min-h-11 items-center rounded-xl px-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
+            className="hidden min-h-11 items-center rounded-xl px-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--surface-muted)] lg:inline-flex"
           >
             Yetenek Vitrini
           </Link>
           <Link
             href="/ilan"
-            className="inline-flex min-h-11 items-center rounded-xl px-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
+            className="hidden min-h-11 items-center rounded-xl px-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--surface-muted)] lg:inline-flex"
           >
             Açık İlanlar
           </Link>
           <Link
             href="/fiyatlandirma"
-            className="inline-flex min-h-11 items-center rounded-xl px-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
+            className="hidden min-h-11 items-center rounded-xl px-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--surface-muted)] lg:inline-flex"
           >
             Fiyatlar
           </Link>
           <Link
             href={"/iletisim#destek-formu" as Route}
-            className="inline-flex min-h-11 items-center rounded-xl px-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
+            className="hidden min-h-11 items-center rounded-xl px-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--surface-muted)] lg:inline-flex"
           >
             Destek
           </Link>

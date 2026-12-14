@@ -291,6 +291,14 @@ const NAMED_ROUTES: readonly WebBffRouteRecord[] = [
     "Lisans sapmasında sipariş tutarına kilitli kart iadesi. Serbest tutar yok. Native hop değildir.",
   ),
   ...verbs(
+    "admin-ops-license-gap-heal",
+    ["POST"],
+    "/api/admin/ops/license-gap-heal",
+    "admin",
+    true,
+    "Lisans sapmasında idempotent ürün teslimatı (heal). CLEARED + license_gap. Native hop değildir.",
+  ),
+  ...verbs(
     "admin-ops-employer-verify",
     ["POST"],
     "/api/admin/ops/employer-verify",
@@ -745,6 +753,14 @@ const NAMED_ROUTES: readonly WebBffRouteRecord[] = [
     "product-write",
     true,
     "Siteyi kalıcı sil: hosted_sites satırı düşer, slug serbest kalır. Oturum + sahiplik. Cüzdan yazılmaz. v1 hop satırı yoktur.",
+  ),
+  ...verbs(
+    "product-tezgah-dukkan-site-meta",
+    ["POST"],
+    "/api/tezgah/dukkan/site-meta",
+    "product-write",
+    true,
+    "SEO title/description: site_meta güncellenir. Oturum + sahiplik. Yayın HTML ve iframe sandbox değişmez. Cüzdan yazılmaz. v1 hop satırı yoktur.",
   ),
   ...verbs(
     "product-tezgah-claim-guest",

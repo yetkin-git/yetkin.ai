@@ -485,12 +485,16 @@ describe("Faz 2 / Adım 2 — çerçevesiz yayın ve yönetim arayüzü", () => 
     expect(panel).toContain("/api/tezgah/dukkan/approve-revision");
     expect(panel).toContain("/api/tezgah/dukkan/visibility");
     expect(panel).toContain("/api/tezgah/dukkan/delete");
+    expect(panel).toContain("/api/tezgah/dukkan/site-meta");
     expect(panel).toContain("Yayından Kaldır");
     expect(panel).toContain("Tekrar Yayına Al");
     expect(panel).toContain("Yayında Değil");
     expect(panel).toContain("Site kotası");
     expect(panel).toContain("Onayla ve Yayınla");
     expect(panel).toContain("Önizle");
+    expect(panel).toContain("30 Gün Daha Uzat");
+    expect(panel).toContain("data-hosted-dns-guide");
+    expect(panel).toContain("SEO Başlık");
     expect(panel).toContain("PROFILE_BILLING_SURFACE_HREF");
     expect(panel).not.toContain('href="/profil"');
     expect(panel).not.toContain("dangerouslySetInnerHTML");

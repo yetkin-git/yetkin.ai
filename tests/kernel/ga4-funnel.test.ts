@@ -205,7 +205,14 @@ describe("GA4 purchase — /cuzdan dönüşü davranış testi", () => {
     expect(signal).toContain("YetkinCV Kartıma Dön");
     expect(signal).toContain("Tezgâh'a Dön");
     expect(signal).toContain("Sitelerime Dön");
+    expect(signal).toContain("creditsWallet");
+    expect(signal).toContain("Satın aldığın paket hesabına tanımlandı.");
+    expect(signal).toContain("Bakiyen hesabına işlendi.");
+    expect(signal).not.toContain("Bakiyen ve satın aldığın paket hesabına işlendi.");
     expect(readSrc("app/(kernel)/cuzdan/page.tsx")).not.toContain('sonuc === "ok"');
+    expect(readSrc("app/(kernel)/cuzdan/page.tsx")).toContain("PROFILE_BILLING_SURFACE_HREF");
+    expect(readSrc("app/(kernel)/cuzdan/page.tsx")).toContain("loadWalletRecentOrders");
+    expect(readSrc("app/(kernel)/cuzdan/page.tsx")).toContain("isWalletTopUpPurpose");
   });
 
   it("masa ve niyet eşlemesi: ödeme emri niyeti → GA4 masa kimliği", () => {

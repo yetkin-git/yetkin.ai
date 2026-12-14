@@ -11,9 +11,8 @@ import { parsePublicTalentId, publicTalentPath } from "@/lib/career/public-talen
 /**
  * Kamuya açık YetkinCV yetenek vitrini. Freelancer pazarı, emanet ve teklif burada yoktur.
  *
- * Sadeleştirme turu: boş durum tek cümleye indi. Eşik gerekçesi ("5 mühür",
- * "kırılım") ve "sahte profil üretilmez" savunma cümlesi kamu ekranından
- * kaldırıldı; taahhüt `/legal/kullanim` altındaki tek maddede yaşıyor.
+ * Boş durum: filtre diliminde k=5 eşiği dolmamış olabilir; «hiç profil yok»
+ * demez — eşik dilini dürüst tutar (H3-P2-1).
  */
 export const TALENT_DIRECTORY_PATH = "/career/vitrin" as const;
 export const TALENT_DIRECTORY_EXAM_HREF = "/career" as const;
@@ -26,7 +25,7 @@ export const CAREER_VITRIN_RULE =
 export const CAREER_DIRECTORY_LISTING_NOTE =
   "Aynı uzmanlık ve şehir grubunda en az 5 onaylı profil oluştuğunda dizinde listelenir; kişisel doğrulama linkin anında aktiftir" as const;
 export const TALENT_DIRECTORY_EMPTY_MESSAGE =
-  `Henüz yayınlanmış profil yok. 8 soruluk uygulamalı testi çöz. ${CAREER_VITRIN_RULE}` as const;
+  "Bu uzmanlık ve şehir grubunda henüz 5 onaylı profil eşiği dolmadı; açık ilanları inceleyebilir veya diğer gruplara bakabilirsin" as const;
 export const TALENT_DIRECTORY_UNAVAILABLE_MESSAGE =
   "Vitrin şu an yüklenemedi. Biraz sonra yenile." as const;
 

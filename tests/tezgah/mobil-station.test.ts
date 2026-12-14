@@ -342,7 +342,9 @@ describe("8. istasyon — Mobil Vitrin (PWA) Oluşturucu", () => {
     expect(preview).toContain("srcDoc");
     expect(preview).toContain("MOBIL_MANIFEST_FILENAME");
     expect(preview).toContain("data-mobil-website-handoff");
-    expect(preview).toContain("Bu Vitrini Yayına Al");
+    expect(preview).toContain("Sitelerime Ekle ve Yayına Hazırla");
+    expect(preview).toContain("ShareLinkQr");
+    expect(preview).toContain("slugifyDukkanBusinessName");
     expect(preview).toContain("data-mobil-publish");
     expect(preview).toContain('href="/tezgah/sitelerim"');
     expect(preview).not.toContain("100 / 100");

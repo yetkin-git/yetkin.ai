@@ -24,6 +24,8 @@ const EMAIL_RE = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
 
 export const OPS_FREE_AMOUNT_ERROR =
   "Serbest tutar yok. İade sipariş tutarına kilitlidir." as const;
+export const OPS_HEAL_FREE_AMOUNT_ERROR =
+  "Serbest tutar yok. Onarım yalnız listedeki CLEARED sapma siparişidir." as const;
 export const OPS_GRANT_CLOSED = "Üretimde sıfır harçlı akademi bağışı kapalıdır." as const;
 
 export type OpsAnomalyRow = {
@@ -200,6 +202,31 @@ export function parseLicenseGapRefundBody(
   const reason = readReason(body.reason);
   if (!reason) {
     return { error: "İade gerekçesi 8–500 karakter ister." };
+  }
+  return { merchantOid, reason };
+}
+
+/** Heal gövdesi iade ile aynı şekildedir; tutar alanı yok. */
+export function parseLicenseGapHealBody(
+  body: unknown,
+): { merchantOid: string; reason: string } | { error: string } {
+  if (!isPlainRecord(body)) {
+    return { error: "Onarım gövdesi geçersiz." };
+  }
+  if ("amountMinor" in body || "amount" in body || "refundMinor" in body) {
+    return { error: OPS_HEAL_FREE_AMOUNT_ERROR };
+  }
+  const keys = Object.keys(body);
+  if (keys.some((key) => key !== "merchantOid" && key !== "reason")) {
+    return { error: "Onarım gövdesi geçersiz." };
+  }
+  const merchantOid = typeof body.merchantOid === "string" ? body.merchantOid.trim() : "";
+  if (!merchantOid || merchantOid.length > 80) {
+    return { error: "Sipariş numarası geçersiz." };
+  }
+  const reason = readReason(body.reason);
+  if (!reason) {
+    return { error: "Onarım gerekçesi 8–500 karakter ister." };
   }
   return { merchantOid, reason };
 }

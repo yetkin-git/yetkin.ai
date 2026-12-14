@@ -56,6 +56,13 @@ export const CUZDAN_SEN = {
   // P1-05: "örnek düzen" (sahte liste) ibaresi kaldırıldı; defter okunamadığında yalnızca dürüst durum gösterilir.
   unboundBadge: "Hareket listesi yüklenemedi",
   unboundBody: "Bakiye ve hareketler şu an okunamıyor. Sayfayı yenileyerek yeniden dene.",
+  billingHrefLabel: "Fatura Künyesini Düzenle",
+  ordersTitle: "Son Siparişlerim",
+  ordersEmpty: "Henüz kart veya ödeme siparişin yok.",
+  ordersUnavailable: "Sipariş listesi şu an okunamadı.",
+  orderBadgeCompleted: "Tamamlandı",
+  orderBadgePending: "Bekliyor",
+  orderBadgeRefunded: "İade",
   kasaTitle: "Güvenli ödeme",
   kasaLead:
     "Kart bilgisi PayTR’nin güvenli ödeme penceresinde girilir. Bu sayfa oturum çerezi istemez; kısa ömürlü ödeme bağlantısı yeter.",

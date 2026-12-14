@@ -168,7 +168,7 @@ describe("Masa 3 — dukkan istasyonu (72 → 88+)", () => {
     expect(dukkanEcommerceHref(false)).toContain(encodeURIComponent("/panel/e-ticaret?sekme=havuz"));
 
     const preview = readSrc("components/tezgah/dukkan-preview.tsx");
-    expect(preview).toContain("Bu Siteyi Yayına Al");
+    expect(preview).toContain("Sitelerime Ekle ve Yayına Hazırla");
     expect(preview).toContain("/tezgah/sitelerim");
     expect(preview).toContain("data-dukkan-publish");
     expect(preview).toContain("Bu Site İçin Reklam Paketi Oluştur");

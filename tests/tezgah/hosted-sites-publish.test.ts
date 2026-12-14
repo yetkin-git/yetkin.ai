@@ -225,6 +225,7 @@ describe("Faz 2 — rotalar ve kenar", () => {
       "/api/tezgah/dukkan/domain",
       "/api/tezgah/dukkan/visibility",
       "/api/tezgah/dukkan/delete",
+      "/api/tezgah/dukkan/site-meta",
     ]) {
       expect(ROUTE_AUTH_MAP[path as keyof typeof ROUTE_AUTH_MAP]).toBe("session");
       expect(
@@ -236,6 +237,7 @@ describe("Faz 2 — rotalar ve kenar", () => {
       "app/api/tezgah/dukkan/domain/route.ts",
       "app/api/tezgah/dukkan/visibility/route.ts",
       "app/api/tezgah/dukkan/delete/route.ts",
+      "app/api/tezgah/dukkan/site-meta/route.ts",
     ]) {
       const src = read(file);
       expect(src).toContain('export const auth = "session" as const;');
@@ -249,9 +251,12 @@ describe("Faz 2 — rotalar ve kenar", () => {
     expect(page).toContain("isHostedSiteLive");
     expect(page).toContain("srcDoc");
     expect(page).toContain("Bu site şu anda yayında değil");
+    expect(page).toContain("application/ld+json");
+    expect(page).toContain("buildHostedSiteJsonLd");
     expect(page).not.toMatch(/sandbox=\{?"[^"]*allow-scripts/);
     expect(page).not.toMatch(/SITE_SANDBOX\s*=\s*"[^"]*allow-(scripts|same-origin)/);
-    expect(page).not.toContain("dangerouslySetInnerHTML");
+    // JSON-LD üst katmanda; iframe gövdesi srcDoc ile kalır (kullanıcı HTML enjekte edilmez).
+    expect(page).toContain('type="application/ld+json"');
   });
 
   it("proxy özel alan adını /v/[slug] rotasına yeniden yazar", () => {

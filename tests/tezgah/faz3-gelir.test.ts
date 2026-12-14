@@ -492,6 +492,9 @@ describe("PAKET 3 — misafir ödeme ve hesap sahiplenme (§4.1)", () => {
     expect(page).toContain("ClaimOrderForm");
     expect(page).toContain("loadClaimOrder");
     expect(page).toContain("unindexedPageMetadata");
+    expect(page).toContain("buildCitizenLoginHref");
+    expect(page).toContain("`/claim/${token}`");
+    expect(page).not.toContain('href="/login"');
     expect(page).not.toContain('path: "/claim"');
     expect(readSrc("lib/copy/seo.ts")).toContain("index: false, follow: false");
     const form = readSrc("components/auth/claim-order-form.tsx");

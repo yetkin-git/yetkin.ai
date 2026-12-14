@@ -1,17 +1,18 @@
-import { getPrisma } from "@/lib/kernel/db";
+import { notifyTalentNewInterviewMessage } from "@/lib/career/interview-notify";
+import { isPublicSealVisible } from "@/lib/career/yetkincv";
 import { requireSession } from "@/lib/kernel/auth/session";
+import { parseSha256Hex } from "@/lib/kernel/crypto/sha256";
+import { getPrisma } from "@/lib/kernel/db";
 import { BadRequestError, ForbiddenError } from "@/lib/kernel/http/errors";
 import { jsonFromUnknown, jsonOk } from "@/lib/kernel/http/json";
 import { resolveRequestId } from "@/lib/kernel/http/request-id";
-import { isPublicSealVisible } from "@/lib/career/yetkincv";
-import { parseSha256Hex } from "@/lib/kernel/crypto/sha256";
 import {
   applyHttpRateLimit,
   HTTP_RATE_LIMITS,
   rateLimitedJsonResponse,
 } from "@/lib/kernel/security/http-rate-limit";
 
-/** Kamu vitrinden iletişim talebi. Aday e-postası HTML'e basılmaz. */
+/** Kamu vitrinden iletişim talebi. Aday e-postası JSON yanıta basılmaz. */
 export const auth = "session" as const;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -82,7 +83,12 @@ export async function POST(request: Request) {
         sealHash,
       },
     });
-    // Aday e-postası yanıta yazılmaz; yalnız talep alındı bilgisi.
+    await notifyTalentNewInterviewMessage({
+      talentUserId: seal.userId,
+      requesterName,
+      kind: "contact",
+    });
+    // Aday e-postası JSON yanıta yazılmaz; yalnız talep alındı bilgisi.
     return jsonOk({ accepted: true }, 200, requestId, request);
   } catch (error) {
     return jsonFromUnknown(error, 400, requestId, request);

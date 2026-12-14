@@ -12,10 +12,13 @@ import { copyTextToClipboard } from "@/components/auth/copy-text";
 import type { Route } from "next";
 import { AUTH_BROWSER_FETCH_TIMEOUT_MS } from "@/lib/kernel/auth/supabase-browser";
 import {
+  AUTH_CALLBACK_DEFAULT_NEXT,
   AUTH_REGISTER_API_PATH,
   AUTH_RESEND_CONFIRMATION_API_PATH,
+  AUTH_SIGNUP_FIRST_VALUE_NEXT,
   buildCitizenLoginHref,
   isPurchaseIntentNext,
+  markSignupFirstValueLanding,
   readPostLoginPathFromSearch,
 } from "@/lib/kernel/auth/redirects";
 import {
@@ -53,6 +56,24 @@ export function RegisterForm({ nextPath }: { nextPath?: string }) {
    * gönderiyordu; sunucu doğrulasa da kanıt değeri yoktu (TESPIT_RAPORU §3.4/S2).
    */
   const [termsConfirmed, setTermsConfirmed] = useState(false);
+
+  /**
+   * Formdaki güvenli `next` (yalnız olay işleyicilerinde — `window` ister).
+   * Varsayılan kokpit (`/dashboard`) e-posta callback'inde ilk-değer Tezgâh'ına
+   * çevrilir. Google OAuth'ta `type=signup` olmadığı için aynı durumda OAuth
+   * `next` doğrudan ilk-değer hedefine bağlanır (render'da prop üzerinden).
+   */
+  function resolveSignupNextIntent(): string {
+    return readPostLoginPathFromSearch(window.location.search, nextPath);
+  }
+
+  const googleNextPath =
+    !nextPath || nextPath === AUTH_CALLBACK_DEFAULT_NEXT
+      ? markSignupFirstValueLanding({
+          next: AUTH_SIGNUP_FIRST_VALUE_NEXT,
+          type: "signup",
+        })
+      : nextPath;
 
   async function announceCopy(value: string) {
     const copied = await copyTextToClipboard(value);
@@ -97,6 +118,7 @@ export function RegisterForm({ nextPath }: { nextPath?: string }) {
         return;
       }
 
+      const resolvedNext = resolveSignupNextIntent();
       const response = await fetch(AUTH_REGISTER_API_PATH, {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -107,17 +129,17 @@ export function RegisterForm({ nextPath }: { nextPath?: string }) {
           ageConfirmed,
           // H5: kullanıcının işaretlediği gerçek değer. Sabit `true` yok.
           termsConfirmed,
+          next: resolvedNext,
         }),
       });
       const body: unknown = await response.json().catch(() => null);
       const data = readAuthResponseData(body);
       if (response.ok && data?.session === true) {
         emitSemConversion("register");
-        window.location.assign(readPostLoginPathFromSearch(window.location.search, nextPath));
+        window.location.assign(resolvedNext);
         return;
       }
       if (response.ok && data?.pendingVerification === true) {
-        const resolvedNext = readPostLoginPathFromSearch(window.location.search, nextPath);
         const purchaseIntent = isPurchaseIntentNext(resolvedNext);
         setPurchaseSoftPath(purchaseIntent);
         setPurchaseReturnHref(buildCitizenLoginHref(resolvedNext));
@@ -145,7 +167,7 @@ export function RegisterForm({ nextPath }: { nextPath?: string }) {
         method: "POST",
         headers: { "content-type": "application/json" },
         signal: AbortSignal.timeout(AUTH_BROWSER_FETCH_TIMEOUT_MS),
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, next: resolveSignupNextIntent() }),
       });
       const body: unknown = await response.json().catch(() => null);
       if (response.ok && readAuthResponseData(body)?.requested === true) {
@@ -164,7 +186,7 @@ export function RegisterForm({ nextPath }: { nextPath?: string }) {
   return (
     <form onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 space-y-2 overflow-y-auto">
-      <GoogleContinueButton nextPath={nextPath} />
+      <GoogleContinueButton nextPath={googleNextPath} />
       <label className="block text-sm font-medium" htmlFor="register-email">
         {copy.email}
         <Input

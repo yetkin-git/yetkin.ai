@@ -54,11 +54,23 @@ describe("Y9 / F2.6 — görüşme daveti kabul/ret", () => {
     expect(panel).toContain("Kabul Et");
     expect(panel).toContain("Reddet");
     expect(panel).not.toContain("dangerouslySetInnerHTML");
+    const careerPage = readFileSync(join(process.cwd(), "app/career/page.tsx"), "utf8");
+    expect(careerPage).toContain('id="davetler"');
   });
 
   it("yanıt gövdesi aday e-postası basmaz", () => {
     const route = readFileSync(join(process.cwd(), "app/api/career/interview/route.ts"), "utf8");
     expect(route).toContain("requesterName");
     expect(route).not.toMatch(/talentEmail|candidateEmail|user\.email/);
+  });
+
+  it("ACCEPTED sonrası işveren bildirimi ve vitrin iletişim paylaşımı mühürlü", () => {
+    const invite = readFileSync(join(process.cwd(), "lib/career/interview-invite.ts"), "utf8");
+    expect(invite).toContain("notifyEmployerInterviewAccepted");
+    expect(invite).toContain("includeTalentEmail: Boolean(updated.sealHash)");
+    const notify = readFileSync(join(process.cwd(), "lib/career/interview-notify.ts"), "utf8");
+    expect(notify).toContain("sendAuthHtmlMail");
+    expect(notify).toContain("/career#davetler");
+    expect(notify).toContain("rıza sonrası paylaşım");
   });
 });

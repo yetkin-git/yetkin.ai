@@ -680,7 +680,7 @@ export const TEZGAH_TOOLS: readonly TezgahTool[] = [
     id: "pazaryeri",
     label: "Pazaryeri Ürün Listesi",
     blurb:
-      "En çok 25 ürün. Satırları boş satırla ayır; isteğe bağlı `Ad | Marka | Fiyat | Stok`. CSV, Word ve PDF iner.",
+      "En çok 25 ürün. Satır kutularıyla ekle (Ad, Marka, Fiyat, Stok); arka planda mevcut ürün satırı formatına çevrilir. CSV, Word ve PDF iner.",
     fileStem: "pazaryeri-katalog",
     fields: [
       {

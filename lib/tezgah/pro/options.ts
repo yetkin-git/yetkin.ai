@@ -38,6 +38,24 @@ export const STUDIO_SCENES = [
     background: "colored",
     marketLabel: "Reklam",
   },
+  {
+    value: "reels-story",
+    label: "Reels / Story Dikey (9:16 — 1080×1920)",
+    aspectRatio: "9:16",
+    widthPx: 1080,
+    heightPx: 1920,
+    background: "colored",
+    marketLabel: "Reels / Story",
+  },
+  {
+    value: "web-banner",
+    label: "Web / Kampanya Banner (16:9 — 1920×1080)",
+    aspectRatio: "16:9",
+    widthPx: 1920,
+    heightPx: 1080,
+    background: "colored",
+    marketLabel: "Web Banner",
+  },
 ] as const;
 
 /** @deprecated Sahne listesi kullanılır; köprü uyumu için tutulur. */
@@ -106,6 +124,12 @@ export function studioSceneFromMarket(market: string): StudioSceneId {
   }
   if (market === "lifestyle") {
     return "lifestyle";
+  }
+  if (market === "reels-story" || market === "reels" || market === "story") {
+    return "reels-story";
+  }
+  if (market === "web-banner" || market === "banner" || market === "16:9") {
+    return "web-banner";
   }
   return "trendyol-white";
 }

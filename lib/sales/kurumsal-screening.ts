@@ -83,6 +83,10 @@ export type OwnerApplicantView = {
   rank: number | null;
   invitable: boolean;
   invited: boolean;
+  /** Davet yoksa null; aksi halde CareerContactRequest status. */
+  inviteStatus: "PENDING" | "ACCEPTED" | "DECLINED" | null;
+  /** Yanıt tarihi etiketi (İstanbul); yanıt yoksa null. */
+  inviteRespondedAtLabel: string | null;
 };
 
 export type KurumsalQuotaPanel = {

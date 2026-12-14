@@ -72,3 +72,28 @@ describe("O4 / F2.9 — aday beyanı etiketi", () => {
     expect(cockpit).toContain("Barajı geçti — yedek liste");
   });
 });
+
+describe("Halka 3 — davet yanıtı + vitrin köprüsü", () => {
+  it("kokpit davet durumunu ve vitrin arama köprüsünü taşır", () => {
+    const cockpit = readFileSync(
+      join(process.cwd(), "components/kurumsal/screening-cockpit.tsx"),
+      "utf8",
+    );
+    expect(cockpit).toContain("Yetenek Vitrininde Aday Ara");
+    expect(cockpit).toContain("TALENT_DIRECTORY_PATH");
+    expect(cockpit).toContain("Yanıt Bekliyor");
+    expect(cockpit).toContain("Kabul Etti");
+    expect(cockpit).toContain("Reddetti");
+    expect(cockpit).toContain("data-kurumsal-invite-status");
+    expect(cockpit).not.toContain("Görüşmeye çağrıldı");
+  });
+
+  it("board invite status + contactOptIn + adaya mail mühürlü", () => {
+    const load = readFileSync(join(process.cwd(), "lib/sales/kurumsal-screening-load.ts"), "utf8");
+    expect(load).toContain("inviteStatus");
+    expect(load).toContain("inviteRespondedAtLabel");
+    expect(load).toContain("contactOptInAt");
+    expect(load).toContain("notifyTalentNewInterviewMessage");
+    expect(load).toContain('kind: "invite"');
+  });
+});

@@ -8,6 +8,7 @@ import { INPUT_SURFACE_CLASS } from "@/components/ui/input";
 import { ADMIN_SEN } from "@/lib/copy/sen-voice/admin";
 import {
   ADMIN_OPS_EMPLOYER_VERIFY_PATH,
+  ADMIN_OPS_GAP_HEAL_PATH,
   ADMIN_OPS_GAP_REFUND_PATH,
   ADMIN_OPS_GRANT_PATH,
   ADMIN_OPS_REVOKE_PATH,
@@ -16,7 +17,7 @@ import type { AdminOpsGapRow } from "@/lib/kernel/admin/ops-desk";
 import { parseRailClientJson } from "@/lib/ui/parse-rail-json";
 import { withRailApiVersion } from "@/lib/ui/rail-client-fetch";
 
-type ActionKind = "grant" | "revoke" | "refund" | "employerVerify";
+type ActionKind = "grant" | "revoke" | "heal" | "refund" | "employerVerify";
 
 export type PendingEmployerOption = {
   id: string;
@@ -39,8 +40,8 @@ export function AdminOpsActions({
   const [hash, setHash] = useState("");
   const [grantReason, setGrantReason] = useState("");
   const [revokeReason, setRevokeReason] = useState("");
-  const [refundReason, setRefundReason] = useState("");
-  const [refundOid, setRefundOid] = useState<string | null>(null);
+  const [gapReason, setGapReason] = useState("");
+  const [gapOid, setGapOid] = useState<string | null>(null);
   const [jobId, setJobId] = useState(pendingVerifications?.[0]?.id ?? "");
   const [employerReason, setEmployerReason] = useState("");
   const [pending, setPending] = useState<ActionKind | null>(null);
@@ -71,7 +72,7 @@ export function AdminOpsActions({
       setNotice(copy.saved);
       setGrantReason("");
       setRevokeReason("");
-      setRefundReason("");
+      setGapReason("");
       setEmployerReason("");
       router.refresh();
     } catch {
@@ -89,10 +90,14 @@ export function AdminOpsActions({
       void post(ADMIN_OPS_REVOKE_PATH, { hash: hash.trim(), reason: revokeReason.trim() }, "revoke");
       return;
     }
-    if (confirm === "refund" && refundOid) {
+    if (confirm === "heal" && gapOid) {
+      void post(ADMIN_OPS_GAP_HEAL_PATH, { merchantOid: gapOid, reason: gapReason.trim() }, "heal");
+      return;
+    }
+    if (confirm === "refund" && gapOid) {
       void post(
         ADMIN_OPS_GAP_REFUND_PATH,
-        { merchantOid: refundOid, reason: refundReason.trim() },
+        { merchantOid: gapOid, reason: gapReason.trim() },
         "refund",
       );
       return;
@@ -167,11 +172,11 @@ export function AdminOpsActions({
           {copy.submitRevoke}
         </Button>
       </section>
-      <section className="space-y-3" aria-labelledby="ops-refund">
-        <h3 id="ops-refund" className="text-sm font-semibold">
-          {copy.refundTitle}
+      <section className="space-y-3" aria-labelledby="ops-gap">
+        <h3 id="ops-gap" className="text-sm font-semibold">
+          {copy.healTitle}
         </h3>
-        <p className="text-sm text-[var(--muted)]">{copy.refundHint}</p>
+        <p className="text-sm text-[var(--muted)]">{copy.healHint}</p>
         {gaps === null ? (
           <p className="text-sm text-[var(--muted)]">{copy.unavailable}</p>
         ) : gaps.length === 0 ? (
@@ -185,24 +190,37 @@ export function AdminOpsActions({
                   {row.product} · {row.reason} · {row.amountLabel} · {row.userMasked}
                 </p>
                 <p className="text-[var(--muted)]">{row.purpose}</p>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="danger"
-                  className="mt-2"
-                  disabled={pending !== null}
-                  onClick={() => {
-                    setRefundOid(row.merchantOid);
-                    setConfirm("refund");
-                  }}
-                >
-                  {copy.submitRefund}
-                </Button>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={pending !== null}
+                    onClick={() => {
+                      setGapOid(row.merchantOid);
+                      setConfirm("heal");
+                    }}
+                  >
+                    {copy.submitHeal}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={pending !== null}
+                    onClick={() => {
+                      setGapOid(row.merchantOid);
+                      setConfirm("refund");
+                    }}
+                  >
+                    {copy.submitRefund}
+                  </Button>
+                </div>
               </li>
             ))}
           </ul>
         )}
-        <ReasonField label={copy.reasonLabel} value={refundReason} onChange={setRefundReason} />
+        <ReasonField label={copy.reasonLabel} value={gapReason} onChange={setGapReason} />
+        <p className="text-sm text-[var(--muted)]">{copy.refundHint}</p>
       </section>
       <section className="space-y-3" aria-labelledby="ops-employer-verify">
         <h3 id="ops-employer-verify" className="text-sm font-semibold">
@@ -249,14 +267,18 @@ export function AdminOpsActions({
               ? copy.revokeTitle
               : confirm === "employerVerify"
                 ? copy.employerVerifyTitle
-                : copy.refundTitle
+                : confirm === "heal"
+                  ? copy.healTitle
+                  : copy.refundTitle
         }
         body={
-          confirm === "refund"
-            ? `${refundOid ?? ""} · ${copy.refundHint}`
-            : confirm === "employerVerify"
-              ? copy.employerVerifyHint
-              : copy.actionsBody
+          confirm === "heal"
+            ? `${gapOid ?? ""} · ${copy.healHint}`
+            : confirm === "refund"
+              ? `${gapOid ?? ""} · ${copy.refundHint}`
+              : confirm === "employerVerify"
+                ? copy.employerVerifyHint
+                : copy.actionsBody
         }
         confirmLabel={ADMIN_SEN.confirm.publishConfirm}
         cancelLabel={ADMIN_SEN.confirm.amountCancel}

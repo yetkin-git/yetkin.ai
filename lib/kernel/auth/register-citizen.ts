@@ -26,6 +26,11 @@ export type RegisterCitizenInput = {
   fullName?: string | null;
   ageConfirmed: boolean;
   termsConfirmed: boolean;
+  /**
+   * Kayıt formundaki güvenli `next` niyeti. E-posta doğrulama linkine taşınır;
+   * allowlist dışı değer `buildSignupEmailRedirectTo` içinde varsayılana düşer.
+   */
+  next?: string | null;
 };
 
 export type RegisterCitizenOk = {
@@ -108,7 +113,7 @@ export function registerCitizen(input: RegisterCitizenInput, origin: string): Re
     email,
     password,
     metadata,
-    emailRedirectTo: buildSignupEmailRedirectTo(origin),
+    emailRedirectTo: buildSignupEmailRedirectTo(origin, input.next),
   };
 }
 

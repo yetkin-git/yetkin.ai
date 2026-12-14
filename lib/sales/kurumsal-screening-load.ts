@@ -7,7 +7,7 @@ import {
   startYetkinCvSitting,
   type YetkinCvStartResult,
 } from "@/lib/career/yetkincv-store";
-import { sendAuthHtmlMail } from "@/lib/kernel/auth/confirmation-mail";
+import { notifyTalentNewInterviewMessage } from "@/lib/career/interview-notify";
 import {
   readYetkinCvChoiceOrder,
   yetkinCvPublicQuestions,
@@ -15,6 +15,7 @@ import {
   yetkinCvSkillCatalog,
   type YetkinCvAnswer,
 } from "@/lib/career/yetkincv";
+import { sendAuthHtmlMail } from "@/lib/kernel/auth/confirmation-mail";
 import { isConfirmedAccountEmail } from "@/lib/kernel/auth/super-admin";
 import { getPrisma } from "@/lib/kernel/db";
 import {
@@ -297,6 +298,8 @@ function toApplicant(
     freeYetkinScore: number | null;
     invitable: boolean;
     invited: boolean;
+    inviteStatus: OwnerApplicantView["inviteStatus"];
+    inviteRespondedAtLabel: string | null;
   },
 ): OwnerApplicantView {
   const scores = readSkillScoreMap(row.skillScores);
@@ -315,6 +318,8 @@ function toApplicant(
     rank,
     invitable: extras.invitable,
     invited: extras.invited,
+    inviteStatus: extras.inviteStatus,
+    inviteRespondedAtLabel: extras.inviteRespondedAtLabel,
   };
 }
 
@@ -409,7 +414,13 @@ export async function loadOwnerKurumsalBoard(ownerUserId: string): Promise<Owner
     ownerEmail && talentIds.length > 0
       ? prisma.careerContactRequest.findMany({
           where: { requesterEmail: ownerEmail, talentUserId: { in: talentIds } },
-          select: { talentUserId: true, message: true },
+          orderBy: { createdAt: "desc" },
+          select: {
+            talentUserId: true,
+            message: true,
+            status: true,
+            respondedAt: true,
+          },
         })
       : Promise.resolve([]),
     talentIds.length > 0
@@ -434,10 +445,14 @@ export async function loadOwnerKurumsalBoard(ownerUserId: string): Promise<Owner
     const applicants = job.applications.map((row) => {
       const band = bandFromPersistedStatus(row.status, row.weightedScore, job.minScore);
       const rank = row.weightedScore == null ? null : (rankCursor += 1);
-      const invited = Boolean(
-        row.candidateUserId &&
-          invites.some((invite) => invite.talentUserId === row.candidateUserId && invite.message.includes(marker)),
-      );
+      const invite =
+        row.candidateUserId == null
+          ? undefined
+          : invites.find(
+              (rowInvite) =>
+                rowInvite.talentUserId === row.candidateUserId && rowInvite.message.includes(marker),
+            );
+      const invited = Boolean(invite);
       return toApplicant(
         { ...row, cvSummary: previewCvSummary(row.cvSummary) },
         criteria,
@@ -448,6 +463,8 @@ export async function loadOwnerKurumsalBoard(ownerUserId: string): Promise<Owner
           freeYetkinScore: row.candidateUserId ? (freeScore.get(row.candidateUserId) ?? null) : null,
           invitable: Boolean(row.candidateUserId),
           invited,
+          inviteStatus: invite?.status ?? null,
+          inviteRespondedAtLabel: invite?.respondedAt ? formatIstanbulDate(invite.respondedAt) : null,
         },
       );
     });
@@ -1090,6 +1107,13 @@ export async function inviteKurumsalApplicant(input: {
   if (!application?.candidateUserId) {
     throw new NotFoundError("Bu başvuruya bağlı aday yok.");
   }
+  const cv = await prisma.careerCv.findUnique({
+    where: { userId: application.candidateUserId },
+    select: { contactOptInAt: true },
+  });
+  if (!cv?.contactOptInAt) {
+    throw new ForbiddenError("Aday iletişim izni vermemiş.");
+  }
   const marker = `/ilan/${job.slug}`;
   const custom = input.message?.replace(/\s+/g, " ").trim().slice(0, 500) ?? "";
   const message =
@@ -1107,14 +1131,20 @@ export async function inviteKurumsalApplicant(input: {
   if (existing) {
     return { invited: true };
   }
+  const requesterName = job.companyName.slice(0, 120);
   await prisma.careerContactRequest.create({
     data: {
       talentUserId: application.candidateUserId,
-      requesterName: job.companyName.slice(0, 120),
+      requesterName,
       requesterEmail: email,
       message: message.slice(0, 2000),
       sealHash: null,
     },
+  });
+  await notifyTalentNewInterviewMessage({
+    talentUserId: application.candidateUserId,
+    requesterName,
+    kind: "invite",
   });
   return { invited: true };
 }

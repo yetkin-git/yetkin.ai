@@ -39,6 +39,7 @@ export const REKLAM_GOOGLE_CSV_COLUMNS = [
   "Description 1",
   "Description 2",
   "Keywords",
+  "Final URL",
 ] as const;
 
 export const REKLAM_META_CSV_COLUMNS = [
@@ -51,8 +52,9 @@ export const REKLAM_META_CSV_COLUMNS = [
   "Creative Brief",
 ] as const;
 
-/** Google Ads Editor uyumlu CSV. Üç varyant = üç satır. */
-export function buildGoogleAdsCsv(pack: ReklamPackage): string {
+/** Google Ads Editor uyumlu CSV. Üç varyant = üç satır. `finalUrl` boş bırakılabilir. */
+export function buildGoogleAdsCsv(pack: ReklamPackage, finalUrl = ""): string {
+  const landing = finalUrl.trim();
   const rows = pack.variants.map((variant) => [
     pack.businessName,
     variant.heading,
@@ -62,6 +64,7 @@ export function buildGoogleAdsCsv(pack: ReklamPackage): string {
     variant.googleDescriptions[0],
     variant.googleDescriptions[1],
     variant.keywords.join("; "),
+    landing,
   ]);
   return toCsv(REKLAM_GOOGLE_CSV_COLUMNS, rows);
 }

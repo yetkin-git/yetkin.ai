@@ -130,8 +130,12 @@ describe("ana sayfa Hero CTA oturum yüzeyi", () => {
     expect(page).not.toContain("/academy");
     expect(page).not.toContain("/junior");
     expect(page).not.toContain("/young");
-    expect(nav).toContain('href="/login"');
-    expect(nav).toContain('href="/register"');
+    // P0-2: çıplak /login|/register yok — ilk-değer Tezgâh niyeti taşınır.
+    expect(nav).toContain("buildCitizenLoginHref");
+    expect(nav).toContain("buildCitizenRegisterHref");
+    expect(nav).toContain("/tezgah?tool=tetkik");
+    expect(nav).not.toContain('href="/login"');
+    expect(nav).not.toContain('href="/register"');
     expect(nav).toContain('href="/dashboard"');
     expect(nav).toContain("session ?");
     expect(nav).toContain('aria-label="Hesap"');

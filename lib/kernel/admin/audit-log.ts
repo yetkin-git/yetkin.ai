@@ -9,6 +9,8 @@ export const SUPER_ADMIN_AUDIT_ACTIONS = [
   "catalog_publish",
   "catalog_price",
   "license_grant",
+  /** Lisans sapması — ödenmiş CLEARED siparişten idempotent ürün teslimatı (heal). */
+  "license_gap_heal",
   "manual_refund",
   "certificate_revoke",
   "room_flag",

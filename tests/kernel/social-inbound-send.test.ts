@@ -14,6 +14,15 @@ vi.mock("@/lib/kernel/db", () => ({
 
 vi.mock("@/lib/kernel/observability/log", () => ({ logEvent: vi.fn() }));
 
+vi.mock("@/lib/kernel/admin/audit-log", () => ({
+  SUPER_ADMIN_AUDIT_SEAL_MISSED: "Süper yönetici mührü yazılamadı.",
+  writeSuperAdminAudit: vi.fn(async () => true),
+}));
+
+vi.mock("@/lib/kernel/admin/prisma-super-admin-audit", () => ({
+  bindSuperAdminAuditWriter: vi.fn(() => ({})),
+}));
+
 const generateSocialReply = vi.fn();
 vi.mock("@/lib/kernel/admin/social-generate", () => ({
   generateSocialReply: (...args: unknown[]) => generateSocialReply(...args),

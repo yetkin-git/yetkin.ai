@@ -101,6 +101,8 @@ const NEXT_PREFIXES = [
   "/vize",
   "/kasa",
   "/fiyatlandirma",
+  /** Misafir Pro sahiplenme — giriş sonrası `/claim/{token}` köprüsü. */
+  "/claim",
 ] as const;
 
 /**
@@ -241,6 +243,18 @@ function sanitizeTezgahToolSearch(rawQuery: string): string {
   return new URLSearchParams({ tool }).toString();
 }
 
+/**
+ * Kayıt ilk-değer bayrağı. Yalnız `ilk=1` kabul edilir; serbest değer düşer.
+ * OAuth / register href `next` içinde taşınabilir; açık yön yüzeyi değildir.
+ */
+function sanitizeSignupFirstValueSearch(rawQuery: string): string {
+  const value = new URLSearchParams(rawQuery).get(SIGNUP_FIRST_VALUE_PARAM)?.trim() ?? "";
+  if (value !== "1") {
+    return "";
+  }
+  return new URLSearchParams({ [SIGNUP_FIRST_VALUE_PARAM]: "1" }).toString();
+}
+
 function mergeSearch(bridge: string, campaign: string): string {
   const out = new URLSearchParams(bridge);
   const extra = new URLSearchParams(campaign);
@@ -290,14 +304,17 @@ function parseSafeAuthNext(
     return null;
   }
   const hash = hashRaw && SAFE_NEXT_HASH.test(hashRaw) ? `#${hashRaw}` : "";
-  // Köprü anahtarları, kampanya etiketleri ve tezgâh `tool` allowlist'i korunur.
+  // Köprü anahtarları, kampanya etiketleri, tezgâh `tool` ve kayıt `ilk` bayrağı korunur.
   const query = rawQuery
     ? mergeSearch(
         mergeSearch(
-          mergeSearch(sanitizeBridgeSearch(rawQuery), sanitizeCampaignSearch(rawQuery)),
-          sanitizeTezgahToolSearch(rawQuery),
+          mergeSearch(
+            mergeSearch(sanitizeBridgeSearch(rawQuery), sanitizeCampaignSearch(rawQuery)),
+            sanitizeTezgahToolSearch(rawQuery),
+          ),
+          sanitizeGuestContextSearch(rawQuery),
         ),
-        sanitizeGuestContextSearch(rawQuery),
+        sanitizeSignupFirstValueSearch(rawQuery),
       )
     : "";
   return { pathname, hash, query };
@@ -406,8 +423,16 @@ export function buildAuthCallbackRedirectTo(origin: string, next?: string): stri
   return url.toString();
 }
 
-export function buildSignupEmailRedirectTo(origin: string): string {
-  return buildAuthCallbackRedirectTo(origin, AUTH_CALLBACK_DEFAULT_NEXT);
+/**
+ * E-posta doğrulama `emailRedirectTo`.
+ *
+ * Opsiyonel `next` yalnız allowlist / `resolvePostLoginPath` ile doğrulanmışsa
+ * mail linkine yazılır. Yoksa veya güvensizse varsayılan (`/dashboard`) kalır;
+ * callback `type=signup` iken bunu Tezgâh ilk-değer ekranına çevirir.
+ * Özel niyet (`/fiyatlandirma`, `/career#yetkincv`, …) doğrulama sonrası korunur.
+ */
+export function buildSignupEmailRedirectTo(origin: string, next?: string | null): string {
+  return buildAuthCallbackRedirectTo(origin, resolvePostLoginPath(next));
 }
 
 export function buildPasswordResetRedirectTo(origin: string): string {

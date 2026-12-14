@@ -141,6 +141,15 @@ describe("operasyon masası", () => {
     expect(refundRoute).toContain("requireSuperAdmin");
     expect(refundRoute).toContain("refundLicenseGapExact");
     expect(read("lib/kernel/payments/license-gap-refund.ts")).toContain('action: "manual_refund"');
+    const healRoute = read("app/api/(kernel)/admin/ops/license-gap-heal/route.ts");
+    expect(healRoute).toContain('export const auth = "admin"');
+    expect(healRoute).toContain("requireSuperAdmin");
+    expect(healRoute).toContain("healLicenseGapExact");
+    expect(healRoute).toContain("registerPaytrValorLicenseHooks");
+    expect(read("lib/kernel/payments/license-gap-heal.ts")).toContain('action: "license_gap_heal"');
+    expect(read("lib/kernel/payments/license-gap-heal.ts")).toContain("SUPER_ADMIN_AUDIT_SEAL_MISSED");
+    expect(read("components/kernel/admin-ops-actions.tsx")).toContain("ADMIN_OPS_GAP_HEAL_PATH");
+    expect(read("components/kernel/admin-ops-actions.tsx")).toContain("submitHeal");
     // `/rehber` makale değil: Görsel İş Akış Merkezi. FAQ + breadcrumb şeması kalır,
     // makale (`Article`) şeması basmaz; akış bileşeni ve veri SSOT'u sayfayı kurar.
     const rehber = read("app/(public)/rehber/page.tsx");

@@ -1,6 +1,9 @@
 import "server-only";
 
-import { writeSuperAdminAudit } from "@/lib/kernel/admin/audit-log";
+import {
+  SUPER_ADMIN_AUDIT_SEAL_MISSED,
+  writeSuperAdminAudit,
+} from "@/lib/kernel/admin/audit-log";
 import {
   assertB2bOutboundBody,
   B2B_OUTBOUND_DAILY_LIMIT,
@@ -53,37 +56,35 @@ async function sealAudit(input: {
   target: string;
   detail: string;
 }): Promise<void> {
-  try {
-    await writeSuperAdminAudit(bindSuperAdminAuditWriter(getPrisma()), input);
-  } catch {
-    logEvent({
-      level: "error",
-      event: "admin.b2b.audit_missed",
-      route: "/api/admin/b2b",
-      action: input.action,
-      purpose: "seal",
-    });
+  const sealed = await writeSuperAdminAudit(bindSuperAdminAuditWriter(getPrisma()), input);
+  if (!sealed) {
+    throw new ConflictError(SUPER_ADMIN_AUDIT_SEAL_MISSED);
   }
 }
 
 export async function setB2bOutboundEnabled(actorUserId: string, enabled: boolean): Promise<void> {
   const prisma = getPrisma();
-  await prisma.b2bOutboundSetting.upsert({
-    where: { id: B2B_OUTBOUND_SETTING_ID },
-    create: {
-      id: B2B_OUTBOUND_SETTING_ID,
-      key: B2B_OUTBOUND_SETTING_KEY,
-      enabled,
-      dailyLimit: B2B_OUTBOUND_DAILY_LIMIT,
-      updatedBy: actorUserId,
-    },
-    update: { enabled, updatedBy: actorUserId },
-  });
-  await sealAudit({
-    actorUserId,
-    action: "b2b_switch",
-    target: B2B_OUTBOUND_SETTING_ID,
-    detail: enabled ? "enabled" : "disabled",
+  await prisma.$transaction(async (tx) => {
+    await tx.b2bOutboundSetting.upsert({
+      where: { id: B2B_OUTBOUND_SETTING_ID },
+      create: {
+        id: B2B_OUTBOUND_SETTING_ID,
+        key: B2B_OUTBOUND_SETTING_KEY,
+        enabled,
+        dailyLimit: B2B_OUTBOUND_DAILY_LIMIT,
+        updatedBy: actorUserId,
+      },
+      update: { enabled, updatedBy: actorUserId },
+    });
+    const sealed = await writeSuperAdminAudit(bindSuperAdminAuditWriter(tx), {
+      actorUserId,
+      action: "b2b_switch",
+      target: B2B_OUTBOUND_SETTING_ID,
+      detail: enabled ? "enabled" : "disabled",
+    });
+    if (!sealed) {
+      throw new ConflictError(SUPER_ADMIN_AUDIT_SEAL_MISSED);
+    }
   });
 }
 

@@ -41,3 +41,36 @@ export function formatHostedSubscriptionEndsAt(iso: string | null | undefined): 
   }
   return date.toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" });
 }
+
+/** Bu eşiğin altında (dahil) kalan gün uyarı rozeti gösterilir. */
+export const HOSTED_SITE_EXPIRY_WARN_DAYS = 7;
+
+/**
+ * Abonelik bitişine kalan tam gün (yukarı yuvarlanır).
+ * Yok / bozuk / süresiz → `null`. Bittiğinde 0 veya negatif.
+ */
+export function hostedSubscriptionDaysRemaining(
+  iso: string | null | undefined,
+  nowMs: number = Date.now(),
+): number | null {
+  if (!iso) {
+    return null;
+  }
+  const end = Date.parse(iso);
+  if (Number.isNaN(end)) {
+    return null;
+  }
+  if (new Date(end).getUTCFullYear() >= HOSTED_SITE_INDEFINITE_END_YEAR) {
+    return null;
+  }
+  return Math.ceil((end - nowMs) / 86_400_000);
+}
+
+/** Kalan gün ≤ uyarı eşiği ve abonelik henüz bitmemişse erken uyarı. */
+export function hostedSubscriptionExpiryUrgent(
+  iso: string | null | undefined,
+  nowMs: number = Date.now(),
+): boolean {
+  const days = hostedSubscriptionDaysRemaining(iso, nowMs);
+  return days != null && days >= 0 && days <= HOSTED_SITE_EXPIRY_WARN_DAYS;
+}

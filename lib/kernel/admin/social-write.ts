@@ -29,7 +29,10 @@ import {
   type SocialQueueItemView,
   type SocialQueueQuery,
 } from "@/lib/kernel/admin/social-desk";
-import { writeSuperAdminAudit } from "@/lib/kernel/admin/audit-log";
+import {
+  SUPER_ADMIN_AUDIT_SEAL_MISSED,
+  writeSuperAdminAudit,
+} from "@/lib/kernel/admin/audit-log";
 import { bindSuperAdminAuditWriter } from "@/lib/kernel/admin/prisma-super-admin-audit";
 import { loadMergedSocialEnv, readSocialCredentials } from "@/lib/kernel/admin/social-env";
 import {
@@ -1204,15 +1207,8 @@ async function sealSocialAudit(input: {
   target: string;
   detail: string;
 }): Promise<void> {
-  try {
-    await writeSuperAdminAudit(bindSuperAdminAuditWriter(getPrisma()), input);
-  } catch {
-    logEvent({
-      level: "error",
-      event: "admin.social.audit_missed",
-      action: input.action,
-      purpose: "seal",
-      reason: input.target.slice(0, 80),
-    });
+  const sealed = await writeSuperAdminAudit(bindSuperAdminAuditWriter(getPrisma()), input);
+  if (!sealed) {
+    throw new ConflictError(SUPER_ADMIN_AUDIT_SEAL_MISSED);
   }
 }

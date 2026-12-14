@@ -30,6 +30,8 @@ const bodySchema = z.object({
   fullName: z.string().max(DISPLAY_NAME_MAX_LENGTH).optional(),
   ageConfirmed: z.boolean(),
   termsConfirmed: z.boolean(),
+  /** Allowlist `next` — doğrulama mailinde niyet korunur. */
+  next: z.string().max(512).optional(),
 });
 
 export async function POST(request: NextRequest) {

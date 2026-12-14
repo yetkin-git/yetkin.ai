@@ -50,6 +50,9 @@ describe("vatandaş kimlik UX yüzeyi", () => {
     expect(buildSignupEmailRedirectTo("https://rail.example")).toBe(
       "https://rail.example/auth/callback?next=%2Fdashboard",
     );
+    expect(buildSignupEmailRedirectTo("https://rail.example", "/fiyatlandirma")).toBe(
+      "https://rail.example/auth/callback?next=%2Ffiyatlandirma",
+    );
   });
 
   it("giriş formu göz ikonu ve Şifremi Unuttum bağlantısı taşır", () => {
@@ -107,8 +110,12 @@ describe("vatandaş kimlik UX yüzeyi", () => {
     expect(form).toContain("data?.session");
     expect(form).toContain("readPostLoginPathFromSearch");
     expect(form).toContain("window.location.assign(");
+    expect(form).toContain("next: resolvedNext");
+    expect(form).toContain("markSignupFirstValueLanding");
+    expect(form).toContain("googleNextPath");
     expect(form).toContain("register-resend");
     expect(form).toContain("AUTH_RESEND_CONFIRMATION_API_PATH");
+    expect(form).toContain("next: resolveSignupNextIntent()");
     expect(copy).toContain("Doğrulama e-postasını tekrar gönder");
     expect(copy).toContain("Doğrulama isteği tamamlanamadı.");
     expect(form).toContain("data-testid=\"register-pending\"");
@@ -142,7 +149,7 @@ describe("vatandaş kimlik UX yüzeyi", () => {
     expect(form).toContain("buildSignupAuthMetadata");
     // H5: onay artık gerçek kutudur; sabit `true` gövdeye yazılmaz.
     expect(form).toContain("register-terms-confirm");
-    expect(form).toMatch(/termsConfirmed,\s*\n\s*\}\)/u);
+    expect(form).toMatch(/termsConfirmed,\s*\n\s*next: resolvedNext,\s*\n\s*\}\)/u);
     expect(form).toContain("register-age-confirm");
     expect(form).not.toContain("register-full-name");
     expect(readSrc("app/api/(kernel)/auth/register/route.ts")).toContain("emailRedirectTo");

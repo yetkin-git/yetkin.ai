@@ -1,16 +1,18 @@
 /**
- * Vitrin görüşme daveti — CareerContactRequest üzerinde PENDING/ACCEPTED/DECLINED.
- * Aday e-postası yanıta basılmaz; işveren e-postası yalnız adaya gösterilir (rıza sonrası).
+ * Vitrin / kurumsal görüşme daveti — CareerContactRequest üzerinde PENDING/ACCEPTED/DECLINED.
+ * Aday e-postası JSON yanıta basılmaz. ACCEPTED sonrası vitrin kaynaklı davetlerde
+ * işverene e-posta ile iletişim paylaşımı yapılır (H3-P1-1).
  */
 
 import "server-only";
 
-import { getPrisma } from "@/lib/kernel/db";
-import { BadRequestError, ForbiddenError, NotFoundError } from "@/lib/kernel/http/errors";
+import { notifyEmployerInterviewAccepted } from "@/lib/career/interview-notify";
 import type {
   CareerInterviewInviteView,
   CareerInterviewStatus,
 } from "@/lib/career/interview-types";
+import { getPrisma } from "@/lib/kernel/db";
+import { BadRequestError, ForbiddenError, NotFoundError } from "@/lib/kernel/http/errors";
 
 export type { CareerInterviewInviteView, CareerInterviewStatus } from "@/lib/career/interview-types";
 export { CAREER_INTERVIEW_STATUSES } from "@/lib/career/interview-types";
@@ -73,5 +75,14 @@ export async function respondToInterviewInvite(input: {
     where: { id: row.id },
     data: { status: input.decision, respondedAt: now },
   });
+  if (input.decision === "ACCEPTED") {
+    // Vitrin (sealHash dolu): iletişim e-postası işverene paylaşılır. İlan yolu: kokpitte zaten var.
+    await notifyEmployerInterviewAccepted({
+      requesterEmail: updated.requesterEmail,
+      requesterName: updated.requesterName,
+      talentUserId: updated.talentUserId,
+      includeTalentEmail: Boolean(updated.sealHash),
+    });
+  }
   return toView(updated);
 }

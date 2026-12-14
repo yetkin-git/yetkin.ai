@@ -27,7 +27,8 @@ vi.mock("@/lib/kernel/db", () => ({
 }));
 
 vi.mock("@/lib/kernel/admin/audit-log", () => ({
-  writeSuperAdminAudit: vi.fn(async () => undefined),
+  SUPER_ADMIN_AUDIT_SEAL_MISSED: "Süper yönetici mührü yazılamadı.",
+  writeSuperAdminAudit: vi.fn(async () => true),
 }));
 
 vi.mock("@/lib/kernel/admin/prisma-super-admin-audit", () => ({

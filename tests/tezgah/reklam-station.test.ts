@@ -154,6 +154,7 @@ describe("reklam istasyonu — A/B matris, kalkan, CSV, köprü", () => {
     expect(google.charCodeAt(0)).toBe(0xfeff);
     expect(meta.charCodeAt(0)).toBe(0xfeff);
     expect(google).toContain("Campaign,Ad Group,Headline 1");
+    expect(google).toContain("Final URL");
     expect(google).toContain("'=SUM(A1:A9)");
     expect(google).toContain("'@STS");
     expect(google).not.toContain("Yetkin teslim imzası");

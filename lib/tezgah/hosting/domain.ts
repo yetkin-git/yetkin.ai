@@ -1,25 +1,24 @@
 import { Resolver } from "node:dns/promises";
+import {
+  DEFAULT_DOMAIN_A_TARGET,
+  DEFAULT_DOMAIN_CNAME_TARGET,
+  domainDnsTargets,
+  type DomainDnsTargets,
+} from "@/lib/tezgah/hosting/domain-targets";
 
 /**
  * Özel alan adı: biçim, DNS doğrulaması ve (varsa) Vercel Domains API.
  * Saf yardımcılar + enjekte edilebilir ağ bağımlılıkları (testte ağ yoktur).
  * `domainVerified` yalnız `verifyDomainDns` başarılı olunca yazılır.
+ * Hedef sabitleri: `domain-targets.ts` (istemci güvenli).
  */
 
-export const DEFAULT_DOMAIN_CNAME_TARGET = "cname.vercel-dns.com";
-export const DEFAULT_DOMAIN_A_TARGET = "76.76.21.21";
-
-export type DomainDnsTargets = {
-  cname: string;
-  a: string;
+export {
+  DEFAULT_DOMAIN_A_TARGET,
+  DEFAULT_DOMAIN_CNAME_TARGET,
+  domainDnsTargets,
+  type DomainDnsTargets,
 };
-
-export function domainDnsTargets(env: NodeJS.ProcessEnv = process.env): DomainDnsTargets {
-  return {
-    cname: env.TEZGAH_DOMAIN_CNAME_TARGET?.trim().toLowerCase() || DEFAULT_DOMAIN_CNAME_TARGET,
-    a: env.TEZGAH_DOMAIN_A_TARGET?.trim() || DEFAULT_DOMAIN_A_TARGET,
-  };
-}
 
 export type DnsLookup = {
   resolveCname(host: string): Promise<string[]>;

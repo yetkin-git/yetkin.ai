@@ -46,12 +46,16 @@ describe("dukkan latest draft — kalıcı önizleme / Sitelerim köprüsü", ()
     expect(page).toContain("← Web Site Oluşturucuya Dön");
     expect(page).toContain("/tezgah?tool=dukkan");
     expect(panel).toContain("data-dukkan-latest-draft-card");
-    expect(panel).toContain("Tek tıkla siteye ekle");
+    expect(panel).toContain("1. Taslağı Ekle → 2. Yayın Paketini Başlat");
+    expect(panel).toContain("Taslak Olarak Kaydediliyor...");
     expect(panel).toContain("yetkin.ai/v/ege-ambalaj-ve-koli");
     expect(panel).toContain("Bağlantı uzantısı (slug)");
     expect(panel).toContain(
-      "1) Siteye ekle → 2) Sitelerim listesinde görünür → 3) /v/[slug] yayını, özel alan adı ve sohbetle",
+      "1) Taslağı ekle → 2) Sitelerim listesinde görünür → 3) Yayın paketini başlat",
     );
+    expect(panel).toContain("data-hosted-dns-guide");
+    expect(panel).toContain("30 Gün Daha Uzat");
+    expect(panel).toContain("/api/tezgah/dukkan/site-meta");
     expect(panel).toContain("readDukkanLatestDraft");
   });
 

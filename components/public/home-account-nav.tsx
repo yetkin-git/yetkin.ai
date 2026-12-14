@@ -1,7 +1,19 @@
 import { Suspense } from "react";
+import type { Route } from "next";
 import { LinkButton } from "@/components/ui/link-button";
 import { SEN_VOICE } from "@/lib/copy/sen-voice";
 import { getSession } from "@/lib/kernel/auth/session";
+import {
+  buildCitizenLoginHref,
+  buildCitizenRegisterHref,
+} from "@/lib/kernel/auth/redirects";
+
+/**
+ * Kamu üst menü hesap CTA'ları için varsayılan ilk-değer niyeti.
+ * Çıplak `/login` / `/register` boş kokpite düşürüyordu; Tezgâh Web Site
+ * Analizi (ana sayfa birincil CTA ile aynı vaat) taşınır.
+ */
+const PUBLIC_AUTH_FIRST_VALUE_NEXT = "/tezgah?tool=tetkik" as const;
 
 /**
  * Ana sayfa hesap nav’ı — `getSession` HTML kabuğunu (LCP AVIF) bloklamasın.
@@ -22,6 +34,8 @@ async function HomeAccountNavResolved() {
 
 function HomeAccountNavLinks({ session }: { session: boolean | null }) {
   const copy = SEN_VOICE.public.home;
+  const loginHref = buildCitizenLoginHref(PUBLIC_AUTH_FIRST_VALUE_NEXT) as Route;
+  const registerHref = buildCitizenRegisterHref(PUBLIC_AUTH_FIRST_VALUE_NEXT) as Route;
   return (
     <nav
       aria-label="Hesap"
@@ -33,10 +47,10 @@ function HomeAccountNavLinks({ session }: { session: boolean | null }) {
         </LinkButton>
       ) : (
         <>
-          <LinkButton href="/login" variant="outline" size="sm">
+          <LinkButton href={loginHref} variant="outline" size="sm">
             {copy.loginCta}
           </LinkButton>
-          <LinkButton href="/register" size="sm">
+          <LinkButton href={registerHref} size="sm">
             {copy.registerCta}
           </LinkButton>
         </>

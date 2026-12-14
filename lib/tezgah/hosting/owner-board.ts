@@ -27,6 +27,10 @@ export type OwnerSiteView = {
   id: string;
   slug: string;
   title: string;
+  /** SEO sayfa başlığı (`site_meta.title`). */
+  seoTitle: string;
+  /** SEO meta açıklama (`site_meta.description`). */
+  seoDescription: string;
   toolKey: string;
   tier: string;
   status: string;
@@ -103,6 +107,8 @@ export async function loadHostedOwnerBoard(userId: string, now: Date = new Date(
         id: row.id,
         slug: row.slug,
         title: meta.businessName ?? meta.title ?? row.slug,
+        seoTitle: meta.title ?? "",
+        seoDescription: meta.description ?? "",
         toolKey: row.toolKey,
         tier: row.tier,
         status: row.status,

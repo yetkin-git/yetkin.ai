@@ -6,21 +6,53 @@ import { Card } from "@/components/ui/card";
 import { IconCoin, IconLock, IconWallet } from "@/components/ui/icons";
 import { PageHeader, RoomFrame } from "@/components/ui/page-header";
 import { StatGrid } from "@/components/ui/stat-grid";
+import { buttonClassName } from "@/components/ui/button";
 import { requirePageSession } from "@/lib/kernel/auth/session";
 import { loadIdentityBoard } from "@/lib/kernel/identity/load";
+import { PROFILE_BILLING_SURFACE_HREF } from "@/lib/kernel/identity/types";
 import { WALLET_LEDGER_TAKE } from "@/lib/kernel/ledger/display";
 import { loadWalletBoard } from "@/lib/kernel/ledger/load";
+import {
+  loadWalletRecentOrders,
+  type WalletOrderBadge,
+} from "@/lib/kernel/ledger/wallet-orders";
 import { SETTLEMENT_CURRENCY } from "@/lib/kernel/money/currency";
 import { formatMinor } from "@/lib/kernel/money/format";
 import { SEN_VOICE } from "@/lib/copy/sen-voice";
 import { isPaytrMockCheckoutAllowed, isPaytrSandboxEnabled } from "@/lib/kernel/payments/paytr/checkout";
+import { isWalletTopUpPurpose } from "@/lib/kernel/payments/order-purpose";
 import { deskForPurpose, loadVerifiedPurchase } from "@/lib/kernel/payments/verified-purchase";
 import { isPaymentsPortConfigured } from "@/lib/kernel/payments/port";
+import Link from "next/link";
+import type { Route } from "next";
 
 function firstQuery(value: string | string[] | undefined): string | null {
   const raw = Array.isArray(value) ? value[0] : value;
   const trimmed = raw?.trim() ?? "";
   return trimmed.length > 0 ? trimmed : null;
+}
+
+function orderBadgeTone(badge: WalletOrderBadge): "emerald" | "amber" | "rose" {
+  if (badge === "completed") {
+    return "emerald";
+  }
+  if (badge === "refunded") {
+    return "rose";
+  }
+  return "amber";
+}
+
+function orderBadgeLabel(
+  badge: WalletOrderBadge,
+  copy: (typeof SEN_VOICE)["cuzdan"],
+): string {
+  if (badge === "completed") {
+    return copy.orderBadgeCompleted;
+  }
+  if (badge === "refunded") {
+    return copy.orderBadgeRefunded;
+  }
+  return copy.orderBadgePending;
 }
 
 export default async function WalletPage({
@@ -44,13 +76,15 @@ export default async function WalletPage({
         desk: masa ?? deskForPurpose(settled.purpose),
         amountMinor: settled.amountMinor,
         currencyCode: settled.currencyCode,
+        creditsWallet: isWalletTopUpPurpose(settled.purpose),
       }
     : null;
   // P2: webhook henüz PENDING iken boş ekran yerine durum bandı + kısa poll.
   const pendingMerchantOid = merchantOid && !purchase ? merchantOid : null;
-  const [board, identity] = await Promise.all([
+  const [board, identity, recentOrders] = await Promise.all([
     loadWalletBoard(session.id),
     loadIdentityBoard(session.id),
+    loadWalletRecentOrders(session.id),
   ]);
   const copy = SEN_VOICE.cuzdan;
   const liveBalance =
@@ -61,6 +95,14 @@ export default async function WalletPage({
   return (
     <RoomFrame>
       <PageHeader eyebrow={copy.eyebrow} title={copy.title} description={copy.description} />
+      <div className="mt-3">
+        <Link
+          href={PROFILE_BILLING_SURFACE_HREF as Route}
+          className={buttonClassName("outline", "sm")}
+        >
+          {copy.billingHrefLabel}
+        </Link>
+      </div>
       <CuzdanReturnSignal purchase={purchase} pendingMerchantOid={pendingMerchantOid} />
       <StatGrid
         columns={3}
@@ -102,6 +144,35 @@ export default async function WalletPage({
           {copy.closedLoopBody}
         </Card>
       </div>
+      <Card variant="featured" title={copy.ordersTitle}>
+        {recentOrders === null ? (
+          <p className="text-sm text-[var(--muted)]">{copy.ordersUnavailable}</p>
+        ) : recentOrders.length === 0 ? (
+          <p className="text-sm text-[var(--muted)]">{copy.ordersEmpty}</p>
+        ) : (
+          <ul className="space-y-3">
+            {recentOrders.map((row) => (
+              <li
+                key={row.merchantOid}
+                className="flex flex-wrap items-start justify-between gap-2 border-b border-[var(--border)] pb-3 last:border-0 last:pb-0"
+              >
+                <div className="min-w-0 space-y-1">
+                  <p className="text-sm font-semibold">{row.purposeLabel}</p>
+                  <p className="text-xs text-[var(--muted)]">
+                    {row.createdAtLabel} · {row.merchantOid}
+                  </p>
+                </div>
+                <div className="flex shrink-0 flex-col items-end gap-1">
+                  <p className="text-sm font-semibold">{row.amountLabel}</p>
+                  <Badge tone={orderBadgeTone(row.badge)}>
+                    {orderBadgeLabel(row.badge, copy)}
+                  </Badge>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
       {board === null ? (
         <div className="space-y-3">
           <Badge tone="amber">{copy.unboundBadge}</Badge>

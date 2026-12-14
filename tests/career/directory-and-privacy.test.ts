@@ -20,6 +20,7 @@ describe("Dizin kilidi, iletişim ve KVKK (K4, Y9, Y7)", () => {
     const route = src("app/api/career/contact/route.ts");
     expect(route).toContain("contactOptInAt");
     expect(route).toContain("accepted: true");
+    expect(route).toContain("notifyTalentNewInterviewMessage");
     expect(route).not.toMatch(/talentEmail|candidateEmail|user\.email/);
     expect(route).toContain("HTTP_RATE_LIMITS.careerContactIp");
     const leak = publicTalentCardHasIdentityLeak({

@@ -101,7 +101,11 @@ describe("süper yönetici günlüğü", () => {
     const tezgahHostingAudit = read(
       "prisma/migrations/20261208140000_tezgah_hosting_admin_audit/migration.sql",
     );
-    const actionSql = `${sql}\n${b2b.slice(b2b.lastIndexOf("super_admin_audit_logs_action_known"))}\n${bind.slice(bind.lastIndexOf("super_admin_audit_logs_action_known"))}\n${employer}\n${offerStatus}\n${outreach.slice(outreach.lastIndexOf("super_admin_audit_logs_action_known"))}\n${outreachImport}\n${socialResilience}\n${socialArchive}\n${socialAutoAudit}\n${supportAudit}\n${socialSettingsAudit}\n${tezgahHostingAudit}`;
+    // Lisans sapması heal / fulfill.
+    const licenseGapHealAudit = read(
+      "prisma/migrations/20261214100000_license_gap_heal_audit/migration.sql",
+    );
+    const actionSql = `${sql}\n${b2b.slice(b2b.lastIndexOf("super_admin_audit_logs_action_known"))}\n${bind.slice(bind.lastIndexOf("super_admin_audit_logs_action_known"))}\n${employer}\n${offerStatus}\n${outreach.slice(outreach.lastIndexOf("super_admin_audit_logs_action_known"))}\n${outreachImport}\n${socialResilience}\n${socialArchive}\n${socialAutoAudit}\n${supportAudit}\n${socialSettingsAudit}\n${tezgahHostingAudit}\n${licenseGapHealAudit}`;
     for (const action of SUPER_ADMIN_AUDIT_ACTIONS) {
       expect(actionSql).toContain(`'${action}'`);
     }
@@ -109,6 +113,7 @@ describe("süper yönetici günlüğü", () => {
     expect(SUPER_ADMIN_AUDIT_ACTIONS).toContain("social.publish.auto");
     expect(SUPER_ADMIN_AUDIT_ACTIONS).toContain("social.edit");
     expect(SUPER_ADMIN_AUDIT_ACTIONS).toContain("social.archive");
+    expect(SUPER_ADMIN_AUDIT_ACTIONS).toContain("license_gap_heal");
     expect(SUPER_ADMIN_AUDIT_ACTIONS).toContain("support.draft");
     expect(SUPER_ADMIN_AUDIT_ACTIONS).toContain("support.send");
     expect(SUPER_ADMIN_AUDIT_ACTIONS).toContain("support.close");

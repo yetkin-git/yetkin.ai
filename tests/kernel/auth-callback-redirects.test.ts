@@ -87,6 +87,21 @@ describe("Auth redirect sicili", () => {
     expect(resolveAuthCallbackNext({ type: "recovery" })).toBe("/sifre-yenile");
     expect(resolveAuthCallbackNext({ next: "//phish" })).toBe("/dashboard");
     expect(buildSignupEmailRedirectTo("http://localhost:3000")).toContain("/auth/callback");
+    expect(buildSignupEmailRedirectTo("http://localhost:3000")).toContain("next=%2Fdashboard");
+    expect(buildSignupEmailRedirectTo("https://rail.example", "/fiyatlandirma")).toBe(
+      "https://rail.example/auth/callback?next=%2Ffiyatlandirma",
+    );
+    expect(buildSignupEmailRedirectTo("https://rail.example", "/career#yetkincv")).toBe(
+      "https://rail.example/auth/callback?next=%2Fcareer%23yetkincv",
+    );
+    expect(buildSignupEmailRedirectTo("https://rail.example", "/magazam/yeni")).toBe(
+      "https://rail.example/auth/callback?next=%2Fmagazam%2Fyeni",
+    );
+    expect(buildSignupEmailRedirectTo("https://rail.example", "https://evil.example")).toBe(
+      "https://rail.example/auth/callback?next=%2Fdashboard",
+    );
+    expect(isSafeAuthNextPath("/claim/tok_example")).toBe(true);
+    expect(buildCitizenLoginHref("/claim/tok_example")).toBe("/login?next=%2Fclaim%2Ftok_example");
     expect(buildPasswordResetRedirectTo("http://localhost:3000")).toContain("next=");
   });
 
@@ -129,6 +144,14 @@ describe("Auth redirect sicili", () => {
 
     // Özel hedef korunur (kullanıcı ne istediyse oraya gider).
     expect(resolveAuthCallbackNext({ next: "/e-ticaret", type: "signup" })).toBe("/e-ticaret");
+    expect(resolveAuthCallbackNext({ next: "/fiyatlandirma", type: "signup" })).toBe("/fiyatlandirma");
+    expect(resolveAuthCallbackNext({ next: "/career#yetkincv", type: "signup" })).toBe(
+      "/career#yetkincv",
+    );
+    expect(resolveAuthCallbackNext({ next: "/magazam/yeni", type: "signup" })).toBe("/magazam/yeni");
+    expect(resolveAuthCallbackNext({ next: "/panel/e-ticaret?plan=scale", type: "signup" })).toBe(
+      "/panel/e-ticaret?plan=scale",
+    );
     expect(resolveAuthCallbackNext({ next: "/tezgah" , type: "signup" })).toBe("/tezgah");
     // Hash'li hedef de korunur; işaret eklenmez.
     expect(resolveAuthCallbackNext({ next: "/dashboard#x", type: "signup" })).toBe("/dashboard#x");
