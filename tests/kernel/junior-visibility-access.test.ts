@@ -6,6 +6,7 @@ import {
   isJuniorCatalogSlug,
   resolveJuniorAllowedEmails,
 } from "@/lib/access";
+import { juniorVisibilityRedirectTarget } from "@/lib/junior/require-visibility";
 
 describe("canAccessJunior", () => {
   afterEach(() => {
@@ -35,5 +36,21 @@ describe("canAccessJunior", () => {
     expect(ACADEMY_QUERY_OMITS_JUNIOR).toEqual({
       NOT: { slug: { startsWith: "jr_" } },
     });
+  });
+});
+
+describe("juniorVisibilityRedirectTarget", () => {
+  it("junior alt alanında oturum açmamış kullanıcı login'e, izinli olmayan oturum ana siteye düşer", () => {
+    expect(
+      juniorVisibilityRedirectTarget({ hasSession: false, hostname: "junior.yetkin.ai" }),
+    ).toBe("/login?next=%2Fjunior");
+    expect(
+      juniorVisibilityRedirectTarget({ hasSession: true, hostname: "junior.yetkin.ai" }),
+    ).toBe("https://yetkin.ai");
+  });
+
+  it("localhost ve ana host eski tek-yüzey davranışını korur", () => {
+    expect(juniorVisibilityRedirectTarget({ hasSession: false, hostname: "localhost:3000" })).toBe("/");
+    expect(juniorVisibilityRedirectTarget({ hasSession: false, hostname: "yetkin.ai" })).toBe("/");
   });
 });
