@@ -6,13 +6,13 @@ import { formatAssistantBannedTerms } from "@/lib/copy/tone-contract";
  * Kariyer danışmanı cevap şablonları — mühür / vize / dikey kapsam yok.
  * Sistem talimatı bu metinleri örnek dil olarak basar.
  */
-/** S58-A barajı. Sayı `ACADEMY_EXAM_PASS_SCORE` ile kilitlenir; bu dosya sınav motorunu import etmez. */
+/** Sınav barajı — YetkinCV Onaylı Yetenek Rozeti kapısı. Sayı `ACADEMY_EXAM_PASS_SCORE` ile kilitlenir; bu dosya sınav motorunu import etmez. */
 export const ASSISTANT_EXAM_SCORE_REPLY =
-  "Sınav barajı 70 puandır. Akademi sertifikası için sınavdan 70 puan ve üzeri almak gerekir. Satın alma tek başına belge basmaz." as const;
+  "Sınav barajı 70 puandır. YetkinCV sınavında 70 puan ve üzeri doğrulanmış rozet için gerekir. Satın alma tek başına belge basmaz." as const;
 
-/** Ofis eğitiminin sesli ders sayısı. Sayı `01_office_ai` sınav yolu uzunluğu ile kilitlenir. */
+/** Güncel ürün dili: sesli ders dizisi olan kurs satılmaz; belge YetkinCV sınavıyla doğrulanır. */
 export const ASSISTANT_SPOKEN_LESSONS_REPLY =
-  "Ofiste Yapay Zekâ eğitimi 8 sesli derstir. Sınav, bu 8 ders bitmeden açılmaz. Baraj 70 puandır." as const;
+  "Sesli ders dizisi olan bir kurs satılmaz. Doğrulanmış belge, YetkinCV sınavında 70 puan ve üzeriyle alınır." as const;
 
 /** Kariyer vizesi vatandaş lisanında: sertifika, Kariyer sayfasında doğrulanmış uzmanlık belgesine dönüşür. */
 export const ASSISTANT_CAREER_SEAL_REPLY =

@@ -8,12 +8,24 @@ import { PUBLIC_SEN } from "@/lib/copy/sen-voice/public";
 /** Google / OG mutlak URL kökü — sitemap ile aynı canlı domain. */
 export const CANONICAL_SITE_ORIGIN = "https://yetkin.ai" as const;
 
-/** JSON-LD ve OG için kanonik mutlak URL. Bağıl yol `https://yetkin.ai` köküne bağlanır. */
-export function canonicalUrl(path: string): string {
+/**
+ * Junior alt alanı kanonik kökü (V2 Halka 6 Paket B). `yetkin.ai/junior*`
+ * sayfaları `junior.yetkin.ai`'ye 308 taşınır; Junior meta/JSON-LD mutlak
+ * URL'leri bu köke bağlanır. `noindex` politikası değişmez.
+ */
+export const JUNIOR_CANONICAL_ORIGIN = "https://junior.yetkin.ai" as const;
+
+/** Bağıl yol `origin` köküne bağlanır; mutlak girdi olduğu gibi döner. */
+export function canonicalUrlOnOrigin(origin: string, path: string): string {
   if (path.startsWith("https://") || path.startsWith("http://")) {
     return path;
   }
-  return new URL(path, `${CANONICAL_SITE_ORIGIN}/`).href;
+  return new URL(path, `${origin}/`).href;
+}
+
+/** JSON-LD ve OG için kanonik mutlak URL. Bağıl yol `https://yetkin.ai` köküne bağlanır. */
+export function canonicalUrl(path: string): string {
+  return canonicalUrlOnOrigin(CANONICAL_SITE_ORIGIN, path);
 }
 
 /** Çocuk segment title'ına eklenen kök şablon. Markayı title string'ine ikinci kez yazma. */
@@ -311,6 +323,12 @@ type PageSeoInput = {
   image?: string;
   /** Virgülle birleşen `<meta name="keywords">` — yalnız amiral antrede dolar. */
   keywords?: readonly string[];
+  /**
+   * Kanonik/OG mutlak URL kökü. Verilmezse `CANONICAL_SITE_ORIGIN`;
+   * Junior sayfaları `JUNIOR_CANONICAL_ORIGIN` geçer. Verildiğinde `image`
+   * köke bağlı mutlak yazılır.
+   */
+  origin?: string;
 };
 
 /** İndekslenen ürün odaları. Kapalı kayıt (`/academy`, `/freelancer`, `/young`) yazılmaz. */
@@ -525,16 +543,19 @@ export function pageMetadata({
   robots,
   image,
   keywords,
+  origin,
 }: PageSeoInput): Metadata {
-  const absolute = canonicalUrl(path);
-  const images = image ? [{ url: image, alt: title }] : undefined;
+  const absolute = origin ? canonicalUrlOnOrigin(origin, path) : canonicalUrl(path);
+  const resolvedImage =
+    origin && image?.startsWith("/") ? `${origin}${image}` : image;
+  const images = resolvedImage ? [{ url: resolvedImage, alt: title }] : undefined;
   const brandedSuffixes = [` | ${JUNIOR_SEO_BRAND}`, ` | ${YETKIN_BRAND}`] as const;
   const resolvedTitle: Metadata["title"] = brandedSuffixes.some((suffix) => title.endsWith(suffix))
     ? { absolute: title }
     : title;
   // `next/og` rotası 1200×630 sabittir; ölçü yalnız orada yazılır. Statik kapağa
   // yanlış genişlik/yükseklik basmak WhatsApp/LinkedIn kartını kırpar.
-  const generatedImage = image ? isGeneratedOgImagePath(image) : false;
+  const generatedImage = resolvedImage ? isGeneratedOgImagePath(resolvedImage) : false;
   return {
     title: resolvedTitle,
     description,
@@ -551,7 +572,7 @@ export function pageMetadata({
         ? {
             images: [
               {
-                url: image!,
+                url: resolvedImage!,
                 alt: title,
                 ...(generatedImage
                   ? { width: OG_IMAGE_SIZE.width, height: OG_IMAGE_SIZE.height }
@@ -565,7 +586,7 @@ export function pageMetadata({
       card: "summary_large_image",
       title,
       description,
-      ...(image ? { images: [image] } : {}),
+      ...(resolvedImage ? { images: [resolvedImage] } : {}),
     },
     ...(robots ? { robots } : {}),
   };

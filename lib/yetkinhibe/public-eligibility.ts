@@ -47,6 +47,12 @@ export type PublicGrantEligibility = {
   constraintLabel: string | null;
   /** Geçen kısıtların adı. Widget listede basar. */
   constraintLabels: readonly string[];
+  /** En yakın eşleşen çağrının resmî ilan adresi (yalnız https). */
+  officialInfoUrl: string | null;
+  /** «Son program listesi kontrolü: …» etiketi. */
+  catalogCheckedLabel: string | null;
+  /** «Son başvuru: … · N gün» etiketi. */
+  deadlineLabel: string | null;
 };
 
 const NO_MATCH = "Bu profil için program listesinde açık çağrı eşleşmedi.";
@@ -194,6 +200,9 @@ export function matchPublicGrantEligibility(input: {
       programLabel: "",
       scopeLabel: null,
       ...EMPTY_CONSTRAINTS,
+      officialInfoUrl: null,
+      catalogCheckedLabel: null,
+      deadlineLabel: null,
     };
   }
   const briefCalls = input.calls.map((call) => ({
@@ -223,6 +232,9 @@ export function matchPublicGrantEligibility(input: {
       programLabel: "",
       scopeLabel: best?.scopeLabel ?? null,
       ...EMPTY_CONSTRAINTS,
+      officialInfoUrl: best?.officialInfoUrl ?? null,
+      catalogCheckedLabel: best?.catalogCheckedLabel ?? null,
+      deadlineLabel: best?.deadlineLabel ?? null,
     };
   }
   const eligibleCall = matched.eligible.find((row) => row.grantId === best.grantId);
@@ -237,5 +249,8 @@ export function matchPublicGrantEligibility(input: {
     programLabel: best.title,
     scopeLabel: best.scopeLabel,
     ...summary,
+    officialInfoUrl: best.officialInfoUrl,
+    catalogCheckedLabel: best.catalogCheckedLabel,
+    deadlineLabel: best.deadlineLabel,
   };
 }

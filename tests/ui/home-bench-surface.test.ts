@@ -142,9 +142,9 @@ describe("ana sayfa sekizli tezgâh vitrini", () => {
     expect(home.bench.map((item) => item.href).join("\n")).not.toContain("/freelancer");
     expect(home.bench.map((item) => item.href).join("\n")).not.toContain("/career");
     expect(page).not.toContain("/freelancer");
-    expect(home.tracks.map((track) => track.href)).toEqual([home.productDescriptionHref, "/e-ticaret", "/hibe#home-grant", "/kurumsal"]);
+    expect(home.tracks.map((track) => track.href)).toEqual(["/e-ticaret", "/tezgah", "/hibe#home-grant"]);
     expect(home.chain.some((step) => step.href === "/fiyatlandirma")).toBe(true);
-    expect(home.tracks.some((track) => track.href === "/kurumsal")).toBe(true);
+    expect(home.tracks.some((track) => track.href === "/kurumsal")).toBe(false);
     const lower = text.toLocaleLowerCase("tr");
     expect(lower).not.toMatch(/(?<!\p{L})siz\p{L}*/u);
   });

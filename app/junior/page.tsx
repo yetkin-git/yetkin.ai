@@ -4,7 +4,7 @@ import { JuniorRoom } from "@/components/junior/junior-room";
 import { JsonLd } from "@/components/seo/json-ld";
 import { LandingFaq } from "@/components/seo/landing-faq";
 import { RoomFrame } from "@/components/ui/page-header";
-import { PAGE_SEO, pageMetadata } from "@/lib/copy/seo";
+import { JUNIOR_CANONICAL_ORIGIN, PAGE_SEO, pageMetadata } from "@/lib/copy/seo";
 import { JUNIOR_LANDING_FAQ, juniorLandingJsonLd } from "@/lib/junior/seo";
 import { buildCitizenLoginHref } from "@/lib/kernel/auth/redirects";
 import { getSession } from "@/lib/kernel/auth/session";
@@ -31,6 +31,7 @@ export const metadata: Metadata = pageMetadata({
   path: PAGE_SEO.junior.path,
   image: PAGE_SEO.junior.image,
   keywords: PAGE_SEO.junior.keywords,
+  origin: JUNIOR_CANONICAL_ORIGIN,
   robots: { index: false, follow: false },
 });
 

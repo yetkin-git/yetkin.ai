@@ -21,6 +21,9 @@ type MatchResult = {
   constraintLabels?: readonly string[];
   passedConstrained?: number;
   constrainedCount?: number;
+  officialInfoUrl?: string | null;
+  catalogCheckedLabel?: string | null;
+  deadlineLabel?: string | null;
 };
 
 /** Üç select için ortak yüzey; boş ("… seç") ve dolu seçim aynı okunabilir kontrastta. */
@@ -291,6 +294,24 @@ export function GrantEligibilityWidget({ dossierHref }: { dossierHref: Route }) 
           <p className="mt-1 text-sm text-[var(--foreground)]">{result.supportBand}</p>
           {result.programLabel ? (
             <p className="mt-1 text-sm text-[var(--muted)]">Yakın program: {result.programLabel}</p>
+          ) : null}
+          {result.deadlineLabel ? (
+            <p className="mt-1 text-sm text-[var(--foreground)]" data-grant-deadline="">
+              {result.deadlineLabel}
+            </p>
+          ) : null}
+          {result.catalogCheckedLabel ? (
+            <p className="mt-1 text-xs text-[var(--muted)]">{result.catalogCheckedLabel}</p>
+          ) : null}
+          {result.officialInfoUrl && result.officialInfoUrl.startsWith("https://") ? (
+            <p className="mt-1 text-sm">
+              <a
+                href={result.officialInfoUrl}
+                className="font-semibold text-[var(--safir-deep)] hover:underline"
+              >
+                Resmî ilan
+              </a>
+            </p>
           ) : null}
           <div className="mt-4">
             <LinkButton href={dossierHref} variant="success" size="sm">

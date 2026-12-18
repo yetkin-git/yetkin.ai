@@ -17,7 +17,7 @@ import {
   LEGAL_PAGE_TITLE,
   LEGAL_WHATSAPP_HREF,
 } from "@/lib/copy/legal-launch";
-import { CANONICAL_SITE_ORIGIN, DEFAULT_OG_IMAGE, PAGE_SEO, canonicalUrl } from "@/lib/copy/seo";
+import { CANONICAL_SITE_ORIGIN, DEFAULT_OG_IMAGE, PAGE_SEO, canonicalUrl, canonicalUrlOnOrigin } from "@/lib/copy/seo";
 
 export const ORGANIZATION_ID = `${CANONICAL_SITE_ORIGIN}/#organization` as const;
 export const WEBSITE_ID = `${CANONICAL_SITE_ORIGIN}/#website` as const;
@@ -111,8 +111,12 @@ export function juniorOnlineCourseJsonLd(input: {
   subject?: string;
   imagePath?: string | null;
   isAccessibleForFree: boolean;
+  /** Kanonik kök; verilirse `path`/`url` bu origin'e bağlanır (Junior alt alanı). */
+  origin?: string;
 }): JsonLdObject {
-  const url = canonicalUrl(input.path);
+  const url = input.origin
+    ? canonicalUrlOnOrigin(input.origin, input.path)
+    : canonicalUrl(input.path);
   return {
     "@type": "Course",
     "@id": `${url}#course`,

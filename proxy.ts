@@ -54,6 +54,14 @@ import {
   siteMaintenanceNextResponse,
 } from "./lib/kernel/http/site-maintenance";
 import {
+  isJuniorSubdomainAllowedPath,
+  isJuniorSubdomainHost,
+  isJuniorVitrinePath,
+  isMainSiteHost,
+  JUNIOR_SUBDOMAIN_ORIGIN,
+  MAIN_SITE_HTTPS_ORIGIN,
+} from "./lib/kernel/http/junior-subdomain";
+import {
   decideAcademyAudioPublicRequest,
   isAcademyAudioPublicPath,
 } from "./lib/academy/lesson-audio-grant";
@@ -106,9 +114,10 @@ export async function proxy(request: NextRequest) {
   const v1 = isApiV1Pathname(pathname);
 
   const maintenanceEnv = readProcessSiteMaintenanceEnv();
+  const hostname = resolveRequestHostname(request);
   const maintenanceActive = isSiteMaintenanceActive(
     maintenanceEnv,
-    resolveRequestHostname(request),
+    hostname,
   );
   if (
     shouldInterceptForSiteMaintenance(
@@ -124,6 +133,45 @@ export async function proxy(request: NextRequest) {
     }
     applyEdgeSecurityHeaders(maintenance, { nonce, pathname });
     return maintenance;
+  }
+
+  // V2 Halka 6 Paket B — `junior.yetkin.ai` alt alanı (yalnız prod host'ları;
+  // localhost ve custom domain'ler bu dala girmez). Junior kapsamı dışındaki
+  // her yol ana vitrine 301 döner; izinli yollar normal hatta (oturum, rate
+  // limit, CSP, çerez yenileme) devam eder. `yetkin.ai/junior*` sayfa yolları
+  // 308 ile alt alana taşınır; `/api/junior*` ana domainde kalır.
+  if (isJuniorSubdomainHost(hostname)) {
+    if (pathname === "/") {
+      const url = request.nextUrl.clone();
+      url.pathname = "/junior";
+      const response = NextResponse.redirect(url, 308);
+      applyEdgeSecurityHeaders(response, { nonce, pathname });
+      return response;
+    }
+    // Junior alt alanı özel kullanımdır: tarayıcıya kapalı robots, sitemap yok.
+    if (pathname === "/robots.txt") {
+      const response = new NextResponse("User-agent: *\nDisallow: /\n", {
+        headers: { "content-type": "text/plain; charset=utf-8" },
+      });
+      applyEdgeSecurityHeaders(response, { nonce, pathname });
+      return response;
+    }
+    if (pathname === "/sitemap.xml") {
+      const response = new NextResponse(null, { status: 404 });
+      applyEdgeSecurityHeaders(response, { nonce, pathname });
+      return response;
+    }
+    if (!isJuniorSubdomainAllowedPath(pathname)) {
+      const target = new URL(`${pathname}${request.nextUrl.search}`, MAIN_SITE_HTTPS_ORIGIN);
+      const response = NextResponse.redirect(target, 301);
+      applyEdgeSecurityHeaders(response, { nonce, pathname });
+      return response;
+    }
+  } else if (isMainSiteHost(hostname) && isJuniorVitrinePath(pathname)) {
+    const target = new URL(`${pathname}${request.nextUrl.search}`, JUNIOR_SUBDOMAIN_ORIGIN);
+    const response = NextResponse.redirect(target, 308);
+    applyEdgeSecurityHeaders(response, { nonce, pathname });
+    return response;
   }
 
   // Faz 2 — doğrulanmış özel alan adı: `yetkin.ai`, `www.yetkin.ai`, `localhost` dışındaki

@@ -93,7 +93,7 @@ export const PROFIL_SEN = {
     intro:
       "Rozet sayısı ve kökeni Uzmanlık Portföyünden gelir.",
     loadSoft: "Liyakat kaydı şu an okunamadı. Biraz sonra yenile.",
-    empty: "Henüz rozet yok. Akademi sertifikası Doğrulanmış Rozete dönüşünce burada özetlenir.",
+    empty: "Henüz rozet yok. Tarihsel doğrulanmış sertifika Doğrulanmış Rozete dönüştüğünde burada özetlenir.",
     countLabel: "Toplam rozet",
     latestLabel: "Son rozet",
     sourcesLabel: "Köken",

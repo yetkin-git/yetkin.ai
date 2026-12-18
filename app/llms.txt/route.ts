@@ -103,7 +103,7 @@ export async function GET() {
     "- Referans, logo ve sayaç gerçek veriden gelir.",
     "- Puanı uygulamalı test belirler.",
     "- Fiyat listeden okunur. Satır varsa tutar listede görünür.",
-    "- Kapalı odalar (Akademi, Junior, Freelancer) kamu vitrininde listelenmez.",
+    "- Kapalı odalar kamu vitrininde listelenmez.",
     "",
   ].join("\n");
 

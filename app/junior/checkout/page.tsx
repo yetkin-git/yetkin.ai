@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { CheckoutForm } from "@/components/junior/checkout-form";
-import { JUNIOR_SEO_BRAND, pageMetadata } from "@/lib/copy/seo";
+import { JUNIOR_CANONICAL_ORIGIN, JUNIOR_SEO_BRAND, pageMetadata } from "@/lib/copy/seo";
 import { LinkButton } from "@/components/ui/link-button";
 import { PageHeader, RoomFrame } from "@/components/ui/page-header";
 import { buildCitizenLoginHref } from "@/lib/kernel/auth/redirects";
@@ -22,6 +22,7 @@ export const metadata: Metadata = pageMetadata({
   title: `Yıllık paket | ${JUNIOR_SEO_BRAND}`,
   description: "Junior yıllık paket ödeme ekranı. Veli girişi ve üç onay tamamlanmadan ödeme açılmaz.",
   path: "/junior/checkout",
+  origin: JUNIOR_CANONICAL_ORIGIN,
   robots: { index: false, follow: false },
 });
 

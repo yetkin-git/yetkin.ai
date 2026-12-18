@@ -6,6 +6,7 @@ import {
   type JsonLdDocument,
 } from "@/lib/copy/json-ld";
 import {
+  JUNIOR_CANONICAL_ORIGIN,
   JUNIOR_SEO_KEYWORDS,
   PAGE_SEO,
   juniorLessonSeoTitle,
@@ -175,6 +176,7 @@ export function juniorLessonPageMetadata(lessonKey: string): Metadata {
     path: `/junior/ders/${lesson.key}`,
     keywords: juniorLessonKeywords(course.subject),
     image: juniorCoverImage(lesson.key),
+    origin: JUNIOR_CANONICAL_ORIGIN,
     robots: { index: false, follow: false },
   });
 }
@@ -186,6 +188,7 @@ export function juniorLandingJsonLd(): JsonLdDocument {
       description: PAGE_SEO.junior.description,
       path: PAGE_SEO.junior.path,
       isAccessibleForFree: false,
+      origin: JUNIOR_CANONICAL_ORIGIN,
     }),
     faqPageJsonLd(JUNIOR_LANDING_FAQ),
   ]);
@@ -206,6 +209,7 @@ export function juniorPublicLessonJsonLd(lessonKey: string): JsonLdDocument | nu
       subject: course.subject,
       imagePath: juniorCoverImage(lesson.key) ?? null,
       isAccessibleForFree: true,
+      origin: JUNIOR_CANONICAL_ORIGIN,
     }),
     faqPageJsonLd(juniorFreeLessonFaq(course.subject)),
   ]);

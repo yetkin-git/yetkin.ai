@@ -4,7 +4,7 @@ import { CAREER_COACH_DISCLAIMER, CAREER_COACH_SEN } from "@/lib/copy/sen-voice/
 
 export const CAREER_COACH_PATH = "/api/career/coach" as const;
 
-/** Koça bağlanan doğrulanmış kaynaklar: Akademi sertifikası ve 70+ YetkinCV puan kartı. */
+/** Koça bağlanan doğrulanmış kaynaklar: tarihsel sertifika ve 70+ YetkinCV puan kartı. */
 export const CAREER_COACH_VERIFIED_SOURCE_KINDS = ["ACADEMY_CERTIFICATE", "YETKINCV_SEAL"] as const;
 
 export function coachVerifiedBadgeTitles(
@@ -335,7 +335,7 @@ export function buildFallbackDossier(input: CareerCoachProfileInput): CareerCoac
     roadmap: [
       input.verifiedBadges.length > 0
         ? "Doğrulanmış rozetinin dersini bir teslim örneğiyle pekiştir."
-        : "Akademi'de seçtiğin alanda 8 dersi bitir, testi 70 ve üzeri ile geç.",
+        : "YetkinCV vaka sınavında 70 ve üzeri puan al; puan kartın doğrulanmış rozete dönüşür.",
       `${firstOffer} aracında bir örnek teslim üret.`,
       "CV'ye yalnız kayıttaki doğrulanmış rozet adlarını yaz.",
       "İlk görüşmede kapsam, süre ve teslimi konuş. İşe yerleşme garanti edilmez.",
@@ -489,7 +489,7 @@ export function fallbackCareerDialogue(
     body = `${role} için ilandaki görev cümlelerini deneyim özetime eşle. ${badgeLine} İlanda geçen ama kayıtta olmayan sertifikayı doğrulanmış yazma.`;
   } else if (folded.includes("zayif") || folded.includes("zayıf") || folded.includes("gelisim") || folded.includes("gelişim")) {
     const gaps = dossier?.swot.weaknesses.join(" ") || "Belgesiz iddiayı kapat.";
-    body = `Gelişim alanların: ${gaps} Kapatmak için Akademi dersini bitir ve Tezgâh'ta bir örnek teslim üret. ${badgeLine}`;
+    body = `Gelişim alanların: ${gaps} Kapatmak için Tezgâh'ta bir örnek teslim üret; rozet için YetkinCV sınavında 70 ve üzeri puan al. ${badgeLine}`;
   } else if (folded.includes("teklif")) {
     body = `İlk freelancer teklifinde ihtiyacı, kapsamı, teslimi ve süreyi yaz. Fiyatı sen koyarsın. Tezgâh Müşteri Teklif Yazıcı taslak üretir. ${badgeLine}`;
   } else {

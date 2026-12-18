@@ -2,7 +2,6 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { ACADEMY_EXAM_PASS_SCORE } from "@/lib/academy/exam";
-import { curriculumLessonCountForSlug } from "@/lib/academy/curricula/lesson-index";
 import { YETKIN_BRAND } from "@/lib/copy/brand";
 import { LEGAL_SUPPORT_EMAIL } from "@/lib/copy/legal-launch";
 import { ASSISTANT_SEN } from "@/lib/copy/sen-voice/assistant";
@@ -232,9 +231,8 @@ describe("yetkin.ai asistan sohbet kotası", () => {
     expect(ASSISTANT_SEN.system).toContain(ASSISTANT_SEN.facts.examScore);
     expect(ASSISTANT_SEN.system).toContain(ASSISTANT_SEN.facts.spokenLessons);
     expect(ASSISTANT_SEN.system).toContain(ASSISTANT_SEN.facts.careerSeal);
-    expect(ASSISTANT_SEN.facts.spokenLessons).toContain(
-      `${curriculumLessonCountForSlug("01_office_ai")} sesli ders`,
-    );
+    expect(ASSISTANT_SEN.facts.spokenLessons).not.toMatch(/mühür|vize|dikey kapsam|Akademi sertifikası|sesli ders dizisi.*8/i);
+    expect(ASSISTANT_SEN.facts.spokenLessons).toContain("YetkinCV sınavında 70 puan");
     expect(matchAssistantLocalFact("Kaç ders sesli?")).toBe("spokenLessons");
     expect(matchAssistantLocalFact("Sertifika kariyer vizesine dönüşür mü?")).toBe("careerSeal");
     expect(resolveAssistantLocalReply("Sertifika kariyer vizesine dönüşür mü?")).toBe(

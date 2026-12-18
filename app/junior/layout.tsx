@@ -4,6 +4,7 @@ import { AppShell } from "@/components/shell/app-shell";
 import { redirectUnlessJuniorVisible } from "@/lib/junior/require-visibility";
 import { YETKIN_BRAND } from "@/lib/copy/brand";
 import {
+  JUNIOR_CANONICAL_ORIGIN,
   JUNIOR_SEO_KEYWORDS,
   JUNIOR_TITLE_TEMPLATE,
   OG_IMAGE_SIZE,
@@ -36,7 +37,7 @@ export const metadata: Metadata = {
     description: PAGE_SEO.junior.description,
     images: [
       {
-        url: `${PAGE_SEO.junior.path}/opengraph-image`,
+        url: `${JUNIOR_CANONICAL_ORIGIN}${PAGE_SEO.junior.path}/opengraph-image`,
         alt: `${PAGE_SEO.junior.title} · ${YETKIN_BRAND}`,
         width: OG_IMAGE_SIZE.width,
         height: OG_IMAGE_SIZE.height,
@@ -47,7 +48,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: PAGE_SEO.junior.title,
     description: PAGE_SEO.junior.description,
-    images: [`${PAGE_SEO.junior.path}/opengraph-image`],
+    images: [`${JUNIOR_CANONICAL_ORIGIN}${PAGE_SEO.junior.path}/opengraph-image`],
   },
   robots: { index: false, follow: false },
 };

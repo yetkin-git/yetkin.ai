@@ -7,7 +7,6 @@ import { Suspense } from "react";
 import {
   BadgeCheck,
   BookOpen,
-  Building2,
   Calculator,
   FileSignature,
   FileText,
@@ -103,7 +102,7 @@ const TRACK_TONE_DEFAULT: TrackTone = {
   note: "text-emerald-700",
 };
 
-/** Tezgâh (varsayılan, zümrüt) · E-Ticaret (safir) · Hibe (amber) · Kurumsal (indigo). */
+/** Tezgâh (varsayılan, zümrüt) · E-Ticaret (safir) · Hibe (amber). */
 const TRACK_TONE_BY_HREF: Record<string, TrackTone> = {
   "/e-ticaret": {
     icon: Store,
@@ -116,12 +115,6 @@ const TRACK_TONE_BY_HREF: Record<string, TrackTone> = {
     strip: "bg-amber-500",
     badge: "bg-amber-50 text-amber-700 ring-amber-200",
     note: "text-amber-700",
-  },
-  "/kurumsal": {
-    icon: Building2,
-    strip: "bg-indigo-600",
-    badge: "bg-indigo-50 text-indigo-700 ring-indigo-200",
-    note: "text-indigo-700",
   },
 };
 
@@ -304,7 +297,7 @@ export default function PublicHomePage() {
           >
             {copy.tracksTitle}
           </h2>
-          <ul className="mt-5 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <ul className="mt-5 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {copy.tracks.map((track) => {
               const tone = TRACK_TONE_BY_HREF[track.href] ?? TRACK_TONE_DEFAULT;
               const TrackIcon = tone.icon;

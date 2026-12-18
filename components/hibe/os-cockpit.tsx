@@ -462,9 +462,19 @@ export function HibeOsCockpit({
                           <li key={reason}>{reason}</li>
                         ))}
                       </ul>
-                      <Link href={next} className="mt-3 inline-flex text-sm font-semibold text-emerald-800">
-                        Bu Çağrıya Proje Hazırla →
-                      </Link>
+                      <p className="mt-3 flex flex-wrap gap-3">
+                        {row.officialInfoUrl && row.officialInfoUrl.startsWith("https://") ? (
+                          <a
+                            href={row.officialInfoUrl}
+                            className="inline-flex text-sm font-semibold text-[var(--safir-deep)]"
+                          >
+                            Resmî ilan
+                          </a>
+                        ) : null}
+                        <Link href={next} className="inline-flex text-sm font-semibold text-emerald-800">
+                          Bu Çağrıya Proje Hazırla →
+                        </Link>
+                      </p>
                       <HibePrepPlanCard plan={row.masterPlan} projectHref={next} />
                     </li>
                   );

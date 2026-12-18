@@ -73,7 +73,8 @@ test.describe("Faz 1 kamu navigasyonu", () => {
     await expect(page.getByText("Belgenin vitrini")).toHaveCount(0);
     await expect(page.getByText("Platform örneği · emanet kapalı")).toHaveCount(0);
     await expect(page.getByText("Junior", { exact: true })).toHaveCount(0);
-    await expect(page.getByText("Aday Ele ve Ekibini Kur").first()).toBeVisible();
+    // V2 Halka 6 — "Aday Ele ve Ekibini Kur" hızlı giriş kartı kaldırıldı; Kurumsal üst menüde durur.
+    await expect(page.getByText("Aday Ele ve Ekibini Kur")).toHaveCount(0);
     await expect(page.getByRole("link", { name: "E-ticaret paketlerini gör" })).toBeVisible();
     await expect(page.getByText("Arena")).toHaveCount(0);
     await expect(page.getByText("Yetkinİlan")).toHaveCount(0);

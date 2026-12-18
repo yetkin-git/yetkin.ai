@@ -50,8 +50,10 @@ describe("Tezgâh kamu yüzeyi", () => {
     expect(SEN_VOICE.public.home.primaryHref).toBe("/tezgah?tool=tetkik");
     expect(SEN_VOICE.public.home.buildHref).toBe("/tezgah?tool=dukkan");
     expect(SEN_VOICE.public.home.tezgahHubHref).toBe("/tezgah");
-    expect(SEN_VOICE.public.home.tracks[0].href).toBe("/tezgah?tool=ecommerce");
-    expect(SEN_VOICE.public.home.tracks[0].href).not.toBe(SEN_VOICE.public.home.primaryHref);
+    // V2 Halka 6 — Tezgâh hızlı giriş kapısı `/tezgah` ham adresine iner.
+    const tezgahGate = SEN_VOICE.public.home.tracks.find((track) => track.href === "/tezgah");
+    expect(tezgahGate).toBeDefined();
+    expect(tezgahGate?.href).not.toBe(SEN_VOICE.public.home.primaryHref);
     expect(SEN_VOICE.public.home.chain[0].href).toMatch(/^\/tezgah(\?|$)/);
   });
 

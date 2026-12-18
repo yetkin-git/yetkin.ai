@@ -56,8 +56,8 @@ describe("ana sayfa Hero CTA oturum yüzeyi", () => {
     expect(toolUrl.pathname).toBe("/tezgah");
     expect(resolveTezgahDeskTool(toolUrl.searchParams.get("tool"))).toBe("ecommerce");
     expect(copy.primaryHref).not.toBe(copy.tracks[0].href);
-    expect(copy.tracks[0].href).toBe(copy.productDescriptionHref);
-    expect(copy.tracks[0].title).toBe("Ürünümü Satışa Hazırla");
+    // V2 Halka 6 — hızlı giriş 3 ana kapıya indi: Commerce, Tezgâh, YetkinHibe.
+    expect(copy.tracks[0].title).toBe("Pazaryerlerimi yönet");
     expect(copy.primaryCta).not.toBe(copy.tracks[0].cta);
     // Vitrin kartının altında açıklama bloğu / ayırıcı çizgi yok (kart sıkı); kural metni sabitte kalır.
     expect(copy).not.toHaveProperty("primaryQuota");
@@ -151,10 +151,9 @@ describe("ana sayfa Hero CTA oturum yüzeyi", () => {
     expect(page).not.toContain("copy.journey");
     expect(page).not.toContain("/freelancer");
     expect(copy.tracks.map((track) => track.href)).toEqual([
-      "/tezgah?tool=ecommerce",
       "/e-ticaret",
+      "/tezgah",
       "/hibe#home-grant",
-      "/kurumsal",
     ]);
     expect(copy.chain).toHaveLength(3);
     expect(copy.chain.map((step) => step.title)).toEqual([
@@ -163,7 +162,7 @@ describe("ana sayfa Hero CTA oturum yüzeyi", () => {
       "Paket seç",
     ]);
     expect(copy.chain[2]?.href).toBe("/fiyatlandirma");
-    expect(copy.tracks).toHaveLength(4);
+    expect(copy.tracks).toHaveLength(3);
     expect(copy.tracks.every((track) => typeof track.cta === "string")).toBe(true);
     expect(copy).not.toHaveProperty("footnotes");
     expect(copy).not.toHaveProperty("footnoteLead");
@@ -189,10 +188,8 @@ describe("ana sayfa Hero CTA oturum yüzeyi", () => {
     expect(isProtectedCitizenPath("/e-ticaret")).toBe(false);
     expect(isProtectedCitizenPath("/panel/e-ticaret")).toBe(true);
     expect(page).not.toContain("buildCitizenRegisterHref");
-    expect(copy.tracks.find((track) => track.href === "/kurumsal")).toMatchObject({
-      href: "/kurumsal",
-      cta: "Ekibini kur",
-    });
+    // V2 Halka 6 — 4. kart (Kurumsal) hızlı girişten kaldırıldı; üst menü ve footer'da durur.
+    expect(copy.tracks.some((track) => track.href === "/kurumsal")).toBe(false);
     // Oturumsuz ziyaretçi kokpite `next=/panel/e-ticaret` ile kayda gider; `/login` çıplak kalmaz.
     expect(buildCitizenRegisterHref("/panel/e-ticaret")).toBe("/register?next=%2Fpanel%2Fe-ticaret");
     expect(buildCitizenLoginHref("/panel/e-ticaret")).toBe("/login?next=%2Fpanel%2Fe-ticaret");

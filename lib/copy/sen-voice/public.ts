@@ -187,13 +187,6 @@ export const PUBLIC_SEN = {
     tracksTitle: "Ne yapmak istiyorsun?",
     tracks: [
       {
-        title: "Ürünümü Satışa Hazırla",
-        note: "Kayıtsız dene",
-        body: "Ürün açıklaması ve reklam metni tek formdan çıkar.",
-        href: PRODUCT_DESCRIPTION_HREF,
-        cta: "Açıklamayı oluştur",
-      },
-      {
         title: "Pazaryerlerimi yönet",
         note: "E-ticaret lisansı",
         body: "Trendyol, Hepsiburada, Amazon TR ve N11 tek panelde durur.",
@@ -206,18 +199,18 @@ export const PUBLIC_SEN = {
         },
       },
       {
+        title: "Ürünümü Satışa Hazırla",
+        note: "Kayıtsız dene",
+        body: "Ürün açıklaması ve reklam metni tek formdan çıkar.",
+        href: TEZGAH_HUB_HREF,
+        cta: "Tezgâh'ı aç",
+      },
+      {
         title: "Hibe Uygunluğumu Kontrol Et",
         note: "Ücretsiz tarama",
         body: "Açık destek çağrılarıyla ön uyumunu gör. Tam proje dosyası ayrı ve ücretlidir.",
         href: "/hibe#home-grant",
         cta: "Taramayı aç",
-      },
-      {
-        title: "Aday Ele ve Ekibini Kur",
-        note: "Uygulamalı test",
-        body: "Uygulamalı testle adayı puanlar, görüşmeye çağırırsın.",
-        href: "/kurumsal",
-        cta: "Ekibini kur",
       },
     ],
     faqHeading: "Sık sorulanlar",

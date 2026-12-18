@@ -2,7 +2,7 @@ import { CAREER_ACTION_PLAN_DISCLAIMER } from "@/lib/copy/sen-voice/career";
 
 /** Kariyer koçu. Kazanılmamış rozet doğrulanmış yazılmaz. İş ve gelir vaadi yoktur. */
 export const CAREER_COACH_DISCLAIMER =
-  "Bu taslak işe yerleşmeyi veya gelir elde etmeyi garanti etmez. Doğrulanmış rozet yalnız Akademi sertifikası ve 70+ YetkinCV puan kartından gelen listedekilerdir." as const;
+  "Bu taslak işe yerleşmeyi veya gelir elde etmeyi garanti etmez. Doğrulanmış rozet yalnız tarihsel doğrulanmış sertifika ve 70+ YetkinCV puan kartından gelen listedekilerdir." as const;
 
 export const CAREER_COACH_SEN = {
   eyebrow: "Kariyer koçu",
@@ -49,7 +49,7 @@ export const CAREER_COACH_SEN = {
     "İlk freelancer teklifimi nasıl yazarım?",
   ],
   emptyBadges:
-    "Bağlanacak doğrulanmış rozet yok. Akademi sertifikası veya 70+ YetkinCV puan kartı kayda düşünce bağlanır.",
+    "Bağlanacak doğrulanmış rozet yok. Tarihsel doğrulanmış sertifika veya 70+ YetkinCV puan kartı kayda düşünce bağlanır.",
   badgeBound: (count: number) =>
     `${count} doğrulanmış rozet bu talebe bağlanır. Listede olmayan belge kayda doğrulanmış düşmez.`,
   error: "Koç şu an cevap veremedi. Biraz sonra yeniden dene.",

@@ -89,10 +89,9 @@ describe("SEN yayılımı ve verify:sen-axis", () => {
     expect(SEN_VOICE.public.home.tracksKicker).toBe("Hızlı giriş");
     expect(SEN_VOICE.public.home.tracksTitle).toBe("Ne yapmak istiyorsun?");
     expect(SEN_VOICE.public.home.tracks.map((track) => track.title)).toEqual([
-      "Ürünümü Satışa Hazırla",
       "Pazaryerlerimi yönet",
+      "Ürünümü Satışa Hazırla",
       "Hibe Uygunluğumu Kontrol Et",
-      "Aday Ele ve Ekibini Kur",
     ]);
     expect(SEN_VOICE.public.home.description).not.toContain("teklif ver");
     expect(SEN_VOICE.public.home.description).not.toContain("işletim sistemi");

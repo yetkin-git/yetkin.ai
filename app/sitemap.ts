@@ -1,6 +1,5 @@
 import type { MetadataRoute } from "next";
 import { LEGAL_SITE_PATHS } from "@/lib/copy/legal-launch";
-import { JUNIOR_GUARDIAN_NOTICE_HREF } from "@/lib/copy/junior-guardian-notice";
 import { GLOSSARY_TERMS, glossaryPath } from "@/lib/copy/glossary";
 import { guidePath, PUBLIC_GUIDES } from "@/lib/copy/guides";
 import {
@@ -38,14 +37,13 @@ function sitemapEntry(
 }
 
 function staticSitemapEntries(lastModified: Date): MetadataRoute.Sitemap {
-  // `/legal/junior-veli` footer listesinde yoktur (veli onay ekranından açılır) ama
-  // kamuya açık 200 dönen yasal bir yüzeydir; site haritasına ayrıca yazılır.
   // `/hakkimizda` ve `/iletisim` artık `SITEMAP_STATIC_PATHS` içinde açık kayıttır;
   // footer bağı koparsa iki sayfa site haritasından düşmez (Faz 2 SEO tedavisi).
+  // `/legal/junior-veli` ana vitrin sitemap'inden çıkarıldı (V2 Halka 6): sayfa
+  // `/junior` akışının parçası olarak ayrı alan adına taşınacak.
   const staticPaths = [
     ...SITEMAP_STATIC_PATHS,
     "/legal",
-    JUNIOR_GUARDIAN_NOTICE_HREF,
     ...LEGAL_SITE_PATHS,
   ];
   const uniqueStatic = [...new Set(staticPaths)];

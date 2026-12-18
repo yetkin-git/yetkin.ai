@@ -15,7 +15,7 @@ import { getSession } from "@/lib/kernel/auth/session";
 import { isProtectedCitizenPath } from "@/lib/kernel/security/edge-guard";
 import { loadPublicPricingVitrine, type PublicVitrineItem } from "@/lib/pricing/public-vitrine";
 import { FREE_QUOTA_PUBLIC_LINE } from "@/lib/copy/free-quota";
-import { TRIAL_CARD_MICRO, TRIAL_PLAN_NOTE, YETKINCV_SCORE_MICRO } from "@/lib/pricing/trial-copy";
+import { TRIAL_CARD_MICRO, TRIAL_PLAN_NOTE, TRIAL_RENEWAL_FLOOR_LINE, YETKINCV_SCORE_MICRO } from "@/lib/pricing/trial-copy";
 import { TEZGAH_CREDIT_PACK_SIZE, TEZGAH_PRO_MONTHLY_CREDITS } from "@/lib/tezgah/catalog";
 
 export const metadata: Metadata = pageMetadata(PAGE_SEO.pricing);
@@ -333,6 +333,12 @@ function PlanCard({ item, cta }: { item: PublicVitrineItem; cta: string }) {
               {PLANNED_CALLBACK_CTA}
             </LinkButton>
           ) : null}
+          <p
+            className="text-xs leading-5 text-[var(--muted)]"
+            data-pricing-renewal-floor={item.id}
+          >
+            {TRIAL_RENEWAL_FLOOR_LINE}
+          </p>
         </div>
       ) : (
         <span aria-hidden />

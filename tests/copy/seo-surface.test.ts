@@ -443,6 +443,13 @@ describe("Junior SEO — 6. sınıf başlık, schema ve kapak", () => {
       absolute: "Çarpanlar, Katlar ve Bölünebilme - 6. Sınıf Matematik | yetkin.ai Junior",
     });
     expect(free.robots).toEqual({ index: false, follow: false });
+    // V2 Halka 6 Paket B — Junior kanoniği alt alan köküne bağlanır.
+    expect(free.alternates).toMatchObject({
+      canonical: `https://junior.yetkin.ai/junior/ders/${JUNIOR_FREE_LESSON_KEY}`,
+    });
+    expect(free.openGraph).toMatchObject({
+      url: `https://junior.yetkin.ai/junior/ders/${JUNIOR_FREE_LESSON_KEY}`,
+    });
     const unknown = juniorLessonPageMetadata("jr_06_mat-99");
     expect(unknown.robots).toEqual({ index: false, follow: false });
     expect(juniorPublicLessonJsonLd("jr_06_mat-99")).toBeNull();

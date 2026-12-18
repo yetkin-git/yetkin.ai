@@ -505,4 +505,50 @@ describe("proxy.ts kenar mühürleri", () => {
     const response = await proxy(request("/panel/hibe"));
     expect(response.headers.get("location")).toBe(loginLocation("/panel/hibe"));
   });
+
+  it("junior.yetkin.ai kökü /junior'a 308; kapsam dışı yollar yetkin.ai'ye 301", async () => {
+    const juniorRequest = (path: string) =>
+      new NextRequest(new URL(path, "https://junior.yetkin.ai"));
+
+    const root = await proxy(juniorRequest("/"));
+    expect(root.status).toBe(308);
+    expect(root.headers.get("location")).toBe("https://junior.yetkin.ai/junior");
+    expectNonceCsp(root);
+
+    for (const path of ["/junior", "/junior/ders/jr_06_mat-1", "/junior/checkout", "/login", "/legal/junior-veli"]) {
+      const response = await proxy(juniorRequest(path));
+      expect(response.status, path).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
+    }
+
+    const robots = await proxy(juniorRequest("/robots.txt"));
+    expect(robots.status).toBe(200);
+    expect(await robots.text()).toContain("Disallow: /");
+
+    const sitemap = await proxy(juniorRequest("/sitemap.xml"));
+    expect(sitemap.status).toBe(404);
+
+    for (const path of ["/dashboard", "/e-ticaret", "/fiyatlandirma", "/cuzdan"]) {
+      const response = await proxy(juniorRequest(`${path}?utm_source=x`));
+      expect(response.status, path).toBe(301);
+      expect(response.headers.get("location")).toBe(`https://yetkin.ai${path}?utm_source=x`);
+    }
+  });
+
+  it("yetkin.ai/junior* sayfaları alt alana 308; /api/junior* ana domainde kalır", async () => {
+    const mainRequest = (path: string) =>
+      new NextRequest(new URL(path, "https://yetkin.ai"));
+
+    const page = await proxy(mainRequest("/junior/ders/x?ref=paylas"));
+    expect(page.status).toBe(308);
+    expect(page.headers.get("location")).toBe("https://junior.yetkin.ai/junior/ders/x?ref=paylas");
+    expectNonceCsp(page);
+
+    const api = await proxy(mainRequest("/api/junior/lessons"));
+    expect(api.headers.get("location")).toBeNull();
+
+    // localhost bu dala girmez: yerel geliştirme tek host'ta kalır.
+    const local = await proxy(request("/junior"));
+    expect(local.headers.get("location")).toBeNull();
+  });
 });
