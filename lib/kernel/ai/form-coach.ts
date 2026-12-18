@@ -164,7 +164,7 @@ export async function coachFormField(
       billing: {
         userId: input.userId.startsWith("guest:") ? null : input.userId,
         source: AI_TOKEN_SOURCES.SUPPORT,
-        recordUsage: false,
+        recordUsage: true,
       },
     },
     deps,

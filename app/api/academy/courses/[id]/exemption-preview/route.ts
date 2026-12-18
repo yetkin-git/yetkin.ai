@@ -2,6 +2,11 @@ import { gradeOff101ExemptionPreview, loadOff101ExemptionPreview } from "@/lib/a
 import { submitAcademyExamInputSchema } from "@/lib/academy/schemas";
 import { createPrismaAcademyPorts } from "@/lib/academy/runtime";
 import { jsonFail, jsonFromUnknown, jsonOk } from "@/lib/kernel/http/json";
+import {
+  applyHttpRateLimit,
+  HTTP_RATE_LIMITS,
+  rateLimitedJsonResponse,
+} from "@/lib/kernel/security/http-rate-limit";
 
 export const auth = "public" as const;
 
@@ -14,6 +19,10 @@ export async function GET(
   context: { params: Promise<{ id: string }> },
 ) {
   try {
+    const limited = await applyHttpRateLimit(request, HTTP_RATE_LIMITS.academyExamPreviewIp);
+    if (!limited.allowed) {
+      return rateLimitedJsonResponse(limited, request);
+    }
     const { id } = await context.params;
     const ports = createPrismaAcademyPorts();
     const course = (await ports.academy.getCourse(id)) ?? (await ports.academy.getCourseBySlug(id));
@@ -45,6 +54,10 @@ export async function POST(
   context: { params: Promise<{ id: string }> },
 ) {
   try {
+    const limited = await applyHttpRateLimit(request, HTTP_RATE_LIMITS.academyExamPreviewIp);
+    if (!limited.allowed) {
+      return rateLimitedJsonResponse(limited, request);
+    }
     const { id } = await context.params;
     const parsed = submitAcademyExamInputSchema.safeParse(await request.json().catch(() => ({})));
     if (!parsed.success) {

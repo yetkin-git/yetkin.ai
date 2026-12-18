@@ -1,0 +1,106 @@
+# yetkin.ai — Ajan davranış kuralları
+
+Bu dosya **davranış** söyler: nereye dokunulmaz, hangi komut çalışır, ne taranmaz.
+Bilgi tekrarı, sayı, model kimliği, terminoloji tablosu ve anayasa maddesi burada **yazılmaz**;
+evleri aşağıdaki tablodadır.
+
+---
+
+## 1. Taranmayacak yollar
+
+Aşağıdaki yollar **kesinlikle taranmaz**, aranmaz, okunmaz ve yanıta dahil edilmez —
+kullanıcı açıkça istemedikçe.
+
+**Bağımlılıklar:** `node_modules/`, `apps/*/node_modules/`, `.pnp`, `.pnp.js`
+- Tek istisna: `node_modules/next/dist/docs/` — `AGENTS.md` bu kılavuzu şart koşar. Diğer her şey kapalı.
+
+**Derleme / test / dağıtım çıktısı:** `.next/`, `out/`, `dist/`, `coverage/`, `*.tsbuildinfo`,
+`/generated/`, `apps/*/dist/`, `apps/*/web-build/`, `apps/*/.expo/`, `apps/*/.kotlin/`
+
+**Otomatik üretilmiş kaynak:** `apps/rail-is/src/generated/`
+
+**Geçici / önbellek / operatör kalıntısı:** `.tmp/`, `temp/`, `tmp/`, `.cache/`, `.eslintcache`,
+`logs/`, `*.log`, `npm-debug.log*`, `gitstatus.txt`, `supabase/.temp/`
+
+**IDE / araç / dağıtım meta:** `.cursor/`, `.vercel/`, `.vscode/`, `.idea/`, `*.swp`, `*.swo`, `*~`
+
+**Test artefaktı:** `test-results/`, `playwright-report/`
+
+**Arşiv ve müze:** `archived/`, `yetkin_muze/` — canlı ürün kodu değildir, davranış için referans alınmaz.
+
+**Ortam ve kimlik (gizli):** `.env`, `.env.local`, `.env.*.local`, `.env.development`, `.env.test`,
+`.env.production`, `.env.museum-backup.local`, `*.pem`, `*.p12`, `*.pfx`, `*.p8`, `*.jks`,
+`*.mobileprovision`, `credentials.json`, `serviceAccount.json`
+
+**Git / sistem:** `.git/`, `.DS_Store`, `Thumbs.db`, `Desktop.ini`
+
+**Toplu medya:** `public/media/` (1900+ dosya) ve alt klasörleri.
+Medya koddan değil, üretim script'lerinden (`scripts/render-academy-lesson-media.ts` vb.) anlaşılır.
+
+---
+
+## 2. Çalışma ilkeleri
+
+1. Geniş glob (`**/*`) çağrılmadan önce bölüm 1 listesi uygulanır.
+2. Bağlamı canlı ürün koduna sıkıştır: **app → components → lib → prisma → middleware → tests → scripts**.
+3. Paket sürümü ve script listesi için yalnız kök `package.json` (ve gerekirse `apps/rail-is/package.json`) okunur.
+   `package-lock.json` yalnız kilit çakışması sorulduğunda, minimal diff için açılır.
+4. Kök yapılandırma dosyaları gerektiğinde okunabilir: `next.config.ts`, `tsconfig.json`,
+   `eslint.config.mjs`, `vitest*.config.ts`, `playwright.config.ts`, `prisma.config.ts`,
+   `proxy.ts`, `instrumentation.ts`, `.env.example`.
+5. `public/` altında yalnız küçük statik dosyalar (favicon, manifest) okunur.
+6. Bir sayı, fiyat, model kimliği veya liste **kodda** okunur; belgeden kopyalanmaz.
+
+---
+
+## 3. Dokunulmaz dosyalar
+
+| Dosya | Kural |
+|---|---|
+| `.system_docs/ANAYASA.md` **A katmanı (A1–A5)** | Değiştirilemez. Gevşetilemez. |
+| `.system_docs/AKADEMI_URETIM_ANAYASASI.md` | Silinemez. Model haritası ve üretim aşama kapısı (0–5, altı adım) silinmez, eski modele çekilmez. Beş medya katmanı ayrı nesnedir. |
+| `lib/kernel/ai/model-roles.ts` | Çalışma zamanı kimliği. Belgeyle **uyumsuzluk varsa bu dosya belgeye eşitlenir.** |
+
+Model kimliği, tempo, katman sırası, ses mührü ve anayasa maddeleri bu dosyada tekrarlanmaz —
+evleri tablo hâlinde `.system_docs/README.md` içindedir.
+
+---
+
+## 4. Bitirmeden önce çalıştırılacak komutlar
+
+```bash
+npx tsc --noEmit                 # tip
+npx vitest run                   # testler
+npm run verify:api-auth -- --check   # rota → auth haritası sapması
+```
+
+İçerik veya şablon değiştiyse ayrıca:
+
+```bash
+npm run verify:junior-content    # Junior senaryo/müfredat
+npm run verify:junior-sync       # akustik altyazı kapısı (ses varsa)
+tsx scripts/verify-junior-visual-ops.ts   # A5 görsel op kapısı
+npm run verify:boundaries        # kernel ↔ dikey sınırı
+```
+
+Kasa / ödeme dokunulduysa:
+
+```bash
+npm run verify:paytr-reconciliation-seals
+npm run ops:list-paytr-pending            # yalnız okuma
+npm run ops:audit-academy-ledger          # yalnız okuma
+```
+
+---
+
+## 5. Bilgi evleri (burada tekrar yazılmaz)
+
+| Bilgi | Ev |
+|---|---|
+| Anayasa A + B | `.system_docs/ANAYASA.md` |
+| Model haritası ve üretim aşamaları | `.system_docs/AKADEMI_URETIM_ANAYASASI.md` |
+| Pedagoji, yaş grubu, Junior eki | `.system_docs/PEDAGOJI.md` |
+| Vizyon ve neden | `.system_docs/MANIFESTO.md` |
+| Operasyon (db / paytr / inngest / dron) | `.system_docs/OPS_RUNBOOK.md`, `ops/` |
+| Native istemci sözleşmesi | `.system_docs/DRON_CLIENT_SPEC.md` |
+| Mimari ad ve karşılık tablosu | `.system_docs/ANAYASA.md` B1 |

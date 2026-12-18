@@ -1130,9 +1130,9 @@ export async function evaluateJuniorGuestPilotTrialTell(
           windowMs: 24 * 60 * 60 * 1000,
         },
         billing: {
-          userId: input.userId,
+          userId: input.userId.startsWith("guest:") ? null : input.userId,
           source: AI_TOKEN_SOURCES.JUNIOR,
-          recordUsage: false,
+          recordUsage: true,
         },
       });
       if (llm) {

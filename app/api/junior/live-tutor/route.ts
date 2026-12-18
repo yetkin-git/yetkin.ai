@@ -18,10 +18,12 @@ import { wipeAudioCarrier } from "@/lib/junior/tell";
 import { jsonFail, jsonFromUnknown, jsonOk } from "@/lib/kernel/http/json";
 import { resolveRequestId } from "@/lib/kernel/http/request-id";
 import { logEvent } from "@/lib/kernel/observability/log";
+import { assistantActorId } from "@/lib/kernel/ai/assistant-guest-actor";
 import {
   applyHttpRateLimit,
   HTTP_RATE_LIMITS,
   rateLimitedJsonResponse,
+  resolveRequestIp,
 } from "@/lib/kernel/security/http-rate-limit";
 
 const trialTellSchema = z
@@ -104,7 +106,9 @@ export async function POST(request: Request) {
     }
 
     const rawBody: unknown = await request.json().catch(() => ({}));
-    const userId = session?.id ?? `guest:${requestId}`;
+    // Misafir kova `guest:${requestId}` değil kalıcı IP hash'idir; aksi hâlde
+    // 2/gün limiti istek başına yeni anahtarla hiç dolmaz (B-3).
+    const userId = assistantActorId(session?.id, resolveRequestIp(request)).userId;
 
     if (
       rawBody &&

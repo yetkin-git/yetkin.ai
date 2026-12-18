@@ -43,7 +43,8 @@ export async function POST(request: Request) {
       userId: user?.id,
       action: parsed.data.rating,
       purpose: parsed.data.tool,
-      reason: parsed.data.note || undefined,
+      // Serbest metin `note` loga yazılmaz (PII sızıntısı); varlığı işaretlenir.
+      reason: parsed.data.note ? "note_present" : undefined,
       route: "/api/tezgah/feedback",
       status: 200,
     });

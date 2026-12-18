@@ -9,6 +9,7 @@
  * çifti KV ile tamamlanmaz (kaynak karıştırmak yasak).
  */
 
+import { logEvent } from "@/lib/kernel/observability/log";
 import {
   createDegradedUnsubscribeRateLimitPort,
   createFailClosedRateLimitPort,
@@ -93,6 +94,27 @@ export function classifyRateLimitStore(
   return "in-process-single-node";
 }
 
+/**
+ * B-1 — üretimde paylaşılan depo yoksa süreç başına bir kez
+ * `operator_attention` uyarısı. Env eksikliği sessizce geçmez;
+ * çok-örnekli deploy'da her limit fiilen örnek sayısı kadar çoğalır.
+ */
+let inProcessStoreWarned = false;
+
+function warnInProcessStoreOnce(): void {
+  if (inProcessStoreWarned || process.env.NODE_ENV !== "production") {
+    return;
+  }
+  inProcessStoreWarned = true;
+  logEvent({
+    level: "warn",
+    event: "ops.rate_limit.store_not_shared",
+    action: "operator_attention",
+    reason:
+      "RATE_LIMIT_REDIS_REST_* ve KV_REST_API_* bos; sayac surec-ici, cok ornekte limit x ornek",
+  });
+}
+
 export function resolveRateLimitPort(
   env: RateLimitRuntimeEnv = {
     RATE_LIMIT_REDIS_REST_URL: process.env.RATE_LIMIT_REDIS_REST_URL,
@@ -111,5 +133,6 @@ export function resolveRateLimitPort(
   if (resolved.source === "partial") {
     return createDegradedUnsubscribeRateLimitPort(createFailClosedRateLimitPort());
   }
+  warnInProcessStoreOnce();
   return createInMemoryRateLimitPort();
 }

@@ -8,6 +8,11 @@ import { ServiceUnavailableError } from "@/lib/kernel/http/errors";
 import { jsonFail, jsonFromUnknown, jsonOk } from "@/lib/kernel/http/json";
 import { resolveRequestId } from "@/lib/kernel/http/request-id";
 import {
+  applyHttpRateLimit,
+  HTTP_RATE_LIMITS,
+  rateLimitedJsonResponse,
+} from "@/lib/kernel/security/http-rate-limit";
+import {
   RAIL_V1_ACADEMY_CERTIFICATE_HASH_INVALID,
   RAIL_V1_ACADEMY_CERTIFICATE_INCOMPLETE,
   RAIL_V1_ACADEMY_CERTIFICATE_MISMATCH,
@@ -33,6 +38,10 @@ export async function GET(
 ) {
   const requestId = resolveRequestId(request);
   try {
+    const limited = await applyHttpRateLimit(request, HTTP_RATE_LIMITS.academyCertificateVerifyIp);
+    if (!limited.allowed) {
+      return rateLimitedJsonResponse(limited, request);
+    }
     const { hash } = await context.params;
     const ports = createPrismaAcademyPorts();
     const resolution = await resolvePublicAcademyCertificate(ports.academy, hash);

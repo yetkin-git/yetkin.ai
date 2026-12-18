@@ -203,9 +203,9 @@ export async function answerAssistantChat(
         windowMs: HTTP_RATE_LIMITS.aiChatUser.windowMs,
       },
       billing: {
-        userId: input.userId,
+        userId: input.userId.startsWith("guest:") ? null : input.userId,
         source: AI_TOKEN_SOURCES.SUPPORT,
-        recordUsage: false,
+        recordUsage: true,
       },
     },
     deps,

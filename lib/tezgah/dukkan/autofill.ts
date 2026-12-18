@@ -268,7 +268,7 @@ export async function autofillDukkanFields(
       billing: {
         userId: input.actorId.startsWith("guest:") ? null : input.actorId,
         source: AI_TOKEN_SOURCES.TEZGAH,
-        recordUsage: false,
+        recordUsage: true,
       },
     },
     deps,

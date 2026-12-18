@@ -42,6 +42,8 @@ export type BudgetShieldPort = {
     key: string;
     limit: number;
     windowMs: number;
+    /** `llm:<scope>:<identifier>` anahtarından ayrıştırmaya gerek kalmadan kimlik. */
+    identifier?: string;
   }): Promise<{ allowed: boolean }>;
   getPlatformDailySpendMinor(): Promise<number>;
   getUserDailyTokenUsage(userId: string): Promise<number>;
@@ -100,6 +102,7 @@ export async function assertGatewayBudgetAllows(
       key: `llm:${scope}:${identifier}`,
       limit: input.rateLimit?.limit ?? fallback.limit,
       windowMs: input.rateLimit?.windowMs ?? fallback.windowMs,
+      identifier,
     });
     if (!rate.allowed) {
       return { allowed: false, reason: "rate-limit" };

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   mapGrantCallRow,
   type GrantCatalogRowInput,
@@ -201,6 +201,10 @@ const ARGE_KOBI: GrantProgramBrief = {
 };
 
 describe("Kasım 2026 katalog ekleri", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   const entries = NOVEMBER_ROWS.map((item) => mapGrantCallRow(item, NOW));
   const byId = new Map(entries.map((entry) => [entry.id, entry]));
 
@@ -229,6 +233,8 @@ describe("Kasım 2026 katalog ekleri", () => {
   });
 
   it("açık doğrulanmış 1507 eşleşir; kapalı doğrulanmış satır tutar taşımaz", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
     const oldClosed: GrantBriefCall = {
       ...asBrief(byId.get("tubitak-1507-2026-2")!),
       id: "tubitak-1501-sanayi-arge",
@@ -287,6 +293,8 @@ describe("Kasım 2026 katalog ekleri", () => {
   });
 
   it("genç girişimcinin Ar-Ge briefi 1507 ile eşleşir", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
     const match = matchGrantProgramsForBrief(
       { ...ARGE_KOBI, audience: "yeni_girisimci", companyAgeYears: 1 },
       entries.map(asBrief),

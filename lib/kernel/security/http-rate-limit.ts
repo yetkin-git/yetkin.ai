@@ -42,6 +42,10 @@ export const HTTP_RATE_LIMITS = {
   careerContactIp: { keyPrefix: "career-contact-ip", limit: 8, windowMs: TEN_MINUTES_MS },
   /** Kamuya açık mühür doğrulama (HMAC / hash). */
   careerVerifyIp: { keyPrefix: "career-verify-ip", limit: 60, windowMs: TEN_MINUTES_MS },
+  /** Akademi seviye tespiti önizleme — anonim notlandırma (DB+CPU), mühür yazmaz. */
+  academyExamPreviewIp: { keyPrefix: "academy-exam-preview-ip", limit: 30, windowMs: TEN_MINUTES_MS },
+  /** Akademi sertifika mühür doğrulama GET — kamu, hash yüksek entropili. */
+  academyCertificateVerifyIp: { keyPrefix: "academy-certificate-verify-ip", limit: 60, windowMs: TEN_MINUTES_MS },
   /** Form koçu — IP burst (misafir + üye ortak kenar). */
   formCoachIp: { keyPrefix: "form-coach-ip", limit: 30, windowMs: TEN_MINUTES_MS },
   /** Form koçu — oturum/guest kova (10 dk / 20). */

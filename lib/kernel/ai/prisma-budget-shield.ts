@@ -24,13 +24,22 @@ function requireNonNegativeInt(value: number, label: string): number {
   return value;
 }
 
+/**
+ * `llm:<scope>:<identifier>` anahtarından kimlik çıkarır.
+ * B-10: eski sürüm son `:` parçasını alıyordu; `guest:<sha256>` gibi kendi
+ * içinde `:` taşıyan kimliklerde önek kırılıyor ve DB sayacı yanlış
+ * `userId` ile sorguluyordu. Burada `llm:` ve scope soyulur, kalan bütün
+ * identifier olarak korunur. Scope'un kendisi `:` içerebildiğinden
+ * (`studio:image`) üretim yolu anahtarı ayrıştırmaz — `checkRateLimit`
+ * çağıranı `identifier` alanını açık geçirir; bu fonksiyon yedek yoldur.
+ */
 function identifierFromRateKey(key: string): string {
   const withoutPrefix = key.startsWith("llm:") ? key.slice(4) : key;
-  const colon = withoutPrefix.lastIndexOf(":");
-  if (colon < 0) {
+  const scopeEnd = withoutPrefix.indexOf(":");
+  if (scopeEnd < 0) {
     return withoutPrefix;
   }
-  return withoutPrefix.slice(colon + 1);
+  return withoutPrefix.slice(scopeEnd + 1);
 }
 
 function bumpProcessRate(
@@ -96,13 +105,13 @@ export function createPrismaBudgetShieldPort(
   const rateBuckets = options.rateBuckets ?? processRateBuckets;
 
   return {
-    async checkRateLimit({ key, limit, windowMs }) {
+    async checkRateLimit({ key, limit, windowMs, identifier: explicitIdentifier }) {
       const instant = now();
       const nowMs = instant.getTime();
       if (!bumpProcessRate(rateBuckets, key, limit, windowMs, nowMs)) {
         return { allowed: false };
       }
-      const identifier = identifierFromRateKey(key).trim();
+      const identifier = (explicitIdentifier ?? identifierFromRateKey(key)).trim();
       if (!identifier || identifier === UNATTRIBUTED_RATE_LIMIT_IDENTIFIER) {
         return { allowed: true };
       }

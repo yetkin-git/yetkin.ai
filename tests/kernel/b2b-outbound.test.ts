@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   assertB2bOutboundBody,
   B2B_COMMERCIAL_FOOTER,
@@ -64,6 +64,10 @@ function gap(id: TetkikCheck["id"], weight: number, earned: number): TetkikCheck
 }
 
 describe("B2B fırsat motoru", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("anahtar kapalıyken ve 15 dolunca gönderimi kilitler", () => {
     expect(b2bSendGate({ enabled: false, sentToday: 0 })).toEqual({ ok: false, reason: "disabled" });
     expect(b2bSendGate({ enabled: true, sentToday: 14 })).toEqual({ ok: true });
@@ -122,6 +126,8 @@ describe("B2B fırsat motoru", () => {
   });
 
   it("1507 eşlemesi 25 Kasım 2026 atfını taşır ve uygunluk kararı kurmaz", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-11-15T09:00:00.000Z"));
     const reading = assessB2bGrant({
       sector: "yazılım",
       city: "İstanbul",
