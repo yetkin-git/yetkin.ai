@@ -29,6 +29,8 @@ export const SUPER_ADMIN_AUDIT_ACTIONS = [
   "outreach_send",
   /** Kurumsal hedef listesi içe aktarma. Adres dökümü yazılmaz; sayaç yazılır. */
   "outreach_import",
+  /** Tam Otonom: metin kapısını tam geçen taslağın motorsuz onayı. */
+  "outreach_auto_approve",
   /** Sosyal masa canlı yayın — jeton yazılmaz. */
   "social.publish",
   /** Otonom cron yayını — aktör `SUPER_ADMIN_USER_ID` (manuel `social.publish` değil). */

@@ -84,8 +84,20 @@ export async function generateSocialPackage(input: {
   module: SocialModule;
   userId: string;
   invoke?: Invoke;
+  /**
+   * `false` iken Gemini **çağrılmaz** — marka şablonu döner. Panel şalteri
+   * (`channels.GEMINI`) kapalıyken üretim de şablona düşer (R-1 sözleşmesi).
+   */
+  geminiEnabled?: boolean;
 }): Promise<{ drafts: SocialDraft[]; source: "gemini" | "template"; note: string }> {
   const fallback = composeBrandPackage(input.module);
+  if (input.geminiEnabled === false) {
+    return {
+      drafts: fallback,
+      source: "template",
+      note: "Gemini şalteri kapalı; marka şablonu kullanıldı.",
+    };
+  }
   if (sanitizeGeminiApiKey(process.env.GEMINI_API_KEY) == null) {
     return {
       drafts: fallback,
@@ -157,6 +169,8 @@ export async function generateSocialSpecialDayPackage(input: {
   userId: string;
   day?: SocialSpecialDayOccurrence | null;
   invoke?: Invoke;
+  /** `false` iken Gemini çağrılmaz; şablon paket döner (R-1 sözleşmesi). */
+  geminiEnabled?: boolean;
 }): Promise<{
   drafts: SocialDraft[];
   source: "gemini" | "template";
@@ -168,6 +182,14 @@ export async function generateSocialSpecialDayPackage(input: {
     return null;
   }
   const fallback = composeSpecialDayPackage(day);
+  if (input.geminiEnabled === false) {
+    return {
+      drafts: fallback,
+      source: "template",
+      note: "Gemini şalteri kapalı; marka şablonu kullanıldı.",
+      day,
+    };
+  }
   if (sanitizeGeminiApiKey(process.env.GEMINI_API_KEY) == null) {
     return {
       drafts: fallback,

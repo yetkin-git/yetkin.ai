@@ -98,6 +98,19 @@ export function readOutreachSender(
   return { ready: true, from, domain, transport: "smtp", fromName: "Yetkin" };
 }
 
+/**
+ * RFC 8058 başlıkları. `List-Unsubscribe-Post: List-Unsubscribe=One-Click`
+ * mail istemcisinin gövdesiz POST atmasına izin verir; RET ucu bunu karşılar.
+ * URL CRLF'den arındırılır — başlık enjeksiyonu kapısı.
+ */
+export function outreachListUnsubscribeHeaders(unsubscribeUrl: string): Record<string, string> {
+  const url = unsubscribeUrl.replace(/[\r\n]+/g, "").trim();
+  return {
+    "List-Unsubscribe": `<${url}>`,
+    "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+  };
+}
+
 async function postResend(input: {
   apiKey: string;
   from: string;
@@ -105,6 +118,7 @@ async function postResend(input: {
   subject: string;
   text: string;
   html: string;
+  headers: Record<string, string>;
 }): Promise<void> {
   const response = await fetch(RESEND_URL, {
     method: "POST",
@@ -118,6 +132,7 @@ async function postResend(input: {
       subject: input.subject,
       text: input.text,
       html: input.html,
+      headers: input.headers,
     }),
     signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
   });
@@ -146,10 +161,13 @@ export async function sendOutreachMail(input: {
   to: string;
   subject: string;
   text: string;
+  /** İmzalı RET adresi — `List-Unsubscribe` başlığına girer. */
+  unsubscribeUrl: string;
   sender: Extract<OutreachSenderState, { ready: true }>;
   env?: Record<string, string | undefined>;
 }): Promise<OutreachSendResult> {
   const env = input.env ?? process.env;
+  const headers = outreachListUnsubscribeHeaders(input.unsubscribeUrl);
   const html = `<pre style="font-family:ui-sans-serif,system-ui,sans-serif;white-space:pre-wrap;font-size:14px;line-height:1.6">${escapeHtml(
     input.text,
   )}</pre>`;
@@ -162,6 +180,7 @@ export async function sendOutreachMail(input: {
         subject: input.subject,
         text: input.text,
         html,
+        headers,
       });
       return { ok: true };
     }
@@ -177,6 +196,7 @@ export async function sendOutreachMail(input: {
         text: input.text,
         html,
         fromName: input.sender.fromName,
+        headers,
       },
     );
     return { ok: true };

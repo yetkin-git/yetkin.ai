@@ -25,7 +25,7 @@ export const SOCIAL_SWITCH_LABELS: Record<SocialSwitchChannel, string> = {
   LINKEDIN: "LinkedIn",
   META: "Meta",
   X: "X",
-  GEMINI: "Gemini",
+  GEMINI: "Gemini (üretim + L1)",
 };
 
 export type SocialSwitches = {

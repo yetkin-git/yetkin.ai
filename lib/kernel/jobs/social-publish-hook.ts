@@ -16,6 +16,7 @@ import {
   SOCIAL_SETTINGS_ID,
 } from "@/lib/kernel/admin/social-settings";
 import { ensureSpecialDayDrafts } from "@/lib/kernel/admin/social-special-day-produce";
+import { ensureAutonomousModuleDrafts } from "@/lib/kernel/admin/social-autopublish-produce";
 import {
   countPublishedToday,
   listDueSocialPublishIds,
@@ -75,17 +76,49 @@ export async function listDueSocialIdsForAutopublish(limit: number): Promise<str
 
 /**
  * Zamanlı yayın turundan önce: aktif özel gün + şalter açıksa taslak sağlanır.
+ * `autopilot` açıkken (cron) satırlar onaylı + zamanı gelmiş yazılır — aynı turda
+ * yayınlanır; panel tek tık çağrısı `autopilot` vermez, taslak insan onayında kalır.
  * Mükerrer mühür varsa sessizce çıkar. Actor: ayar satırı kimliği (cron).
  */
 export async function ensureSpecialDayDraftsForAutopublish(): Promise<{
   applied: boolean;
   reason: string;
 }> {
-  const result = await ensureSpecialDayDrafts({ actorUserId: SOCIAL_SETTINGS_ID });
+  const result = await ensureSpecialDayDrafts({
+    actorUserId: SOCIAL_SETTINGS_ID,
+    autopilot: true,
+  });
   if (result.status === "created") {
     return { applied: true, reason: result.day.id };
   }
   return { applied: false, reason: result.reason };
+}
+
+/**
+ * Tam Otonom üretim adımı: vadesi gelen onaylı gönderi yokken rotasyondan
+ * sıradaki modül için paket üretir. Doğrulamayı geçen satırlar `autoApproved` +
+ * `scheduledAt=now` yazılır; aynı turun liste adımı onları yakalayıp yayınlar.
+ * Şalter kapalıysa / tavan doluysa / kanal yoksa sessizce çıkar.
+ */
+export async function ensureAutonomousModuleDraftsForAutopublish(): Promise<{
+  applied: boolean;
+  reason: string;
+  module: string | null;
+  created: number;
+  autoApproved: number;
+}> {
+  const switches = await readSocialSwitches();
+  const result = await ensureAutonomousModuleDrafts({
+    actorUserId: SOCIAL_SETTINGS_ID,
+    switches,
+  });
+  return {
+    applied: result.status === "created" && result.autoApproved > 0,
+    reason: result.reason,
+    module: result.module,
+    created: result.created,
+    autoApproved: result.autoApproved,
+  };
 }
 
 export async function notifySocialPublishSingle(id: string): Promise<SocialPublishSingleView> {

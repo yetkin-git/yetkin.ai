@@ -14,22 +14,32 @@ import {
 } from "@/lib/kernel/http/errors";
 import { logEvent } from "@/lib/kernel/observability/log";
 import {
+  interleaveOutreachSeedPools,
   isCorporateMailbox,
   normalizeOutreachEmail,
+  outreachAutoApproveBlock,
   outreachCopyIssue,
   outreachDayStartUtc,
   outreachImportChannel,
   outreachImportFindings,
   outreachImportNote,
+  outreachSeedVertical,
+  OUTREACH_GENERATE_BATCH_MAX,
   OUTREACH_IMPORT_TEXT_MAX,
   OUTREACH_ISSUE_LABELS,
+  OUTREACH_VERTICALS,
   planOutreachImport,
   withUnsubscribeFooter,
   type OutreachDraftEdit,
   type OutreachImportReasons,
   type OutreachVertical,
 } from "@/lib/kernel/outreach/policy";
-import { describeDraftIssue, generateOutreachDraft, type OutreachSeed } from "@/lib/kernel/outreach/generate";
+import {
+  describeDraftIssue,
+  generateOutreachDraft,
+  listOutreachSeeds,
+  type OutreachSeed,
+} from "@/lib/kernel/outreach/generate";
 import { OUTREACH_SETTINGS_ID, OUTREACH_SETTINGS_KEY } from "@/lib/kernel/outreach/load";
 import { readOutreachSender, sendOutreachMail } from "@/lib/kernel/outreach/sender";
 import {
@@ -37,7 +47,12 @@ import {
   readOutreachUnsubscribeSecret,
 } from "@/lib/kernel/outreach/token";
 
-type AuditAction = "outreach_switch" | "outreach_draft" | "outreach_send" | "outreach_import";
+type AuditAction =
+  | "outreach_switch"
+  | "outreach_draft"
+  | "outreach_send"
+  | "outreach_import"
+  | "outreach_auto_approve";
 
 async function sealAudit(input: {
   actorUserId: string;
@@ -126,12 +141,14 @@ export async function createOutreachDrafts(input: {
       skipped += 1;
       continue;
     }
+    // Tohum kendi dikeyini taşıyabilir (havuz seçimi); yoksa çağıranınki geçer.
+    const vertical = outreachSeedVertical(seed, input.vertical);
     const draft = await generateOutreachDraft({
       seed,
-      vertical: input.vertical,
+      vertical,
       userId: input.actorUserId,
     });
-    const issue = describeDraftIssue(input.vertical, draft.subject, draft.body);
+    const issue = describeDraftIssue(vertical, draft.subject, draft.body);
     if (issue) {
       skipped += 1;
       notes.push(`${seed.companyName}: ${issue}`);
@@ -142,7 +159,7 @@ export async function createOutreachDrafts(input: {
         companyName: seed.companyName,
         recipientEmail: email,
         sector: seed.sector,
-        vertical: input.vertical,
+        vertical,
         sourceUrl: seed.sourceUrl,
         subject: draft.subject,
         bodyText: draft.body,
@@ -154,13 +171,118 @@ export async function createOutreachDrafts(input: {
     notes.push(`${seed.companyName}: ${draft.note}`);
   }
 
+  const verticals = [
+    ...new Set(input.seeds.map((seed) => outreachSeedVertical(seed, input.vertical))),
+  ].sort();
   await sealAudit({
     actorUserId: input.actorUserId,
     action: "outreach_draft",
-    target: `generate:${input.vertical}`,
+    target: `generate:${verticals.join("+")}`,
     detail: `created=${created} skipped=${skipped}`,
   });
   return { created, skipped, notes: notes.slice(0, 12) };
+}
+
+/**
+ * Tam Otonom üretim — cron'un besleyicisi.
+ * Üç dikey havuzundan dengeli (round-robin) tohum seçer ve `createOutreachDrafts`'e
+ * verir. Her tohum kendi dikeyini taşır; `input.vertical` yedek olarak kalır.
+ * Üretilen her satır `PENDING_APPROVAL` doğar; onay `autoApproveOutreachDrafts`'tedir.
+ */
+export async function produceOutreachDraftsBalanced(input: {
+  actorUserId: string;
+  needed: number;
+}): Promise<{ created: number; skipped: number; notes: string[] }> {
+  const needed = Math.min(
+    Math.max(Math.trunc(input.needed), 0),
+    OUTREACH_GENERATE_BATCH_MAX * 2,
+  );
+  if (needed === 0) {
+    return { created: 0, skipped: 0, notes: [] };
+  }
+  const pools = await Promise.all(
+    OUTREACH_VERTICALS.map((vertical) => listOutreachSeeds({ vertical, limit: needed })),
+  );
+  const seeds = interleaveOutreachSeedPools(pools).slice(0, needed);
+  if (seeds.length === 0) {
+    return { created: 0, skipped: 0, notes: [] };
+  }
+  return createOutreachDrafts({
+    actorUserId: input.actorUserId,
+    vertical: "KURUMSAL",
+    seeds,
+  });
+}
+
+/**
+ * Tam Otonom onay — `PENDING_APPROVAL` kuyruğunu tarar. Yalnız kurumsal adres,
+ * kara liste ve `outreachDraftCopyIssue` kapısını **tam** geçen taslak
+ * `APPROVED` olur ve `outreach_auto_approve` mührü basılır. Kapıdan geçemeyen
+ * satır `PENDING_APPROVAL`'da kalır; admin incelemesi sürer.
+ */
+export async function autoApproveOutreachDrafts(input: {
+  actorUserId: string;
+  limit: number;
+}): Promise<{ approved: number; held: number }> {
+  const limit = Math.min(Math.max(Math.trunc(input.limit), 0), 20);
+  if (limit === 0) {
+    return { approved: 0, held: 0 };
+  }
+  const prisma = getPrisma();
+  const suppressedRows = await prisma.outreachSuppression.findMany({
+    select: { email: true },
+  });
+  const suppressed = new Set(
+    suppressedRows.map((row) => normalizeOutreachEmail(row.email)),
+  );
+  const pending = await prisma.outreachCampaignDraft.findMany({
+    where: { status: "PENDING_APPROVAL" },
+    orderBy: { createdAt: "asc" },
+    take: 40,
+    select: {
+      id: true,
+      companyName: true,
+      recipientEmail: true,
+      vertical: true,
+      subject: true,
+      bodyText: true,
+    },
+  });
+  let approved = 0;
+  let held = 0;
+  for (const row of pending) {
+    if (approved >= limit) {
+      break;
+    }
+    const block = outreachAutoApproveBlock({
+      vertical: row.vertical as OutreachVertical,
+      subject: row.subject,
+      body: row.bodyText,
+      recipientEmail: row.recipientEmail,
+      suppressed,
+    });
+    if (block) {
+      held += 1;
+      continue;
+    }
+    await prisma.outreachCampaignDraft.update({
+      where: { id: row.id },
+      data: {
+        status: "APPROVED",
+        approvedBy: input.actorUserId,
+        approvedAt: new Date(),
+        errorMessage: "",
+      },
+    });
+    await sealAudit({
+      actorUserId: input.actorUserId,
+      action: "outreach_auto_approve",
+      target: row.id,
+      detail: `auto · ${row.companyName}`,
+    });
+    approved += 1;
+  }
+  return { approved, held };
 }
 
 /** Panel düzenlemesi. Yalnız onay bekleyen veya reddedilmiş taslak düzenlenir. */
@@ -352,6 +474,7 @@ export async function sendOutreachDraft(input: {
     to,
     subject: row.subject,
     text,
+    unsubscribeUrl,
     sender,
   });
 

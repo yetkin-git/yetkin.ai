@@ -15,7 +15,7 @@ import {
   validateSocialSchedule,
 } from "@/lib/kernel/admin/social-desk";
 import { socialSwitchView } from "@/lib/kernel/admin/social-desk";
-import { parseSocialSettingsPatch } from "@/lib/kernel/admin/social-policy";
+import { isSocialGeminiEnabled, parseSocialSettingsPatch } from "@/lib/kernel/admin/social-policy";
 import { readSocialSwitches, updateSocialSettings } from "@/lib/kernel/admin/social-settings";
 import { requireSuperAdmin } from "@/lib/kernel/auth/session";
 import { BadRequestError, ForbiddenError } from "@/lib/kernel/http/errors";
@@ -133,7 +133,12 @@ export async function POST(request: Request) {
     const switches = await readSocialSwitches();
     // Paket üretiminde aktif özel gün varsa önce onu sağla (öncelik; mükerrer basılmaz).
     const special = await ensureSpecialDayDrafts({ actorUserId: session.id });
-    const pack = await generateSocialPackage({ module: body.module, userId: session.id });
+    // Gemini şalteri kapalıysa üretim de şablona düşer (şalter = üretim + L1 kapısı).
+    const pack = await generateSocialPackage({
+      module: body.module,
+      userId: session.id,
+      geminiEnabled: isSocialGeminiEnabled(switches),
+    });
     // Kanal şalteri kapalıysa o platforma satır yazılmaz; kapanan kanallar dürüstçe sayılır.
     const created = await createSocialDrafts(session.id, pack.drafts, { switches });
     const specialNote =

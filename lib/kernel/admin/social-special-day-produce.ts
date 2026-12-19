@@ -7,6 +7,7 @@ import "server-only";
  * bugün özel gün yoksa veya mühür zaten varsa sessizce çıkar.
  */
 
+import { isSocialGeminiEnabled } from "@/lib/kernel/admin/social-policy";
 import { generateSocialSpecialDayPackage } from "@/lib/kernel/admin/social-generate";
 import { pickPrimarySpecialDay } from "@/lib/kernel/admin/social-special-days";
 import { readSocialSwitches } from "@/lib/kernel/admin/social-settings";
@@ -28,6 +29,11 @@ export async function ensureSpecialDayDrafts(input: {
   actorUserId: string;
   /** true: panel "Özel Gün Taslağı Üret" — gün yoksa da net sonuç. */
   force?: boolean;
+  /**
+   * true: cron/Tam Otonom çağrısı — `autopublishEnabled` açıkken satırlar
+   * onaylı + zamanı gelmiş yazılır. Panel çağrısı vermez; taslak insan onayında kalır.
+   */
+  autopilot?: boolean;
 }): Promise<EnsureSpecialDayResult> {
   const switches = await readSocialSwitches();
   if (!switches.specialDaysEnabled) {
@@ -40,12 +46,14 @@ export async function ensureSpecialDayDrafts(input: {
   const pack = await generateSocialSpecialDayPackage({
     userId: input.actorUserId,
     day,
+    geminiEnabled: isSocialGeminiEnabled(switches),
   });
   if (!pack) {
     return { status: "skipped", reason: "no_active_day", day: null, created: 0, disabled: [] };
   }
   const result = await createSpecialDayDrafts(input.actorUserId, pack.day, pack.drafts, {
     switches,
+    autopilot: input.autopilot === true,
   });
   logEvent({
     level: "info",

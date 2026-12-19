@@ -105,7 +105,11 @@ describe("süper yönetici günlüğü", () => {
     const licenseGapHealAudit = read(
       "prisma/migrations/20261214100000_license_gap_heal_audit/migration.sql",
     );
-    const actionSql = `${sql}\n${b2b.slice(b2b.lastIndexOf("super_admin_audit_logs_action_known"))}\n${bind.slice(bind.lastIndexOf("super_admin_audit_logs_action_known"))}\n${employer}\n${offerStatus}\n${outreach.slice(outreach.lastIndexOf("super_admin_audit_logs_action_known"))}\n${outreachImport}\n${socialResilience}\n${socialArchive}\n${socialAutoAudit}\n${supportAudit}\n${socialSettingsAudit}\n${tezgahHostingAudit}\n${licenseGapHealAudit}`;
+    // Tam Otonom outreach `outreach_auto_approve` eylemini ekler.
+    const outreachAutoApproveAudit = read(
+      "prisma/migrations/20261220120000_outreach_auto_approve/migration.sql",
+    );
+    const actionSql = `${sql}\n${b2b.slice(b2b.lastIndexOf("super_admin_audit_logs_action_known"))}\n${bind.slice(bind.lastIndexOf("super_admin_audit_logs_action_known"))}\n${employer}\n${offerStatus}\n${outreach.slice(outreach.lastIndexOf("super_admin_audit_logs_action_known"))}\n${outreachImport}\n${socialResilience}\n${socialArchive}\n${socialAutoAudit}\n${supportAudit}\n${socialSettingsAudit}\n${tezgahHostingAudit}\n${licenseGapHealAudit}\n${outreachAutoApproveAudit}`;
     for (const action of SUPER_ADMIN_AUDIT_ACTIONS) {
       expect(actionSql).toContain(`'${action}'`);
     }

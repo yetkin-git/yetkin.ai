@@ -849,20 +849,23 @@ export const kurumsalApplicationRetention = inngest.createFunction(
 );
 
 /**
- * Her gün 09:00 TRT — otonom B2B outreach kuyruğu.
+ * Her gün 09:00 TRT — otonom B2B outreach kuyruğu (tek şalter: Tam Otonom).
  *
- * Saat bilinçli olarak **UTC** ifadesiyle yazılmıştır (`0 6 * * *` = 09:00 TRT).
- * Türkiye 2016'dan beri yaz saati uygulamıyor; UTC+3 sabittir. Diğer cron'lar
- * `TZ=Europe/Istanbul` kullanır; bu iş panelde `sendHourTrt` ile aynı saati
- * gösterebilmek için UTC tabanını açıkça taşır.
+ * Saat **sabittir**: cron `0 6 * * *` UTC = 09:00 TRT. Türkiye 2016'dan beri
+ * yaz saati uygulamıyor; UTC+3 sabittir. `sendHourTrt` ayarı şema uyumu için
+ * durur ama bu işi hareket ettirmez — gönderim her zaman 09:00 TRT'dedir.
  *
  * Davranış:
- * - `OUTREACH_ENGINE_ENABLED` kapalıysa **tek mail atmadan** temiz çıkar.
- * - Açıksa `APPROVED` taslaklardan en fazla `dailyLimit` (15–20) tanesini alır.
- * - Kara liste ve kurumsal adres kapısı her satırda yeniden çalışır.
+ * - `OUTREACH_ENGINE_ENABLED` kapalıysa, gönderen veya `OUTREACH_UNSUBSCRIBE_SECRET`
+ *   hazır değilse **tek mail atmadan, tek taslak üretmeden** temiz çıkar.
+ * - Açıksa önce `APPROVED` kuyruktan en fazla `dailyLimit` (15–20) kadar alır.
+ * - Onaylı satır günlük tavanı dolduramıyorsa havuzdan üç dikeyi dengeli seçer
+ *   (`KURUMSAL`, `ETICARET`, `HIBE` round-robin) ve taslak üretir.
+ * - `outreachDraftCopyIssue` + kurumsal adres + kara liste kapısını **tam** geçen
+ *   taslaklar `outreach_auto_approve` mührüyle onaylanır; kapıdan geçemeyenler
+ *   `PENDING_APPROVAL`'da kalır ve panelde admin incelemesinde görünür.
  * - Adımlar arasında `step.sleep` vardır: tek saatte 20 mail birden basmak
  *   sağlayıcı hız tavanını ve insan gibi görünme sınırını bozar.
- * - Gönderen alan adı (`OUTREACH_FROM_EMAIL`) yoksa hiç denenmez.
  */
 export const outreachDailySend = inngest.createFunction(
   {
@@ -913,11 +916,42 @@ export const outreachDailySend = inngest.createFunction(
       return { skipped: true, reason: gate.reason, sent: 0 };
     }
 
-    const ids = await step.run("list-approved-outreach", async () => {
+    const actorUserId = process.env.SUPER_ADMIN_USER_ID?.trim() ?? "";
+    const quota = Math.min(gate.remaining, 20);
+
+    let ids = await step.run("list-approved-outreach", async () => {
       const { listApprovedOutreachIds } = await import("@/lib/kernel/outreach/write");
       // Kalan kota ile tavan daralır; hiçbir koşulda 20'yi aşmaz.
-      return listApprovedOutreachIds(Math.min(gate.remaining, 20));
+      return listApprovedOutreachIds(quota);
     });
+
+    // Tam Otonom: onaylı kuyruk kotayı dolduramıyorsa havuzdan üret ve
+    // metin kapısını tam geçen taslakları mühürle onayla. Aktör mührü
+    // yazılamayacaksa üretim yapılmaz — sessiz onay yoktur.
+    if (ids.length < quota) {
+      await step.run("outreach-autonomy-fill", async () => {
+        const { isSupabaseUserId } = await import("@/lib/kernel/auth/ids");
+        if (!isSupabaseUserId(actorUserId)) {
+          return { skipped: "actor_unconfigured" as const };
+        }
+        const { produceOutreachDraftsBalanced, autoApproveOutreachDrafts } = await import(
+          "@/lib/kernel/outreach/write"
+        );
+        const produced = await produceOutreachDraftsBalanced({
+          actorUserId,
+          needed: quota - ids.length,
+        });
+        const approved = await autoApproveOutreachDrafts({
+          actorUserId,
+          limit: quota,
+        });
+        return { produced, approved };
+      });
+      ids = await step.run("list-approved-outreach-after-fill", async () => {
+        const { listApprovedOutreachIds } = await import("@/lib/kernel/outreach/write");
+        return listApprovedOutreachIds(quota);
+      });
+    }
 
     if (ids.length === 0) {
       const { logEvent } = await import("@/lib/kernel/observability/log");
@@ -930,7 +964,6 @@ export const outreachDailySend = inngest.createFunction(
       return { skipped: true, reason: "no_approved_drafts", sent: 0 };
     }
 
-    const actorUserId = process.env.SUPER_ADMIN_USER_ID?.trim() ?? "";
     let sent = 0;
     let failed = 0;
 
@@ -963,6 +996,9 @@ export const outreachDailySend = inngest.createFunction(
 
 /**
  * Her 10 dk — zamanı gelmiş, autoApproved sosyal taslakları yayınlar.
+ * Vadesi gelen onaylı satır yoksa Tam Otonom üretim adımı rotasyondan
+ * (Junior hariç 5 modül) paket üretir; doğrulamayı geçen satırlar aynı turda
+ * yayınlanır, kalanı `DRAFT` + `last_error` ile insan onayında bekler.
  *
  * - `SOCIAL_AUTOPUBLISH_ENABLED` kapalıysa **tek platform çağrısı yok**.
  * - Günlük tavan (`SOCIAL_DAILY_LIMIT`, varsayılan 4) dolunca temiz çıkar.
@@ -994,6 +1030,7 @@ export const socialPublishDue = inngest.createFunction(
     }
 
     // Aktif özel gün varsa birleştirici taslak sağlanır (mükerrer mühür basılmaz).
+    // `autopilot`: şalter açıkken satırlar onaylı + zamanı gelmiş yazılır.
     await step.run("ensure-special-day", async () => {
       const { ensureSpecialDayDraftsForAutopublish } = await import(
         "@/lib/kernel/jobs/social-publish-hook"
@@ -1001,12 +1038,29 @@ export const socialPublishDue = inngest.createFunction(
       return ensureSpecialDayDraftsForAutopublish();
     });
 
-    const ids = await step.run("list-due-social", async () => {
+    let ids = await step.run("list-due-social", async () => {
       const { listDueSocialIdsForAutopublish } = await import(
         "@/lib/kernel/jobs/social-publish-hook"
       );
       return listDueSocialIdsForAutopublish(Math.min(gate.remaining, 10));
     });
+
+    // Tam Otonom: vadesi gelen onaylı gönderi yoksa rotasyondan üret.
+    // Üretilen onaylı satırlar aynı turun ikinci liste adımında yakalanır.
+    if (ids.length === 0) {
+      await step.run("ensure-autonomous-module", async () => {
+        const { ensureAutonomousModuleDraftsForAutopublish } = await import(
+          "@/lib/kernel/jobs/social-publish-hook"
+        );
+        return ensureAutonomousModuleDraftsForAutopublish();
+      });
+      ids = await step.run("list-due-social-after-produce", async () => {
+        const { listDueSocialIdsForAutopublish } = await import(
+          "@/lib/kernel/jobs/social-publish-hook"
+        );
+        return listDueSocialIdsForAutopublish(Math.min(gate.remaining, 10));
+      });
+    }
 
     if (ids.length === 0) {
       const { logEvent } = await import("@/lib/kernel/observability/log");

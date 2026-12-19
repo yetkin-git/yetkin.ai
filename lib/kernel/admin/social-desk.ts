@@ -4,7 +4,11 @@
  */
 
 import type { SocialInboundView } from "@/lib/kernel/admin/social-inbound";
-import type { SocialSwitchChannel, SocialSwitches } from "@/lib/kernel/admin/social-policy";
+import {
+  SOCIAL_SWITCH_LABELS,
+  type SocialSwitchChannel,
+  type SocialSwitches,
+} from "@/lib/kernel/admin/social-policy";
 import type { SocialSpecialDayOccurrence } from "@/lib/kernel/admin/social-special-days";
 
 export const DEFAULT_SOCIAL_ORIGIN = "https://yetkin.ai";
@@ -44,6 +48,29 @@ export const SOCIAL_MODULES = [
 ] as const;
 
 export type SocialModule = (typeof SOCIAL_MODULES)[number];
+
+/**
+ * Tam Otonom rotasyonu — **yalnız** bu beş modül arasında döner.
+ * Junior bu listeye hiç girmez (enum'da da yok; burada da yazılmaz).
+ * Özel gün taslakları `özel-gün:{id}` mührü taşır; üretim tarafı onları
+ * rotasyon imleci sayımının dışında tutar.
+ */
+export const SOCIAL_AUTOPUBLISH_MODULES = [
+  "COMMERCE",
+  "TUBITAK_1507",
+  "AI_TEZGAH",
+  "CAREER_COACH",
+  "WEB_TETKIK",
+] as const satisfies readonly SocialModule[];
+
+/** Son üretilen modülden sonraki rotasyon adımı. Liste dışı/`null` → ilk modül. */
+export function nextSocialAutopublishModule(last: SocialModule | null): SocialModule {
+  const index = last
+    ? SOCIAL_AUTOPUBLISH_MODULES.indexOf(last as (typeof SOCIAL_AUTOPUBLISH_MODULES)[number])
+    : -1;
+  const next = SOCIAL_AUTOPUBLISH_MODULES[(index + 1) % SOCIAL_AUTOPUBLISH_MODULES.length];
+  return next ?? SOCIAL_AUTOPUBLISH_MODULES[0];
+}
 
 export const SOCIAL_PLATFORMS = ["LINKEDIN", "INSTAGRAM", "FACEBOOK", "X"] as const;
 
@@ -882,7 +909,14 @@ export function socialConnectionCards(
     card("linkedin", "LinkedIn", report.linkedinMissing, linkedinExtra, health?.linkedin, switchOf("LINKEDIN")),
     card("meta", "Meta", metaMissing, metaExtra, health?.meta, switchOf("META")),
     card("x", "X", report.xMissing, xExtra, health?.x, switchOf("X")),
-    card("gemini", "Gemini", report.geminiPresent ? [] : ["GEMINI_API_KEY"], "", undefined, switchOf("GEMINI")),
+    card(
+      "gemini",
+      SOCIAL_SWITCH_LABELS.GEMINI,
+      report.geminiPresent ? [] : ["GEMINI_API_KEY"],
+      "",
+      undefined,
+      switchOf("GEMINI"),
+    ),
   ];
 }
 

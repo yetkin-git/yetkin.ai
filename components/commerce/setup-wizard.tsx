@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { commerceMutate, commerceRead } from "@/components/commerce/api";
+import { credentialFieldErrors } from "@/lib/commerce/channel-credentials";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -85,8 +86,12 @@ export function SetupWizard({ storeId }: { storeId: string }) {
   const [status, setStatus] = useState<ChannelState[]>([]);
   const [scan, setScan] = useState<ScanResult | null>(null);
   const [busy, setBusy] = useState<"" | "scan" | "activate" | "status">("");
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [banner, setBanner] = useState<{
+    kind: "error" | "notice";
+    at: "form" | "activate";
+    text: string;
+  } | null>(null);
 
   const endpoint = `/api/commerce/stores/${storeId}/setup`;
 
@@ -103,12 +108,33 @@ export function SetupWizard({ storeId }: { storeId: string }) {
 
   function setField(name: string, value: string) {
     setFields((prev) => ({ ...prev, [channel]: { ...prev[channel], [name]: value } }));
+    setFieldErrors((prev) => {
+      if (!(name in prev)) {
+        return prev;
+      }
+      const next = { ...prev };
+      delete next[name];
+      return next;
+    });
+  }
+
+  function validateCredentials(): boolean {
+    const errors = credentialFieldErrors(channel, fieldsPayload(channel, fields[channel]));
+    const map: Record<string, string> = {};
+    for (const entry of errors) {
+      map[entry.field] = entry.error;
+    }
+    setFieldErrors(map);
+    return errors.length === 0;
   }
 
   async function runScan() {
+    setBanner(null);
+    setFieldErrors({});
+    if (!validateCredentials()) {
+      return;
+    }
     setBusy("scan");
-    setError("");
-    setNotice("");
     setScan(null);
     const result = await commerceMutate<ScanResult>(endpoint, "POST", {
       action: "scan",
@@ -117,19 +143,22 @@ export function SetupWizard({ storeId }: { storeId: string }) {
     });
     setBusy("");
     if (!result.ok) {
-      setError(result.error);
+      setBanner({ kind: "error", at: "form", text: result.error });
       return;
     }
     setScan(result.data);
   }
 
   async function runActivate() {
+    setBanner(null);
+    setFieldErrors({});
+    if (!validateCredentials()) {
+      return;
+    }
     if (!window.confirm(copy.activateConfirm)) {
       return;
     }
     setBusy("activate");
-    setError("");
-    setNotice("");
     const result = await commerceMutate<{ message?: string }>(endpoint, "POST", {
       action: "activate",
       channel,
@@ -138,10 +167,10 @@ export function SetupWizard({ storeId }: { storeId: string }) {
     });
     setBusy("");
     if (!result.ok) {
-      setError(result.error);
+      setBanner({ kind: "error", at: "activate", text: result.error });
       return;
     }
-    setNotice(result.data.message ?? copy.activated);
+    setBanner({ kind: "notice", at: "activate", text: result.data.message ?? copy.activated });
     setScan(null);
     setFields((prev) => ({ ...prev, [channel]: EMPTY_FIELDS[channel] }));
     await loadStatus();
@@ -149,18 +178,17 @@ export function SetupWizard({ storeId }: { storeId: string }) {
 
   async function runPauseResume(target: ChannelName, action: "pause" | "resume") {
     setBusy("status");
-    setError("");
-    setNotice("");
+    setBanner(null);
     const result = await commerceMutate<{ message?: string }>(endpoint, "POST", {
       action,
       channel: target,
     });
     setBusy("");
     if (!result.ok) {
-      setError(result.error);
+      setBanner({ kind: "error", at: "form", text: result.error });
       return;
     }
-    setNotice(result.data.message ?? "");
+    setBanner({ kind: "notice", at: "form", text: result.data.message ?? "" });
     await loadStatus();
   }
 
@@ -180,7 +208,8 @@ export function SetupWizard({ storeId }: { storeId: string }) {
                 onClick={() => {
                   setChannel(name);
                   setScan(null);
-                  setError("");
+                  setBanner(null);
+                  setFieldErrors({});
                 }}
                 className={
                   channel === name
@@ -198,22 +227,22 @@ export function SetupWizard({ storeId }: { storeId: string }) {
           </p>
           {channel === "N11" ? (
             <>
-              <Field label={copy.appKey} value={fv("appKey")} onChange={(v) => setField("appKey", v)} type="password" />
-              <Field label={copy.appSecret} value={fv("appSecret")} onChange={(v) => setField("appSecret", v)} type="password" />
-              <Field label={copy.n11StoreId} value={fv("storeId")} onChange={(v) => setField("storeId", v)} optional />
+              <Field label={copy.appKey} value={fv("appKey")} onChange={(v) => setField("appKey", v)} type="password" error={fieldErrors.appKey} />
+              <Field label={copy.appSecret} value={fv("appSecret")} onChange={(v) => setField("appSecret", v)} type="password" error={fieldErrors.appSecret} />
+              <Field label={copy.n11StoreId} value={fv("storeId")} onChange={(v) => setField("storeId", v)} optional error={fieldErrors.storeId} />
             </>
           ) : channel === "AMAZON" ? (
             <>
-              <Field label={copy.sellerId} value={fv("sellerId")} onChange={(v) => setField("sellerId", v)} />
-              <Field label={copy.clientId} value={fv("clientId")} onChange={(v) => setField("clientId", v)} />
-              <Field label={copy.clientSecret} value={fv("clientSecret")} onChange={(v) => setField("clientSecret", v)} type="password" />
-              <Field label={copy.refreshToken} value={fv("refreshToken")} onChange={(v) => setField("refreshToken", v)} type="password" />
+              <Field label={copy.sellerId} value={fv("sellerId")} onChange={(v) => setField("sellerId", v)} error={fieldErrors.sellerId} />
+              <Field label={copy.clientId} value={fv("clientId")} onChange={(v) => setField("clientId", v)} error={fieldErrors.clientId} />
+              <Field label={copy.clientSecret} value={fv("clientSecret")} onChange={(v) => setField("clientSecret", v)} type="password" error={fieldErrors.clientSecret} />
+              <Field label={copy.refreshToken} value={fv("refreshToken")} onChange={(v) => setField("refreshToken", v)} type="password" error={fieldErrors.refreshToken} />
             </>
           ) : (
             <>
-              <Field label={copy.supplierId} value={fv("supplierId")} onChange={(v) => setField("supplierId", v)} />
-              <Field label={copy.apiKey} value={fv("apiKey")} onChange={(v) => setField("apiKey", v)} type="password" />
-              <Field label={copy.apiSecret} value={fv("apiSecret")} onChange={(v) => setField("apiSecret", v)} type="password" />
+              <Field label={copy.supplierId} value={fv("supplierId")} onChange={(v) => setField("supplierId", v)} error={fieldErrors.supplierId} />
+              <Field label={copy.apiKey} value={fv("apiKey")} onChange={(v) => setField("apiKey", v)} type="password" error={fieldErrors.apiKey} />
+              <Field label={copy.apiSecret} value={fv("apiSecret")} onChange={(v) => setField("apiSecret", v)} type="password" error={fieldErrors.apiSecret} />
             </>
           )}
           {channelStatus?.credentialConnected ? (
@@ -226,6 +255,7 @@ export function SetupWizard({ storeId }: { storeId: string }) {
               {busy === "scan" ? copy.scanning : copy.scanCta}
             </Button>
           </div>
+          <Banner banner={banner} at="form" />
         </div>
       </Card>
 
@@ -285,6 +315,7 @@ export function SetupWizard({ storeId }: { storeId: string }) {
                 {copy.scanCta}
               </Button>
             </div>
+            <Banner banner={banner} at="activate" />
           </div>
         </Card>
       ) : null}
@@ -347,9 +378,29 @@ export function SetupWizard({ storeId }: { storeId: string }) {
         </div>
       </Card>
 
-      {error ? <p className="text-sm font-medium text-[var(--rose)]">{error}</p> : null}
-      {notice ? <p className="text-sm font-medium text-[var(--emerald)]">{notice}</p> : null}
     </div>
+  );
+}
+
+function Banner({
+  banner,
+  at,
+}: {
+  banner: { kind: "error" | "notice"; at: "form" | "activate"; text: string } | null;
+  at: "form" | "activate";
+}) {
+  if (!banner || banner.at !== at) {
+    return null;
+  }
+  return (
+    <p
+      role={banner.kind === "error" ? "alert" : "status"}
+      className={`text-sm font-medium ${
+        banner.kind === "error" ? "text-[var(--rose)]" : "text-[var(--emerald)]"
+      }`}
+    >
+      {banner.text}
+    </p>
   );
 }
 
@@ -359,12 +410,14 @@ function Field({
   onChange,
   type = "text",
   optional = false,
+  error,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   type?: string;
   optional?: boolean;
+  error?: string;
 }) {
   return (
     <label className="grid gap-1 text-sm">
@@ -372,7 +425,14 @@ function Field({
         {label}
         {optional ? <span className="ml-1 text-xs text-[var(--muted)]">(opsiyonel)</span> : null}
       </span>
-      <Input type={type} value={value} onChange={(event) => onChange(event.target.value)} autoComplete="off" />
+      <Input
+        type={type}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        autoComplete="off"
+        aria-invalid={error ? true : undefined}
+      />
+      {error ? <span className="text-xs font-medium text-[var(--rose)]">{error}</span> : null}
     </label>
   );
 }

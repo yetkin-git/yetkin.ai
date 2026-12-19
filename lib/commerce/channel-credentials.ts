@@ -65,6 +65,106 @@ function amazonClientIdShape(value: string): boolean {
   return /^amzn1\.application-oa2-client\.[A-Za-z0-9._-]{8,120}$/.test(value);
 }
 
+export type CredentialFieldName =
+  | "supplierId"
+  | "apiKey"
+  | "apiSecret"
+  | "appKey"
+  | "appSecret"
+  | "storeId"
+  | "sellerId"
+  | "clientId"
+  | "clientSecret"
+  | "refreshToken"
+  | "marketplaceId";
+
+export type CredentialFieldError = { field: CredentialFieldName; error: string };
+
+type CredentialFieldRaw = {
+  supplierId?: unknown;
+  apiKey?: unknown;
+  apiSecret?: unknown;
+  storeId?: unknown;
+  appKey?: unknown;
+  appSecret?: unknown;
+  sellerId?: unknown;
+  clientId?: unknown;
+  clientSecret?: unknown;
+  refreshToken?: unknown;
+  marketplaceId?: unknown;
+};
+
+/**
+ * Üç okuyucunun kabul kuralının alan bazlı karşılığı. Sihirbaz her hatayı
+ * ilgili input'un altına basar; okuyucular ilk hatayı olduğu gibi döndürür.
+ */
+export function credentialFieldErrors(
+  channel: CommerceChannelName,
+  raw: CredentialFieldRaw,
+): CredentialFieldError[] {
+  const errors: CredentialFieldError[] = [];
+  const fail = (field: CredentialFieldName, error: string) => errors.push({ field, error });
+
+  if (channel === "N11") {
+    const appKey = readText(raw.appKey);
+    const appSecret = readText(raw.appSecret);
+    const storeText = readText(raw.storeId);
+    if (!appKey || !secretShape(appKey)) {
+      fail("appKey", "N11 API Key 4–256 karakter olmalıdır.");
+    }
+    if (!appSecret || !secretShape(appSecret)) {
+      fail("appSecret", "N11 API Secret 4–256 karakter olmalıdır.");
+    }
+    if (storeText && !supplierIdShape("N11", storeText)) {
+      fail("storeId", "N11 mağaza kimliği 1–40 karakter olmalıdır.");
+    }
+    return errors;
+  }
+  if (channel === "AMAZON") {
+    const sellerId = readText(raw.sellerId);
+    const clientId = readText(raw.clientId);
+    const clientSecret = readText(raw.clientSecret);
+    const refreshToken = readText(raw.refreshToken);
+    const marketplaceText = readText(raw.marketplaceId);
+    if (!sellerId || !supplierIdShape("AMAZON", sellerId)) {
+      fail("sellerId", "Amazon satıcı ID'si 10–16 haneli büyük harf ve rakam olmalıdır.");
+    }
+    if (!clientId || !amazonClientIdShape(clientId)) {
+      fail("clientId", "Amazon Client ID geçersiz.");
+    }
+    if (!clientSecret || !tokenShape(clientSecret, 8, 512)) {
+      fail("clientSecret", "Amazon Client Secret 8–512 karakter olmalıdır.");
+    }
+    if (!refreshToken || !tokenShape(refreshToken, 20, 2048)) {
+      fail("refreshToken", "Amazon Refresh Token 20–2048 karakter olmalıdır.");
+    }
+    if (marketplaceText && marketplaceText !== AMAZON_TR_MARKETPLACE_ID) {
+      fail("marketplaceId", "Amazon pazaryeri Türkiye olmalıdır.");
+    }
+    return errors;
+  }
+  const supplierId = readText(raw.supplierId);
+  const apiKey = readText(raw.apiKey);
+  const apiSecret = readText(raw.apiSecret);
+  if (!supplierId) {
+    fail("supplierId", "Satıcı ID gerekli.");
+  } else if (!supplierIdShape(channel, supplierId)) {
+    fail(
+      "supplierId",
+      channel === "HEPSIBURADA"
+        ? "Hepsiburada satıcı ID'si harf/rakam ve 4 hane ile bitmelidir."
+        : "Trendyol satıcı ID'si 4–20 haneli sayı olmalıdır.",
+    );
+  }
+  if (!apiKey || !secretShape(apiKey)) {
+    fail("apiKey", "API Key 4–256 karakter olmalıdır.");
+  }
+  if (!apiSecret || !secretShape(apiSecret)) {
+    fail("apiSecret", "API Secret 4–256 karakter olmalıdır.");
+  }
+  return errors;
+}
+
 export type N11CredentialFields = {
   storeId: string | null;
   appKey: string;
@@ -85,19 +185,18 @@ export function readN11CredentialFields(raw: {
   appKey?: unknown;
   appSecret?: unknown;
 }): { ok: true; fields: N11CredentialFields } | { ok: false; error: string } {
-  const appKey = readText(raw.appKey);
-  const appSecret = readText(raw.appSecret);
-  const storeText = readText(raw.storeId);
-  if (!appKey || !secretShape(appKey)) {
-    return { ok: false, error: "N11 API Key 4–256 karakter olmalıdır." };
+  const errors = credentialFieldErrors("N11", raw);
+  if (errors.length > 0) {
+    return { ok: false, error: errors[0]!.error };
   }
-  if (!appSecret || !secretShape(appSecret)) {
-    return { ok: false, error: "N11 API Secret 4–256 karakter olmalıdır." };
-  }
-  if (storeText && !supplierIdShape("N11", storeText)) {
-    return { ok: false, error: "N11 mağaza kimliği 1–40 karakter olmalıdır." };
-  }
-  return { ok: true, fields: { storeId: storeText, appKey, appSecret } };
+  return {
+    ok: true,
+    fields: {
+      storeId: readText(raw.storeId),
+      appKey: readText(raw.appKey) ?? "",
+      appSecret: readText(raw.appSecret) ?? "",
+    },
+  };
 }
 
 /** Amazon TR: satıcı, LWA çifti ve yenileme jetonu. Pazar yeri Türkiye dışında kabul edilmez. */
@@ -108,33 +207,17 @@ export function readAmazonCredentialFields(raw: {
   refreshToken?: unknown;
   marketplaceId?: unknown;
 }): { ok: true; fields: AmazonCredentialFields } | { ok: false; error: string } {
-  const sellerId = readText(raw.sellerId);
-  const clientId = readText(raw.clientId);
-  const clientSecret = readText(raw.clientSecret);
-  const refreshToken = readText(raw.refreshToken);
-  const marketplaceText = readText(raw.marketplaceId);
-  if (!sellerId || !supplierIdShape("AMAZON", sellerId)) {
-    return { ok: false, error: "Amazon satıcı ID'si 10–16 haneli büyük harf ve rakam olmalıdır." };
-  }
-  if (!clientId || !amazonClientIdShape(clientId)) {
-    return { ok: false, error: "Amazon Client ID geçersiz." };
-  }
-  if (!clientSecret || !tokenShape(clientSecret, 8, 512)) {
-    return { ok: false, error: "Amazon Client Secret 8–512 karakter olmalıdır." };
-  }
-  if (!refreshToken || !tokenShape(refreshToken, 20, 2048)) {
-    return { ok: false, error: "Amazon Refresh Token 20–2048 karakter olmalıdır." };
-  }
-  if (marketplaceText && marketplaceText !== AMAZON_TR_MARKETPLACE_ID) {
-    return { ok: false, error: "Amazon pazaryeri Türkiye olmalıdır." };
+  const errors = credentialFieldErrors("AMAZON", raw);
+  if (errors.length > 0) {
+    return { ok: false, error: errors[0]!.error };
   }
   return {
     ok: true,
     fields: {
-      sellerId,
-      clientId,
-      clientSecret,
-      refreshToken,
+      sellerId: readText(raw.sellerId) ?? "",
+      clientId: readText(raw.clientId) ?? "",
+      clientSecret: readText(raw.clientSecret) ?? "",
+      refreshToken: readText(raw.refreshToken) ?? "",
       marketplaceId: AMAZON_TR_MARKETPLACE_ID,
     },
   };
@@ -154,28 +237,18 @@ export function readChannelCredentialFields(
   if (channel === "AMAZON") {
     return { ok: false, error: "Amazon kimliği Satıcı ID, Client ID, Client Secret ve Refresh Token ister." };
   }
-  const supplierId = readText(raw.supplierId);
-  const apiKey = readText(raw.apiKey);
-  const apiSecret = readText(raw.apiSecret);
-  if (!supplierId) {
-    return { ok: false, error: "Satıcı ID gerekli." };
+  const errors = credentialFieldErrors(channel, raw);
+  if (errors.length > 0) {
+    return { ok: false, error: errors[0]!.error };
   }
-  if (!supplierIdShape(channel, supplierId)) {
-    return {
-      ok: false,
-      error:
-        channel === "HEPSIBURADA"
-          ? "Hepsiburada satıcı ID'si harf/rakam ve 4 hane ile bitmelidir."
-          : "Trendyol satıcı ID'si 4–20 haneli sayı olmalıdır.",
-    };
-  }
-  if (!apiKey || !secretShape(apiKey)) {
-    return { ok: false, error: "API Key 4–256 karakter olmalıdır." };
-  }
-  if (!apiSecret || !secretShape(apiSecret)) {
-    return { ok: false, error: "API Secret 4–256 karakter olmalıdır." };
-  }
-  return { ok: true, fields: { supplierId, apiKey, apiSecret } };
+  return {
+    ok: true,
+    fields: {
+      supplierId: readText(raw.supplierId) ?? "",
+      apiKey: readText(raw.apiKey) ?? "",
+      apiSecret: readText(raw.apiSecret) ?? "",
+    },
+  };
 }
 
 /**

@@ -25,6 +25,7 @@ import {
   isCorporateMailbox,
   normalizeOutreachEmail,
   outreachDraftCopyIssue,
+  outreachLeadVertical,
   OUTREACH_GENERATE_BATCH_MAX,
   OUTREACH_IMPORT_FINDINGS_MARK,
   OUTREACH_ISSUE_LABELS,
@@ -40,15 +41,11 @@ export type OutreachSeed = {
   sector: string;
   sourceUrl: string | null;
   origin: "b2b-queue" | "offer-request" | "manual" | "admin-csv";
+  /** Havuzdan gelen tohum dikeyini taşır; elle eklenen hedefte boş kalır. */
+  vertical?: OutreachVertical;
 };
 
 type Invoke = (input: InvokeLlmInput) => Promise<{ text: string } | null>;
-
-/** Kanal → dikey. İçe aktarılan satır dikeyi `findingsJson` etiketinden okunur; kanal yedeğidir. */
-const CHANNEL_VERTICAL: Record<string, OutreachVertical> = {
-  WEB_TETKIK: "KURUMSAL",
-  TUBITAK_HIBE: "HIBE",
-};
 
 const LEAD_QUEUE_STATUSES = ["QUEUED", "DRAFT_READY", "FAILED"] as const;
 
@@ -60,10 +57,6 @@ const LEAD_SEED_SELECT = {
   channel: true,
   findingsJson: true,
 } as const;
-
-function verticalOfLead(channel: string, findingsJson: string): OutreachVertical {
-  return readOutreachImportVertical(findingsJson) ?? CHANNEL_VERTICAL[channel] ?? "KURUMSAL";
-}
 
 /**
  * Hedef havuzu. Kara listedeki ve zaten taslağı olan adresler elenir;
@@ -103,7 +96,7 @@ export async function listOutreachSeeds(input: {
   ]);
   for (const row of [...importedLeads, ...queuedLeads]) {
     const email = normalizeOutreachEmail(row.email);
-    const vertical = verticalOfLead(row.channel, row.findingsJson);
+    const vertical = outreachLeadVertical(row.channel, row.findingsJson);
     if (input.vertical && vertical !== input.vertical) {
       continue;
     }
@@ -118,6 +111,7 @@ export async function listOutreachSeeds(input: {
       sector: row.sector,
       sourceUrl: row.websiteUrl,
       origin: imported ? "admin-csv" : "b2b-queue",
+      vertical,
     });
     if (seeds.length >= limit) {
       return seeds;
@@ -146,6 +140,7 @@ export async function listOutreachSeeds(input: {
       sector: row.city || row.companyName,
       sourceUrl: null,
       origin: "offer-request",
+      vertical: "KURUMSAL",
     });
     if (seeds.length >= limit) {
       return seeds;

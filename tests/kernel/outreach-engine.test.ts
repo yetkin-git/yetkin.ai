@@ -10,14 +10,18 @@ import {
 } from "@/lib/kernel/outreach/token";
 import {
   composeOutreachTemplate,
+  interleaveOutreachSeedPools,
   isCorporateMailbox,
   isFreeMailbox,
+  outreachAutoApproveBlock,
   outreachCopyIssue,
   outreachDraftCopyIssue,
   outreachDayStartUtc,
   outreachImportChannel,
   outreachImportFindings,
   outreachImportNote,
+  outreachLeadVertical,
+  outreachSeedVertical,
   parseOutreachDraftEdit,
   parseOutreachSettingsPatch,
   readOutreachSwitchState,
@@ -31,6 +35,7 @@ import {
   OUTREACH_VERTICAL_LINKS,
 } from "@/lib/kernel/outreach/policy";
 import {
+  outreachListUnsubscribeHeaders,
   readOutreachSender,
   senderDomainCollides,
   transactionalSenderDomains,
@@ -429,5 +434,170 @@ describe("şema ve sicil mühürleri", () => {
     expect(example).toContain('OUTREACH_UNSUBSCRIBE_SECRET=""');
     expect(read("lib/kernel/env.ts")).toContain("OUTREACH_FROM_EMAIL");
     expect(read("lib/kernel/env.ts")).toContain("OUTREACH_UNSUBSCRIBE_SECRET");
+  });
+});
+
+describe("teslim edilebilirlik başlıkları (RFC 8058)", () => {
+  const url = "https://yetkin.ai/api/outreach/unsubscribe?token=abc.def";
+
+  it("List-Unsubscribe ve One-Click başlıklarını üretir", () => {
+    const headers = outreachListUnsubscribeHeaders(url);
+    expect(headers["List-Unsubscribe"]).toBe(`<${url}>`);
+    expect(headers["List-Unsubscribe-Post"]).toBe("List-Unsubscribe=One-Click");
+  });
+
+  it("başlık enjeksiyonunu kapatır", () => {
+    const headers = outreachListUnsubscribeHeaders(`${url}\r\nBcc: evil@x.com`);
+    expect(headers["List-Unsubscribe"]).not.toContain("\r");
+    expect(headers["List-Unsubscribe"]).not.toContain("\n");
+    expect(headers["List-Unsubscribe"]).toBe(`<${url}Bcc: evil@x.com>`);
+  });
+
+  it("iki taşıma da başlıklarıpostResend ve sendNoticeSmtp'e iletir", () => {
+    const sender = read("lib/kernel/outreach/sender.ts");
+    expect(sender).toContain("outreachListUnsubscribeHeaders(input.unsubscribeUrl)");
+    expect(sender).toContain("headers: input.headers");
+    expect(sender).toContain("headers,");
+    const write = read("lib/kernel/outreach/write.ts");
+    expect(write).toContain("unsubscribeUrl,");
+  });
+});
+
+describe("dikey eşleştirme", () => {
+  it("findingsJson.vertical öncelikli, kanal yedeği korunur", () => {
+    const imported = JSON.stringify({
+      source: "admin-csv",
+      vertical: "ETICARET",
+      sourceNote: "pazaryeri",
+    });
+    expect(outreachLeadVertical("WEB_TETKIK", imported)).toBe("ETICARET");
+    expect(outreachLeadVertical("TUBITAK_HIBE", "")).toBe("HIBE");
+    expect(outreachLeadVertical("WEB_TETKIK", "{}")).toBe("KURUMSAL");
+    expect(outreachLeadVertical("WEB_TETKIK", "bozuk")).toBe("KURUMSAL");
+  });
+
+  it("tohum dikeyi çağıranın dikeyini ezer", () => {
+    expect(outreachSeedVertical({ vertical: "HIBE" }, "KURUMSAL")).toBe("HIBE");
+    expect(outreachSeedVertical({}, "ETICARET")).toBe("ETICARET");
+    expect(outreachSeedVertical({ vertical: undefined }, "KURUMSAL")).toBe("KURUMSAL");
+  });
+
+  it("dengeli seçim her turda her havuzdan bir tohum alır", () => {
+    const order = interleaveOutreachSeedPools([
+      ["k1", "k2"],
+      ["e1"],
+      ["h1", "h2", "h3"],
+    ]);
+    expect(order).toEqual(["k1", "e1", "h1", "k2", "h2", "h3"]);
+    expect(interleaveOutreachSeedPools([[], []])).toEqual([]);
+  });
+
+  it("üretim ve onay fonksiyonları cron sicilde", () => {
+    const write = read("lib/kernel/outreach/write.ts");
+    expect(write).toContain("produceOutreachDraftsBalanced");
+    expect(write).toContain("autoApproveOutreachDrafts");
+    expect(write).toContain("interleaveOutreachSeedPools(pools)");
+    const generate = read("lib/kernel/outreach/generate.ts");
+    expect(generate).toContain("vertical,");
+    expect(generate).toContain('origin: "offer-request"');
+  });
+});
+
+describe("Tam Otonom kapıları", () => {
+  const cleanBody = composeOutreachTemplate({
+    companyName: "Örnek Makine",
+    sector: "Üretim",
+    vertical: "KURUMSAL",
+  });
+  const suppressed = new Set(["kara@kara-firma.com.tr"]);
+
+  it("şalter kapalıyken üretim ve gönderim adımı hiç koşmaz", () => {
+    const inngest = read("lib/kernel/jobs/inngest.ts");
+    const gateAt = inngest.indexOf("read-outreach-gate");
+    const fillAt = inngest.indexOf("outreach-autonomy-fill");
+    const sendAt = inngest.indexOf("send-outreach-");
+    expect(gateAt).toBeGreaterThan(-1);
+    expect(fillAt).toBeGreaterThan(gateAt);
+    expect(sendAt).toBeGreaterThan(fillAt);
+    expect(inngest).toContain("engine_disabled");
+    expect(inngest).toContain("sender_unconfigured");
+    expect(inngest).toContain("unsubscribe_secret_missing");
+    expect(inngest).toContain("daily_limit_reached");
+    // Kapı skip dönerse fonksiyon üretim adımına hiç ulaşmaz.
+    const skipReturn = inngest.indexOf("if (gate.skip)");
+    expect(skipReturn).toBeGreaterThan(gateAt);
+    expect(skipReturn).toBeLessThan(fillAt);
+  });
+
+  it("metin kapısını geçen taslak onaya aday, takılan bekler", () => {
+    expect(
+      outreachAutoApproveBlock({
+        vertical: "KURUMSAL",
+        subject: cleanBody.subject,
+        body: cleanBody.body,
+        recipientEmail: "satin@ornekmakine.com.tr",
+        suppressed,
+      }),
+    ).toBeNull();
+    // Spam kalıbı → kopya kapısı.
+    expect(
+      outreachAutoApproveBlock({
+        vertical: "KURUMSAL",
+        subject: cleanBody.subject,
+        body: `${cleanBody.body}\nBedava deneme, son şans!`,
+        recipientEmail: "satin@ornekmakine.com.tr",
+        suppressed,
+      }),
+    ).toBe("copy");
+    // Overclaim → kopya kapısı.
+    expect(
+      outreachAutoApproveBlock({
+        vertical: "HIBE",
+        subject: cleanBody.subject,
+        body: `${cleanBody.body}\nBu program kesin hibe kazandırır.`,
+        recipientEmail: "satin@ornekmakine.com.tr",
+        suppressed,
+      }),
+    ).toBe("copy");
+    // Ücretsiz kutu → kurumsal değil.
+    expect(
+      outreachAutoApproveBlock({
+        vertical: "KURUMSAL",
+        subject: cleanBody.subject,
+        body: cleanBody.body,
+        recipientEmail: "kisi@gmail.com",
+        suppressed,
+      }),
+    ).toBe("not_corporate");
+    // Kara liste → baskılanmış.
+    expect(
+      outreachAutoApproveBlock({
+        vertical: "KURUMSAL",
+        subject: cleanBody.subject,
+        body: cleanBody.body,
+        recipientEmail: "KARA@kara-firma.com.tr",
+        suppressed,
+      }),
+    ).toBe("suppressed");
+  });
+
+  it("otomatik onay outreach_auto_approve mührü ister", () => {
+    const write = read("lib/kernel/outreach/write.ts");
+    expect(write).toContain('"outreach_auto_approve"');
+    expect(write).toContain('status: "PENDING_APPROVAL"');
+    const audit = read("lib/kernel/admin/audit-log.ts");
+    expect(audit).toContain('"outreach_auto_approve"');
+    const sql = read(
+      "prisma/migrations/20261220120000_outreach_auto_approve/migration.sql",
+    );
+    expect(sql).toContain("'outreach_auto_approve'");
+  });
+
+  it("cron 09:00 TRT sabit kalır ve sendHourTrt işi hareket ettirmez", () => {
+    const inngest = read("lib/kernel/jobs/inngest.ts");
+    expect(inngest).toContain('id: "outreach-daily-send"');
+    expect(inngest).toContain("0 6 * * *");
+    expect(inngest).toContain("09:00 TRT");
+    expect(inngest).toContain("sendHourTrt");
   });
 });

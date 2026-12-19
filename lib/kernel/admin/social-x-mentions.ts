@@ -8,6 +8,8 @@ import "server-only";
 import { getPrisma } from "@/lib/kernel/db";
 import { loadMergedSocialEnv } from "@/lib/kernel/admin/social-env";
 import { parseXMentionsPayload } from "@/lib/kernel/admin/social-inbound";
+import { queueSocialInboundAutoReply } from "@/lib/kernel/admin/social-inbound-queue";
+import { readSocialSwitches } from "@/lib/kernel/admin/social-settings";
 import { upsertSocialInboundMessages } from "@/lib/kernel/admin/social-inbound-write";
 import type { SocialFetch } from "@/lib/kernel/admin/social-publish";
 
@@ -97,7 +99,38 @@ export async function pollXMentions(fetchImpl: SocialFetch = fetch): Promise<XMe
     }
   }
 
+  // L1 hattı: Gemini + X şalteri açıksa bu turda açılan mention'lar
+  // `processSocialInboundAutoReply`'a düşer (triage fail-closed; şalter
+  // kapalıyken model çağrısı yok, satır admin onayında bekler).
+  if (created > 0) {
+    await queueNewXInboundAutoReplies(created);
+  }
+
   return { ok: true, created, replayed, fetched };
+}
+
+/**
+ * Bu turda açılan en yeni `created` kadar X `NEW` satırını L1 kuyruğuna atar.
+ * Meta webhook'unun `listNewInboundIds` disipliniyle aynı; platform süzgeci X'tir.
+ */
+async function queueNewXInboundAutoReplies(created: number): Promise<void> {
+  try {
+    const switches = await readSocialSwitches();
+    if (!switches.channels.GEMINI || !switches.channels.X) {
+      return;
+    }
+    const rows = await getPrisma().socialInboundMessage.findMany({
+      where: { platform: "X", status: "NEW", autoReplied: false },
+      orderBy: { createdAt: "desc" },
+      take: Math.min(Math.max(created, 1), 25),
+      select: { id: true },
+    });
+    for (const row of rows) {
+      await queueSocialInboundAutoReply({ id: row.id });
+    }
+  } catch {
+    // Kuyruk hatası poller sonucunu düşürmez; satırlar NEW kalır, admin görür.
+  }
 }
 
 /**

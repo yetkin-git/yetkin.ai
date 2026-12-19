@@ -331,6 +331,109 @@ export async function createSocialDrafts(
   return { created: writable.length, skipped: [], disabled };
 }
 
+export type AutonomousDraftEntry = {
+  draft: SocialDraft;
+  /**
+   * `true` → satır `autoApproved` + `scheduledAt=now` yazılır; cron aynı turda
+   * yayınlar. `false` → `DRAFT` kalır, `lastError` sebebi taşır.
+   */
+  autoApprove: boolean;
+  lastError: string;
+};
+
+export type AutonomousDraftCreateResult = {
+  created: number;
+  autoApproved: number;
+  /** Şalteri kapalı olduğu için yazılmayan platformlar. */
+  disabled: SocialPlatform[];
+};
+
+/**
+ * Tam Otonom üretim yazımı. `createSocialDrafts`'ın aynı-gün upsert disiplinini
+ * korur; fark: doğrulamayı geçen satır onaylı kuyruğa girer, kalanı `DRAFT` +
+ * `lastError` ile insan onayında bekler.
+ *
+ * Mevcut bir onaylı/zamanlı satıra dokunulmaz: insan veya önceki otonom turun
+ * planı ezilmez (aynı modül+platform aynı gün yeniden üretilirse atlanır).
+ */
+export async function createAutonomousSocialDrafts(
+  actorUserId: string,
+  entries: readonly AutonomousDraftEntry[],
+  options: { switches?: SocialSwitches; now?: Date } = {},
+): Promise<AutonomousDraftCreateResult> {
+  const prisma = getPrisma();
+  const dayStart = socialDayStartUtc();
+  const switches = options.switches ?? (await readSocialSwitches());
+  const now = options.now ?? new Date();
+  const writable: AutonomousDraftEntry[] = [];
+  const disabled: SocialPlatform[] = [];
+  for (const entry of entries) {
+    if (isSocialPlatformEnabled(entry.draft.platform, switches)) {
+      writable.push(entry);
+    } else {
+      disabled.push(entry.draft.platform);
+    }
+  }
+  if (writable.length === 0) {
+    return { created: 0, autoApproved: 0, disabled };
+  }
+  let created = 0;
+  let autoApproved = 0;
+  try {
+    await prisma.$transaction(async (tx) => {
+      for (const entry of writable) {
+        const { draft } = entry;
+        const existing = await tx.socialPostQueueItem.findFirst({
+          where: {
+            module: draft.module,
+            platform: draft.platform,
+            createdAt: { gte: dayStart },
+            status: { in: [...DRAFT_UPSERT_STATUSES] },
+          },
+          orderBy: { createdAt: "desc" },
+        });
+        // Zamanlanmış/onaylı mevcut satır korunur: otonom tur planı ezmez.
+        if (existing && (existing.autoApproved || existing.scheduledAt)) {
+          continue;
+        }
+        const data = {
+          title: draft.title,
+          body: draft.body,
+          imagePrompt: draft.imagePrompt,
+          targetUrl: draft.targetUrl,
+          status: "DRAFT" as const,
+          lastError: entry.lastError.slice(0, 500),
+          actorUserId,
+          nextRetryAt: null,
+          attempts: 0,
+          autoApproved: entry.autoApprove,
+          scheduledAt: entry.autoApprove ? now : null,
+          externalPostId: null,
+          publishedAt: null,
+        };
+        if (existing) {
+          await tx.socialPostQueueItem.update({ where: { id: existing.id }, data });
+        } else {
+          await tx.socialPostQueueItem.create({
+            data: {
+              module: draft.module,
+              platform: draft.platform,
+              ...data,
+            },
+          });
+        }
+        created += 1;
+        if (entry.autoApprove) {
+          autoApproved += 1;
+        }
+      }
+    });
+  } catch {
+    throw new ServiceUnavailableError("Sosyal masa yazılamadı.");
+  }
+  return { created, autoApproved, disabled };
+}
+
 /**
  * Bugün (TRT) bu özel gün mührüyle satır var mı?
  * ARCHIVED dışı her durum mükerrer sayılır — ikinci kutlama basılmaz.
@@ -374,12 +477,16 @@ export async function createSpecialDayDrafts(
   actorUserId: string,
   day: SocialSpecialDayOccurrence,
   drafts: SocialDraft[],
-  options: { switches?: SocialSwitches } = {},
+  options: { switches?: SocialSwitches; autopilot?: boolean } = {},
 ): Promise<SpecialDayDraftCreateResult> {
   const switches = options.switches ?? (await readSocialSwitches());
   if (!switches.specialDaysEnabled) {
     return { status: "skipped", reason: "disabled", day, created: 0, disabled: [] };
   }
+  // Tam Otonom: cron üretimi onaylı + zamanı gelmiş yazar; panel tek tık `autopilot`
+  // vermez → taslak insan onayı bekler (mevcut kapı korunur).
+  const autoPublish = options.autopilot === true && switches.autopublishEnabled;
+  const scheduledAt = autoPublish ? new Date() : null;
   if (await hasSpecialDayDraftToday(day.id)) {
     return { status: "skipped", reason: "already_exists", day, created: 0, disabled: [] };
   }
@@ -423,6 +530,8 @@ export async function createSpecialDayDrafts(
             targetUrl: draft.targetUrl,
             status: "DRAFT",
             actorUserId,
+            autoApproved: autoPublish,
+            scheduledAt,
           },
         });
       }
@@ -1167,6 +1276,13 @@ export async function releaseSocialDailyPublish(): Promise<void> {
   } catch {
     // Geri verme hatası yayını düşürmez; gün bir slot eksik kalır (güvenli taraf).
   }
+}
+
+/** Platform saatlik tavan sayacı — otonom üretim "tavan dolu mu" diye sorar. */
+export async function countSocialPlatformPublishedSinceHour(
+  platform: SocialPlatform,
+): Promise<number> {
+  return countPlatformPublishedSince(platform, socialHourStartUtc());
 }
 
 async function countPlatformPublishedSince(

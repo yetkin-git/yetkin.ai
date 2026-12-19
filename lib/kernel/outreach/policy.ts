@@ -614,6 +614,83 @@ export function outreachImportFindings(row: {
   });
 }
 
+/** Kanal → dikey yedeği. `findingsJson.vertical` her zaman önceliklidir. */
+export const OUTREACH_CHANNEL_VERTICAL: Record<string, OutreachVertical> = {
+  WEB_TETKIK: "KURUMSAL",
+  TUBITAK_HIBE: "HIBE",
+};
+
+/**
+ * Hedefin dikeyi: içe aktarılan satırın `findingsJson.vertical` etiketi önce,
+ * kanal yedeği sonra, o da yoksa KURUMSAL. ETICARET yalnız satır etiketinden gelir.
+ */
+export function outreachLeadVertical(channel: string, findingsJson: string): OutreachVertical {
+  return (
+    readOutreachImportVertical(findingsJson) ??
+    OUTREACH_CHANNEL_VERTICAL[channel] ??
+    "KURUMSAL"
+  );
+}
+
+/** Taslak dikeyi: tohum kendi dikeyini taşıyorsa o kazanır, yoksa çağıranınki. */
+export function outreachSeedVertical(
+  seed: { vertical?: OutreachVertical },
+  fallback: OutreachVertical,
+): OutreachVertical {
+  return seed.vertical ?? fallback;
+}
+
+/**
+ * Dikey dengeli üretim sırası: her turda her havuzdan bir tohum alınır
+ * (KURUMSAL → ETICARET → HIBE). Bir havuz tükenince kalanlar sırayla gelir.
+ */
+export function interleaveOutreachSeedPools<T>(pools: readonly (readonly T[])[]): T[] {
+  const out: T[] = [];
+  const cursors = pools.map(() => 0);
+  for (;;) {
+    let took = false;
+    for (const [index, pool] of pools.entries()) {
+      const cursor = cursors[index] ?? 0;
+      const item = pool[cursor];
+      if (item === undefined) {
+        continue;
+      }
+      cursors[index] = cursor + 1;
+      out.push(item);
+      took = true;
+    }
+    if (!took) {
+      return out;
+    }
+  }
+}
+
+/**
+ * Tam Otonom onay kapısı — `outreachDraftCopyIssue` + kurumsal adres + kara liste.
+ * `null` dönerse taslak otomatik onaylanabilir; aksi hâlde `PENDING_APPROVAL`'da kalır.
+ */
+export function outreachAutoApproveBlock(input: {
+  vertical: OutreachVertical;
+  subject: string;
+  body: string;
+  recipientEmail: string;
+  suppressed: ReadonlySet<string>;
+}): "not_corporate" | "suppressed" | "copy" | null {
+  const email = normalizeOutreachEmail(input.recipientEmail);
+  if (!isCorporateMailbox(email)) {
+    return "not_corporate";
+  }
+  if (input.suppressed.has(email)) {
+    return "suppressed";
+  }
+  const issue = outreachDraftCopyIssue({
+    vertical: input.vertical,
+    subject: input.subject,
+    body: input.body,
+  });
+  return issue.ok ? null : "copy";
+}
+
 /** İçe aktarılan satırın dikeyi. Etiket yoksa veya bozuksa null; kanal yedeği çağıran katmandadır. */
 export function readOutreachImportVertical(findingsJson: string): OutreachVertical | null {
   if (!findingsJson.includes(OUTREACH_IMPORT_FINDINGS_MARK)) {
