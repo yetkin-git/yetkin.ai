@@ -15,6 +15,7 @@ export function StoreSubnav({ storeId }: { storeId: string }) {
     { href: `/magazam/${storeId}/urunler`, label: copy.products, exact: false },
     { href: `/magazam/${storeId}/stok`, label: copy.stock, exact: false },
     { href: `/magazam/${storeId}/kanallar`, label: copy.channels, exact: false },
+    { href: `/magazam/${storeId}/kurulum`, label: copy.setup, exact: false },
     { href: `/magazam/${storeId}/lisans`, label: copy.license, exact: false },
   ];
   const operationsHref = commerceOsHref({ tab: "siparis", storeId });

@@ -7,7 +7,8 @@ import { logEvent } from "@/lib/kernel/observability/log";
 export type BroadcastChannel = {
   id: string;
   kind: OsChannelKind;
-  status: "DISCONNECTED" | "CONNECTED" | "ERROR";
+  /** PAUSED kanallar `broadcastStockToChannels` süzgecinde CONNECTED sayılmaz; itme yapılmaz. */
+  status: "DISCONNECTED" | "CONNECTED" | "PAUSED" | "ERROR";
   apiKey: string | null;
 };
 

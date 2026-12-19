@@ -115,6 +115,7 @@ export const ROUTE_AUTH_MAP = {
   "/api/commerce/stores/[storeId]/radar/signals": "session",
   "/api/commerce/stores/[storeId]/repricer": "session",
   "/api/commerce/stores/[storeId]/repricer/rules": "session",
+  "/api/commerce/stores/[storeId]/setup": "session",
   "/api/commerce/stores/[storeId]/subscription": "session",
   "/api/commerce/stores/[storeId]/suppliers/[linkId]": "session",
   "/api/commerce/stores/[storeId]/suppliers/catalog": "session",

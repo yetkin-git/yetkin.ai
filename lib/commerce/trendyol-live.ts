@@ -7,6 +7,7 @@ import { createPrismaCommerceSubscriptionStore } from "@/lib/commerce/subscripti
 import { commerceLicenseActive } from "@/lib/commerce/subscription";
 import type { CommerceOutgoingLicense } from "@/lib/commerce/sync-license";
 import { recordFulfillmentQuiet } from "@/lib/commerce/fulfillment-service";
+import { channelSyncPaused } from "@/lib/commerce/channel-hold";
 import type { TrendyolPorts } from "@/lib/commerce/trendyol-sync";
 import { requireSession } from "@/lib/kernel/auth/session";
 
@@ -36,6 +37,7 @@ export function liveTrendyolPorts(): TrendyolPorts {
     env: process.env,
     now: () => new Date(),
     license: liveCommerceOutgoingLicense(),
+    channelPaused: (storeId) => channelSyncPaused(storeId, "TRENDYOL"),
     recordFulfillment: recordFulfillmentQuiet,
   };
 }

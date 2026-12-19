@@ -256,6 +256,47 @@ export async function pushTrendyolPriceAndStock(
   return { batchRequestId: batch };
 }
 
+/**
+ * Salt-okunur bağlantı kontrolü. Sipariş uç noktasına tek sayfalık GET atar;
+ * hiçbir stok/fiyat yazması yapılmaz. Kurulum sihirbazının dry-run adımı kullanır.
+ */
+export async function verifyTrendyolConnection(input: {
+  supplierId: string;
+  apiKey: string;
+  apiSecret: string;
+  fetchImpl?: TrendyolFetch;
+  baseUrl?: string;
+  now?: Date;
+}): Promise<{ ok: true } | { ok: false; error: string }> {
+  const fetchImpl = input.fetchImpl ?? fetch;
+  const base = (input.baseUrl ?? TRENDYOL_API_BASE).replace(/\/$/, "");
+  const end = (input.now ?? new Date()).getTime();
+  const query = new URLSearchParams({
+    startDate: String(end - 60 * 60 * 1000),
+    endDate: String(end),
+    page: "0",
+    size: "1",
+    orderByField: "PackageLastModifiedDate",
+    orderByDirection: "ASC",
+  });
+  try {
+    const response = await fetchImpl(`${base}${trendyolOrdersPath(input.supplierId)}?${query.toString()}`, {
+      method: "GET",
+      headers: trendyolHeaders(input.supplierId, input.apiKey, input.apiSecret),
+      signal: AbortSignal.timeout(8_000),
+    });
+    if (response.status === 401 || response.status === 403) {
+      return { ok: false, error: "Trendyol API anahtarı veya sırrı geçersiz." };
+    }
+    if (!response.ok) {
+      return { ok: false, error: "Trendyol bağlantısı doğrulanamadı." };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "Trendyol bağlantısı kurulamadı." };
+  }
+}
+
 export async function pullTrendyolOrderPage(
   input: {
     supplierId: string;

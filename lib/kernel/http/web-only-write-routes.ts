@@ -899,6 +899,14 @@ const NAMED_ROUTES: readonly WebBffRouteRecord[] = [
     `Trendyol ilan eşlemesi. ${COMMERCE_WRITE_NOTE}`,
   ),
   ...verbs(
+    "product-commerce-setup",
+    ["POST"],
+    "/api/commerce/stores/[storeId]/setup",
+    "product-write",
+    true,
+    `Kurulum sihirbazı: dry-run tarama (salt-okunur), onaylı aktivasyon, acil fren. ${COMMERCE_WRITE_NOTE}`,
+  ),
+  ...verbs(
     "product-commerce-subscription",
     ["POST", "DELETE"],
     "/api/commerce/stores/[storeId]/subscription",
@@ -1402,6 +1410,14 @@ const NAMED_ROUTES: readonly WebBffRouteRecord[] = [
     "web-read",
     false,
     "Trendyol ilan eşlemeleri. v1 hop satırı yoktur.",
+  ),
+  route(
+    "read-commerce-setup",
+    "GET",
+    "/api/commerce/stores/[storeId]/setup",
+    "web-read",
+    false,
+    "Kurulum sihirbazı kanal durumu. Maskeli kimlik ve ilan sayıları. Sır çözülmez. v1 hop satırı yoktur.",
   ),
   route(
     "read-commerce-campaigns",

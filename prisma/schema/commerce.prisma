@@ -125,6 +125,8 @@ enum SalesChannelKind {
 enum SalesChannelStatus {
   DISCONNECTED
   CONNECTED
+  /// Acil fren: kimlik kasada kalır, giden stok/fiyat itmesi durur.
+  PAUSED
   ERROR
 }
 

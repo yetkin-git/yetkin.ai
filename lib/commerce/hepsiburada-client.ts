@@ -224,6 +224,45 @@ export async function pushHepsiburadaPriceAndStock(input: {
   await assertOk(price, "Hepsiburada fiyat itme");
 }
 
+/**
+ * Salt-okunur bağlantı kontrolü. Sipariş uç noktasına tek kayıtlık GET atar;
+ * hiçbir stok/fiyat yazması yapılmaz. Kurulum sihirbazının dry-run adımı kullanır.
+ */
+export async function verifyHepsiburadaConnection(input: {
+  merchantId: string;
+  apiKey: string;
+  apiSecret: string;
+  fetchImpl?: HepsiburadaFetch;
+  baseUrl?: string;
+  now?: Date;
+}): Promise<{ ok: true } | { ok: false; error: string }> {
+  const fetchImpl = input.fetchImpl ?? fetch;
+  const base = (input.baseUrl ?? HEPSIBURADA_OMS_BASE).replace(/\/$/, "");
+  const end = (input.now ?? new Date()).getTime();
+  const query = new URLSearchParams({
+    begindate: new Date(end - 60 * 60 * 1000).toISOString(),
+    enddate: new Date(end).toISOString(),
+    offset: "0",
+    limit: "1",
+  });
+  try {
+    const response = await fetchImpl(`${base}${hepsiburadaOrdersPath(input.merchantId)}?${query.toString()}`, {
+      method: "GET",
+      headers: headers(input.merchantId, input.apiKey, input.apiSecret),
+      signal: AbortSignal.timeout(8_000),
+    });
+    if (response.status === 401 || response.status === 403) {
+      return { ok: false, error: "Hepsiburada API anahtarı veya sırrı geçersiz." };
+    }
+    if (!response.ok) {
+      return { ok: false, error: "Hepsiburada bağlantısı doğrulanamadı." };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "Hepsiburada bağlantısı kurulamadı." };
+  }
+}
+
 export async function pullHepsiburadaOrderPage(input: {
   merchantId: string;
   apiKey: string;

@@ -7,7 +7,7 @@ import { channelListingSaleMinor } from "@/lib/commerce/listing-price";
 import { enqueueMovedStock } from "@/lib/commerce/listing-queue";
 import { draftFromMarketplacePackage, type FulfillmentDraft } from "@/lib/commerce/fulfillment-rules";
 import { COMMERCE_CHANNEL, type WebhookReceiptRow } from "@/lib/commerce/marketplace-types";
-import { COMMERCE_LICENSE_ABSENT, outgoingSyncAllowed, type CommerceOutgoingLicense } from "@/lib/commerce/sync-license";
+import { COMMERCE_CHANNEL_PAUSED, COMMERCE_LICENSE_ABSENT, outgoingSyncAllowed, type CommerceOutgoingLicense } from "@/lib/commerce/sync-license";
 import {
   TRENDYOL_ORDER_MAX_PAGES,
   TRENDYOL_ORDER_PAGE_SIZE,
@@ -31,6 +31,8 @@ export type TrendyolPorts = {
   now?: () => Date;
   baseUrl?: string;
   license?: CommerceOutgoingLicense;
+  /** Acil fren. Verilirse PAUSED kanala itme yapılmaz; ilan PENDING kalır. */
+  channelPaused?: (storeId: string) => Promise<boolean>;
   /** Sipariş masası. Yoksa stok çekimi yalnız deftere yazar. */
   recordFulfillment?: (draft: FulfillmentDraft) => Promise<void>;
 };
@@ -222,6 +224,14 @@ export async function pushTrendyolListingStock(
     throw new TrendyolRemoteError("Trendyol ilan fiyatı yok.");
   }
   if (variant.onHandQty !== data.onHandAfter || saleMinor !== data.amountMinor) {
+    return { syncStatus: "PENDING" };
+  }
+  if (ports.channelPaused && (await ports.channelPaused(listing.storeId))) {
+    await ports.marketplace.markListing(listing.id, {
+      syncStatus: "PENDING",
+      lastError: COMMERCE_CHANNEL_PAUSED,
+      lastSyncedAt: listing.lastSyncedAt,
+    });
     return { syncStatus: "PENDING" };
   }
   const allowed = await outgoingSyncAllowed(ports.license, listing.storeId, ports.now?.() ?? new Date());

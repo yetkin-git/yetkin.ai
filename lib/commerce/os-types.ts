@@ -46,7 +46,8 @@ export type OsChannelView = {
   needsKey: boolean;
   /** Kanal henüz açılmadı. Bağlama düğmesi kapalı, sunucu 422 döner. */
   comingSoon: boolean;
-  status: "DISCONNECTED" | "CONNECTED" | "ERROR";
+  /** PAUSED = acil fren: kimlik saklı, giden itme durur. */
+  status: "DISCONNECTED" | "CONNECTED" | "PAUSED" | "ERROR";
   hint: string;
   lastError: string;
   lastSyncedAt: string | null;

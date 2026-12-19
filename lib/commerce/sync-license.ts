@@ -1,6 +1,9 @@
 /** Giden senkron bu metni ilanın `lastError` alanına yazar. HTTP çağrısı yapılmaz. */
 export const COMMERCE_LICENSE_ABSENT = "Abonelik yok.";
 
+/** Acil fren (PAUSED) bu metni ilanın `lastError` alanına yazar. İtme yapılmaz, ilan PENDING kalır. */
+export const COMMERCE_CHANNEL_PAUSED = "Kanal duraklatıldı.";
+
 export type CommerceOutgoingLicense = {
   allowsOutgoing(storeId: string, now: Date): Promise<boolean>;
 };
