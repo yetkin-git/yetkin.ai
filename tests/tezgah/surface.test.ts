@@ -45,10 +45,10 @@ describe("Tezgâh kamu yüzeyi", () => {
     expect(page).not.toContain('href="/tezgah"');
     expect(page).toContain("copy.tezgahCta");
     expect(SEN_VOICE.public.home.tezgahCta).toBe("Tezgâhı Aç");
-    // Hero Web Site Analizi, çift kilitli tek hatta (`/tezgah?tool=tetkik`) gider; ikincil eylem
-    // Web Site Oluşturucu masasını açar; genel Tezgâh girişi `tezgahHubHref`'te durur.
-    expect(SEN_VOICE.public.home.primaryHref).toBe("/tezgah?tool=tetkik");
-    expect(SEN_VOICE.public.home.buildHref).toBe("/tezgah?tool=dukkan");
+    // Hero revizyonu: birincil eylem Yetkin Commerce vitrinini (`/e-ticaret`),
+    // ikincil eylem Rehber'i (`/rehber`) açar; genel Tezgâh girişi `tezgahHubHref`'te durur.
+    expect(SEN_VOICE.public.home.primaryHref).toBe("/e-ticaret");
+    expect(SEN_VOICE.public.home.buildHref).toBe("/rehber");
     expect(SEN_VOICE.public.home.tezgahHubHref).toBe("/tezgah");
     // V2 Halka 6 — Tezgâh hızlı giriş kapısı `/tezgah` ham adresine iner.
     const tezgahGate = SEN_VOICE.public.home.tracks.find((track) => track.href === "/tezgah");
@@ -415,15 +415,10 @@ describe("Tezgâh kamu yüzeyi", () => {
     expect(preview).not.toContain("100 / 100");
   });
 
-  it("sekizinci istasyon mobil vitrindir (PWA); katalogda, masada ve vitrinde aynı kimlikle durur", () => {
+  it("mobil vitrin (PWA) katalogda ve masada kendi kimliğiyle durur", () => {
     const mobil = TEZGAH_TOOLS.find((tool) => tool.id === "mobil");
     expect(mobil?.label).toBe("Mobil Vitrin (PWA) Oluşturucu");
     expect(mobil?.cta).toBeNull();
-    expect(SEN_VOICE.public.home.bench.find((item) => item.id === "mobil")).toMatchObject({
-      title: "Mobil Vitrin (PWA) Oluşturucu",
-      href: "/tezgah?tool=mobil",
-    });
-    expect(SEN_VOICE.public.home.bench.at(-1)?.id).toBe("mobil");
     expect(readSrc("components/tezgah/workbench.tsx")).toContain("/api/tezgah/mobil/generate");
     expect(readSrc("components/tezgah/mobil-preview.tsx")).toContain("data-mobil-phone");
   });
@@ -578,9 +573,6 @@ describe("Tezgâh kamu yüzeyi", () => {
     expect(workbench).not.toContain("müşterine");
     expect(TEZGAH_TOOLS.find((tool) => tool.id === "tetkik")?.blurb).toBe(
       "Sitenin SEO uyumunu, ikna gücünü ve dönüşüm performansını analiz eder; eksikleri hazır çözümlerle sunar.",
-    );
-    expect(SEN_VOICE.public.home.bench.find((item) => item.id === "tetkik")?.body).toBe(
-      "Sitenin SEO, ikna ve dönüşüm karnesini çıkar; eksikleri çözümüyle gör.",
     );
   });
 });

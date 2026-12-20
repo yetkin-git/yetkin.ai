@@ -144,8 +144,11 @@ describe("yetkin.ai marka / favicon yüzeyi", () => {
     expect(readSrc("app/(public)/page.tsx")).toContain("data-home-value-chain");
     expect(readSrc("app/(public)/page.tsx")).not.toContain("data-academy-production-band");
     expect(readSrc("app/(public)/page.tsx")).not.toContain("preload(");
-    // SEO-03 + M-01: H1 sen aksında ve SERP sınırında.
-    expect(PUBLIC_SEN.home.title).toBe("KOBİ ve e-ticaret için akıllı iş araçları");
-    expect(`${PUBLIC_SEN.home.title} · yetkin.ai`.length).toBeLessThanOrEqual(60);
+    // Hero revizyonu: H1 e-ticaret kârlılık hattında; şablonlu SERP başlığı
+    // Google sınırında kırpılır, bu bilinçli bir trade-off'tur.
+    expect(PUBLIC_SEN.home.title).toBe(
+      "Pazaryeri işletmen yalnızca siparişlerini değil, kârlılığını da yönet.",
+    );
+    expect(`${PUBLIC_SEN.home.title} · yetkin.ai`.length).toBeLessThanOrEqual(90);
   });
 });

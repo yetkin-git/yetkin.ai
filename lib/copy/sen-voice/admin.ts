@@ -397,6 +397,10 @@ export const ADMIN_SEN = {
     switchFailed: "Anahtar kaydı uygulanmadı. Değişiklik durur.",
     switchSourceDb: "Kaynak: panel",
     switchSourceEnv: "Kaynak: env yedeği",
+    tokenCountdown: (days: number, date: string) =>
+      `Jeton geri sayımı: ${days} gün · ${date}`,
+    tokenWarnBadge: "14 gün içinde doluyor",
+    tokenCriticalBadge: "3 gün içinde doluyor",
     autoReplySwitchTitle: "Gemini (üretim + L1 otomatik yanıt)",
     autoReplySwitchHint:
       "Açıkken içerik üretimi Gemini ile yapılır; kapalıyken üretim güvenli marka şablonuna düşer. Standart yorum sorularına Gemini marka tonunda L1 otomatik yanıt gider. Şikâyet, iade, insan talebi, DM ve düşük güven L2 kuyruğuna düşer.",

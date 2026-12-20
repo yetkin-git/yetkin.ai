@@ -80,11 +80,12 @@ describe("SEN yayılımı ve verify:sen-axis", () => {
   });
 
   it("kamu, profil ve kalan odalar siz kaçakları taşımaz; SEN_VOICE bağlar", () => {
-    // SEO-03 + M-01: H1 sen aksına çevrildi ve SERP sınırına indirildi.
-    expect(SEN_VOICE.public.home.title).toBe("KOBİ ve e-ticaret için akıllı iş araçları");
-    // Marka dili: tek cümlelik vaat. Görev kartları niyeti söyler, modül adını değil.
+    // Hero revizyonu: H1 e-ticaret kârlılık hattına çevrildi (sen aksı korunur).
+    expect(SEN_VOICE.public.home.title).toBe(
+      "Pazaryeri işletmen yalnızca siparişlerini değil, kârlılığını da yönet.",
+    );
     expect(SEN_VOICE.public.home.description).toBe(
-      "Web siteni analiz et, tek tıkla kurumsal siteni oluştur ya da ürün ve teklif metinlerini kayıt olmadan hazırla.",
+      "Trendyol, Hepsiburada, Amazon TR ve N11 siparişlerini ve stoklarını tek panelden yönet; komisyon, kargo ve indirim sonrası gerçek kârını gör, zarar ettiren fiyatlara geçmeden müdahale et.",
     );
     expect(SEN_VOICE.public.home.tracksKicker).toBe("Hızlı giriş");
     expect(SEN_VOICE.public.home.tracksTitle).toBe("Ne yapmak istiyorsun?");

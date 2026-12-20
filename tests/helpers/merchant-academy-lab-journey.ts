@@ -201,7 +201,7 @@ export async function runMerchantAcademyLabJourney(): Promise<MerchantAcademyLab
 
     const verifyHref =
       passportAcademyVerifyHref(academyVisa.stamp) ??
-      `/academy/dogrula/${certificate.certificateHash}`;
+      `/vize/${certificate.certificateHash}`;
 
     witness = {
       certificateHash: certificate.certificateHash,

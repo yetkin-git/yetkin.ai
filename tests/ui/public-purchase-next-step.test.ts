@@ -207,8 +207,13 @@ describe("public purchase next steps", () => {
     const plansGrid = html.match(/data-pricing-commerce-plans=""[\s\S]*?data-pricing-micro="grid"/u)?.[0];
     expect(plansGrid).toBeDefined();
     expect(plansGrid).not.toContain("tezgah:credit-pack");
-    expect(html.indexOf("tezgah:credit-pack")).toBeLessThan(html.indexOf('data-pricing-micro="grid"'));
-    expect(html.indexOf("tezgah:credit-pack")).toBeLessThan(html.indexOf("data-pricing-commerce-plans"));
+    // Yeni IA: ana ürün (Commerce) önce, Tezgâh ikinci, Ek Hizmetler sonra.
+    expect(html.indexOf("data-pricing-commerce-plans")).toBeLessThan(
+      html.indexOf("tezgah:credit-pack"),
+    );
+    expect(html.indexOf("tezgah:credit-pack")).toBeLessThan(
+      html.indexOf("data-pricing-hosted-plans"),
+    );
     expect(html).toContain("data-pricing-hosted-plans");
     expect(html).toContain("tezgah:hosted-basit");
   });

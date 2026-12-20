@@ -131,7 +131,6 @@ describe("admin B2C kazanım hunisi", () => {
     const load = readSrc("lib/career/public-talent-load.ts");
     const hit = readSrc("lib/career/public-talent-hit.ts");
     const counter = readSrc("lib/kernel/admin/funnel-counter.ts");
-    const alias = readSrc("app/(public)/p/[id]/page.tsx");
     const generateBlock = page.slice(
       page.indexOf("export async function generateMetadata"),
       page.indexOf("export default async function PublicTalentPage"),
@@ -154,8 +153,6 @@ describe("admin B2C kazanım hunisi", () => {
     expect(counter).not.toContain("source_ip");
     expect(counter).not.toContain("userAgent");
     expect(counter).not.toContain("email");
-    expect(alias).toContain("permanentRedirect");
-    expect(alias).not.toContain("recordPublicTalentCardHit");
   });
 
   it("gtag / GTM huninin parçası değildir", () => {

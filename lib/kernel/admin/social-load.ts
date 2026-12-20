@@ -51,9 +51,10 @@ export async function loadSocialBoard(
   const settings = socialSwitchView(switches);
   const specialDays = listUpcomingSpecialDays(new Date(), 45);
   const autonomy = await loadAutonomyView(switches.autopublishEnabled);
+  const creds = readSocialCredentials(env);
   let health = null;
   try {
-    health = await verifySocialConnections(readSocialCredentials(env));
+    health = await verifySocialConnections(creds);
   } catch (error) {
     logEvent({
       level: "warn",
@@ -63,7 +64,7 @@ export async function loadSocialBoard(
     });
     health = null;
   }
-  const connections = socialConnectionCards(report, health, switches);
+  const connections = socialConnectionCards(report, health, switches, creds);
   const emptyQueue: SocialBoardView["queue"] = {
     items: [],
     page: 1,

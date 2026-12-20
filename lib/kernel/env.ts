@@ -32,10 +32,14 @@ const envSchema = z.object({
   LINKEDIN_ORGANIZATION_ID: z.string().optional(),
   LINKEDIN_ACCESS_TOKEN: z.string().optional(),
   LINKEDIN_API_VERSION: z.string().optional(),
+  /** LinkedIn jeton bitiş tarihi (ISO 8601). Boşsa kartta geri sayım basılmaz. */
+  LINKEDIN_TOKEN_EXPIRES_AT: z.string().optional(),
   X_API_KEY: z.string().optional(),
   X_API_SECRET: z.string().optional(),
   X_ACCESS_TOKEN: z.string().optional(),
   X_ACCESS_TOKEN_SECRET: z.string().optional(),
+  /** Son X jeton rotasyonu (ISO 8601). Kartta geri sayım referansı. */
+  X_ACCESS_TOKEN_LAST_ROTATED_AT: z.string().optional(),
   X_BEARER_TOKEN: z.string().optional(),
   META_ADS_ACCESS_TOKEN: z.string().optional(),
   META_APP_SECRET: z.string().optional(),
@@ -43,6 +47,8 @@ const envSchema = z.object({
   META_WEBHOOK_VERIFY_TOKEN: z.string().optional(),
   META_PAGE_ID: z.string().optional(),
   META_PAGE_ACCESS_TOKEN: z.string().optional(),
+  /** Meta sayfa jetonu bitiş tarihi (ISO 8601). Boşsa geri sayım basılmaz. */
+  META_PAGE_ACCESS_TOKEN_EXPIRES_AT: z.string().optional(),
   META_INSTAGRAM_USER_ID: z.string().optional(),
   /** Sosyal CTA kökeni. Boşsa NEXT_PUBLIC_APP_URL veya https://yetkin.ai. */
   SOCIAL_ORIGIN: z.string().optional(),

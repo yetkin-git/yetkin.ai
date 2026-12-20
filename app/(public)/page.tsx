@@ -8,23 +8,26 @@ import {
   BadgeCheck,
   BookOpen,
   Calculator,
-  FileSignature,
   FileText,
   Landmark,
-  LayoutTemplate,
-  Megaphone,
   ScanSearch,
-  ShoppingBag,
-  Smartphone,
   Sparkles,
   Star,
   Store,
-  Table2,
   type LucideIcon,
 } from "lucide-react";
 import { SEN_VOICE } from "@/lib/copy/sen-voice";
 import { PAGE_SEO, pageMetadata } from "@/lib/copy/seo";
+import {
+  COMMERCE_TRUST_LINES,
+  PILOT_BODY,
+  PILOT_EMAIL_CTA,
+  PILOT_HEADLINE,
+  PILOT_WHATSAPP_CTA,
+} from "@/lib/copy/pilot-program";
+import { LEGAL_SUPPORT_MAILTO, LEGAL_WHATSAPP_HREF } from "@/lib/copy/legal-launch";
 import { Card } from "@/components/ui/card";
+import { buttonClassName } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
 import { JsonLd } from "@/components/seo/json-ld";
 import { LandingFaq } from "@/components/seo/landing-faq";
@@ -129,13 +132,12 @@ const RESOURCE_ICON_BY_HREF: Record<string, LucideIcon> = {
 };
 
 /**
- * Tezgâh hattı: kart başına işlev ikonu + sıcak vurgu. Sınıflar tam yazılır (JIT).
- * Hover: kart hafif kalkar, kenarlık sıcak/safir vurguya döner, gölge belirginleşir; `motion-reduce` hareketi iptal eder.
- * `!` önekleri `Card` taban sınıfları ve CLICKABLE_CARD_CLASS ile çakışmayı kapatır (cn sınıf birleştirmez).
+ * Ürün kartı renk ayrımı (yalnız renk + ikon; metin ve bağlar kopyadan gelir).
+ * Tailwind sınıfları tam yazılır; dinamik birleştirme JIT tarafından görülmez.
  */
-type BenchTone = { icon: LucideIcon; strip: string; chip: string; station: string; hover: string };
+type ProductTone = { icon: LucideIcon; strip: string; chip: string; station: string; hover: string };
 
-const BENCH_TONE_DEFAULT: BenchTone = {
+const PRODUCT_TONE_DEFAULT: ProductTone = {
   icon: Sparkles,
   strip: "bg-amber-500",
   chip: "bg-amber-50 text-amber-700 ring-amber-200",
@@ -144,49 +146,18 @@ const BENCH_TONE_DEFAULT: BenchTone = {
     "hover:!border-amber-400 focus-within:!border-amber-400 hover:!shadow-[0_18px_36px_-14px_rgba(245,158,11,0.55)] focus-within:!shadow-[0_18px_36px_-14px_rgba(245,158,11,0.55)]",
 };
 
-const BENCH_TONE_BY_ID: Record<string, BenchTone> = {
-  ecommerce: { ...BENCH_TONE_DEFAULT, icon: ShoppingBag },
-  proposal: {
-    icon: FileSignature,
-    strip: "bg-orange-500",
-    chip: "bg-orange-50 text-orange-700 ring-orange-200",
-    station: "text-orange-700",
-    hover:
-      "hover:!border-orange-400 focus-within:!border-orange-400 hover:!shadow-[0_18px_36px_-14px_rgba(249,115,22,0.55)] focus-within:!shadow-[0_18px_36px_-14px_rgba(249,115,22,0.55)]",
-  },
-  tetkik: {
-    icon: ScanSearch,
+/** Yetkin Commerce (safir, öne çıkan) · Tezgâh (amber) · YetkinHibe (mavi) · YetkinCV (zümrüt). */
+const PRODUCT_TONE_BY_ID: Record<string, ProductTone> = {
+  commerce: {
+    icon: Store,
     strip: "bg-sky-600",
     chip: "bg-sky-50 text-sky-700 ring-sky-200",
     station: "text-sky-700",
     hover:
       "hover:!border-sky-500 focus-within:!border-sky-500 hover:!shadow-[0_18px_36px_-14px_rgba(14,116,144,0.55)] focus-within:!shadow-[0_18px_36px_-14px_rgba(14,116,144,0.55)]",
   },
-  dukkan: {
-    icon: LayoutTemplate,
-    strip: "bg-rose-500",
-    chip: "bg-rose-50 text-rose-700 ring-rose-200",
-    station: "text-rose-700",
-    hover:
-      "hover:!border-rose-400 focus-within:!border-rose-400 hover:!shadow-[0_18px_36px_-14px_rgba(244,63,94,0.5)] focus-within:!shadow-[0_18px_36px_-14px_rgba(244,63,94,0.5)]",
-  },
-  pazaryeri: {
-    icon: Table2,
-    strip: "bg-yellow-500",
-    chip: "bg-yellow-50 text-yellow-700 ring-yellow-200",
-    station: "text-yellow-700",
-    hover:
-      "hover:!border-yellow-400 focus-within:!border-yellow-400 hover:!shadow-[0_18px_36px_-14px_rgba(234,179,8,0.55)] focus-within:!shadow-[0_18px_36px_-14px_rgba(234,179,8,0.55)]",
-  },
-  reklam: {
-    icon: Megaphone,
-    strip: "bg-red-500",
-    chip: "bg-red-50 text-red-700 ring-red-200",
-    station: "text-red-700",
-    hover:
-      "hover:!border-red-400 focus-within:!border-red-400 hover:!shadow-[0_18px_36px_-14px_rgba(239,68,68,0.5)] focus-within:!shadow-[0_18px_36px_-14px_rgba(239,68,68,0.5)]",
-  },
-  grant: {
+  tezgah: { ...PRODUCT_TONE_DEFAULT, icon: Sparkles },
+  hibe: {
     icon: Landmark,
     strip: "bg-blue-600",
     chip: "bg-blue-50 text-blue-700 ring-blue-200",
@@ -194,21 +165,21 @@ const BENCH_TONE_BY_ID: Record<string, BenchTone> = {
     hover:
       "hover:!border-blue-500 focus-within:!border-blue-500 hover:!shadow-[0_18px_36px_-14px_rgba(37,99,235,0.55)] focus-within:!shadow-[0_18px_36px_-14px_rgba(37,99,235,0.55)]",
   },
-  mobil: {
-    icon: Smartphone,
-    strip: "bg-teal-600",
-    chip: "bg-teal-50 text-teal-700 ring-teal-200",
-    station: "text-teal-700",
+  yetkincv: {
+    icon: BadgeCheck,
+    strip: "bg-emerald-500",
+    chip: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+    station: "text-emerald-700",
     hover:
-      "hover:!border-teal-500 focus-within:!border-teal-500 hover:!shadow-[0_18px_36px_-14px_rgba(13,148,136,0.55)] focus-within:!shadow-[0_18px_36px_-14px_rgba(13,148,136,0.55)]",
+      "hover:!border-emerald-400 focus-within:!border-emerald-400 hover:!shadow-[0_18px_36px_-14px_rgba(16,185,129,0.5)] focus-within:!shadow-[0_18px_36px_-14px_rgba(16,185,129,0.5)]",
   },
 };
 
-const BENCH_CARD_MOTION_CLASS =
+const PRODUCT_CARD_MOTION_CLASS =
   "!transition-[border-color,box-shadow,transform] !duration-300 motion-safe:hover:-translate-y-1 motion-safe:focus-within:-translate-y-1 motion-reduce:!transition-none motion-reduce:hover:translate-y-0 motion-reduce:focus-within:translate-y-0";
 
-/** Vitrin vurgusu (ilk iki istasyon): zarif sıcak halka; hover/odak kenarlık-gölge davranışı korunur. */
-const BENCH_FEATURED_CARD_CLASS = "ring-2 ring-amber-300/80";
+/** Vitrin vurgusu (ilk kart): zarif sıcak halka; hover/odak kenarlık-gölge davranışı korunur. */
+const PRODUCT_FEATURED_CARD_CLASS = "ring-2 ring-amber-300/80";
 
 /** Açık araç: hafif mavi vurgulu çerçeve. Platform rehberi: sakin, kırık beyaz/slate zemin. */
 const RESOURCE_CARD_TONE = {
@@ -426,8 +397,8 @@ export default function PublicHomePage() {
         </section>
         <section
           className="relative mt-10 w-full overflow-hidden rounded-[var(--radius-card)] bg-gradient-to-br from-slate-950 via-[#0b1d3f] to-[#1c1410] px-6 py-12 text-white"
-          aria-labelledby="home-bench-heading"
-          data-home-bench=""
+          aria-labelledby="home-products-heading"
+          data-home-products=""
         >
           <div
             aria-hidden
@@ -439,35 +410,35 @@ export default function PublicHomePage() {
           />
           <div className="relative mx-auto w-full max-w-6xl">
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-amber-200">
-              {copy.benchKicker}
+              {copy.productsKicker}
             </p>
             <h2
-              id="home-bench-heading"
+              id="home-products-heading"
               className="mt-1.5 text-xl font-semibold tracking-tight text-white sm:text-2xl"
             >
-              {copy.benchTitle}
+              {copy.productsTitle}
             </h2>
             <p
               className="mt-3 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-amber-100 ring-1 ring-amber-300/30"
-              data-home-bench-line=""
+              data-home-products-line=""
             >
               <span aria-hidden className="relative flex size-2">
                 <span className="absolute inline-flex size-full rounded-full bg-amber-400 opacity-70 motion-safe:animate-ping" />
                 <span className="relative inline-flex size-2 rounded-full bg-amber-400" />
               </span>
-              {copy.bench.length} aktif üretim istasyonu
+              {copy.products.length} ürün, tek hesap
             </p>
-            {/* 8 istasyon = 4×2 simetrik ızgara (lg). Kart sayısı `copy.bench` uzunluğundan gelir. */}
-            <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-home-bench-grid="">
-              {copy.bench.map((item, index) => {
-                const tone = BENCH_TONE_BY_ID[item.id] ?? BENCH_TONE_DEFAULT;
-                const BenchIcon = tone.icon;
+            {/* 4 ürün = 4'lü tek satır (lg). Kart sayısı `copy.products` uzunluğundan gelir. */}
+            <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-home-products-grid="">
+              {copy.products.map((item, index) => {
+                const tone = PRODUCT_TONE_BY_ID[item.id] ?? PRODUCT_TONE_DEFAULT;
+                const ProductIcon = tone.icon;
                 const featured = "featured" in item && item.featured === true;
                 return (
                   <li key={item.href}>
                     <Card
                       variant="default"
-                      className={`flex h-full flex-col p-5 pt-6 ${CLICKABLE_CARD_CLASS} ${BENCH_CARD_MOTION_CLASS} ${tone.hover}${featured ? ` ${BENCH_FEATURED_CARD_CLASS}` : ""}`}
+                      className={`flex h-full flex-col p-5 pt-6 ${CLICKABLE_CARD_CLASS} ${PRODUCT_CARD_MOTION_CLASS} ${tone.hover}${featured ? ` ${PRODUCT_FEATURED_CARD_CLASS}` : ""}`}
                     >
                       <span
                         aria-hidden
@@ -476,10 +447,10 @@ export default function PublicHomePage() {
                       {featured ? (
                         <span
                           className="absolute right-3 top-3.5 inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-amber-800 ring-1 ring-amber-300"
-                          data-home-bench-featured-badge=""
+                          data-home-products-featured-badge=""
                         >
                           <Star aria-hidden className="size-3 fill-amber-500 text-amber-500" strokeWidth={2} />
-                          {copy.benchFeaturedLabel}
+                          {copy.productsFeaturedLabel}
                         </span>
                       ) : null}
                       <div className="flex items-center gap-3">
@@ -487,13 +458,13 @@ export default function PublicHomePage() {
                           aria-hidden
                           className={`flex size-10 shrink-0 items-center justify-center rounded-xl ring-1 ${tone.chip}`}
                         >
-                          <BenchIcon className="size-5" strokeWidth={2} />
+                          <ProductIcon className="size-5" strokeWidth={2} />
                         </span>
                         <p
                           aria-hidden
                           className={`text-[11px] font-semibold uppercase tracking-[0.14em] ${tone.station}`}
                         >
-                          İstasyon {String(index + 1).padStart(2, "0")}
+                          Ürün {String(index + 1).padStart(2, "0")}
                         </p>
                       </div>
                       <h3 className="mt-3 text-base font-semibold text-[var(--foreground)]">
@@ -564,6 +535,47 @@ export default function PublicHomePage() {
                     </li>
                   );
                 })}
+            </ul>
+          </div>
+        </section>
+        <section
+          className="relative mt-10"
+          aria-labelledby="home-pilot-heading"
+          data-home-pilot=""
+        >
+          <div className="rounded-[var(--radius-card)] border border-emerald-200 bg-gradient-to-br from-emerald-50/70 via-white to-white p-5 sm:p-6">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-emerald-800">
+              Pilot programı
+            </p>
+            <h2
+              id="home-pilot-heading"
+              className="mt-1 text-lg font-semibold tracking-tight text-[var(--foreground)]"
+            >
+              {PILOT_HEADLINE}
+            </h2>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">{PILOT_BODY}</p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <a href={LEGAL_SUPPORT_MAILTO} className={buttonClassName("primary", "sm")}>
+                {PILOT_EMAIL_CTA}
+              </a>
+              <a
+                href={LEGAL_WHATSAPP_HREF}
+                className={buttonClassName("outline", "sm")}
+                rel="noopener noreferrer"
+              >
+                {PILOT_WHATSAPP_CTA}
+              </a>
+            </div>
+            <ul className="mt-4 grid gap-1.5 border-t border-emerald-200/70 pt-3 sm:grid-cols-2">
+              {COMMERCE_TRUST_LINES.map((line) => (
+                <li
+                  key={line}
+                  className="flex items-start gap-2 text-xs leading-5 text-[var(--muted)]"
+                >
+                  <BadgeCheck aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                  <span>{line}</span>
+                </li>
+              ))}
             </ul>
           </div>
         </section>

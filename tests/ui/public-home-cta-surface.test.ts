@@ -27,15 +27,15 @@ function readSrc(relative: string): string {
 }
 
 describe("ana sayfa Hero CTA oturum yüzeyi", () => {
-  it("hero iki amiral gemisi aracı öne çıkarır (Web Site Analizi + Oluşturucu), oturumluya Çalışma alanına geç basar", () => {
+  it("hero Yetkin Commerce hattını öne çıkarır; birincil /e-ticaret, ikincil /rehber", () => {
     const page = readSrc("app/(public)/page.tsx");
     const copy = SEN_VOICE.public.home;
-    // Hero = Web Site Analizi (yeşil birincil) + Web Site Oluşturucu (ikincil); 1. hızlı giriş kartı = e-ticaret kısayolu.
-    expect(copy.primaryCta).toBe("Web Siteni Ücretsiz Analiz Et");
-    // Çift kilitli tek hat: hesap başına ömür boyu 1 analiz + alan adı başına 1 kez.
-    expect(copy.primaryHref).toBe("/tezgah?tool=tetkik");
-    expect(copy.buildCta).toBe("Web Sitesi Oluştur");
-    expect(copy.buildHref).toBe("/tezgah?tool=dukkan");
+    // Hero revizyonu: birincil eylem Yetkin Commerce vitrinini açar; ikincil
+    // eylem kurulum akışını anlatan Rehber'i açar. Genel Tezgâh girişi `tezgahHubHref`.
+    expect(copy.primaryCta).toBe("Ücretsiz dene");
+    expect(copy.primaryHref).toBe("/e-ticaret");
+    expect(copy.buildCta).toBe("Nasıl çalışır?");
+    expect(copy.buildHref).toBe("/rehber");
     expect(copy.tezgahHubHref).toBe("/tezgah");
     expect(page).toContain("href={copy.buildHref}");
     expect(page).toContain("{copy.buildCta}");
@@ -46,16 +46,12 @@ describe("ana sayfa Hero CTA oturum yüzeyi", () => {
     const button = readSrc("components/ui/button.tsx");
     expect(button).toContain('"bg-[#162D98] hover:bg-[#11237A] text-white border-transparent shadow-sm');
     expect(button).toContain('"bg-[#00573F] hover:bg-[#004632] text-white border-transparent shadow-sm');
-    const analysisUrl = new URL(copy.primaryHref, "https://yetkin.ai");
-    expect(analysisUrl.pathname).toBe("/tezgah");
-    expect(resolveTezgahDeskTool(analysisUrl.searchParams.get("tool"))).toBe("tetkik");
-    const buildUrl = new URL(copy.buildHref, "https://yetkin.ai");
-    expect(buildUrl.pathname).toBe("/tezgah");
-    expect(resolveTezgahDeskTool(buildUrl.searchParams.get("tool"))).toBe("dukkan");
+    // `/e-ticaret` kamu vitrinidir; korumalı kokpit `/panel/e-ticaret` değil.
+    expect(isProtectedCitizenPath("/e-ticaret")).toBe(false);
+    expect(isProtectedCitizenPath("/panel/e-ticaret")).toBe(true);
     const toolUrl = new URL(copy.productDescriptionHref, "https://yetkin.ai");
     expect(toolUrl.pathname).toBe("/tezgah");
     expect(resolveTezgahDeskTool(toolUrl.searchParams.get("tool"))).toBe("ecommerce");
-    expect(copy.primaryHref).not.toBe(copy.tracks[0].href);
     // V2 Halka 6 — hızlı giriş 3 ana kapıya indi: Commerce, Tezgâh, YetkinHibe.
     expect(copy.tracks[0].title).toBe("Pazaryerlerimi yönet");
     expect(copy.primaryCta).not.toBe(copy.tracks[0].cta);
@@ -76,7 +72,7 @@ describe("ana sayfa Hero CTA oturum yüzeyi", () => {
     expect(copy.registerCta).toBe("Kayıt Ol");
     expect(copy.cockpitCta).toBe("Çalışma alanına geç");
     expect(ANASAYFA_ENTER_CTA).toBe("Çalışma alanına geç");
-    expect(copy.showcaseBadge).toBe("Öne Çıkan Araçlar");
+    expect(copy.showcaseBadge).toBe("Yetkin Commerce");
     const nav = readSrc("components/public/home-account-nav.tsx");
     // M-03: üst menü ortak bileşende; ana sayfa `HomeAccountNav`'ı doğrudan basmaz.
     const topBar = readSrc("components/public/public-top-bar.tsx");
@@ -174,13 +170,14 @@ describe("ana sayfa Hero CTA oturum yüzeyi", () => {
     // `/hibe` kamu vitrinidir. Tezgâh hibe aracı sayfa içi taramada kalır.
     const grantHrefs = [
       ...copy.chain.filter((step) => "href" in step).map((step) => ("href" in step ? step.href : "")),
-      ...copy.bench.map((item) => item.href),
+      ...copy.products.map((item) => item.href),
       ...copy.tracks.map((track) => track.href),
     ];
     expect(grantHrefs).toContain("/hibe#home-grant");
     expect(grantHrefs).not.toContain("/panel/hibe");
     expect(isProtectedCitizenPath("/hibe")).toBe(false);
-    expect(copy.bench.find((item) => item.id === "grant")?.href).toBe("#home-grant");
+    // Ürün kartındaki YetkinHibe kapısı kamu vitrinine (`/hibe`) iner.
+    expect(copy.products.find((item) => item.id === "hibe")?.href).toBe("/hibe");
     // E-ticaret: kamu vitrinidir, korumasız; ana sayfa ham `/e-ticaret` basar.
     // Kokpit `/panel/e-ticaret` korumalıdır ve ana sayfada doğrudan bağlanmaz.
     expect(grantHrefs).toContain("/e-ticaret");

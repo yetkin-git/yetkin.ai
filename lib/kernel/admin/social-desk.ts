@@ -223,7 +223,48 @@ export type SocialConnectionCard = {
   enabled: boolean;
   /** Şalterin kalıcı kaynağı: panel satırı mı, env yedeği mi? */
   switchSource: "database" | "env";
+  /** Jeton bitiş / son rotasyon referansı (normalize ISO). Hesaplanamazsa null. */
+  tokenExpiresAt: string | null;
+  /** Bugünden itibaren kalan gün; geçmişteyse negatif. Hesaplanamazsa null. */
+  daysRemaining: number | null;
 };
+
+/** Panelden okunabilen opsiyonel jeton tarihleri (değer değil, damga). */
+export type SocialTokenDates = {
+  linkedinTokenExpiresAt?: string | null;
+  metaPageAccessTokenExpiresAt?: string | null;
+  xAccessTokenLastRotatedAt?: string | null;
+};
+
+const SOCIAL_DAY_MS = 24 * 60 * 60 * 1000;
+const SOCIAL_ISO_LIKE = /^\d{4}-\d{2}-\d{2}(?:[T ].*)?$/u;
+
+export type SocialTokenCountdown = {
+  tokenExpiresAt: string;
+  daysRemaining: number;
+};
+
+/**
+ * Jeton geri sayacı. Tarih ISO 8601 değilse veya takvimde yoksa `null`
+ * döner — kart jetonsuz gibi davranmaz, geri sayım basılmaz (fail-safe).
+ */
+export function socialTokenCountdown(
+  raw: string | null | undefined,
+  now: Date = new Date(),
+): SocialTokenCountdown | null {
+  const value = typeof raw === "string" ? raw.trim() : "";
+  if (!value || !SOCIAL_ISO_LIKE.test(value)) {
+    return null;
+  }
+  const ms = Date.parse(value);
+  if (!Number.isFinite(ms) || !Number.isFinite(now.getTime())) {
+    return null;
+  }
+  return {
+    tokenExpiresAt: new Date(ms).toISOString(),
+    daysRemaining: Math.ceil((ms - now.getTime()) / SOCIAL_DAY_MS),
+  };
+}
 
 /** Panelden yazılabilen canlı şalter görünümü (jeton taşımaz). */
 export type SocialSwitchView = {
@@ -881,6 +922,7 @@ export function socialConnectionCards(
   report: SocialKeyReport,
   health?: SocialConnectionHealth | null,
   switches?: SocialSwitches | null,
+  tokens?: SocialTokenDates | null,
 ): SocialConnectionCard[] {
   const linkedinExtra =
     report.linkedinClientPresent && report.linkedinMissing.includes("LINKEDIN_ACCESS_TOKEN")
@@ -905,10 +947,12 @@ export function socialConnectionCards(
     enabled: switches?.channels[channel] ?? true,
     source: switches?.source ?? "env",
   });
+  const countdownOf = (raw: string | null | undefined): SocialTokenCountdown | null =>
+    socialTokenCountdown(raw);
   return [
-    card("linkedin", "LinkedIn", report.linkedinMissing, linkedinExtra, health?.linkedin, switchOf("LINKEDIN")),
-    card("meta", "Meta", metaMissing, metaExtra, health?.meta, switchOf("META")),
-    card("x", "X", report.xMissing, xExtra, health?.x, switchOf("X")),
+    card("linkedin", "LinkedIn", report.linkedinMissing, linkedinExtra, health?.linkedin, switchOf("LINKEDIN"), countdownOf(tokens?.linkedinTokenExpiresAt)),
+    card("meta", "Meta", metaMissing, metaExtra, health?.meta, switchOf("META"), countdownOf(tokens?.metaPageAccessTokenExpiresAt)),
+    card("x", "X", report.xMissing, xExtra, health?.x, switchOf("X"), countdownOf(tokens?.xAccessTokenLastRotatedAt)),
     card(
       "gemini",
       SOCIAL_SWITCH_LABELS.GEMINI,
@@ -1021,7 +1065,10 @@ function card(
   extra: string,
   health?: SocialConnectionHealthStatus,
   liveSwitch?: { enabled: boolean; source: "database" | "env" },
+  countdown?: SocialTokenCountdown | null,
 ): SocialConnectionCard {
+  const tokenExpiresAt = countdown?.tokenExpiresAt ?? null;
+  const daysRemaining = countdown?.daysRemaining ?? null;
   const offlineLine = liveSwitch && !liveSwitch.enabled ? "Şalter kapalı — bu kanala yayın yapılmaz." : "";
   const withOffline = (detail: string): string => {
     const parts = [detail, offlineLine].filter((part) => part.length > 0);
@@ -1036,6 +1083,8 @@ function card(
       detail: withOffline(extra ? `${base} ${extra}` : base),
       enabled: liveSwitch?.enabled ?? true,
       switchSource: liveSwitch?.source ?? "env",
+      tokenExpiresAt,
+      daysRemaining,
     };
   }
   if (health && health.ok === false) {
@@ -1046,6 +1095,8 @@ function card(
       detail: withOffline(health.reason),
       enabled: liveSwitch?.enabled ?? true,
       switchSource: liveSwitch?.source ?? "env",
+      tokenExpiresAt,
+      daysRemaining,
     };
   }
   const base = "Yayın anahtarları duruyor.";
@@ -1056,6 +1107,8 @@ function card(
     detail: withOffline(extra ? `${base} ${extra}` : base),
     enabled: liveSwitch?.enabled ?? true,
     switchSource: liveSwitch?.source ?? "env",
+    tokenExpiresAt,
+    daysRemaining,
   };
 }
 

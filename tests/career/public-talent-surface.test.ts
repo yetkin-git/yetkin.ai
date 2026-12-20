@@ -67,7 +67,7 @@ describe("kamu yetkinlik kartı ve mühür paylaşımı", () => {
   it("LinkedIn sertifika formu vatandaş kimliği taşımaz; CV rehberi SEN basar", () => {
     const url = linkedInAddCertificationUrl({
       name: "Ofis Yapay Zekâ",
-      certUrl: `${CANONICAL_SITE_ORIGIN}/academy/dogrula/${HASH}`,
+      certUrl: `${CANONICAL_SITE_ORIGIN}/vize/${HASH}`,
       certId: HASH,
       issuedAt: new Date("2026-08-01T12:00:00.000Z"),
     });
@@ -83,7 +83,6 @@ describe("kamu yetkinlik kartı ve mühür paylaşımı", () => {
   it("Kariyer odası ve kamu kartı yüzeyleri bağlıdır", () => {
     const page = readSrc("app/career/page.tsx");
     const config = readSrc("next.config.ts");
-    const alias = readSrc("app/(public)/p/[id]/page.tsx");
     expect(existsSync(join(ROOT, "app/(public)/vize/[id]/page.tsx"))).toBe(true);
     expect(existsSync(join(ROOT, "app/(public)/vize/page.tsx"))).toBe(true);
     expect(page).toContain("MeritSealBand");
@@ -93,8 +92,6 @@ describe("kamu yetkinlik kartı ve mühür paylaşımı", () => {
     expect(config).toContain('destination: "https://yetkin.ai/vize"');
     expect(config).toContain('source: "/p/:id"');
     expect(config).toContain('destination: "https://yetkin.ai/vize/:id"');
-    expect(alias).toContain("permanentRedirect");
-    expect(alias).toContain("publicTalentPath");
     expect(readSrc("app/(public)/vize/[id]/page.tsx")).not.toContain("requirePageSession");
     expect(readSrc("app/(public)/vize/[id]/page.tsx")).not.toContain("email");
     expect(readSrc("lib/career/public-talent-load.ts")).toContain("toPublicTalentCard");

@@ -78,6 +78,41 @@ function connectionTitle(state: SocialConnectionCard["state"]): string {
   return copy.missing;
 }
 
+function tokenDateLabel(iso: string | null): string {
+  if (!iso) {
+    return "—";
+  }
+  const date = new Date(iso);
+  if (!Number.isFinite(date.getTime())) {
+    return "—";
+  }
+  return date.toLocaleDateString("tr-TR");
+}
+
+function TokenCountdownBadge({ card }: { card: SocialConnectionCard }) {
+  if (card.daysRemaining == null) {
+    return null;
+  }
+  const critical = card.daysRemaining <= 3;
+  const warning = !critical && card.daysRemaining <= 14;
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-2">
+      <span className="text-xs font-semibold text-[var(--muted)]">
+        {copy.tokenCountdown(card.daysRemaining, tokenDateLabel(card.tokenExpiresAt))}
+      </span>
+      {critical ? (
+        <span className="inline-flex items-center rounded-full bg-rose-50 px-2 py-0.5 text-xs font-semibold text-[var(--rose)] ring-1 ring-rose-200">
+          {copy.tokenCriticalBadge}
+        </span>
+      ) : warning ? (
+        <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-amber-200">
+          {copy.tokenWarnBadge}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
 /** Kart kimliği → şalter yaması. Gemini kartı L1 otomatik yanıt kapısıdır. */
 function channelPatch(id: SocialConnectionCard["id"], next: boolean): Record<string, boolean> {
   if (id === "linkedin") {
@@ -405,6 +440,7 @@ export function AdminSocialDesk({
         {connections.map((card) => (
           <Card key={card.id} eyebrow={card.label} title={connectionTitle(card.state)} dense>
             <p className="text-sm text-[var(--muted)]">{card.detail}</p>
+            <TokenCountdownBadge card={card} />
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <SwitchToggle
                 checked={card.enabled}

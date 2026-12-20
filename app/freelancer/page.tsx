@@ -20,7 +20,7 @@ import {
 // derleme bütünlüğü içindir ve indexlenmez.
 export const metadata: Metadata = {
   title: "Freelancer",
-  description: "Bu oda üretimde kapalı. Çalışan ürün Akademi'dir.",
+  description: "Bu oda üretimde kapalı.",
   robots: { index: false, follow: false },
 };
 

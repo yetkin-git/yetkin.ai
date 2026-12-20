@@ -856,7 +856,7 @@ export const ACADEMY_SEN = {
     privacyA4: "Vatandaş kimliği Anayasa A4 uyarınca bu sayfada gizlenir",
     landingTitle: "Sertifika doğrula",
     landingLead:
-      "Birincil yol, sertifikadaki paylaşılabilir bağdır (/academy/dogrula/özet) veya aynı adresi açan QR koddur. Bu kod, kaydın değiştirilmediğini gösterir. İşe yerleşme veya gelir garantisi vermez.",
+      "Birincil yol, sertifikadaki paylaşılabilir bağdır (/vize/özet) veya aynı adresi açan QR koddur. Bu kod, kaydın değiştirilmediğini gösterir. İşe yerleşme veya gelir garantisi vermez.",
     backupLead:
       "Paylaşılabilir bağ veya QR yoksa 64 karakterlik doğrulama kodunu aşağıya yapıştır. Oturum istenmez.",
     hashFieldLabel: "Doğrulama kodu",

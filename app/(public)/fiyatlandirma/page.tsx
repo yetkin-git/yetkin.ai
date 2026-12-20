@@ -8,8 +8,18 @@ import { cn } from "@/components/ui/cn";
 import { JsonLd } from "@/components/seo/json-ld";
 import { PricingCheckoutTracker } from "@/components/pricing/pricing-checkout-tracker";
 import { TezgahGuestCheckoutCard } from "@/components/tezgah/guest-checkout-card";
+import { buttonClassName } from "@/components/ui/button";
 import { breadcrumbListJsonLd, jsonLdDocument, productsJsonLd } from "@/lib/copy/json-ld";
 import { PAGE_SEO, pageMetadata } from "@/lib/copy/seo";
+import {
+  COMMERCE_TRUST_LINES,
+  PILOT_BODY,
+  PILOT_EMAIL_CTA,
+  PILOT_HEADLINE,
+  PILOT_WHATSAPP_CTA,
+} from "@/lib/copy/pilot-program";
+import { LEGAL_SUPPORT_MAILTO, LEGAL_WHATSAPP_HREF } from "@/lib/copy/legal-launch";
+import { PUBLIC_SEN } from "@/lib/copy/sen-voice/public";
 import { buildCitizenRegisterHref } from "@/lib/kernel/auth/redirects";
 import { getSession } from "@/lib/kernel/auth/session";
 import { isProtectedCitizenPath } from "@/lib/kernel/security/edge-guard";
@@ -412,6 +422,60 @@ function VitrineCard({ item, cta }: { item: PublicVitrineItem; cta: string }) {
   );
 }
 
+/**
+ * Ek Hizmetler şeridi kartı — site yayınlama lisansları için VitrineCard'dan
+ * daha ince tek sütun: kod, başlık, fiyat, karar satırları, madde listesi, CTA.
+ */
+function AddOnStripCard({ item, cta }: { item: PublicVitrineItem; cta: string }) {
+  const planned = isPlannedItem(item);
+  const href = item.href ? vitrineHref(item.href) : planned ? plannedFallbackHref(item) : null;
+  return (
+    <article
+      data-vitrine-item={item.id}
+      className="flex h-full flex-col rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">{item.code}</p>
+        <Badge tone={planned ? "amber" : "emerald"}>{planned ? "Liste hazırlanıyor" : "Açık"}</Badge>
+      </div>
+      <h4 className="mt-2 text-base font-semibold tracking-tight text-[var(--foreground)]">{item.title}</h4>
+      <div className="mt-3">
+        <PriceMark item={item} />
+        <p className="mt-1 text-sm font-medium text-[var(--muted)]">
+          {planned ? "Fiyat listesi açılınca burada görünür." : item.statusLabel}
+        </p>
+      </div>
+      {item.facts && item.facts.length > 0 ? <DecisionFacts id={item.id} lines={item.facts} /> : null}
+      <FeatureList lines={itemLines(item)} className="mt-3 flex-1" />
+      {href ? (
+        <div className="mt-4 grid gap-2">
+          <LinkButton
+            href={href}
+            size="sm"
+            variant={planned ? "outline" : "primary"}
+            data-pricing-cta={item.id}
+            data-pricing-intent={planned ? "try_free_while_planned" : pricingCtaIntent(item.id)}
+            className="!w-full"
+          >
+            {planned ? plannedCtaLabel(item) : cta}
+          </LinkButton>
+          {planned ? (
+            <LinkButton
+              href={PLANNED_CALLBACK_HREF as Route}
+              size="sm"
+              variant="ghost"
+              data-pricing-cta-secondary={item.id}
+              className="!w-full"
+            >
+              {PLANNED_CALLBACK_CTA}
+            </LinkButton>
+          ) : null}
+        </div>
+      ) : null}
+    </article>
+  );
+}
+
 /** Tek seferlik kredi paketi: abonelik sütunlarından ayrı, tam genişlikte yatay blok. */
 function CreditPackBlock({ item, cta }: { item: PublicVitrineItem; cta: string }) {
   const planned = isPlannedItem(item);
@@ -576,8 +640,10 @@ export default async function PricingPage({
           Ücretsiz başla, seçenekleri karşılaştır.
         </h1>
         <p className="mt-3 max-w-2xl text-base leading-7 text-[var(--muted)]">
-          Ücretsiz Tezgâh hakkını, tek seferlik üretim kredisini ve 30 günlük Pro paketini karşılaştır.
-          Hibe ön taraması ve YetkinCV sınavı ücretsizdir; tam proje dosyası ve e-ticaret lisansı ayrı ürünlerdir.
+          Yetkin Commerce aylık e-ticaret lisansları ana üründür. AI Tezgâh tarafında ücretsiz kota,
+          30 günlük Pro ve tek seferlik üretim kredisi vardır. Hibe ön taraması ve YetkinCV sınavı
+          ücretsizdir; site yayınlama lisansları Ek Hizmetler şeridinde, diğer tek seferlik paketler
+          ayrı bölümde listelenir.
         </p>
         <ul className="mt-5 flex flex-wrap gap-2">
           {TRUST_BADGES.map((badge) => (
@@ -611,85 +677,111 @@ export default async function PricingPage({
         ) : null}
       </section>
 
-      <section className="mt-10" aria-label="Ücretsiz başlangıç ve lisanslar">
+      <section className="mt-10" aria-label="Paketler ve fiyatlar">
         <h2 id="pricing-packages-heading" className="text-xl font-semibold tracking-tight">
           Paketler
         </h2>
 
-        <h3 className="mt-4 text-base font-semibold tracking-tight">Ücretsiz başlangıç</h3>
-        <ul className="mt-3 grid items-stretch gap-6 md:grid-cols-2 lg:grid-cols-3">
-          <li>
-            <VitrineCard item={vitrine.freeStart} cta="Ürün açıklaması oluştur" />
-          </li>
-        </ul>
-
-        <h3 className="mt-10 text-base font-semibold tracking-tight">Tek seferlik üretim kredisi</h3>
-        <p className="mt-1 text-sm text-[var(--muted)]">Abonelik yok; yenilenmez.</p>
-        <div className="mt-3">
-          <CreditPackBlock item={creditPack} cta={session ? "Tezgâh’a git" : "Üretim kredisi için hesap aç"} />
+        <div className="mt-6" data-pricing-group="commerce">
+          <h3 className="text-base font-semibold tracking-tight">
+            Yetkin Commerce — ana ürün, aylık e-ticaret lisansı
+          </h3>
+          <p className="mt-1 max-w-2xl text-sm leading-6 text-[var(--muted)]">
+            Trendyol, Hepsiburada, Amazon TR ve N11&apos;de stok ve sipariş tek panelde; komisyon,
+            kargo ve indirim sonrası gerçek kârını gör.
+          </p>
+          <ul
+            className="mt-4 grid items-stretch gap-x-6 gap-y-6 md:grid-cols-3"
+            data-pricing-commerce-plans=""
+          >
+            {vitrine.commercePlans.map((plan) => (
+              <li key={plan.id} className="contents">
+                <PlanCard item={plan} cta="Seçili e-ticaret planını incele" />
+              </li>
+            ))}
+          </ul>
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <LinkButton
+              href={PUBLIC_SEN.eTicaret.profitAuditHref}
+              size="sm"
+              variant="outline"
+              data-pricing-cta="profit-audit"
+            >
+              Ücretsiz kâr hesaplama aracıyla dene
+            </LinkButton>
+          </div>
+          <p className="mt-3 text-[11px] leading-5 text-[var(--muted)]" data-pricing-micro="grid">
+            {TRIAL_CARD_MICRO}
+          </p>
         </div>
 
-        <h3 className="mt-10 text-base font-semibold tracking-tight">Tezgâh Pro</h3>
-        <ul className="mt-3 grid items-stretch gap-6 md:grid-cols-2 lg:grid-cols-3">
-          <li>
-            <VitrineCard item={tezgahPro} cta={session ? "Tezgâh’a git" : "Misafir Pro ödeme formunu gör"} />
-          </li>
-        </ul>
-
-        <h3 className="mt-10 text-base font-semibold tracking-tight">Hosted web sitesi yayın paketleri</h3>
-        <p className="mt-1 text-sm text-[var(--muted)]">
-          Canlı yayın Tezgâh Pro veya krediyle açılmaz; Sitelerim&apos;den ayrı 30 günlük pakettir.
-        </p>
-        <ul
-          className="mt-3 grid items-stretch gap-x-6 gap-y-6 md:grid-cols-3"
-          data-pricing-hosted-plans=""
-        >
-          {vitrine.hostedPlans.map((plan) => (
-            <li key={plan.id}>
-              <VitrineCard item={plan} cta={session ? "Sitelerime git" : "Yayın paketini incele"} />
-            </li>
-          ))}
-        </ul>
-
-        <h3 className="mt-10 text-base font-semibold tracking-tight">Aylık e-ticaret lisansı</h3>
-        <ul
-          className="mt-3 grid items-stretch gap-x-6 gap-y-6 md:grid-cols-3"
-          data-pricing-commerce-plans=""
-        >
-          {vitrine.commercePlans.map((plan) => (
-            <li key={plan.id} className="contents">
-              <PlanCard item={plan} cta="Seçili e-ticaret planını incele" />
-            </li>
-          ))}
-        </ul>
-        <p className="mt-4 text-[11px] leading-5 text-[var(--muted)]" data-pricing-micro="grid">
-          {TRIAL_CARD_MICRO}
-        </p>
-
-        <h3 className="mt-10 text-base font-semibold tracking-tight">Hibe, YetkinCV ve aday eleme</h3>
-        <ul className="mt-3 grid items-stretch gap-6 md:grid-cols-2 lg:grid-cols-3">
-          <li>
-            <VitrineCard item={vitrine.grantDossier} cta="Ücretli proje dosyası seçeneklerini gör" />
-          </li>
-          {vitrine.grantAgency.honesty === "live" && vitrine.grantAgency.amountMinor != null ? (
+        <div className="mt-10" data-pricing-group="tezgah">
+          <h3 className="text-base font-semibold tracking-tight">AI Tezgâh — üretim araçları</h3>
+          <p className="mt-1 text-sm text-[var(--muted)]">
+            Ücretsiz kota, 30 günlük Pro ve tek seferlik üretim kredisi.
+          </p>
+          <ul className="mt-3 grid items-stretch gap-6 md:grid-cols-2">
             <li>
-              <VitrineCard item={vitrine.grantAgency} cta="Ajans paketini incele" />
+              <VitrineCard item={vitrine.freeStart} cta="Ürün açıklaması oluştur" />
             </li>
-          ) : null}
-          <li>
-            <VitrineCard item={vitrine.yetkinCv} cta="Ücretsiz sınavı incele" />
-          </li>
-          <li>
-            <VitrineCard
-              item={vitrine.kurumsal}
-              cta={
-                vitrine.kurumsal.amountMinor != null
-                  ? "Kurumsal eleme paketini incele"
-                  : "Kurumsal teklife git"
-              }
+            <li>
+              <VitrineCard item={tezgahPro} cta={session ? "Tezgâh’a git" : "Misafir Pro ödeme formunu gör"} />
+            </li>
+          </ul>
+          <div className="mt-4">
+            <CreditPackBlock
+              item={creditPack}
+              cta={session ? "Tezgâh’a git" : "Üretim kredisi için hesap aç"}
             />
-          </li>
-        </ul>
+          </div>
+        </div>
+
+        <div className="mt-10" data-pricing-group="addons">
+          <h3 className="text-base font-semibold tracking-tight">Ek Hizmetler — site yayınlama</h3>
+          <p className="mt-1 text-sm text-[var(--muted)]">
+            Canlı yayın Tezgâh Pro veya krediyle açılmaz; Sitelerim&apos;den ayrı 30 günlük pakettir.
+          </p>
+          <ul
+            className="mt-3 grid items-stretch gap-x-6 gap-y-6 md:grid-cols-3"
+            data-pricing-hosted-plans=""
+          >
+            {vitrine.hostedPlans.map((plan) => (
+              <li key={plan.id}>
+                <AddOnStripCard item={plan} cta={session ? "Sitelerime git" : "Yayın paketini incele"} />
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="mt-10" data-pricing-group="one-off">
+          <h3 className="text-base font-semibold tracking-tight">Tek seferlik paketler — Hibe, YetkinCV, kurumsal</h3>
+          <p className="mt-1 text-sm text-[var(--muted)]">
+            Ön taramalar ücretsizdir; ücretli çıktılar tek seferlik paketlerdir.
+          </p>
+          <ul className="mt-3 grid items-stretch gap-x-6 gap-y-6 md:grid-cols-2 xl:grid-cols-4">
+            <li>
+              <AddOnStripCard item={vitrine.grantDossier} cta="Ücretli proje dosyası seçeneklerini gör" />
+            </li>
+            {vitrine.grantAgency.honesty === "live" && vitrine.grantAgency.amountMinor != null ? (
+              <li>
+                <AddOnStripCard item={vitrine.grantAgency} cta="Ajans paketini incele" />
+              </li>
+            ) : null}
+            <li>
+              <AddOnStripCard item={vitrine.yetkinCv} cta="Ücretsiz sınavı incele" />
+            </li>
+            <li>
+              <AddOnStripCard
+                item={vitrine.kurumsal}
+                cta={
+                  vitrine.kurumsal.amountMinor != null
+                    ? "Kurumsal eleme paketini incele"
+                    : "Kurumsal teklife git"
+                }
+              />
+            </li>
+          </ul>
+        </div>
       </section>
 
       <section className="mt-12" aria-labelledby="guest-checkout-heading" data-pricing-guest="">
@@ -769,6 +861,56 @@ export default async function PricingPage({
               ))}
             </tbody>
           </table>
+        </div>
+      </section>
+
+      <section className="mt-12" aria-labelledby="pricing-trust-heading" data-pricing-trust="">
+        <div className="rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-5">
+          <h2
+            id="pricing-trust-heading"
+            className="flex items-center gap-2 text-base font-semibold tracking-tight text-[var(--foreground)]"
+          >
+            <IconShield className="h-4 w-4 text-blue-600" />
+            Verin ve onay sınırı
+          </h2>
+          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+            {COMMERCE_TRUST_LINES.map((line) => (
+              <li
+                key={line}
+                className="flex items-start gap-2 text-sm leading-6 text-[var(--foreground)]"
+              >
+                <IconCheck className="mt-1 h-4 w-4 shrink-0 text-emerald-500" />
+                <span>{line}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section className="mt-6" aria-labelledby="pricing-pilot-heading" data-pricing-pilot="">
+        <div className="rounded-[var(--radius-card)] border border-emerald-200 bg-gradient-to-br from-emerald-50/70 via-white to-white p-5">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-emerald-800">
+            Pilot programı
+          </p>
+          <h2
+            id="pricing-pilot-heading"
+            className="mt-1 text-lg font-semibold tracking-tight text-[var(--foreground)]"
+          >
+            {PILOT_HEADLINE}
+          </h2>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">{PILOT_BODY}</p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <a href={LEGAL_SUPPORT_MAILTO} className={buttonClassName("primary", "sm")}>
+              {PILOT_EMAIL_CTA}
+            </a>
+            <a
+              href={LEGAL_WHATSAPP_HREF}
+              className={buttonClassName("outline", "sm")}
+              rel="noopener noreferrer"
+            >
+              {PILOT_WHATSAPP_CTA}
+            </a>
+          </div>
         </div>
       </section>
 

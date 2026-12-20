@@ -1,5 +1,8 @@
 import { ImageResponse } from "next/og";
 import { loadPublicTalentCard } from "@/lib/career/public-talent-load";
+import { loadPublicYetkinCvByHash } from "@/lib/career/yetkincv-store";
+import { loadPublicAcademyVerifyByHash } from "@/lib/academy/load";
+import { parseSha256Hex } from "@/lib/kernel/crypto/sha256";
 import { YETKIN_BRAND } from "@/lib/copy/brand";
 import { OG_IMAGE_SIZE } from "@/lib/copy/seo";
 
@@ -16,8 +19,26 @@ export default async function VisaOpenGraphImage({
   const { id } = await params;
   const resolution = await loadPublicTalentCard(id).catch(() => null);
   const found = resolution?.status === "found" ? resolution.card : null;
-  const title = found?.featured.title ?? "Kariyer Kartı";
-  const count = found ? String(found.seals.length) : "";
+  let title = found?.featured.title ?? "Kariyer Kartı";
+  let count = found ? String(found.seals.length) : "";
+
+  // SHA-256 id'leri: önce YetkinCV mührü, sonra Akademi sicili (sayfa ile aynı öncelik).
+  if (!found && parseSha256Hex(id)) {
+    const [seal, academy] = await Promise.all([
+      loadPublicYetkinCvByHash(id).catch(() => null),
+      loadPublicAcademyVerifyByHash(id).catch(() => null),
+    ]);
+    if (seal) {
+      title = `YetkinCV ${seal.score}/100`;
+      count = `${seal.score}/100`;
+    } else if (academy?.status === "found") {
+      title =
+        academy.kind === "pathway-mastery"
+          ? academy.view.pathwayTitle
+          : academy.view.courseTitle;
+      count = "";
+    }
+  }
 
   return new ImageResponse(
     (

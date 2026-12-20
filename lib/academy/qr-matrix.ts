@@ -1,6 +1,6 @@
 /**
  * Byte-mode QR (ISO/IEC 18004) — sürüm 1–10, ECC L.
- * Client-safe: node:crypto yok. Telefon kamerası /academy/dogrula/[hash] okur.
+ * Client-safe: node:crypto yok. Telefon kamerası /vize/[hash] okur.
  */
 
 export type AcademyQrMatrix = {

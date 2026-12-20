@@ -15,16 +15,19 @@ export const SOCIAL_ENV_KEYS = [
   "LINKEDIN_ORGANIZATION_ID",
   "LINKEDIN_ACCESS_TOKEN",
   "LINKEDIN_API_VERSION",
+  "LINKEDIN_TOKEN_EXPIRES_AT",
   "X_API_KEY",
   "X_API_SECRET",
   "X_ACCESS_TOKEN",
   "X_ACCESS_TOKEN_SECRET",
+  "X_ACCESS_TOKEN_LAST_ROTATED_AT",
   "X_BEARER_TOKEN",
   "META_ADS_ACCESS_TOKEN",
   "META_APP_SECRET",
   "META_WEBHOOK_VERIFY_TOKEN",
   "META_PAGE_ID",
   "META_PAGE_ACCESS_TOKEN",
+  "META_PAGE_ACCESS_TOKEN_EXPIRES_AT",
   "META_INSTAGRAM_USER_ID",
   "SOCIAL_ORIGIN",
 ] as const;
@@ -62,6 +65,10 @@ export type SocialCredentials = {
   metaPageId: string | null;
   metaPageAccessToken: string | null;
   metaInstagramUserId: string | null;
+  /** ISO 8601. Geçersiz/eksikse null. */
+  linkedinTokenExpiresAt?: string | null;
+  metaPageAccessTokenExpiresAt?: string | null;
+  xAccessTokenLastRotatedAt?: string | null;
 };
 
 const TOKEN_MIN = 8;
@@ -153,6 +160,9 @@ export function readSocialCredentials(env: Record<string, string | undefined>): 
     metaPageId: secretOf(env.META_PAGE_ID, ID_MIN),
     metaPageAccessToken: secretOf(env.META_PAGE_ACCESS_TOKEN, TOKEN_MIN),
     metaInstagramUserId: secretOf(env.META_INSTAGRAM_USER_ID, ID_MIN),
+    linkedinTokenExpiresAt: isoOrNull(env.LINKEDIN_TOKEN_EXPIRES_AT),
+    metaPageAccessTokenExpiresAt: isoOrNull(env.META_PAGE_ACCESS_TOKEN_EXPIRES_AT),
+    xAccessTokenLastRotatedAt: isoOrNull(env.X_ACCESS_TOKEN_LAST_ROTATED_AT),
   };
 }
 
@@ -231,6 +241,15 @@ function readMuzeSocialFile(): Record<string, string> {
 
 function missing(env: Record<string, string | undefined>, keys: Array<[string, number]>): string[] {
   return keys.filter(([key, min]) => secretOf(env[key], min) == null).map(([key]) => key);
+}
+
+/** ISO 8601 tarih damgası; biçim veya takvim geçersizse null (fail-safe). */
+function isoOrNull(raw: string | undefined): string | null {
+  const value = unwrapEnvValue(raw);
+  if (!value || !/^\d{4}-\d{2}-\d{2}(?:[T ].*)?$/u.test(value)) {
+    return null;
+  }
+  return Number.isFinite(Date.parse(value)) ? value : null;
 }
 
 function secretOf(raw: string | undefined, min: number): string | null {

@@ -63,7 +63,7 @@ export const DEFAULT_OG_IMAGE = "/opengraph-image" as const;
 export const DEFAULT_OG_IMAGE_ALT = `${PUBLIC_SEN.home.title} · ${YETKIN_BRAND}` as const;
 
 /**
- * `next/og` üretim rotası (`/opengraph-image`, `/academy/dogrula/[hash]/opengraph-image`).
+ * `next/og` üretim rotası (`/opengraph-image`, `/vize/[id]/opengraph-image`).
  * Boyutu ölçülen dosya değil, `ImageResponse` sözleşmesidir: her zaman 1200×630 PNG.
  * Kart paylaşımında `og:image:width/height` bu rotalarda güvenle yazılır; statik JPG/WebP
  * kapaklarda ölçü uydurulmaz (dosya boyutu değişebilir).
@@ -105,14 +105,14 @@ export const PAGE_SEO = {
   },
   home: {
     title: PUBLIC_SEN.home.title,
-    // P1-08: meta açıklaması ≤150 karakter; KOBİ ve e-ticaret satıcısı niyeti öne alınır.
+    // Hero revizyonu: meta açıklaması e-ticaret kârlılık hattını öne alır (≤155 karakter).
     description:
-      "KOBİ ve e-ticaret için akıllı iş araçları: web site analizi, tek tıkla site oluşturucu ve üretim araçları.",
+      "Trendyol, Hepsiburada, Amazon TR ve N11 sipariş ve stoğunu tek panelde yönet; komisyon, kargo ve indirim sonrası gerçek kârını gör.",
     path: "/",
     image: DEFAULT_OG_IMAGE,
   },
   career: {
-    title: "Kariyer — YetkinCV, doğrulanmış rozet ve açık ilanlar",
+    title: "YetkinCV — kariyer, doğrulanmış rozet ve açık ilanlar",
     description:
       "YetkinCV vaka testi, doğrulanabilir puan, doğrulanmış rozet ve açık ilanlar. Doğrulama bağı herkese açıktır.",
     path: "/career",
@@ -176,7 +176,7 @@ export const PAGE_SEO = {
     title: "E-Ticaret — stok, kanal ve kâr beyni",
     // SERP açıklaması ≤155. Dört canlı kanal: Trendyol, Hepsiburada, Amazon TR, N11.
     description:
-      "Trendyol, Hepsiburada, Amazon TR ve N11 stok ve siparişi tek panelde. AI Tezgâh ürün metnini yazar; YetkinHibe desteği tarar.",
+      "Trendyol, Hepsiburada, Amazon TR ve N11 stok ve siparişi tek panelde. Tezgâh ürün metnini yazar; YetkinHibe desteği tarar.",
     path: "/e-ticaret",
     image: DEFAULT_OG_IMAGE,
     keywords: [

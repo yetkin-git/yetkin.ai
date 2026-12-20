@@ -8,20 +8,16 @@ test.describe("Faz 1 kamu navigasyonu", () => {
     expect(home?.status()).toBeLessThan(400);
     await expect(
       page.getByRole("heading", {
-        name: "KOBİ ve e-ticaret için akıllı iş araçları",
+        name: "Pazaryeri işletmen yalnızca siparişlerini değil, kârlılığını da yönet.",
       }),
     ).toBeVisible();
-    await expect(page.getByRole("link", { name: "Web Siteni Ücretsiz Analiz Et" })).toHaveAttribute(
+    await expect(page.getByRole("link", { name: "Ücretsiz dene" })).toHaveAttribute(
       "href",
-      "/tetkik",
+      "/e-ticaret",
     );
-    await expect(page.getByRole("link", { name: "Web Sitesi Oluştur", exact: true })).toHaveAttribute(
+    await expect(page.getByRole("link", { name: "Nasıl çalışır?" })).toHaveAttribute(
       "href",
-      "/tezgah?tool=dukkan",
-    );
-    await expect(page.getByRole("link", { name: "Açıklamayı oluştur" })).toHaveAttribute(
-      "href",
-      "/tezgah?tool=ecommerce",
+      "/rehber",
     );
     await expect(page.locator("#home-production-quota")).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Paketleri İncele" })).toHaveCount(0);
@@ -63,9 +59,11 @@ test.describe("Faz 1 kamu navigasyonu", () => {
     await expect(page.getByRole("link", { name: "Anasayfaya gir" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Çalışma alanına geç" })).toHaveCount(0);
     await expect(
-      page.getByText("Web siteni analiz et, tek tıkla kurumsal siteni oluştur ya da ürün ve teklif metinlerini kayıt olmadan hazırla."),
+      page.getByText("Trendyol, Hepsiburada, Amazon TR ve N11 siparişlerini ve stoklarını tek panelden yönet; komisyon, kargo ve indirim sonrası gerçek kârını gör, zarar ettiren fiyatlara geçmeden müdahale et."),
     ).toBeVisible();
-    await expect(page.getByRole("link", { name: "Ücretsiz sınavı incele" })).toHaveAttribute("href", "/career#yetkincv");
+    await expect(
+      page.getByRole("link", { name: "YetkinCV", exact: true }).first(),
+    ).toHaveAttribute("href", "/career#yetkincv");
     await expect(page.getByRole("link", { name: "Taramayı aç" })).toBeVisible();
     await expect(page.getByText("Hazırlanıyor")).toHaveCount(0);
     await expect(page.getByText("İlan ver veya teklif et")).toHaveCount(0);

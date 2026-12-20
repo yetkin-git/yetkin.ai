@@ -5,7 +5,7 @@ import { CANONICAL_SITE_ORIGIN, pageMetadata } from "@/lib/copy/seo";
 import { ACADEMY_SEN } from "@/lib/copy/sen-voice/academy";
 import { parseSha256Hex } from "@/lib/kernel/crypto/sha256";
 
-/** Kısa kamu alias — kanonik sicil `/academy/dogrula/[hash]`. */
+/** Kısa kamu alias — kanonik sicil `/vize/[hash]`. `/verify` ve `/academy/dogrula` 301 ile aynı sicile iner. */
 export const ACADEMY_VERIFY_ALIAS_PATH = "/verify" as const;
 
 export function academyVerifyAliasPath(hash: string): string {
@@ -63,7 +63,7 @@ export function academyVerifyShareMetadata({
   return pageMetadata({
     title,
     description,
-    path: `/academy/dogrula/${hash}`,
+    path: `/vize/${hash}`,
     // SEO Tedavi (P1) — binlerce SHA sicil URL'i thin-content indeksi üretmesin.
     // Paylaşım linkleri takip edilir (follow) ama indekslenmez (noindex).
     robots: { index: false, follow: true },

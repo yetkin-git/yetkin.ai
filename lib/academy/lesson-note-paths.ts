@@ -26,7 +26,7 @@ export function academyProofHashPreview(hash: string): string {
 
 export function academyVerifyPath(hash: string): string {
   const trimmed = hash.trim().toLowerCase();
-  return `/academy/dogrula/${trimmed}`;
+  return `/vize/${trimmed}`;
 }
 
 export function academyVerifyUrl(hash: string, origin?: string): string {

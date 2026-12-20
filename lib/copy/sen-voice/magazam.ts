@@ -241,7 +241,7 @@ export const MAGAZAM_SEN = {
     stepChannel: "1 · Mağaza ve pazaryeri",
     stepScan: "2 · Salt-okunur tarama",
     stepActivate: "3 · Onay ve aktivasyon",
-    safetyNote: "Bu adımda canlı stoğunuza veya fiyatınıza hiçbir değişiklik yapılmaz.",
+    safetyNote: "Bu adımda canlı stoğuna veya fiyatına hiçbir değişiklik yapılmaz.",
     channelLabel: "Pazaryeri",
     supplierId: "Satıcı kimliği",
     apiKey: "API anahtarı",

@@ -85,7 +85,7 @@ export const LEGAL_HONESTY_PRINCIPLES = {
  * edilir. /iletisim kartı ve yasal metinler tek kaynaktan okur.
  */
 export const LEGAL_ACTIVITY_SCOPE_BODY =
-  `${LEGAL_ENTITY.brandName}, ${LEGAL_ENTITY.tradeName} bünyesinde KOBİ'ler, girişimciler, danışmanlar ve kurumsal şirketler için yürütülen AI tabanlı iş ve operasyon işletim platformudur. Sunulan hizmetler E-Ticaret OS, YetkinHibe OS, AI Tezgâh, YetkinCV ve kurumsal ilan ile eleme modülleridir.`;
+  `${LEGAL_ENTITY.brandName}, ${LEGAL_ENTITY.tradeName} bünyesinde KOBİ'ler, girişimciler, danışmanlar ve kurumsal şirketler için yürütülen AI tabanlı iş ve operasyon işletim platformudur. Sunulan hizmetler E-Ticaret OS, YetkinHibe OS, Tezgâh, YetkinCV ve kurumsal ilan ile eleme modülleridir.`;
 
 /**
  * Cüzdan bakiyesi platform içi ön ödemeli dijital üretim kredisidir.
@@ -134,13 +134,13 @@ export const COOKIE_CONSENT_COPY = {
 
 /** Satılan ürünler. Kapalı Akademi bu listede yoktur. */
 export const LEGAL_SOLD_PRODUCTS_BODY =
-  "Hizmetin niteliği: (1) AI Tezgâh Pro — 30 günlük erişim paketi; üretim kotası ve müşteri teslim paketi. Otomatik yenileme yoktur. (2) Tezgâh Üretim Kredisi — katalogdaki kredi paketi; kullanılan kredi iade kapsamı dışındadır. (3) E-Ticaret İşletme Lisansı — 30 gün ücretsiz deneme; deneme açılışında 1,00 TL sembolik kart doğrulama bedeli tahsil edilir ve bu bedel bakiyeye yazılmaz, iadesi taahhüt edilmez. Ardından otomatik yenilenen aylık abonelik başlar; mağaza panelinden tek tıkla dönem sonu iptal edilebilir. Stok, kanal ve sipariş kokpiti bu lisansla açılır. (4) YetkinHibe Dosyası — tek seferlik dijital proje dosyası; elektronik teslimdir, kargo yoktur. YetkinCV ücretsiz vaka testidir; satın alma tek başına puan basmaz. Kurumsal ilan, başvuru bilgisini yalnız ilanı açan yetkili şirketle paylaşır; ücretli ilan tahtası değildir.";
+  "Hizmetin niteliği: (1) Tezgâh Pro — 30 günlük erişim paketi; üretim kotası ve müşteri teslim paketi. Otomatik yenileme yoktur. (2) Tezgâh Üretim Kredisi — katalogdaki kredi paketi; kullanılan kredi iade kapsamı dışındadır. (3) E-Ticaret İşletme Lisansı — 30 gün ücretsiz deneme; deneme açılışında 1,00 TL sembolik kart doğrulama bedeli tahsil edilir ve bu bedel bakiyeye yazılmaz, iadesi taahhüt edilmez. Ardından otomatik yenilenen aylık abonelik başlar; mağaza panelinden tek tıkla dönem sonu iptal edilebilir. Stok, kanal ve sipariş kokpiti bu lisansla açılır. (4) YetkinHibe Dosyası — tek seferlik dijital proje dosyası; elektronik teslimdir, kargo yoktur. YetkinCV ücretsiz vaka testidir; satın alma tek başına puan basmaz. Kurumsal ilan, başvuru bilgisini yalnız ilanı açan yetkili şirketle paylaşır; ücretli ilan tahtası değildir.";
 
 export const LEGAL_COMMERCE_SUBSCRIPTION_BODY =
   "E-Ticaret İşletme Lisansı, 30 gün ücretsiz deneme ardından otomatik yenilenen aylık aboneliktir. Deneme açılışında 1,00 TL sembolik kart doğrulama bedeli tahsil edilir; bu bedel bakiyeye yazılmaz, doğrulama işleminin karşılığıdır ve iadesi taahhüt edilmez. Deneme vergi kimliği (VKN veya TCKN) başına bir kez açılır. Deneme bitiminde lisans katalogdaki aylık tutardan yenilenir; mağaza panelinden tek tıkla dönem sonu iptal edilebilir. Deneme ve iptal işaretinden sonra erişim dönem sonuna kadar sürer. Deneme sürerken yapılan erken dönem satın alımında kalan deneme günleri yanmaz; yeni dönem deneme bitiminin üzerine eklenir.";
 
 export const LEGAL_TEZGAH_PRO_ACCESS_BODY =
-  "AI Tezgâh Pro, 30 günlük erişim paketidir. Aylık otomatik yenileme yoktur. Tahsilat tamamlanınca erişim açılır ve süre, tahsilat anından itibaren 30 gündür.";
+  "Tezgâh Pro, 30 günlük erişim paketidir. Aylık otomatik yenileme yoktur. Tahsilat tamamlanınca erişim açılır ve süre, tahsilat anından itibaren 30 gündür.";
 
 const LEGAL_TR_MONTHS = [
   "Ocak",
@@ -239,7 +239,7 @@ export const LEGAL_LAUNCH_SECTIONS: readonly LegalLaunchSection[] = [
         heading: "2. Gizlilik politikası — Ne toplanır, ne toplanmaz?",
         paragraphs: [
           "İşlenen başlıca veriler: Hesap e-postası, görünen ad, oturum çerezleri, bakiye bilgisi, değiştirilemez hesap hareketleri (işlem tutarları ve para birimi), YetkinCV vaka oturumu ve puanı ile kamu kanıt sayfasındaki doğrulama kodlarıdır.",
-          "Modül bazında işlenen veriler: (1) E-Ticaret OS — mağaza ürün, stok ve pazaryeri entegrasyon verileri. (2) YetkinHibe OS — firma profil bilgileri ve proje taslak verileri. (3) AI Tezgâh — kullanıcının üretim için girdiği metin ve ürün girdileri ile oluşturulan çıktılar. (4) YetkinCV ve kurumsal ilan — adayların sınav puanları, SHA-256 doğrulama özetleri ve yalnızca ilanı açan yetkili şirketle paylaşılan başvuru bilgileri.",
+          "Modül bazında işlenen veriler: (1) E-Ticaret OS — mağaza ürün, stok ve pazaryeri entegrasyon verileri. (2) YetkinHibe OS — firma profil bilgileri ve proje taslak verileri. (3) Tezgâh — kullanıcının üretim için girdiği metin ve ürün girdileri ile oluşturulan çıktılar. (4) YetkinCV ve kurumsal ilan — adayların sınav puanları, SHA-256 doğrulama özetleri ve yalnızca ilanı açan yetkili şirketle paylaşılan başvuru bilgileri.",
           "Kişiselleştirilmiş reklam takibi ve çerezle yeniden hedefleme yoktur. Google Analytics (GA4) yalnız «Analitik Çerezleri Kabul Et» tercihi verildiğinde yüklenir. «Sadece Zorunlu» seçilince analitik çerez yazılmaz. Bu ölçüm birinci taraf dönüşüm ve performans ölçümüdür; reklam profili kurulmaz. Kredi kartı numaranız platform sunucularımızda asla tutulmaz; kart tahsilatları Yetkili Ödeme Kuruluşu altyapısı üzerinden güvenle yürütülür.",
         ],
       },
@@ -247,7 +247,7 @@ export const LEGAL_LAUNCH_SECTIONS: readonly LegalLaunchSection[] = [
         id: "amac-hukuki-sebep",
         heading: "3. Veriler neden işlenir?",
         paragraphs: [
-          "Verilerinizi şu amaçlarla işleriz: hesap açmak, satın alınan dijital erişim paketini, aylık işletme lisansını ve tek seferlik dijital çıktıyı sunmak, E-Ticaret OS, YetkinHibe OS, AI Tezgâh, YetkinCV ve kurumsal ilan modüllerini işletmek, YetkinCV puanı ve SHA-256 doğrulamasını sağlamak ve güvenliği (sahtecilik, mükerrer ödeme, oturum) korumak.",
+          "Verilerinizi şu amaçlarla işleriz: hesap açmak, satın alınan dijital erişim paketini, aylık işletme lisansını ve tek seferlik dijital çıktıyı sunmak, E-Ticaret OS, YetkinHibe OS, Tezgâh, YetkinCV ve kurumsal ilan modüllerini işletmek, YetkinCV puanı ve SHA-256 doğrulamasını sağlamak ve güvenliği (sahtecilik, mükerrer ödeme, oturum) korumak.",
           "Hukuki sebepler: sözleşmenin yerine getirilmesi (satın alma ve YetkinCV doğrulaması), meşru menfaat (oturum ve sahtecilik önleme), analitik çerez için açık rıza ve kanuni yükümlülüktür. Pazarlama izni alınmaz; pazarlama e-postası gönderilmez.",
         ],
       },
@@ -274,7 +274,7 @@ export const LEGAL_LAUNCH_SECTIONS: readonly LegalLaunchSection[] = [
         id: "saklama-haklar",
         heading: "6. Saklama ve haklarınız",
         paragraphs: [
-          "Hesap hareketleri sonradan değiştirilemez; bakiyeniz bu kayıtlardan hesaplanır. YetkinCV puanı sunucuda hesaplanır. Herkese açık kanıt sayfası (/vize) kişisel bilgi (ad, e-posta) göstermez. E-Ticaret, YetkinHibe, AI Tezgâh ve YetkinCV verisi ilgili hizmetin ifası ve doğrulama için saklanır.",
+          "Hesap hareketleri sonradan değiştirilemez; bakiyeniz bu kayıtlardan hesaplanır. YetkinCV puanı sunucuda hesaplanır. Herkese açık kanıt sayfası (/vize) kişisel bilgi (ad, e-posta) göstermez. E-Ticaret, YetkinHibe, Tezgâh ve YetkinCV verisi ilgili hizmetin ifası ve doğrulama için saklanır.",
           LEGAL_DATA_CONTROLLER_SUMMARY,
           LEGAL_RETENTION_SUMMARY,
           `6698 sayılı Kanun’un 11. maddesindeki haklarınız (erişim, düzeltme, silme, itiraz) ${LEGAL_SUPPORT_EMAIL} ve hesap içi bildirim kanalından kullanılır.`,
@@ -346,8 +346,8 @@ export const LEGAL_LAUNCH_SECTIONS: readonly LegalLaunchSection[] = [
         heading: "4. Dijital abonelik ve tek seferlik çıktı",
         paragraphs: [
           `${LEGAL_TEZGAH_PRO_ACCESS_BODY} ${LEGAL_COMMERCE_SUBSCRIPTION_BODY} Erişim açıldıktan sonra dönem bedeli iade edilmez; çifte iade yoktur.`,
-          "YetkinHibe Dosyası ve AI Tezgâh üretim çıktısı tek seferlik dijital içeriktir. Çıktı elektronik ortamda teslim edilince ifa tamamlanır. Kargo veya fiziki teslim yoktur. İfa başladıktan sonra bedel iade edilmez. Tezgâh Üretim Kredisi katalogdaki pakettir; kullanılan üretim kredisi iade kapsamı dışındadır.",
-          "Ücretsiz AI Tezgâh kotası satın alma değildir. Kota dolunca ücretli hat katalogda ilan edilen fiyattan açılır; tutar bu metinde yazılmaz.",
+          "YetkinHibe Dosyası ve Tezgâh üretim çıktısı tek seferlik dijital içeriktir. Çıktı elektronik ortamda teslim edilince ifa tamamlanır. Kargo veya fiziki teslim yoktur. İfa başladıktan sonra bedel iade edilmez. Tezgâh Üretim Kredisi katalogdaki pakettir; kullanılan üretim kredisi iade kapsamı dışındadır.",
+          "Ücretsiz Tezgâh kotası satın alma değildir. Kota dolunca ücretli hat katalogda ilan edilen fiyattan açılır; tutar bu metinde yazılmaz.",
         ],
       },
     ],
@@ -416,7 +416,7 @@ export const LEGAL_LAUNCH_SECTIONS: readonly LegalLaunchSection[] = [
         id: "kapsam",
         heading: "1. Kapsam ve odalar",
         paragraphs: [
-          `${LEGAL_ACTIVITY_SCOPE_BODY} Çalışan modüller E-Ticaret OS, YetkinHibe OS, AI Tezgâh, YetkinCV ve kurumsal ilandır. Kapalı bölümler vitrinde yer almaz ve satışa sunulmaz. Tahsilatın tek kanalı Yetkili Ödeme Kuruluşudur. Platform bakiyesi banka hesabına çekilmez.`,
+          `${LEGAL_ACTIVITY_SCOPE_BODY} Çalışan modüller E-Ticaret OS, YetkinHibe OS, Tezgâh, YetkinCV ve kurumsal ilandır. Kapalı bölümler vitrinde yer almaz ve satışa sunulmaz. Tahsilatın tek kanalı Yetkili Ödeme Kuruluşudur. Platform bakiyesi banka hesabına çekilmez.`,
           "Vatandaş hesap e-posta ve şifre ile açılır; oturum çerezi kimlik ipucudur, para işlemi sunucuda JWT ile bağlanır. Native mağaza (IAP) tahsilat kanalı değildir. Havale veya EFT ile tahsilat yapılmaz.",
         ],
       },
@@ -424,7 +424,7 @@ export const LEGAL_LAUNCH_SECTIONS: readonly LegalLaunchSection[] = [
         id: "hizmet-sorumluluk",
         heading: "2. Hizmet niteliği ve sorumluluk",
         paragraphs: [
-          `Platform E-Ticaret OS, YetkinHibe OS, AI Tezgâh, YetkinCV ve kurumsal ilan ile eleme hizmeti sunar. ${LEGAL_TEZGAH_PRO_ACCESS_BODY} ${LEGAL_COMMERCE_SUBSCRIPTION_BODY} Tek seferlik dijital çıktı, YetkinHibe Dosyası ve AI Tezgâh üretimleridir. Tezgâh Üretim Kredisi katalogdaki pakettir. ${YETKIN_BRAND} bir ödeme veya finans kuruluşu değildir. Kurumsal ilan ücretli kamu ilan tahtası değildir. Platform, hibe alınmasını, işe yerleşmeyi veya ticari geliri garanti etmez.`,
+          `Platform E-Ticaret OS, YetkinHibe OS, Tezgâh, YetkinCV ve kurumsal ilan ile eleme hizmeti sunar. ${LEGAL_TEZGAH_PRO_ACCESS_BODY} ${LEGAL_COMMERCE_SUBSCRIPTION_BODY} Tek seferlik dijital çıktı, YetkinHibe Dosyası ve Tezgâh üretimleridir. Tezgâh Üretim Kredisi katalogdaki pakettir. ${YETKIN_BRAND} bir ödeme veya finans kuruluşu değildir. Kurumsal ilan ücretli kamu ilan tahtası değildir. Platform, hibe alınmasını, işe yerleşmeyi veya ticari geliri garanti etmez.`,
           "Azami sorumluluk, ilgili dijital hizmet bedelinin net tutarı ve defter kaydı ile sınırlıdır; dolaylı, kâr kaybı veya manevi tazminat talep edilemez.",
         ],
       },
@@ -464,8 +464,8 @@ export const LEGAL_ABOUT_LEAD =
   `${LEGAL_ENTITY.tradeName} (${LEGAL_ENTITY_IDS}) bünyesinde yürütülen ${LEGAL_ENTITY.brandName}, KOBİ'ler, girişimciler, danışmanlar ve kurumsal şirketler için geliştirilmiş AI tabanlı iş ve operasyon işletim platformudur.`;
 
 export const LEGAL_ABOUT_STORY = [
-  "Şirket sicil unvanı gayrimenkul ve e-ticaret faaliyetlerini taşır. yetkin.ai üzerindeki faaliyet, KOBİ'ler, girişimciler, danışmanlar ve kurumsal şirketler için AI tabanlı iş ve operasyon işletimidir: E-Ticaret OS, YetkinHibe OS, AI Tezgâh, YetkinCV ve kurumsal ilan ile eleme. Sicildeki unvan ile platformdaki faaliyet bu sayfada açıkça yazılır.",
-  "Kayıt olan kişi tek hesapla modülleri kullanır. E-Ticaret OS stok, kanal ve siparişi toplar. YetkinHibe OS firma uygunluğunu ve proje dosyasını hazırlar. AI Tezgâh üretim kotasıyla dijital çıktı üretir. YetkinCV SHA-256 doğrulama özeti sunar. Kurumsal ilan, başvuru bilgisini yalnız ilanı açan yetkili şirketle paylaşır. Platform, işe yerleşmeyi, hibe alınmasını veya ticari geliri garanti etmez.",
+  "Şirket sicil unvanı gayrimenkul ve e-ticaret faaliyetlerini taşır. yetkin.ai üzerindeki faaliyet, KOBİ'ler, girişimciler, danışmanlar ve kurumsal şirketler için AI tabanlı iş ve operasyon işletimidir: E-Ticaret OS, YetkinHibe OS, Tezgâh, YetkinCV ve kurumsal ilan ile eleme. Sicildeki unvan ile platformdaki faaliyet bu sayfada açıkça yazılır.",
+  "Kayıt olan kişi tek hesapla modülleri kullanır. E-Ticaret OS stok, kanal ve siparişi toplar. YetkinHibe OS firma uygunluğunu ve proje dosyasını hazırlar. Tezgâh üretim kotasıyla dijital çıktı üretir. YetkinCV SHA-256 doğrulama özeti sunar. Kurumsal ilan, başvuru bilgisini yalnız ilanı açan yetkili şirketle paylaşır. Platform, işe yerleşmeyi, hibe alınmasını veya ticari geliri garanti etmez.",
   `Platform bir ödeme veya finans kuruluşu değildir. Kart tahsilatı Yetkili Ödeme Kuruluşu altyapısı üzerinden yürür; kart numarası platform sunucularında tutulmaz. Platform bakiyesi banka hesabına çekilmez. ${LEGAL_AGE_POLICY_ADULT_BODY}`,
 ] as const;
 

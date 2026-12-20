@@ -1,34 +1,25 @@
 import { YETKIN_BRAND } from "@/lib/copy/brand";
 import { ANASAYFA_ENTER_CTA } from "@/lib/copy/platform-discovery";
-import { TRIAL_HONESTY_LINE } from "@/lib/pricing/trial-copy";
+import { TRIAL_BADGE, TRIAL_HONESTY_LINE } from "@/lib/pricing/trial-copy";
 
 /**
- * Ana sayfa tezgâh araç kimlikleri — sayı iddiasının tek kaynağı.
+ * Ana sayfa ürün vitrini kimlikleri — sayı iddiasının tek kaynağı.
  *
- * Tespit §1.2c: başlık "Sekiz araç" diyordu, sayfa yedi kart basıyordu, katalog
- * on araç tanımlıyordu. Sayı artık diziden türetilir (şimdi sekiz istasyon, 4×2 ızgara); kart eklenirse buraya da
- * kimlik eklenir ve başlık kendiliğinden uyar (`tests/ui/home-bench-surface`).
+ * Dört ürün kartı (Yetkin Commerce öne çıkan): sipariş→kâr hattı önce,
+ * sonra üretim (Tezgâh), destek (YetkinHibe) ve kanıt (YetkinCV).
+ * Kart eklenirse kimlik de eklenir ve başlık kendiliğinden uyar.
  */
-const HOME_BENCH_TOOL_IDS = [
-  "tetkik",
-  "dukkan",
-  "ecommerce",
-  "proposal",
-  "pazaryeri",
-  "reklam",
-  "grant",
-  "mobil",
-] as const;
+const HOME_PRODUCT_IDS = ["commerce", "tezgah", "hibe", "yetkincv"] as const;
 
-const BENCH_COUNT = HOME_BENCH_TOOL_IDS.length;
+const PRODUCT_COUNT = HOME_PRODUCT_IDS.length;
 
 /**
- * Sayı **koddan** türetilir: `bench` dizisinin uzunluğu. Elle yazılan sayı
- * "sekiz başlık / yedi kart" uyuşmazlığı üretiyordu (Tespit §1.2c).
- * Başlıkta rakam değil Türkçe sayı sözcüğü kullanılır.
+ * Sayı **koddan** türetilir: ürün dizisinin uzunluğu. Elle yazılan sayı
+ * başlık ile vitrin uyuşmazlığı üretirdi; başlıkta rakam değil Türkçe
+ * sayı sözcüğü kullanılır.
  */
-const TR_BENCH_COUNT_WORDS = ["Sıfır", "Bir", "İki", "Üç", "Dört", "Beş", "Altı", "Yedi", "Sekiz", "Dokuz", "On"] as const;
-const BENCH_COUNT_WORD = TR_BENCH_COUNT_WORDS[BENCH_COUNT] ?? String(BENCH_COUNT);
+const TR_COUNT_WORDS = ["Sıfır", "Bir", "İki", "Üç", "Dört", "Beş", "Altı", "Yedi", "Sekiz", "Dokuz", "On"] as const;
+const PRODUCT_COUNT_WORD = TR_COUNT_WORDS[PRODUCT_COUNT] ?? String(PRODUCT_COUNT);
 
 const PROFIT_AUDIT_HREF = "/pazaryeri-kar-hesaplama" as const;
 const POS_FEE_AUDIT_HREF = "/sanal-pos-komisyon-hesaplama" as const;
@@ -39,7 +30,6 @@ const TEZGAH_HUB_HREF = "/tezgah" as const;
 const PRODUCT_DESCRIPTION_HREF = "/tezgah?tool=ecommerce" as const;
 /** Çift kilitli hat: hesap başına ömür boyu 1 + alan adı başına 1 kez ücretsiz analiz. */
 const WEB_ANALYSIS_HREF = "/tezgah?tool=tetkik" as const;
-const WEB_BUILDER_HREF = "/tezgah?tool=dukkan" as const;
 const YETKINCV_EXAM_HREF = "/career#yetkincv" as const;
 const HIBE_DOSSIER_SECTION_ID = "hibe-proje-dosyasi" as const;
 const HIBE_AGENCY_SECTION_ID = "hibe-ajans-paketi" as const;
@@ -58,33 +48,33 @@ export const PUBLIC_SEN = {
      * çıkıp kırpılıyordu. Yeni başlık sen aksında ve şablonla birlikte ~45
      * karakter — Google başlık sınırının (≈60) rahatça içinde.
      */
-    // P1-08: KOBİ ve e-ticaret satıcısı kitlesine netleştirildi (başlık + şerit ≤60 karakter kuralı korunur).
-    title: "KOBİ ve e-ticaret için akıllı iş araçları",
+    // P1-08 + Hero revizyonu: KOBİ ve e-ticaret satıcısı kitlesine netleştirildi;
+    // ana vaat Yetkin Commerce kârlılık hattıdır (başlık + şerit ≤60 karakter kuralı korunur).
+    title: "Pazaryeri işletmen yalnızca siparişlerini değil, kârlılığını da yönet.",
     description:
-      "Web siteni analiz et, tek tıkla kurumsal siteni oluştur ya da ürün ve teklif metinlerini kayıt olmadan hazırla.",
+      "Trendyol, Hepsiburada, Amazon TR ve N11 siparişlerini ve stoklarını tek panelden yönet; komisyon, kargo ve indirim sonrası gerçek kârını gör, zarar ettiren fiyatlara geçmeden müdahale et.",
     /** Kapalı Akademi yüzeyi hâlâ bu anahtarı okur; ana sayfa kullanmaz. */
     academyCta: "Hibe Masası",
     /** Kök iniş — zincir / tezgâh bağlantısı. */
     tezgahCta: "Tezgâhı Aç",
     /**
-     * Kök iniş — vitrin odağı: iki amiral gemisi araç.
-     * Birincil (yeşil) eylem Web Site Analizi'ni doğrudan çift kilitli Tezgâh hattında açar
-     * (`/tezgah?tool=tetkik`: hesap başına ömür boyu 1 + alan adı başına 1 kez ücretsiz);
-     * ikincil eylem Web Site Oluşturucu masasını açar. Genel Tezgâh girişi `tezgahHubHref`.
-     * Ürün açıklaması kısayolu `productDescriptionHref` + 1. hızlı giriş kartıdır.
+     * Kök iniş — vitrin odağı: birincil eylem Yetkin Commerce vitrinini açar
+     * (`/e-ticaret`: 30 gün deneme, kart doğrulamalı); ikincil eylem kurulum
+     * akışını anlatan Rehber'i açar. Genel Tezgâh girişi `tezgahHubHref`.
+     * Ürün açıklaması kısayolu `productDescriptionHref` pricing yüzeyinde durur.
      */
-    primaryHref: WEB_ANALYSIS_HREF,
-    primaryCta: "Web Siteni Ücretsiz Analiz Et",
-    buildHref: WEB_BUILDER_HREF,
-    buildCta: "Web Sitesi Oluştur",
+    primaryHref: "/e-ticaret",
+    primaryCta: "Ücretsiz dene",
+    buildHref: "/rehber",
+    buildCta: "Nasıl çalışır?",
     /** Hero sağ vitrin kartı: rozet + her aksiyon için tek satırlık açıklama. */
-    showcaseBadge: "Öne Çıkan Araçlar",
-    showcaseKicker: "Kayıt olmadan dene",
-    primaryHint: "SEO, hız ve dönüşüm karnesi.",
-    buildHint: "Basit, Standart, Kurumsal hazır site.",
+    showcaseBadge: "Yetkin Commerce",
+    showcaseKicker: TRIAL_BADGE,
+    primaryHint: "Trendyol, Hepsiburada, Amazon TR, N11 tek panelde.",
+    buildHint: "Adım adım kurulum ve kullanım akışı.",
     tezgahHubHref: TEZGAH_HUB_HREF,
-    /** Tezgâh hattının ilk iki istasyonuna basılan vitrin rozeti. */
-    benchFeaturedLabel: "Öne Çıkan",
+    /** Ürün vitrini ilk kartına basılan öne çıkan rozeti. */
+    productsFeaturedLabel: "Öne Çıkan",
     /** E-ticaret ürün açıklaması kısayolu — vitrin, huni ve 1. kart bunu kullanır. */
     productDescriptionHref: PRODUCT_DESCRIPTION_HREF,
     loginCta: "Giriş Yap",
@@ -98,60 +88,34 @@ export const PUBLIC_SEN = {
       "Yenileme için ödeme sağlayıcısı belirteci saklanır.",
       "Puanı test sonucu belirler, her belge bağlantıyla doğrulanır",
     ],
-    benchKicker: "Tezgâh araçları",
-    benchTitle: `${BENCH_COUNT_WORD} iş aracı, bugün kullanıma hazır`,
-    bench: [
-      // Vitrin odağı: ilk iki istasyon (`featured`) amiral gemisi araçlardır.
+    productsKicker: "Akıllı iş araçları",
+    productsTitle: `${PRODUCT_COUNT_WORD} ürün, siparişten kanıta tek hesap`,
+    products: [
+      // Vitrin odağı: ilk kart Yetkin Commerce'dir (öne çıkan rozet).
       {
-        id: "tetkik",
-        title: "Web Site Analizi",
-        body: "Sitenin SEO, ikna ve dönüşüm karnesini çıkar; eksikleri çözümüyle gör.",
-        href: "/tezgah?tool=tetkik",
+        id: "commerce",
+        title: "Yetkin Commerce",
+        body: "Trendyol, Hepsiburada, Amazon TR ve N11 sipariş ve stoğunu tek panelde yönet; komisyon, kargo ve indirim sonrası gerçek kârını gör.",
+        href: "/e-ticaret",
         featured: true,
       },
       {
-        id: "dukkan",
-        title: "Web Site Oluşturucu",
-        body: "Tek tıkla kurumsal veya vitrin sitesi kur; Basit, Standart ya da Kurumsal seç. Basit önizleme ücretsiz, indirme hak veya kredi ister.",
-        href: WEB_BUILDER_HREF,
-        featured: true,
+        id: "tezgah",
+        title: "AI Tezgâh",
+        body: "Ürün kartı, teklif ve ürün metni, site analizi ve vitrin çıktısını dene; misafir kotası ve üretim haklarınla çalış.",
+        href: TEZGAH_HUB_HREF,
       },
       {
-        id: "ecommerce",
-        title: "E-Ticaret Ürün Kartı",
-        // B2: kart artık kayıtsız tezgâhta açılır; eski metin panel vaadi veriyordu.
-        body: "Kayıt gerekmeden başlık, madde işaretli açıklama ve soru yanıtını tek kartta üretirsin.",
-        href: PRODUCT_DESCRIPTION_HREF,
+        id: "hibe",
+        title: "YetkinHibe",
+        body: "İşletme profiline uyan açık KOSGEB, TÜBİTAK ve destek çağrılarını ücretsiz tara. Tam proje dosyası ayrı ve ücretlidir.",
+        href: "/hibe",
       },
       {
-        id: "proposal",
-        title: "Müşteri Teklif Yazıcı",
-        body: "İhtiyaç metninden kapsam ve teslim adımlarını teklif taslağına dökersin.",
-        href: "/tezgah?tool=proposal",
-      },
-      {
-        id: "pazaryeri",
-        title: "Pazaryeri Ürün Listesi",
-        body: "Ürün bloklarından tablo ve csv liste çıkarırsın.",
-        href: "/tezgah?tool=pazaryeri",
-      },
-      {
-        id: "reklam",
-        title: "Reklam Metni Paketi",
-        body: "Üç kanca, arama metni ve görsel özetini tek pakette alırsın.",
-        href: "/tezgah?tool=reklam",
-      },
-      {
-        id: "grant",
-        title: "Hibe ön uygunluk taraması",
-        body: "Açık çağrılarla ön uyumu kayıt olmadan kontrol et. Tam proje dosyası ayrı ve ücretlidir.",
-        href: "#home-grant",
-      },
-      {
-        id: "mobil",
-        title: "Mobil Vitrin (PWA) Oluşturucu",
-        body: "Alt menülü, tek tıkla WhatsApp ve arama aksiyonlu, ana ekrana eklenebilir mobil vitrin kur; telefon önizlemesini ücretsiz gör; ZIP indirmek hak veya kredi ister.",
-        href: "/tezgah?tool=mobil",
+        id: "yetkincv",
+        title: "YetkinCV",
+        body: "CV özetini yapıştır, uygulamalı vaka testini çöz; 0–100 puanın doğrulanabilir rozet ve kamu kanıt sayfasına dönüşür.",
+        href: YETKINCV_EXAM_HREF,
       },
     ],
     /**

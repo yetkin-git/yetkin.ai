@@ -74,6 +74,8 @@ function sampleCard(overrides: Partial<SocialConnectionCard> = {}): SocialConnec
     detail: "Yayın anahtarları duruyor.",
     enabled: true,
     switchSource: "database",
+    tokenExpiresAt: null,
+    daysRemaining: null,
     ...overrides,
   };
 }

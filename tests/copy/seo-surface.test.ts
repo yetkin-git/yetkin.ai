@@ -530,7 +530,7 @@ describe("Aşama 3 SEO — JSON-LD yapısal veri", () => {
     expect(org.address).toBeUndefined();
     expect(org.taxID).toBeUndefined();
     expect(PAGE_SEO.home.description).toBe(
-      "KOBİ ve e-ticaret için akıllı iş araçları: web site analizi, tek tıkla site oluşturucu ve üretim araçları.",
+      "Trendyol, Hepsiburada, Amazon TR ve N11 sipariş ve stoğunu tek panelde yönet; komisyon, kargo ve indirim sonrası gerçek kârını gör.",
     );
     expect(readSrc("app/(public)/page.tsx")).not.toContain("Yapınet");
     expect(readSrc("app/(public)/page.tsx")).not.toContain(LEGAL_ENTITY.vkn);
@@ -666,6 +666,9 @@ describe("Aşama 4 SEM — Kalite Puanı anahtar kelime ve dönüşüm kancası"
       ...PUBLIC_SEN.home.chain.flatMap((step) => [step.title, step.body]),
       PUBLIC_SEN.home.tracksTitle,
       ...PUBLIC_SEN.home.tracks.flatMap((track) => [track.title, track.body]),
+      PUBLIC_SEN.home.productsKicker,
+      PUBLIC_SEN.home.productsTitle,
+      ...PUBLIC_SEN.home.products.flatMap((item) => [item.title, item.body]),
       PAGE_SEO.home.title,
       PAGE_SEO.home.description,
       ...HOME_LANDING_FAQ.flatMap((row) => [row.question, row.answer]),

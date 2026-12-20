@@ -233,7 +233,7 @@ export async function runCitizenCashRingJourney(): Promise<CitizenCashRingJourne
       sealStatus: publicVerify.status === "found" ? publicVerify.view.sealStatus : "missing",
       verifyHref:
         passportAcademyVerifyHref(academyVisa.stamp) ??
-        `/academy/dogrula/${certificate.certificateHash}`,
+        `/vize/${certificate.certificateHash}`,
     };
   }
 
