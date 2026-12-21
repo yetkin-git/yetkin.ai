@@ -40,6 +40,38 @@ export type SocialLlmInvokeResult = { text: string } | { fail: SocialLlmFailClas
 
 type Invoke = (input: InvokeLlmInput) => Promise<SocialLlmInvokeResult>;
 
+/**
+ * `timeoutMs` yalnız AbortSignal kurar; SDK/undici başlık beklerken takılırsa
+ * varsayılan ~300 sn'ye kadar bekleyebilir ve Inngest adımı platform limitine
+ * çarpar. Sert tavan `timeoutMs` + pay ile Promise.race — `gemini-model-catalog`
+ * `withCatalogTimeout` ile aynı desen. Aşımda çağrı `timeout` sınıfına düşer,
+ * marka şablonu döner; artık promise arka planda söner.
+ */
+const SOCIAL_PACK_HARD_TIMEOUT_MS = 35_000;
+const SOCIAL_REPLY_HARD_TIMEOUT_MS = 30_000;
+
+export async function withSocialLlmHardTimeout<T>(
+  work: Promise<T>,
+  hardTimeoutMs: number,
+): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      work,
+      new Promise<T>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error("social-llm-hard-timeout")),
+          hardTimeoutMs,
+        );
+      }),
+    ]);
+  } finally {
+    if (timer) {
+      clearTimeout(timer);
+    }
+  }
+}
+
 /** Bütçe ön denetiminden sonra ikinci sayımı atlamak için açık kapı. */
 const PASSTHROUGH_BUDGET: BudgetShieldPort = {
   async checkRateLimit() {
@@ -111,7 +143,8 @@ export async function generateSocialPackage(input: {
   let text = "";
   let fail: SocialLlmFailClass | null = null;
   try {
-    const result = await invoke({
+    const result = await withSocialLlmHardTimeout(
+      invoke({
       role: "LITE_STREAM",
       model: await resolveProductModel("textEasy"),
       system: [
@@ -138,7 +171,9 @@ export async function generateSocialPackage(input: {
         source: AI_TOKEN_SOURCES.SUPPORT,
         recordUsage: true,
       },
-    });
+      }),
+      SOCIAL_PACK_HARD_TIMEOUT_MS,
+    );
     if ("fail" in result) {
       fail = result.fail;
     } else {
@@ -202,7 +237,8 @@ export async function generateSocialSpecialDayPackage(input: {
   let text = "";
   let fail: SocialLlmFailClass | null = null;
   try {
-    const result = await invoke({
+    const result = await withSocialLlmHardTimeout(
+      invoke({
       role: "LITE_STREAM",
       model: await resolveProductModel("textEasy"),
       system: [
@@ -234,7 +270,9 @@ export async function generateSocialSpecialDayPackage(input: {
         source: AI_TOKEN_SOURCES.SUPPORT,
         recordUsage: true,
       },
-    });
+      }),
+      SOCIAL_PACK_HARD_TIMEOUT_MS,
+    );
     if ("fail" in result) {
       fail = result.fail;
     } else {
@@ -289,7 +327,8 @@ export async function generateSocialReply(input: {
   let text = "";
   let fail: SocialLlmFailClass | null = null;
   try {
-    const result = await invoke({
+    const result = await withSocialLlmHardTimeout(
+      invoke({
       role: "LITE_STREAM",
       model: await resolveProductModel("textEasy"),
       system: [
@@ -317,7 +356,9 @@ export async function generateSocialReply(input: {
         source: AI_TOKEN_SOURCES.SUPPORT,
         recordUsage: true,
       },
-    });
+      }),
+      SOCIAL_REPLY_HARD_TIMEOUT_MS,
+    );
     if ("fail" in result) {
       fail = result.fail;
     } else {

@@ -10,6 +10,7 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 import { generateImage, type InvokeLlmDeps } from "@/lib/kernel/ai/llm-gateway";
+import { withSocialLlmHardTimeout } from "@/lib/kernel/admin/social-generate";
 import { AI_TOKEN_SOURCES } from "@/lib/kernel/ai/sources";
 import { readR2MediaConfig, type R2MediaConfig, type R2MediaEnv } from "@/lib/media/r2-config";
 import { resolvePublicMediaUrl } from "@/lib/media/public-url";
@@ -18,6 +19,13 @@ import { hashPayload, R2_OBJECT_CACHE_CONTROL, signR2Request } from "@/lib/media
 /** Instagram dikey önerir; kare 1:1 güvenli varsayılandır. */
 export const SOCIAL_IMAGE_ASPECT_RATIO = "1:1";
 export const SOCIAL_IMAGE_OBJECT_PREFIX = "media/social";
+
+/**
+ * `timeoutMs` (90 sn) yalnız AbortSignal kurar; SDK/undici başlık beklerken
+ * takılırsa Inngest adımı platform limitine çarpar. Sert tavan `timeoutMs` +
+ * pay ile Promise.race — `social-generate` `withSocialLlmHardTimeout` deseni.
+ */
+const SOCIAL_IMAGE_HARD_TIMEOUT_MS = 105_000;
 
 export type SocialImageOutcome =
   | { ok: true; imageUrl: string; objectKey: string; model: string }
@@ -87,7 +95,10 @@ export async function generateSocialImage(
     };
   }
   const generate = deps.generateImageImpl ?? generateImage;
-  const image = await generate(
+  let image;
+  try {
+    image = await withSocialLlmHardTimeout(
+      generate(
     {
       role: "IMAGE_GEN",
       prompt,
@@ -107,7 +118,19 @@ export async function generateSocialImage(
       },
     },
     deps,
-  );
+      ),
+      SOCIAL_IMAGE_HARD_TIMEOUT_MS,
+    );
+  } catch (error) {
+    if (error instanceof Error && error.message === "social-llm-hard-timeout") {
+      return {
+        ok: false,
+        attempted: true,
+        reason: "Görsel üretimi sert zaman aşımına uğradı. Instagram yayını denenmez.",
+      };
+    }
+    throw error;
+  }
   const base64 = image?.dataBase64?.trim() ?? "";
   if (!image || !base64) {
     return { ok: false, attempted: true, reason: "Görsel sağlayıcısı çıktı vermedi. Instagram yayını denenmez." };
