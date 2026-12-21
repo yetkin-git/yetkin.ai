@@ -11,10 +11,8 @@ import {
   socialPlatformHourlyLimit,
   type SocialAutopublishGate,
 } from "@/lib/kernel/admin/social-policy";
-import {
-  readSocialSwitches,
-  SOCIAL_SETTINGS_ID,
-} from "@/lib/kernel/admin/social-settings";
+import { isSupabaseUserId } from "@/lib/kernel/auth/ids";
+import { readSocialSwitches } from "@/lib/kernel/admin/social-settings";
 import { ensureSpecialDayDrafts } from "@/lib/kernel/admin/social-special-day-produce";
 import { ensureAutonomousModuleDrafts } from "@/lib/kernel/admin/social-autopublish-produce";
 import {
@@ -75,17 +73,32 @@ export async function listDueSocialIdsForAutopublish(limit: number): Promise<str
 }
 
 /**
+ * Kuyruk `actor_user_id` CHECK'i yalnız süper yönetici UUID'si kabul eder
+ * (`social-engine` gibi etiketler Postgres 23514 → P2039 ile reddedilir).
+ * Cron aktörü `SUPER_ADMIN_USER_ID`'den gelir; tanımsız/geçersizse üretim
+ * fail-closed durur — sahte aktörle satır yazılmaz.
+ */
+function cronActorUserId(): string | null {
+  const id = process.env.SUPER_ADMIN_USER_ID?.trim() ?? "";
+  return isSupabaseUserId(id) ? id : null;
+}
+
+/**
  * Zamanlı yayın turundan önce: aktif özel gün + şalter açıksa taslak sağlanır.
  * `autopilot` açıkken (cron) satırlar onaylı + zamanı gelmiş yazılır — aynı turda
  * yayınlanır; panel tek tık çağrısı `autopilot` vermez, taslak insan onayında kalır.
- * Mükerrer mühür varsa sessizce çıkar. Actor: ayar satırı kimliği (cron).
+ * Mükerrer mühür varsa sessizce çıkar. Actor: `SUPER_ADMIN_USER_ID` (cron).
  */
 export async function ensureSpecialDayDraftsForAutopublish(): Promise<{
   applied: boolean;
   reason: string;
 }> {
+  const actorUserId = cronActorUserId();
+  if (!actorUserId) {
+    return { applied: false, reason: "actor_unconfigured" };
+  }
   const result = await ensureSpecialDayDrafts({
-    actorUserId: SOCIAL_SETTINGS_ID,
+    actorUserId,
     autopilot: true,
   });
   if (result.status === "created") {
@@ -107,9 +120,13 @@ export async function ensureAutonomousModuleDraftsForAutopublish(): Promise<{
   created: number;
   autoApproved: number;
 }> {
+  const actorUserId = cronActorUserId();
+  if (!actorUserId) {
+    return { applied: false, reason: "actor_unconfigured", module: null, created: 0, autoApproved: 0 };
+  }
   const switches = await readSocialSwitches();
   const result = await ensureAutonomousModuleDrafts({
-    actorUserId: SOCIAL_SETTINGS_ID,
+    actorUserId,
     switches,
   });
   return {

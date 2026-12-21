@@ -336,6 +336,10 @@ describe("cron ve kapı mühürleri", () => {
     );
     expect(hook).toContain("ensureAutonomousModuleDraftsForAutopublish");
     expect(hook).toContain("autopilot: true");
+    // actor_user_id CHECK'i UUID ister; cron SOCIAL_SETTINGS_ID yazamaz (P2039).
+    expect(hook).toContain("SUPER_ADMIN_USER_ID");
+    expect(hook).toContain("isSupabaseUserId");
+    expect(hook).not.toContain("actorUserId: SOCIAL_SETTINGS_ID");
   });
 
   it("üretilen taslak tipi doğrulamayı taşır (OVERCLAIM + publishTextIssue)", async () => {
