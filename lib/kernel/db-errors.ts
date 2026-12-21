@@ -58,6 +58,7 @@ export function isPrismaTransientConnectionError(error: unknown): boolean {
   const message = errorMessage(error);
   return (
     /\b(ECONNRESET|ECONNREFUSED|ETIMEDOUT|EPIPE|ENOTFOUND|P1017|P1001|P1008)\b/.test(message) ||
+    /Query read timeout/i.test(message) ||
     /connection terminated/i.test(message) ||
     /Client has encountered a connection error/i.test(message) ||
     /Connection terminated unexpectedly/i.test(message) ||

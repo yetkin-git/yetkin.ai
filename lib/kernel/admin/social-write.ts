@@ -4,7 +4,11 @@ import "server-only";
  * Sosyal kuyruk yazma. Operatör runbook: `.system_docs/ops/ops-sosyal.md`.
  */
 
-import { getPrisma, withPrismaTransientRetry } from "@/lib/kernel/db";
+import {
+  getPrisma,
+  prismaErrorLabel,
+  withPrismaTransientRetry,
+} from "@/lib/kernel/db";
 import {
   BadRequestError,
   ConflictError,
@@ -334,7 +338,7 @@ export async function createSocialDrafts(
     logEvent({
       level: "warn",
       event: "social.queue.write_failed",
-      errorName: error instanceof Error ? error.name : "Error",
+      errorName: prismaErrorLabel(error),
       reason: "draft_upsert",
       applied: false,
     });
@@ -453,7 +457,7 @@ export async function createAutonomousSocialDrafts(
     logEvent({
       level: "warn",
       event: "social.queue.write_failed",
-      errorName: error instanceof Error ? error.name : "Error",
+      errorName: prismaErrorLabel(error),
       reason: "autonomous_upsert",
       applied: false,
     });
@@ -574,7 +578,7 @@ export async function createSpecialDayDrafts(
     logEvent({
       level: "warn",
       event: "social.queue.write_failed",
-      errorName: error instanceof Error ? error.name : "Error",
+      errorName: prismaErrorLabel(error),
       reason: "special_day_upsert",
       applied: false,
     });

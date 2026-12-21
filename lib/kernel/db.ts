@@ -63,6 +63,25 @@ export const PRISMA_POOL_MAX_LIFETIME_SECONDS_SERVERLESS = 60;
 export const PRISMA_POOL_MAX_USES_SERVERLESS = 500;
 
 /**
+ * Ölü checkout'lu sokette Prisma sorgusu TCP timeout'una kadar (dakikalar)
+ * asılı kalıyordu — ensure-autonomous-module 5m12s'de düştü. pg `query_timeout`
+ * her sorguyu istemci tarafında keser ("Query read timeout"); gönderilmiş sorguda
+ * stream yok edilip havuz istemcisi düşer, kuyruktkı bekleyenler serbest kalır.
+ */
+export const PRISMA_QUERY_TIMEOUT_MS = 60_000;
+
+/** Eski havuz teardown'u checkout'taki zombi istemciyi bekleyebilir; sınırlı tutulur. */
+export const PRISMA_REFRESH_TEARDOWN_TIMEOUT_MS = 5_000;
+
+export function prismaQueryTimeoutMs(env: NodeJS.ProcessEnv = process.env): number {
+  const custom = env.PRISMA_QUERY_TIMEOUT_MS ? Number(env.PRISMA_QUERY_TIMEOUT_MS) : null;
+  if (custom && Number.isFinite(custom) && custom > 0) {
+    return Math.min(Math.max(Math.trunc(custom), 1_000), 300_000);
+  }
+  return PRISMA_QUERY_TIMEOUT_MS;
+}
+
+/**
  * Serverless ısınma. 400ms WASM+TLS soğuk izolatı false-circuit açardı.
  * Hobby 10s: 1.5s ısınma + 4×2s oda ≈ 9.5s.
  */
@@ -433,7 +452,7 @@ export async function refreshPrismaConnection(): Promise<void> {
     await slot.refreshing;
     return;
   }
-  slot.refreshing = (async () => {
+  const teardown = (async () => {
     const pool = slot.pool;
     const prisma = slot.prisma;
     slot.engineReady = undefined;
@@ -458,6 +477,15 @@ export async function refreshPrismaConnection(): Promise<void> {
       }
     }
   })();
+  // Checkout'taki zombi istemci pool.end()'i dakikalarca bekletebilir; slot zaten
+  // temizlendi, teardown arka planda bitsin — bekleyen ilk getPrisma() taze havuz açar.
+  // `refreshing`'in kendisi sınırlı: eşzamanlı bekleyenler de takılmaz.
+  slot.refreshing = Promise.race([
+    teardown,
+    new Promise<void>((resolve) =>
+      setTimeout(resolve, PRISMA_REFRESH_TEARDOWN_TIMEOUT_MS),
+    ),
+  ]);
   try {
     await slot.refreshing;
   } finally {
@@ -521,6 +549,8 @@ export function getPrisma(): PrismaClient {
       connectionString: normalizeRuntimeDatabaseUrl(url),
       // connection_limit — pg Pool.max; Prisma URL parametresi adapter yolunda yok.
       max: limits.max,
+      // Ölü sokette sorgu askıda kalmasın; "Query read timeout" ile kesilir.
+      query_timeout: prismaQueryTimeoutMs(),
       // pool_timeout — bağlantı beklerken milisaniye.
       connectionTimeoutMillis: limits.connectionTimeoutMillis,
       idleTimeoutMillis: limits.idleTimeoutMillis,
