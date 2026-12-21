@@ -4,7 +4,7 @@ import "server-only";
  * Sosyal kuyruk yazma. Operatör runbook: `.system_docs/ops/ops-sosyal.md`.
  */
 
-import { getPrisma } from "@/lib/kernel/db";
+import { getPrisma, withPrismaTransientRetry } from "@/lib/kernel/db";
 import {
   BadRequestError,
   ConflictError,
@@ -279,53 +279,65 @@ export async function createSocialDrafts(
     return { created: 0, skipped: [], disabled };
   }
   try {
-    await prisma.$transaction(async (tx) => {
-      for (const draft of writable) {
-        const existing = await tx.socialPostQueueItem.findFirst({
-          where: {
-            module: draft.module,
-            platform: draft.platform,
-            createdAt: { gte: dayStart },
-            status: { in: [...DRAFT_UPSERT_STATUSES] },
-          },
-          orderBy: { createdAt: "desc" },
-        });
-        if (existing) {
-          await tx.socialPostQueueItem.update({
-            where: { id: existing.id },
-            data: {
-              title: draft.title,
-              body: draft.body,
-              imagePrompt: draft.imagePrompt,
-              targetUrl: draft.targetUrl,
-              status: "DRAFT",
-              lastError: "",
-              actorUserId,
-              nextRetryAt: null,
-              attempts: 0,
-              autoApproved: false,
-              scheduledAt: null,
-              externalPostId: null,
-              publishedAt: null,
-            },
-          });
-        } else {
-          await tx.socialPostQueueItem.create({
-            data: {
-              module: draft.module,
-              platform: draft.platform,
-              title: draft.title,
-              body: draft.body,
-              imagePrompt: draft.imagePrompt,
-              targetUrl: draft.targetUrl,
-              status: "DRAFT",
-              actorUserId,
-            },
-          });
-        }
-      }
+    await withPrismaTransientRetry(() =>
+      prisma.$transaction(
+        async (tx) => {
+          for (const draft of writable) {
+            const existing = await tx.socialPostQueueItem.findFirst({
+              where: {
+                module: draft.module,
+                platform: draft.platform,
+                createdAt: { gte: dayStart },
+                status: { in: [...DRAFT_UPSERT_STATUSES] },
+              },
+              orderBy: { createdAt: "desc" },
+            });
+            if (existing) {
+              await tx.socialPostQueueItem.update({
+                where: { id: existing.id },
+                data: {
+                  title: draft.title,
+                  body: draft.body,
+                  imagePrompt: draft.imagePrompt,
+                  targetUrl: draft.targetUrl,
+                  status: "DRAFT",
+                  lastError: "",
+                  actorUserId,
+                  nextRetryAt: null,
+                  attempts: 0,
+                  autoApproved: false,
+                  scheduledAt: null,
+                  externalPostId: null,
+                  publishedAt: null,
+                },
+              });
+            } else {
+              await tx.socialPostQueueItem.create({
+                data: {
+                  module: draft.module,
+                  platform: draft.platform,
+                  title: draft.title,
+                  body: draft.body,
+                  imagePrompt: draft.imagePrompt,
+                  targetUrl: draft.targetUrl,
+                  status: "DRAFT",
+                  actorUserId,
+                },
+              });
+            }
+          }
+        },
+        { maxWait: 10_000, timeout: 20_000 },
+      ),
+    );
+  } catch (error) {
+    logEvent({
+      level: "warn",
+      event: "social.queue.write_failed",
+      errorName: error instanceof Error ? error.name : "Error",
+      reason: "draft_upsert",
+      applied: false,
     });
-  } catch {
     throw new ServiceUnavailableError("Sosyal masa yazılamadı.");
   }
   return { created: writable.length, skipped: [], disabled };
@@ -377,61 +389,77 @@ export async function createAutonomousSocialDrafts(
   if (writable.length === 0) {
     return { created: 0, autoApproved: 0, disabled };
   }
-  let created = 0;
-  let autoApproved = 0;
+  let written: { created: number; autoApproved: number };
   try {
-    await prisma.$transaction(async (tx) => {
-      for (const entry of writable) {
-        const { draft } = entry;
-        const existing = await tx.socialPostQueueItem.findFirst({
-          where: {
-            module: draft.module,
-            platform: draft.platform,
-            createdAt: { gte: dayStart },
-            status: { in: [...DRAFT_UPSERT_STATUSES] },
-          },
-          orderBy: { createdAt: "desc" },
-        });
-        // Zamanlanmış/onaylı mevcut satır korunur: otonom tur planı ezmez.
-        if (existing && (existing.autoApproved || existing.scheduledAt)) {
-          continue;
-        }
-        const data = {
-          title: draft.title,
-          body: draft.body,
-          imagePrompt: draft.imagePrompt,
-          targetUrl: draft.targetUrl,
-          status: "DRAFT" as const,
-          lastError: entry.lastError.slice(0, 500),
-          actorUserId,
-          nextRetryAt: null,
-          attempts: 0,
-          autoApproved: entry.autoApprove,
-          scheduledAt: entry.autoApprove ? now : null,
-          externalPostId: null,
-          publishedAt: null,
-        };
-        if (existing) {
-          await tx.socialPostQueueItem.update({ where: { id: existing.id }, data });
-        } else {
-          await tx.socialPostQueueItem.create({
-            data: {
-              module: draft.module,
-              platform: draft.platform,
-              ...data,
-            },
-          });
-        }
-        created += 1;
-        if (entry.autoApprove) {
-          autoApproved += 1;
-        }
-      }
+    // Sayaçlar transaction içinde tutulur: transient retry tüm callback'i yeniden
+    // koşar; dış sayaçlar iki kez artardı.
+    written = await withPrismaTransientRetry(() =>
+      prisma.$transaction(
+        async (tx) => {
+          let created = 0;
+          let autoApproved = 0;
+          for (const entry of writable) {
+            const { draft } = entry;
+            const existing = await tx.socialPostQueueItem.findFirst({
+              where: {
+                module: draft.module,
+                platform: draft.platform,
+                createdAt: { gte: dayStart },
+                status: { in: [...DRAFT_UPSERT_STATUSES] },
+              },
+              orderBy: { createdAt: "desc" },
+            });
+            // Zamanlanmış/onaylı mevcut satır korunur: otonom tur planı ezmez.
+            if (existing && (existing.autoApproved || existing.scheduledAt)) {
+              continue;
+            }
+            const data = {
+              title: draft.title,
+              body: draft.body,
+              imagePrompt: draft.imagePrompt,
+              targetUrl: draft.targetUrl,
+              status: "DRAFT" as const,
+              lastError: entry.lastError.slice(0, 500),
+              actorUserId,
+              nextRetryAt: null,
+              attempts: 0,
+              autoApproved: entry.autoApprove,
+              scheduledAt: entry.autoApprove ? now : null,
+              externalPostId: null,
+              publishedAt: null,
+            };
+            if (existing) {
+              await tx.socialPostQueueItem.update({ where: { id: existing.id }, data });
+            } else {
+              await tx.socialPostQueueItem.create({
+                data: {
+                  module: draft.module,
+                  platform: draft.platform,
+                  ...data,
+                },
+              });
+            }
+            created += 1;
+            if (entry.autoApprove) {
+              autoApproved += 1;
+            }
+          }
+          return { created, autoApproved };
+        },
+        { maxWait: 10_000, timeout: 20_000 },
+      ),
+    );
+  } catch (error) {
+    logEvent({
+      level: "warn",
+      event: "social.queue.write_failed",
+      errorName: error instanceof Error ? error.name : "Error",
+      reason: "autonomous_upsert",
+      applied: false,
     });
-  } catch {
     throw new ServiceUnavailableError("Sosyal masa yazılamadı.");
   }
-  return { created, autoApproved, disabled };
+  return { created: written.created, autoApproved: written.autoApproved, disabled };
 }
 
 /**
@@ -507,37 +535,49 @@ export async function createSpecialDayDrafts(
   const dayStart = socialDayStartUtc();
   let created = 0;
   try {
-    created = await prisma.$transaction(async (tx) => {
-      const existing = await tx.socialPostQueueItem.findFirst({
-        where: {
-          createdAt: { gte: dayStart },
-          status: { not: "ARCHIVED" },
-          imagePrompt: { contains: seal },
+    created = await withPrismaTransientRetry(() =>
+      prisma.$transaction(
+        async (tx) => {
+          const existing = await tx.socialPostQueueItem.findFirst({
+            where: {
+              createdAt: { gte: dayStart },
+              status: { not: "ARCHIVED" },
+              imagePrompt: { contains: seal },
+            },
+            select: { id: true },
+          });
+          if (existing) {
+            return 0;
+          }
+          for (const draft of writable) {
+            await tx.socialPostQueueItem.create({
+              data: {
+                module: draft.module,
+                platform: draft.platform,
+                title: draft.title,
+                body: draft.body,
+                imagePrompt: draft.imagePrompt,
+                targetUrl: draft.targetUrl,
+                status: "DRAFT",
+                actorUserId,
+                autoApproved: autoPublish,
+                scheduledAt,
+              },
+            });
+          }
+          return writable.length;
         },
-        select: { id: true },
-      });
-      if (existing) {
-        return 0;
-      }
-      for (const draft of writable) {
-        await tx.socialPostQueueItem.create({
-          data: {
-            module: draft.module,
-            platform: draft.platform,
-            title: draft.title,
-            body: draft.body,
-            imagePrompt: draft.imagePrompt,
-            targetUrl: draft.targetUrl,
-            status: "DRAFT",
-            actorUserId,
-            autoApproved: autoPublish,
-            scheduledAt,
-          },
-        });
-      }
-      return writable.length;
+        { maxWait: 10_000, timeout: 20_000 },
+      ),
+    );
+  } catch (error) {
+    logEvent({
+      level: "warn",
+      event: "social.queue.write_failed",
+      errorName: error instanceof Error ? error.name : "Error",
+      reason: "special_day_upsert",
+      applied: false,
     });
-  } catch {
     throw new ServiceUnavailableError("Özel gün taslağı yazılamadı.");
   }
   if (created === 0) {

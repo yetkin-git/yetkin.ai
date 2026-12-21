@@ -38,6 +38,7 @@ vi.mock("@/lib/kernel/db", () => ({
     socialPostQueueItem: queueItem,
     $transaction: (fn: (client: typeof tx) => Promise<unknown>) => fn(tx),
   }),
+  withPrismaTransientRetry: (work: () => Promise<unknown>) => work(),
 }));
 
 vi.mock("@/lib/kernel/admin/audit-log", () => ({
