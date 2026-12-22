@@ -9,6 +9,34 @@ export type ListingSyncStatus = "PENDING" | "SYNCED" | "FAILED";
 
 export type WebhookReceiptStatus = "APPLIED" | "STOCK_SHORT";
 
+/**
+ * Kurulum "Sonucu Gör" önizlemesi. Yalnız allowlist alanları taşır;
+ * token, sır veya kimlik bilgisi hiçbir zaman bu tiplere girmez.
+ */
+export type SetupOrderSample = {
+  orderNumber: string;
+  status: string | null;
+  placedAt: string | null;
+};
+
+export type SetupListingSample = {
+  name: string | null;
+  barcode: string | null;
+  /** Kuruş cinsinden fiyat; kanal fiyatı vermezse null. */
+  priceMinor: number | null;
+  stock: number | null;
+};
+
+export type SetupRemoteSamples = {
+  sampleOrders?: SetupOrderSample[];
+  sampleListings?: SetupListingSample[];
+};
+
+/** Uzak bağlantı doğrulaması. `preview` açıkken `samples` allowlist özetidir. */
+export type ConnectionVerifyResult =
+  | { ok: true; samples?: SetupRemoteSamples }
+  | { ok: false; error: string };
+
 export type MarketplaceCredentialRow = {
   id: string;
   storeId: string;

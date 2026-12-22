@@ -28,7 +28,7 @@ export default function PublicTalentLandingPage() {
               {copy.careerCta}
               <IconArrow className="h-3.5 w-3.5" />
             </LinkButton>
-            <LinkButton href="/vize" variant="outline" size="sm">
+            <LinkButton href="/career" variant="outline" size="sm">
               {CAREER_SEN.footnoteVerifyCta}
             </LinkButton>
             <LinkButton href="/career" variant="outline" size="sm">

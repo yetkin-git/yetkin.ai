@@ -114,7 +114,13 @@ export default async function HibeVitrinePage() {
               </>
             )}
           </div>
-        ) : null}
+        ) : (
+          <div className="mt-4 flex flex-wrap gap-2" data-hibe-price-fallback="">
+            <LinkButton href="/iletisim" variant="outline">
+              Fiyat listesi açıldığında haber ver
+            </LinkButton>
+          </div>
+        )}
       </section>
       {agencyPriceLabel ? (
         <section

@@ -157,6 +157,9 @@ export function MobilPreview({
             </>
           )}
         </div>
+        <p className="mt-2 text-xs leading-5 text-[var(--muted)]" data-mobil-publish-hint="">
+          Ücretsiz hesap aç — taslağın korunur, yayın paketini sonra seçersin.
+        </p>
         <div className="mt-4 flex flex-wrap gap-2 print:hidden" data-mobil-bridges="">
           <LinkButton href={websiteHref} variant="success" size="sm" data-mobil-website-handoff="">
             Aynı Bilgilerle Web Sitesi Kur

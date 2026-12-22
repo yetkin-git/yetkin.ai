@@ -27,6 +27,8 @@ type DeskOrder = {
   supplierForwardMode?: "MANUAL_ONE_CLICK" | "AUTO_ON_ORDER" | null;
   supplierForwardStatus?: "QUEUED" | "SENT" | "ACKED" | "FAILED" | null;
   supplierCargoTrackingCode?: string;
+  paymentPending?: boolean;
+  paymentStale?: boolean;
 };
 
 type DeskLabel = {
@@ -355,6 +357,16 @@ export function FulfillmentDesk({ storeId }: { storeId: string | null }) {
                         {order.customerName} · {order.totalLabel}
                       </p>
                       <p className="mt-1 text-xs">{order.items.map((item) => `${item.sku} ×${item.quantity}`).join(", ")}</p>
+                      {order.paymentPending ? (
+                        <p
+                          className={`mt-1 text-xs font-medium ${
+                            order.paymentStale ? "text-[var(--rose)]" : "text-amber-700"
+                          }`}
+                          data-payment-pending=""
+                        >
+                          Ödeme bekleniyor{order.paymentStale ? " · 48 saati geçti, ödenmezse iptal edilebilir" : ""}
+                        </p>
+                      ) : null}
                       {forwardBadge(order) ? (
                         <p
                           className={`mt-1 text-xs font-medium ${
@@ -385,7 +397,7 @@ export function FulfillmentDesk({ storeId }: { storeId: string | null }) {
                               : "Tedarikçiye İlet"}
                           </Button>
                         ) : null}
-                        {order.status === "NEW" ? (
+                        {order.status === "NEW" && !order.paymentPending ? (
                           <Button type="button" size="sm" disabled={pending} onClick={() => void markPrepared(order.id)}>
                             Hazırlandı işaretle
                           </Button>

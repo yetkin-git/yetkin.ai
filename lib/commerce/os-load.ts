@@ -18,6 +18,7 @@ import {
   fulfillmentStatusLabel,
   isFulfillmentChannel,
   isFulfillmentStatus,
+  isStaleUnpaidStorefrontOrder,
 } from "@/lib/commerce/fulfillment-rules";
 import { effectiveApprovedQty, effectiveSku } from "@/lib/commerce/stock-sync";
 import { selectVerifiedGrantRibbon } from "@/lib/commerce/grant-ribbon";
@@ -100,7 +101,8 @@ export async function loadOsCockpit(userId: string, preferredStoreId?: string | 
       select: { id: true, name: true, slug: true, planCode: true },
     });
     const pool = selectCockpitStore(stores, preferredStoreId);
-    const [products, channelRows, entries, receipts, fulfillmentOrders, channelEconomics] = await Promise.all([
+    const [products, channelRows, failedListingRows, entries, receipts, fulfillmentOrders, channelEconomics] =
+      await Promise.all([
       pool == null
         ? Promise.resolve([])
         : db.commerceProduct.findMany({
@@ -132,6 +134,13 @@ export async function loadOsCockpit(userId: string, preferredStoreId?: string | 
               lastError: true,
               lastSyncedAt: true,
             },
+          })
+        : Promise.resolve([]),
+      pool
+        ? db.commerceChannelListing.groupBy({
+            by: ["channel"],
+            where: { storeId: pool.id, syncStatus: "FAILED" },
+            _count: { _all: true },
           })
         : Promise.resolve([]),
       pool
@@ -217,6 +226,10 @@ export async function loadOsCockpit(userId: string, preferredStoreId?: string | 
       };
     });
 
+    const failedByChannel = new Map<string, number>();
+    for (const row of failedListingRows) {
+      failedByChannel.set(row.channel, row._count._all);
+    }
     const channels: OsChannelView[] = OS_CHANNEL_CATALOG.map((item) => {
       const row = channelRows.find((channel) => channel.kind === item.kind);
       return {
@@ -228,6 +241,7 @@ export async function loadOsCockpit(userId: string, preferredStoreId?: string | 
         hint: row?.apiKeyHint ?? "",
         lastError: row?.lastError ?? "",
         lastSyncedAt: row?.lastSyncedAt ? row.lastSyncedAt.toISOString() : null,
+        failedListings: failedByChannel.get(item.kind) ?? 0,
       };
     });
 
@@ -268,12 +282,20 @@ export async function loadOsCockpit(userId: string, preferredStoreId?: string | 
     const deskOrders: OsInboxView[] = fulfillmentOrders.map((row) => {
       const status = isFulfillmentStatus(row.status) ? row.status : "NEW";
       const open = status === "NEW" || status === "PREPARED";
+      const unpaidStorefront =
+        row.channel === "OWN_STORE" && status === "NEW"
+          ? isStaleUnpaidStorefrontOrder({ channel: row.channel, status, createdAt: row.createdAt })
+            ? "Ödeme bekleniyor · 48s+"
+            : "Ödeme bekleniyor"
+          : "";
       return {
         id: `ff:${row.id}`,
         kind: "ORDER" as const,
         channelLabel: isFulfillmentChannel(row.channel) ? fulfillmentChannelLabel(row.channel) : channelLabel(row.channel),
         title: `Sipariş ${row.externalOrderNo}`,
-        body: [row.customerName, fulfillmentStatusLabel(status)].filter((part) => part.length > 0).join(" · "),
+        body: [row.customerName, fulfillmentStatusLabel(status), unpaidStorefront]
+          .filter((part) => part.length > 0)
+          .join(" · "),
         priority: 0,
         orderStatus: status === "CANCELED" ? "CANCELLED" : open ? "OPEN" : null,
         messageStatus: null,

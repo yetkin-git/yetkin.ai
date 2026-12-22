@@ -4,6 +4,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@/generated/prisma/client";
 import {
   isPrismaPoolBusyError,
+  isPrismaTransactionClosedError,
   isPrismaTransientConnectionError,
 } from "@/lib/kernel/db-errors";
 import { preferIpv6ForDirectHost } from "@/lib/kernel/dns-ipv6-first";
@@ -504,6 +505,8 @@ function isPrismaWarmupRecoverableError(error: unknown): boolean {
 
 /**
  * Kopuk soket için bir kez taze havuz. P2024 (havuz dolu) yeniden denenmez.
+ * P2039/P2028 (transaction kapanmış/süresi dolmuş) havuz hatası değildir:
+ * atomik tx geri alındığı için taze transaction aynı istemcide koşulur.
  */
 export async function withPrismaTransientRetry<T>(work: () => Promise<T>): Promise<T> {
   let lastError: unknown;
@@ -512,7 +515,13 @@ export async function withPrismaTransientRetry<T>(work: () => Promise<T>): Promi
       return await work();
     } catch (error) {
       lastError = error;
-      if (!isPrismaTransientConnectionError(error) || attempt === PRISMA_TRANSIENT_RETRY_ATTEMPTS) {
+      if (attempt === PRISMA_TRANSIENT_RETRY_ATTEMPTS) {
+        throw error;
+      }
+      if (isPrismaTransactionClosedError(error)) {
+        continue;
+      }
+      if (!isPrismaTransientConnectionError(error)) {
         throw error;
       }
       await refreshPrismaConnection();

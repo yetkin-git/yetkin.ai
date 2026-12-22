@@ -221,6 +221,11 @@ export async function checkoutStorefrontBySlug(
   const customerPhone = normalizeTrMobilePhone(customerPhoneRaw) ?? customerPhoneRaw;
   const shippingAddress = textField(body.shippingAddress, 500);
   const email = textField(body.email, 160).toLowerCase();
+  const buyerCity = textField(body.city, 80);
+  const buyerIdentity = textField(body.identityNumber, 20).replace(/\s+/g, "");
+  if (buyerIdentity && !/^\d{10,11}$/.test(buyerIdentity)) {
+    return commerceFail(422, "Kimlik numarası 10 veya 11 haneli olmalı.");
+  }
   if (!customerName || customerName.length < 2) {
     return commerceFail(422, "Alıcı adı yaz.");
   }
@@ -258,6 +263,10 @@ export async function checkoutStorefrontBySlug(
   const pos = await getPrisma().commerceStorePosCredential.findUnique({ where: { storeId: store.id } });
   if (!pos || pos.status !== "CONNECTED") {
     return commerceFail(409, "Satıcı POS bağlantısı yok.");
+  }
+  // iyzico checkout formu alıcı şehri ve kimlik numarasını zorunlu tutar; uydurma değer gönderilmez.
+  if (pos.provider === "IYZICO" && (buyerCity.length < 2 || !buyerIdentity)) {
+    return commerceFail(422, "iyzico ödemesi için teslimat şehri ve kimlik numarası (TCKN/VKN) gerekli.");
   }
 
   const variantIds = [...new Set(draftLines.map((line) => line.variantId))];
@@ -509,21 +518,21 @@ export async function checkoutStorefrontBySlug(
         surname: surname.slice(0, 50),
         email,
         gsmNumber: customerPhone.startsWith("+") ? customerPhone : `+${customerPhone}`,
-        identityNumber: "11111111111",
+        identityNumber: buyerIdentity,
         registrationAddress: shippingAddress.slice(0, 200),
-        city: "Istanbul",
+        city: buyerCity,
         country: "Turkey",
         ip: userIp,
       },
       shippingAddress: {
         contactName: customerName.slice(0, 80),
-        city: "Istanbul",
+        city: buyerCity,
         country: "Turkey",
         address: shippingAddress.slice(0, 200),
       },
       billingAddress: {
         contactName: customerName.slice(0, 80),
-        city: "Istanbul",
+        city: buyerCity,
         country: "Turkey",
         address: shippingAddress.slice(0, 200),
       },

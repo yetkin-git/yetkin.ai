@@ -51,6 +51,8 @@ export type OsChannelView = {
   hint: string;
   lastError: string;
   lastSyncedAt: string | null;
+  /** `syncStatus=FAILED` ilan sayısı — sessiz senkron hatası rozeti. */
+  failedListings: number;
 };
 
 export type OsInboxView = {

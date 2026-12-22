@@ -62,6 +62,8 @@ type SkuRow = {
 
 type BriefPayload = {
   dayKey: string;
+  /** `syncStatus=FAILED` ilan sayısı — sessiz pazaryeri hatası sayacı. */
+  syncFailedListings: number;
   lossSkus: SkuRow[];
   thinSkus: SkuRow[];
   nearBreakEven: SkuRow[];
@@ -468,7 +470,7 @@ async function scanStoreSkus(storeId: string): Promise<BriefPayload> {
     HEPSIBURADA: hepsiburada,
     OWN_STORE: ownStore,
   };
-  const [ledgers, inventory] = await Promise.all([
+  const [ledgers, inventory, failedSyncListings] = await Promise.all([
     prisma.stockLedger.findMany({
       where: {
         storeId,
@@ -484,6 +486,9 @@ async function scanStoreSkus(storeId: string): Promise<BriefPayload> {
       select: { type: true, note: true, quantity: true, variantId: true, variant: { select: { productId: true } } },
       orderBy: { createdAt: "desc" },
       take: 500,
+    }),
+    prisma.commerceChannelListing.count({
+      where: { storeId, syncStatus: "FAILED" },
     }),
   ]);
   const rawMoves: RawCommerceMove[] = [
@@ -564,6 +569,7 @@ async function scanStoreSkus(storeId: string): Promise<BriefPayload> {
 
   return {
     dayKey,
+    syncFailedListings: failedSyncListings,
     lossSkus,
     thinSkus,
     nearBreakEven,
@@ -720,6 +726,9 @@ function summaryOf(payload: BriefPayload): string {
     `${payload.criticalStock.length} kritik stok.`,
     `Son 24 saat: ${payload.totals.returnedUnits} iade, ${payload.totals.cancelledUnits} iptal, etki ${formatTryMinor(payload.returnImpactMinor)}.`,
     `Satılabilir ${payload.netSellableQty} adet.`,
+    ...( (payload.syncFailedListings ?? 0) > 0
+      ? [`${payload.syncFailedListings} ilan senkron hatasında.`]
+      : []),
   ].join(" ");
 }
 
@@ -1103,6 +1112,7 @@ function sendBriefNotice(input: {
         summary: input.summaryText,
         lossSkuCount: input.payload.totals.lossSkuCount,
         criticalStockCount: input.payload.criticalStock.length,
+        syncFailedCount: input.payload.syncFailedListings ?? 0,
         panelPath: path,
       },
     });

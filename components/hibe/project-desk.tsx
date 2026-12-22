@@ -10,7 +10,11 @@ import { SmartTextarea } from "@/components/ui/smart-textarea";
 import { withRailApiVersion } from "@/lib/ui/rail-client-fetch";
 import type { GrantDetailsInput } from "@/lib/tezgah/grant/details-input";
 import type { GrantProjectReport } from "@/lib/tezgah/grant/types";
-import { isGrantInvestmentFocus } from "@/lib/yetkinhibe/grant-brief-axes";
+import {
+  isGrantInvestmentFocus,
+  isGrantNaceGroup,
+  isProvinceCode,
+} from "@/lib/yetkinhibe/grant-brief-axes";
 import type { GrantPrepPlanNote } from "@/lib/yetkinhibe/master-plan";
 import {
   HIBE_BUSINESS_KINDS,
@@ -42,6 +46,11 @@ export function HibeProjectDesk({
   seed,
   grantId,
   initialBusinessName = "",
+  initialBusinessKind = "",
+  initialProvinceCode = "",
+  initialNaceGroup = "",
+  initialEmployeeCount = "",
+  initialCompanyAgeYears = "",
   initialInvestmentFocus = "",
   initialProject = "",
   planNote = null,
@@ -51,6 +60,14 @@ export function HibeProjectDesk({
   seed: HibeAnalysisInput | null;
   grantId: string;
   initialBusinessName?: string;
+  /** URL'den gelen işletme türü. Kapalı liste dışı değer yok sayılır. */
+  initialBusinessKind?: string;
+  /** URL'den gelen il plaka kodu. Geçersizse boş kalır. */
+  initialProvinceCode?: string;
+  /** URL'den gelen NACE grubu. Geçersizse boş kalır. */
+  initialNaceGroup?: string;
+  initialEmployeeCount?: string;
+  initialCompanyAgeYears?: string;
   initialInvestmentFocus?: string;
   initialProject?: string;
   planNote?: GrantPrepPlanNote | null;
@@ -64,15 +81,28 @@ export function HibeProjectDesk({
 }) {
   const [businessName, setBusinessName] = useState(seed?.businessName || initialBusinessName);
   const [freelancerName, setFreelancerName] = useState("");
-  const [businessKind, setBusinessKind] = useState(seed?.businessKind ?? "kobi");
-  const [provinceCode, setProvinceCode] = useState(seed?.provinceCode ?? "");
-  const [naceGroup, setNaceGroup] = useState(seed?.naceGroup ?? "");
+  const [businessKind, setBusinessKind] = useState<HibeAnalysisInput["businessKind"]>(
+    seed?.businessKind ??
+      (HIBE_BUSINESS_KINDS.some((row) => row.id === initialBusinessKind)
+        ? (initialBusinessKind as HibeAnalysisInput["businessKind"])
+        : "kobi"),
+  );
+  const [provinceCode, setProvinceCode] = useState(
+    seed?.provinceCode ?? (isProvinceCode(initialProvinceCode) ? initialProvinceCode : ""),
+  );
+  const [naceGroup, setNaceGroup] = useState(
+    seed?.naceGroup ?? (isGrantNaceGroup(initialNaceGroup) ? initialNaceGroup : ""),
+  );
   const [investmentFocus, setInvestmentFocus] = useState(
     seed?.investmentFocus ??
       (isGrantInvestmentFocus(initialInvestmentFocus) ? initialInvestmentFocus : "makine_techizat"),
   );
-  const [employeeCount, setEmployeeCount] = useState(seed ? String(seed.employeeCount) : "");
-  const [companyAgeYears, setCompanyAgeYears] = useState(seed ? String(seed.companyAgeYears) : "");
+  const [employeeCount, setEmployeeCount] = useState(
+    seed ? String(seed.employeeCount) : /^\d{1,6}$/.test(initialEmployeeCount) ? initialEmployeeCount : "",
+  );
+  const [companyAgeYears, setCompanyAgeYears] = useState(
+    seed ? String(seed.companyAgeYears) : /^\d{1,3}$/.test(initialCompanyAgeYears) ? initialCompanyAgeYears : "",
+  );
   const [rdMaturityLevel, setRdMaturityLevel] = useState(seed?.rdMaturityLevel ?? "NONE");
   const [exportActive, setExportActive] = useState(seed?.exportActive ? "evet" : "hayir");
   const [patent, setPatent] = useState(seed?.hasPatentOrUtilityModel ? "evet" : "hayir");

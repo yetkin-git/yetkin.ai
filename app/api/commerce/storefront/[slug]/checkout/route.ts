@@ -1,7 +1,7 @@
 import { checkoutStorefrontBySlug } from "@/lib/commerce/storefront-pos/checkout";
 import { hashIdempotencyPayload, settleHttpIdempotency } from "@/lib/kernel/http/idempotency";
 import { readIdempotencyKey } from "@/lib/kernel/http/idempotency-key";
-import { jsonFail, jsonFromUnknown, jsonOk } from "@/lib/kernel/http/json";
+import { jsonFail, jsonFromUnknown } from "@/lib/kernel/http/json";
 import { createPrismaHttpIdempotencyStore } from "@/lib/kernel/http/prisma-idempotency-store";
 import { resolveRequestId } from "@/lib/kernel/http/request-id";
 import {

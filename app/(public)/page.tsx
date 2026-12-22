@@ -18,16 +18,7 @@ import {
 } from "lucide-react";
 import { SEN_VOICE } from "@/lib/copy/sen-voice";
 import { PAGE_SEO, pageMetadata } from "@/lib/copy/seo";
-import {
-  COMMERCE_TRUST_LINES,
-  PILOT_BODY,
-  PILOT_EMAIL_CTA,
-  PILOT_HEADLINE,
-  PILOT_WHATSAPP_CTA,
-} from "@/lib/copy/pilot-program";
-import { LEGAL_SUPPORT_MAILTO, LEGAL_WHATSAPP_HREF } from "@/lib/copy/legal-launch";
 import { Card } from "@/components/ui/card";
-import { buttonClassName } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
 import { JsonLd } from "@/components/seo/json-ld";
 import { LandingFaq } from "@/components/seo/landing-faq";
@@ -535,47 +526,6 @@ export default function PublicHomePage() {
                     </li>
                   );
                 })}
-            </ul>
-          </div>
-        </section>
-        <section
-          className="relative mt-10"
-          aria-labelledby="home-pilot-heading"
-          data-home-pilot=""
-        >
-          <div className="rounded-[var(--radius-card)] border border-emerald-200 bg-gradient-to-br from-emerald-50/70 via-white to-white p-5 sm:p-6">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-emerald-800">
-              Pilot programı
-            </p>
-            <h2
-              id="home-pilot-heading"
-              className="mt-1 text-lg font-semibold tracking-tight text-[var(--foreground)]"
-            >
-              {PILOT_HEADLINE}
-            </h2>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">{PILOT_BODY}</p>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <a href={LEGAL_SUPPORT_MAILTO} className={buttonClassName("primary", "sm")}>
-                {PILOT_EMAIL_CTA}
-              </a>
-              <a
-                href={LEGAL_WHATSAPP_HREF}
-                className={buttonClassName("outline", "sm")}
-                rel="noopener noreferrer"
-              >
-                {PILOT_WHATSAPP_CTA}
-              </a>
-            </div>
-            <ul className="mt-4 grid gap-1.5 border-t border-emerald-200/70 pt-3 sm:grid-cols-2">
-              {COMMERCE_TRUST_LINES.map((line) => (
-                <li
-                  key={line}
-                  className="flex items-start gap-2 text-xs leading-5 text-[var(--muted)]"
-                >
-                  <BadgeCheck aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                  <span>{line}</span>
-                </li>
-              ))}
             </ul>
           </div>
         </section>

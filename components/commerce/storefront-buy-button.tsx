@@ -43,6 +43,8 @@ export function StorefrontBuyButton({
   const [customerPhone, setCustomerPhone] = useState("");
   const [email, setEmail] = useState("");
   const [shippingAddress, setShippingAddress] = useState("");
+  const [city, setCity] = useState("");
+  const [identityNumber, setIdentityNumber] = useState("");
 
   async function startCheckout() {
     if (pending) {
@@ -69,6 +71,8 @@ export function StorefrontBuyButton({
             customerPhone: customerPhone.trim(),
             email: email.trim(),
             shippingAddress: shippingAddress.trim(),
+            city: city.trim(),
+            identityNumber: identityNumber.trim(),
           }),
         }),
       );
@@ -148,6 +152,26 @@ export function StorefrontBuyButton({
           maxLength={500}
           onChange={(event) => setShippingAddress(event.target.value)}
         />
+      </div>
+      <div>
+        <Label htmlFor={`buy-city-${line.variantId}`}>Şehir</Label>
+        <Input
+          id={`buy-city-${line.variantId}`}
+          value={city}
+          maxLength={80}
+          onChange={(event) => setCity(event.target.value)}
+        />
+      </div>
+      <div>
+        <Label htmlFor={`buy-identity-${line.variantId}`}>Kimlik no (TCKN/VKN)</Label>
+        <Input
+          id={`buy-identity-${line.variantId}`}
+          value={identityNumber}
+          maxLength={20}
+          inputMode="numeric"
+          onChange={(event) => setIdentityNumber(event.target.value)}
+        />
+        <p className="mt-1 text-xs text-[var(--muted)]">iyzico ile ödemede zorunlu; 10-11 haneli.</p>
       </div>
       {error ? <p className="text-sm text-[var(--danger)]">{error}</p> : null}
       <div className="flex flex-wrap gap-2">

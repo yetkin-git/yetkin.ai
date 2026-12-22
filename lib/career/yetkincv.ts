@@ -29,6 +29,15 @@ export {
 export const YETKINCV_PASS_SCORE = 70 as const;
 
 /**
+ * Serbest akışın (kariyer kartı, ücretli yayın, uzman dizini, iş eşleştirme)
+ * okuyabildiği mühür rol anahtarları. Kurumsal başvuru sınavı `corporate` mührü
+ * basar; serbest listeye girmediği için kamu/yayın yüzeylerine sızamaz.
+ */
+export const YETKINCV_PUBLIC_ROLE_KEYS = YETKINCV_ROLES.map((row) => row.id).filter(
+  (id) => id !== "corporate",
+) as YetkinCvRoleId[];
+
+/**
  * Kamuya açık kart ve uzman dizini için tek görünürlük kuralı: ücretli yayın **ve**
  * baraj üstü puan. Baraj altı mühür, yayın satın alınmış olsa bile kamuya açılmaz
  * (ANAYASA A4: başarı kanıtı baraj geçilmeden sunulamaz).

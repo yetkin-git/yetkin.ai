@@ -43,7 +43,7 @@ export default async function TezgahPage({
           <div className="flex items-end justify-between gap-3 print:hidden">
             <PageHeader
               eyebrow="Tezgâh"
-              title={firstVisit ? "İlk çıktını al — tek alan yeter" : "Dakikalar içinde kullanıma hazır çıktı"}
+              title={firstVisit ? "Tezgâh — İlk çıktını al, tek alan yeter" : "Tezgâh — Dakikalar içinde kullanıma hazır çıktı"}
               tight
               className="min-w-0"
             />

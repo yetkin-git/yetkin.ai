@@ -25,6 +25,7 @@ export default async function HostedSitesPage() {
     redirect(buildCitizenLoginHref("/tezgah/sitelerim"));
   }
   const board = await loadHostedOwnerBoard(session.id);
+  const nowMs = new Date().getTime();
   return (
     <RoomFrame className="space-y-3">
       <div className="print:hidden">
@@ -43,7 +44,7 @@ export default async function HostedSitesPage() {
         description="Sitelerini yayına al, özel alan adı bağla ve sohbetle güncelle."
         tight
       />
-      <HostedSitesPanel board={board} />
+      <HostedSitesPanel board={board} nowMs={nowMs} />
     </RoomFrame>
   );
 }

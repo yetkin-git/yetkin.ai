@@ -195,7 +195,10 @@ describe("Faz 2 SEO — sözlük ve rehber yollarının SSOT'u", () => {
     expect(existsSync(join(ROOT, "app/(public)/sozluk/page.tsx"))).toBe(true);
     expect(existsSync(join(ROOT, "app/(public)/tetkik/page.tsx"))).toBe(true);
     expect(existsSync(join(ROOT, "app/(public)/pazaryeri-kar-hesaplama/page.tsx"))).toBe(true);
-    expect(existsSync(join(ROOT, "app/(public)/uzmanlar/page.tsx"))).toBe(true);
+    // `/uzmanlar` tek doğruluk kaynağı `next.config.ts` 308 kuralıdır; sayfa diskte yoktur.
+    const nextConfig = readFileSync(join(ROOT, "next.config.ts"), "utf8");
+    expect(nextConfig).toContain('source: "/uzmanlar"');
+    expect(nextConfig).toContain('destination: "https://yetkin.ai/career/vitrin"');
     expect(existsSync(join(ROOT, "app/(public)/career/vitrin/page.tsx"))).toBe(true);
   });
 });

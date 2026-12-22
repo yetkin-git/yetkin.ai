@@ -10,6 +10,13 @@ function programText(program: GrantEligibleProgram): string {
     `${program.sourceLabel} — ${program.title}`,
     program.officialInfoUrl.startsWith("https://") ? program.officialInfoUrl : "",
     ...catalogFigureLines(program),
+    ...(program.deadlineLabel ? [program.deadlineLabel] : []),
+    ...(program.requiredDocuments && program.requiredDocuments.length > 0
+      ? [
+          "Hazırlanacak Belgeler",
+          ...program.requiredDocuments.map((doc) => `- ${doc}`),
+        ]
+      : []),
     ...program.criteria.map((row) => `${row.passed ? "Geçti" : "Kaldı"}: ${row.label}`),
   ]
     .filter((line) => line.length > 0)

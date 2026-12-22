@@ -1,4 +1,6 @@
 /** Hepsiburada liste ve sipariş kapısı. Kimlik Basic `apiKey:apiSecret`, satıcı numarası yoldadır. */
+import type { ConnectionVerifyResult } from "@/lib/commerce/marketplace-types";
+
 export const HEPSIBURADA_LISTING_BASE = "https://listing-external.hepsiburada.com";
 
 export const HEPSIBURADA_OMS_BASE = "https://oms-external.hepsiburada.com";
@@ -235,7 +237,9 @@ export async function verifyHepsiburadaConnection(input: {
   fetchImpl?: HepsiburadaFetch;
   baseUrl?: string;
   now?: Date;
-}): Promise<{ ok: true } | { ok: false; error: string }> {
+  /** true ise doğrulama sonrası aynı yanıttan en fazla 3 sipariş özeti çıkarılır. */
+  preview?: boolean;
+}): Promise<ConnectionVerifyResult> {
   const fetchImpl = input.fetchImpl ?? fetch;
   const base = (input.baseUrl ?? HEPSIBURADA_OMS_BASE).replace(/\/$/, "");
   const end = (input.now ?? new Date()).getTime();
@@ -243,7 +247,7 @@ export async function verifyHepsiburadaConnection(input: {
     begindate: new Date(end - 60 * 60 * 1000).toISOString(),
     enddate: new Date(end).toISOString(),
     offset: "0",
-    limit: "1",
+    limit: input.preview ? "5" : "1",
   });
   try {
     const response = await fetchImpl(`${base}${hepsiburadaOrdersPath(input.merchantId)}?${query.toString()}`, {
@@ -257,7 +261,18 @@ export async function verifyHepsiburadaConnection(input: {
     if (!response.ok) {
       return { ok: false, error: "Hepsiburada bağlantısı doğrulanamadı." };
     }
-    return { ok: true };
+    if (!input.preview) {
+      return { ok: true };
+    }
+    const json: unknown = await response.json().catch(() => null);
+    const sampleOrders = readHepsiburadaOrderPackages(json)
+      .slice(0, 3)
+      .map((pkg) => ({
+        orderNumber: pkg.orderNumber,
+        status: pkg.status,
+        placedAt: null,
+      }));
+    return sampleOrders.length > 0 ? { ok: true, samples: { sampleOrders } } : { ok: true };
   } catch {
     return { ok: false, error: "Hepsiburada bağlantısı kurulamadı." };
   }

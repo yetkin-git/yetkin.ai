@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { PublicTalentBoard } from "@/components/career/public-talent-board";
 import { TalentContactGate } from "@/components/career/talent-contact-form";
 import { YetkinCvCard } from "@/components/career/yetkincv-card";
@@ -279,26 +280,9 @@ export default async function PublicTalentPage({
   }
 
   if (resolution.status === "missing") {
-    return (
-      <main className="relative mx-auto max-w-3xl px-6 pb-20 pt-16">
-        <div className="relative space-y-6">
-          <LegalBackToHome />
-          <h1 className="text-3xl font-semibold tracking-tight">{copy.missing}</h1>
-          <Card>
-            <p className="break-all font-mono text-xs">{id}</p>
-            <p className="mt-3">{copy.missingBody}</p>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <LinkButton href="/vize" variant="outline" size="sm">
-                {CAREER_SEN.footnoteVerifyCta}
-              </LinkButton>
-              <LinkButton href="/career" variant="outline" size="sm">
-                {copy.academyCta}
-              </LinkButton>
-            </div>
-          </Card>
-        </div>
-      </main>
-    );
+    // Kayıt yoksa soft-404 yerine not-found yüzeyi. Kenar kapısı (`proxy`)
+    // `/ilan/[slug]` ile aynı politikayla gerçek HTTP 404'ü önceden basar.
+    notFound();
   }
 
   await recordPublicTalentCardHit();

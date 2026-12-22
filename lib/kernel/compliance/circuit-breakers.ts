@@ -87,11 +87,12 @@ export function isKurumsalOpsPage(pathname: string): boolean {
   return normalizeCircuitPathname(pathname) === KURUMSAL_OPS_PAGE_PATH;
 }
 
-/** Marka alias — next.config canlı odaya rewrite etmez; kenar 410. */
+/** Marka alias — next.config canlı odaya rewrite etmez; kenar 410. `/ogren` eski Akademi antresiydi; donmuş Akademi yüzeyiyle aynı sinyali verir. */
 export const FROZEN_SHELL_PAGE_ALIASES = [
   "/yetkinx",
   "/corporate",
   "/market",
+  "/ogren",
 ] as const;
 
 /** 410 sayfası / breadcrumb etiketi. Nav ve VERTICAL_ROOMS taşımaz. Kurumsal canlıdır. */

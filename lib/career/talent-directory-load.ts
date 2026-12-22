@@ -1,6 +1,6 @@
 import "server-only";
 
-import { YETKINCV_PASS_SCORE } from "@/lib/career/yetkincv";
+import { YETKINCV_PASS_SCORE, YETKINCV_PUBLIC_ROLE_KEYS } from "@/lib/career/yetkincv";
 import { YETKINCV_ROLES, YETKINCV_VERTICALS } from "@/lib/career/yetkincv-options";
 import {
   emptyTalentDirectory,
@@ -78,7 +78,7 @@ export async function loadTalentDirectory(query: {
     // K-min sayfa diliminden önce uygulanır: önce üst sınırlı küme, filtre,
     // eşik, sonra sayfa. `skip` sorguya girmez.
     const seals = await prisma.yetkinCvSeal.findMany({
-      where: { sealedPublication: true, score: { gte: YETKINCV_PASS_SCORE } },
+      where: { sealedPublication: true, score: { gte: YETKINCV_PASS_SCORE }, roleKey: { in: YETKINCV_PUBLIC_ROLE_KEYS } },
       orderBy: { issuedAt: "desc" },
       take: TALENT_DIRECTORY_TAKE_MAX,
       select: {

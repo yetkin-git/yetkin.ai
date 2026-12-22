@@ -71,6 +71,35 @@ export default async function MagazamChannelsPage({ params }: { params: Promise<
           </LinkButton>
         </div>
       </section>
+      <section
+        className="rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface-muted)] p-4"
+        aria-labelledby="channels-os-only-title"
+      >
+        <p id="channels-os-only-title" className="text-sm font-semibold">
+          {copy.channelsOsOnlyTitle}
+        </p>
+        <p className="mt-1 text-sm leading-6 text-[var(--muted)]">{copy.channelsOsOnlyBody}</p>
+        <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+          <li className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3">
+            <p className="text-sm font-semibold">Amazon TR</p>
+            <p className="mt-1 text-xs leading-5 text-[var(--muted)]">
+              SP-API kimliği ve sipariş/stok eşitlemesi Operasyon OS kanallar sekmesinde.
+            </p>
+            <LinkButton href={cockpitHref(channelsOsHref)} size="sm" variant="outline" className="mt-2">
+              {copy.channelsOsOnlyCta}
+            </LinkButton>
+          </li>
+          <li className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3">
+            <p className="text-sm font-semibold">N11</p>
+            <p className="mt-1 text-xs leading-5 text-[var(--muted)]">
+              API anahtarı ve ilan eşitlemesi Operasyon OS kanallar sekmesinde.
+            </p>
+            <LinkButton href={cockpitHref(channelsOsHref)} size="sm" variant="outline" className="mt-2">
+              {copy.channelsOsOnlyCta}
+            </LinkButton>
+          </li>
+        </ul>
+      </section>
       <div className="grid gap-6 lg:grid-cols-2">
         <ChannelDesk
           storeId={store.value.id}

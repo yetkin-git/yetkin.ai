@@ -68,6 +68,24 @@ export function isPrismaTransientConnectionError(error: unknown): boolean {
 }
 
 /**
+ * P2039 / P2028 — interaktif transaction kapanmış, süresi dolmuş ya da
+ * soketi koptu. Transaction atomiktir (tamamı geri alınır); aynı istemcide
+ * bir kez yeniden koşmak güvenlidir. Soket hatası değildir: havuz yenilenmez.
+ */
+export function isPrismaTransactionClosedError(error: unknown): boolean {
+  const codes = walkCodes(error);
+  if (codes.includes("P2039") || codes.includes("P2028")) {
+    return true;
+  }
+  const message = errorMessage(error);
+  return (
+    /\bP2039\b/.test(message) ||
+    /\bP2028\b/.test(message) ||
+    /Transaction API error:[\s\S]*(expired|closed|not found)/i.test(message)
+  );
+}
+
+/**
  * P2002 / PG 23505 — unique. Aynı satırı yeniden yazmak 500 değildir; mevcut satır okunur.
  */
 export function isPrismaUniqueViolation(error: unknown): boolean {

@@ -27,7 +27,7 @@ describe("YetkinCV stüdyo tedavisi — hunisi, koç ve dürüst yüzey", () => 
   });
 
   it("misafir hero test başlatır, doğrulama ikincildir", () => {
-    expect(CAREER_SEN.publicRoom.title).toBe("Yapay Zekâ CV Stüdyosu ve Doğrulanmış Yetkinlik Kartı");
+    expect(CAREER_SEN.publicRoom.title).toBe("YetkinCV — Yapay Zekâ CV Stüdyosu ve Doğrulanmış Yetkinlik Kartı");
     expect(CAREER_SEN.publicRoom.examCta).toBe("Ücretsiz Yetkinlik Testini Başlat");
     expect(CAREER_SEN.publicRoom.examHref).toBe("/login?next=%2Fcareer%23yetkincv");
     expect(CAREER_SEN.publicRoom.verifyCta).toBe("Sertifika Doğrula");

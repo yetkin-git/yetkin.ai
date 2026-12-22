@@ -7,7 +7,8 @@ import { clipFormSnapshot, readFormSnapshot } from "@/lib/tezgah/form-snapshot";
 
 const DRAFT_PREFIX = "tezgah:draft:";
 const OUTPUTS_KEY = "tezgah:guest-outputs";
-const MAX_OUTPUTS = 6;
+export const MAX_GUEST_OUTPUTS = 6;
+const MAX_OUTPUTS = MAX_GUEST_OUTPUTS;
 const CONTENT_CAP = 80_000;
 
 export type GuestLocalOutput = {
@@ -28,6 +29,29 @@ function storage(): Storage | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * Misafir çıktıları sekme kapanınca kaybolmasın diye `localStorage`'da durur;
+ * `localStorage` kapalıysa (gizli mod, kota) `sessionStorage`'a düşer.
+ * `outputsBoxes()` localStorage'u öne, sessionStorage'u yedek olarak listeler.
+ */
+function outputsBoxes(): Storage[] {
+  if (typeof window === "undefined") {
+    return [];
+  }
+  const boxes: Storage[] = [];
+  try {
+    boxes.push(window.localStorage);
+  } catch {
+    // erişilemez
+  }
+  try {
+    boxes.push(window.sessionStorage);
+  } catch {
+    // erişilemez
+  }
+  return boxes;
 }
 
 export function readTezgahDraft(toolId: string): Record<string, string> | null {
@@ -57,7 +81,16 @@ export function writeTezgahDraft(toolId: string, values: Record<string, string>)
 }
 
 export function readGuestOutputs(): GuestLocalOutput[] {
-  const raw = storage()?.getItem(OUTPUTS_KEY);
+  for (const box of outputsBoxes()) {
+    const rows = parseGuestOutputs(box.getItem(OUTPUTS_KEY));
+    if (rows.length > 0) {
+      return rows;
+    }
+  }
+  return [];
+}
+
+function parseGuestOutputs(raw: string | null): GuestLocalOutput[] {
   if (!raw) {
     return [];
   }
@@ -90,9 +123,8 @@ export function rememberGuestOutput(input: {
   values: Record<string, string>;
   outputContent: string;
 }): GuestLocalOutput | null {
-  const box = storage();
   const outputContent = input.outputContent.replace(/\u0000/g, "").trim().slice(0, CONTENT_CAP);
-  if (!box || !outputContent) {
+  if (!outputContent) {
     return null;
   }
   const row: GuestLocalOutput = {
@@ -103,19 +135,37 @@ export function rememberGuestOutput(input: {
     outputContent,
     createdAt: new Date().toISOString(),
   };
-  const next = [row, ...readGuestOutputs()].slice(0, MAX_OUTPUTS);
-  try {
-    box.setItem(OUTPUTS_KEY, JSON.stringify(next));
-  } catch {
+  const next = JSON.stringify([row, ...readGuestOutputs()].slice(0, MAX_OUTPUTS));
+  let storedIn: Storage | null = null;
+  for (const box of outputsBoxes()) {
+    try {
+      box.setItem(OUTPUTS_KEY, next);
+      storedIn = box;
+      break;
+    } catch {
+      // Kota doluysa sıradaki depoya düş.
+    }
+  }
+  if (!storedIn) {
     return null;
+  }
+  // localStorage'a yazıldıysa eski oturum kopyası gölgelemesin.
+  try {
+    if (storedIn === window.localStorage) {
+      window.sessionStorage.removeItem(OUTPUTS_KEY);
+    }
+  } catch {
+    // Temizlenemezse okuma localStorage'dan geldiği için zararsız.
   }
   return row;
 }
 
 export function clearGuestOutputs(): void {
-  try {
-    storage()?.removeItem(OUTPUTS_KEY);
-  } catch {
-    // Silinemezse bir sonraki oturumda yeniden denenir.
+  for (const box of outputsBoxes()) {
+    try {
+      box.removeItem(OUTPUTS_KEY);
+    } catch {
+      // Silinemezse bir sonraki oturumda yeniden denenir.
+    }
   }
 }

@@ -1,5 +1,10 @@
 import type { SessionUser } from "@/lib/kernel/auth/ids";
 import { jsonFail, jsonFromUnknown, jsonOk } from "@/lib/kernel/http/json";
+import {
+  applyHttpRateLimit,
+  HTTP_RATE_LIMITS,
+  rateLimitedJsonResponse,
+} from "@/lib/kernel/security/http-rate-limit";
 import { resolveRequestId } from "@/lib/kernel/http/request-id";
 import type { MarketplaceRepository } from "@/lib/commerce/marketplace-repository";
 import type { CommerceRepository } from "@/lib/commerce/repository";
@@ -70,6 +75,14 @@ export async function postSetupRoute(deps: SetupHandlerDeps, request: Request, s
     }
     const svc = serviceDeps(deps);
     const action = body.action;
+    // scan ve activate pazaryerine gerçek GET atar; kullanıcı başına tavan
+    // (kenar IP kovası matchEdgeRateLimit'te ayrıca uygulanır).
+    if (action === "scan" || action === "activate") {
+      const limited = await applyHttpRateLimit(request, HTTP_RATE_LIMITS.commerceSetupScanUser, user.id);
+      if (!limited.allowed) {
+        return rateLimitedJsonResponse(limited, request);
+      }
+    }
     if (action === "scan") {
       return respond(
         await scanChannelSetup(svc, user.id, storeId, body.channel, body.credentials),

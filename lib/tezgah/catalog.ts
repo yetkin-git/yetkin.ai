@@ -134,7 +134,7 @@ export const TEZGAH_TEMPLATE_PAID_LEVEL_MESSAGE =
   "Standart ve Kurumsal HTML/ZIP indirmesi satın almayla açılır: 30 günlük Tezgâh Pro erişimi veya tekil üretim kredisi gerekir. Filigranlı önizleme ücretsizdir. Basit seviyede önizleme ücretsizdir.";
 
 export const TEZGAH_TEMPLATE_DOWNLOAD_NOTE =
-  "Önizleme ücretsizdir. HTML ve ZIP dosyalarını indirmek 1 üretim hakkı veya kredisi harcar.";
+  "Önizleme tam siteyi gösterir; temiz HTML, ZIP ve rehber paketi indirmek üretim hakkı ister.";
 
 export const TEZGAH_CREDIT_PACK_SIZE = 10;
 

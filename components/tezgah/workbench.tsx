@@ -76,6 +76,7 @@ import { TEZGAH_DESK_GROUPS, TEZGAH_START_LINE, TEZGAH_START_TOOL } from "@/lib/
 import { TEZGAH_EXAMPLES } from "@/lib/tezgah/examples";
 import { clipFormSnapshot } from "@/lib/tezgah/form-snapshot";
 import {
+  MAX_GUEST_OUTPUTS,
   clearGuestOutputs,
   readGuestOutputs,
   readTezgahDraft,
@@ -375,10 +376,6 @@ function fieldIssue(field: TezgahField, values: Record<string, string>): string 
     if (!value) {
       return null;
     }
-    const lines = value
-      .split(/\r?\n/)
-      .map((line) => line.trim())
-      .filter((line) => line.length > 0);
     return describeDukkanPackagesIssue(value);
   }
   if (field.name === "faq") {
@@ -1251,6 +1248,7 @@ export function TezgahWorkbench({
   const [outputId, setOutputId] = useState<string | null>(null);
   const [history, setHistory] = useState<TezgahHistoryItem[]>([]);
   const [historyCursor, setHistoryCursor] = useState<string | null>(null);
+  const [guestLimitNote, setGuestLimitNote] = useState("");
   const [handoff, setHandoff] = useState<TetkikHandoff | null>(null);
   const [pro, setPro] = useState<ProStudioPack | null>(null);
   const [studio, setStudio] = useState<StudioPhotoDelivery | null>(null);
@@ -1369,14 +1367,18 @@ export function TezgahWorkbench({
     if (!toolFields) {
       return;
     }
-    const snapshot: Record<string, string> = {};
-    for (const field of toolFields.fields) {
-      const value = values[field.name];
-      if (value?.trim()) {
-        snapshot[field.name] = value;
+    // Her tuş vuruşunda sessionStorage stringify yapmamak için kısa debounce.
+    const timer = window.setTimeout(() => {
+      const snapshot: Record<string, string> = {};
+      for (const field of toolFields.fields) {
+        const value = values[field.name];
+        if (value?.trim()) {
+          snapshot[field.name] = value;
+        }
       }
-    }
-    writeTezgahDraft(toolId, snapshot);
+      writeTezgahDraft(toolId, snapshot);
+    }, 400);
+    return () => window.clearTimeout(timer);
   }, [toolId, values]);
 
   useEffect(() => {
@@ -1393,6 +1395,11 @@ export function TezgahWorkbench({
         if (!cancelled) {
           setHistory(local);
           setHistoryCursor(null);
+          setGuestLimitNote(
+            local.length >= MAX_GUEST_OUTPUTS
+              ? `Son ${MAX_GUEST_OUTPUTS} çıktı saklanır; yenisini üretirsen en eskisi düşer, kaybetmemek için hesabına kaydet.`
+              : "",
+          );
         }
         return;
       }
@@ -1437,11 +1444,23 @@ export function TezgahWorkbench({
           }));
           setHistory([...localLeft, ...body.data.outputs]);
           setHistoryCursor(body.data.nextCursor ?? null);
+          const left = readGuestOutputs().length;
+          setGuestLimitNote(
+            left >= MAX_GUEST_OUTPUTS
+              ? `Son ${MAX_GUEST_OUTPUTS} çıktı saklanır; yenisini üretirsen en eskisi düşer, kaybetmemek için hesabına kaydet.`
+              : "",
+          );
         }
       } catch {
         if (!cancelled) {
+          const localRows = readGuestOutputs();
+          setGuestLimitNote(
+            localRows.length >= MAX_GUEST_OUTPUTS
+              ? `Son ${MAX_GUEST_OUTPUTS} çıktı saklanır; yenisini üretirsen en eskisi düşer, kaybetmemek için hesabına kaydet.`
+              : "",
+          );
           setHistory(
-            readGuestOutputs().map((row) => ({
+            localRows.map((row) => ({
               id: row.id,
               toolKey: row.toolKey,
               title: row.title,
@@ -1688,8 +1707,14 @@ export function TezgahWorkbench({
     if (!saved) {
       return;
     }
+    const kept = readGuestOutputs();
+    setGuestLimitNote(
+      kept.length >= MAX_GUEST_OUTPUTS
+        ? `Son ${MAX_GUEST_OUTPUTS} çıktı saklanır; yenisini üretirsen en eskisi düşer, kaybetmemek için hesabına kaydet.`
+        : "",
+    );
     setHistory(
-      readGuestOutputs().map((row) => ({
+      kept.map((row) => ({
         id: row.id,
         toolKey: row.toolKey,
         title: row.title,
@@ -2468,6 +2493,11 @@ export function TezgahWorkbench({
           </>
         )}
       </div>
+      {guestLimitNote ? (
+        <p className="mt-2 text-xs leading-5 text-[var(--muted)] print:hidden" data-tezgah-guest-limit="">
+          {guestLimitNote}
+        </p>
+      ) : null}
       <TezgahHistoryDrawer
         items={history}
         nextCursor={historyCursor}

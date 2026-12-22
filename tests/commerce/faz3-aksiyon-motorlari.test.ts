@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   variantFindMany: vi.fn(),
   variantCreate: vi.fn(),
   listingUpdateMany: vi.fn(),
+  listingCount: vi.fn(),
   inventoryFindMany: vi.fn(),
   publishPush: vi.fn(),
   briefFindUnique: vi.fn(),
@@ -56,7 +57,7 @@ vi.mock("@/lib/kernel/db", () => ({
         update: mocks.variantUpdate,
         create: mocks.variantCreate,
       },
-      commerceChannelListing: { updateMany: mocks.listingUpdateMany },
+      commerceChannelListing: { updateMany: mocks.listingUpdateMany, count: mocks.listingCount },
       commerceDailyBrief: { findUnique: mocks.briefFindUnique, create: mocks.briefCreate },
       commerceProfitAction: { findFirst: mocks.actionFindFirst, update: mocks.actionUpdate },
       commerceInboxEntry: { create: mocks.inboxCreate },
@@ -91,6 +92,7 @@ beforeEach(() => {
   mocks.tariffFindMany.mockResolvedValue([]);
   mocks.ledgerFindMany.mockResolvedValue([]);
   mocks.inventoryFindMany.mockResolvedValue([]);
+  mocks.listingCount.mockResolvedValue(0);
   mocks.transaction.mockImplementation(async (fn: (tx: unknown) => unknown) => {
     const { getPrisma } = await import("@/lib/kernel/db");
     return fn(getPrisma());

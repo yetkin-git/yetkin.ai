@@ -93,6 +93,9 @@ export function commerceBriefMailBody(notice: CitizenNotice): string {
     "",
     `Zarar eden SKU: ${brief.lossSkuCount}`,
     `Kritik stok: ${brief.criticalStockCount}`,
+    ...(brief.syncFailedCount && brief.syncFailedCount > 0
+      ? [`Senkron hatası: ${brief.syncFailedCount} ilan`]
+      : []),
     "",
     `${copy.panelLabel}: ${appOrigin()}${panelPathOf(notice)}`,
   ];

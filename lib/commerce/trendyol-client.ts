@@ -1,4 +1,6 @@
 /** Trendyol entegrasyon kapısı. 15 Ekim 2026 sonrası sipariş yolu v2'dir. */
+import type { ConnectionVerifyResult } from "@/lib/commerce/marketplace-types";
+
 export const TRENDYOL_API_BASE = "https://apigw.trendyol.com";
 
 export const TRENDYOL_USER_AGENT_INTEGRATOR = "SelfIntegration";
@@ -267,7 +269,9 @@ export async function verifyTrendyolConnection(input: {
   fetchImpl?: TrendyolFetch;
   baseUrl?: string;
   now?: Date;
-}): Promise<{ ok: true } | { ok: false; error: string }> {
+  /** true ise doğrulama sonrası aynı yanıttan en fazla 3 sipariş özeti çıkarılır. */
+  preview?: boolean;
+}): Promise<ConnectionVerifyResult> {
   const fetchImpl = input.fetchImpl ?? fetch;
   const base = (input.baseUrl ?? TRENDYOL_API_BASE).replace(/\/$/, "");
   const end = (input.now ?? new Date()).getTime();
@@ -275,7 +279,7 @@ export async function verifyTrendyolConnection(input: {
     startDate: String(end - 60 * 60 * 1000),
     endDate: String(end),
     page: "0",
-    size: "1",
+    size: input.preview ? "5" : "1",
     orderByField: "PackageLastModifiedDate",
     orderByDirection: "ASC",
   });
@@ -291,7 +295,18 @@ export async function verifyTrendyolConnection(input: {
     if (!response.ok) {
       return { ok: false, error: "Trendyol bağlantısı doğrulanamadı." };
     }
-    return { ok: true };
+    if (!input.preview) {
+      return { ok: true };
+    }
+    const json: unknown = await response.json().catch(() => null);
+    const sampleOrders = readTrendyolOrderPackages(json)
+      .slice(0, 3)
+      .map((pkg) => ({
+        orderNumber: pkg.orderNumber,
+        status: pkg.shipmentPackageStatus ?? pkg.status,
+        placedAt: null,
+      }));
+    return sampleOrders.length > 0 ? { ok: true, samples: { sampleOrders } } : { ok: true };
   } catch {
     return { ok: false, error: "Trendyol bağlantısı kurulamadı." };
   }

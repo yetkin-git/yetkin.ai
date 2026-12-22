@@ -15,6 +15,12 @@ export type GrantEligibleProgram = {
   poolLabel: string;
   ceilingLabel: string;
   ratioLabel: string;
+  /** Katalog son başvuru anı (ISO). Yoksa `null`. */
+  applicationDeadline?: string | null;
+  /** «Son başvuru: … · N gün» etiketi. */
+  deadlineLabel?: string | null;
+  /** Katalogda yazan hazırlanacak belgeler. Yoksa boş. */
+  requiredDocuments?: readonly string[];
   /** Katalog doğrulama anı. Yoksa tutar ve oran basılmaz. */
   sourceVerifiedAt?: string | null;
   dataVersion?: number | null;

@@ -70,7 +70,8 @@ async function kurumsalJobSitemapEntries(
 ): Promise<MetadataRoute.Sitemap> {
   const rows = await listSitemapKurumsalJobSlugs();
   return [
-    sitemapEntry("/ilan", fallbackLastModified),
+    // Doğrulanmış açık ilan yoksa `/ilan` boş dükkândır: sitemap'e yazılmaz.
+    ...(rows.length > 0 ? [sitemapEntry("/ilan", fallbackLastModified)] : []),
     ...rows.map((row) => sitemapEntry(`/ilan/${row.slug}`, row.updatedAt)),
   ];
 }

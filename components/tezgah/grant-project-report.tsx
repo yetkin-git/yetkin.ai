@@ -91,6 +91,23 @@ export function GrantProjectReportView({ report }: { report: GrantProjectReport 
                 <p className="mt-2 text-sm text-[var(--foreground)]">{program.poolLabel}</p>
                 <p className="text-sm text-[var(--foreground)]">{program.ceilingLabel}</p>
                 <p className="text-sm text-[var(--foreground)]">{program.ratioLabel}</p>
+                {program.deadlineLabel ? (
+                  <p className="mt-1 text-sm font-medium text-[var(--foreground)]" data-grant-program-deadline="">
+                    {program.deadlineLabel}
+                  </p>
+                ) : null}
+                {program.requiredDocuments && program.requiredDocuments.length > 0 ? (
+                  <div className="mt-2">
+                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
+                      Hazırlanacak Belgeler
+                    </p>
+                    <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm leading-6 text-[var(--foreground)]">
+                      {program.requiredDocuments.map((doc) => (
+                        <li key={doc}>{doc}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
                 <ul className="mt-2 divide-y divide-[var(--border)] border-y border-[var(--border)]">
                   {program.criteria.map((row) => (
                     <li key={row.key} className="flex items-start justify-between gap-3 py-2 text-sm">

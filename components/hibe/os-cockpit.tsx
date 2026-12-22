@@ -89,9 +89,9 @@ function projectHref(grantId: string, defaults: Record<string, string>, context:
     grantId,
     hesap: "1",
     ad: defaults.ad ?? "",
-    isletme: defaults.isletme || "kobi",
-    nace: defaults.nace || "47",
-    il: defaults.il || "34",
+    isletme: defaults.isletme || "",
+    nace: defaults.nace || "",
+    il: defaults.il || "",
     yatirim: defaults.yatirim || "makine_techizat",
     calisan: defaults.calisan ?? "",
     yas: defaults.yas ?? "",
@@ -545,6 +545,11 @@ export function HibeOsCockpit({
           seed={seed}
           grantId={grantId}
           initialBusinessName={defaults.ad}
+          initialBusinessKind={defaults.isletme}
+          initialProvinceCode={defaults.il}
+          initialNaceGroup={defaults.nace}
+          initialEmployeeCount={defaults.calisan}
+          initialCompanyAgeYears={defaults.yas}
           initialInvestmentFocus={defaults.yatirim}
           initialProject={idea}
           planNote={planNote}

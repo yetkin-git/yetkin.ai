@@ -42,9 +42,17 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const query = await searchParams;
   const filtered = Boolean(query.dikey?.trim() || query.il?.trim() || query.page?.trim());
+  // Boş / k-eşiği altı / okunamaz dizin indexlenmez; sayfa zaten aynı sorguyu yapar.
+  const directory = await loadTalentDirectory({
+    dikey: query.dikey,
+    il: query.il,
+    page: query.page,
+    pageSize: query.pageSize,
+  });
+  const indexable = !filtered && directory.status === "listed";
   return pageMetadata({
     ...PAGE_SEO.uzmanlar,
-    robots: filtered ? { index: false, follow: true } : { index: true, follow: true },
+    robots: indexable ? { index: true, follow: true } : { index: false, follow: true },
   });
 }
 

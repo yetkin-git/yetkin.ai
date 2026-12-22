@@ -4,6 +4,7 @@ import {
   isPrismaClientError,
   isPrismaForeignKeyViolation,
   isPrismaPoolBusyError,
+  isPrismaTransactionClosedError,
   isPrismaTransientConnectionError,
   isPrismaUniqueViolation,
   isPrismaUnavailableError,
@@ -43,6 +44,25 @@ describe("Prisma havuz / kopuk soket etiketleri", () => {
     expect(isPrismaUnavailableError(unique)).toBe(false);
     expect(isPrismaUniqueViolation(unique)).toBe(true);
     expect(DATABASE_BUSY_ERROR).toMatch(/meşgul/);
+  });
+
+  it("P2039 / P2028 kapanmış transaction'dır; soket hatası sayılmaz", () => {
+    const expired = withCode(
+      "Transaction API error: Transaction not found. Transaction ID is invalid, refers to an old closed transaction, or was obtained before disconnecting.",
+      "P2039",
+    );
+    expect(isPrismaTransactionClosedError(expired)).toBe(true);
+    expect(isPrismaTransientConnectionError(expired)).toBe(false);
+    expect(isPrismaPoolBusyError(expired)).toBe(false);
+
+    const closed = withCode(
+      "Transaction API error: Transaction already closed: A query cannot be executed on an expired transaction.",
+      "P2028",
+    );
+    expect(isPrismaTransactionClosedError(closed)).toBe(true);
+
+    const unique = withCode("Unique constraint failed", "P2002");
+    expect(isPrismaTransactionClosedError(unique)).toBe(false);
   });
 
   it("P2002 / 23505 unique ihlali mevcut satır olarak yakalanır", () => {

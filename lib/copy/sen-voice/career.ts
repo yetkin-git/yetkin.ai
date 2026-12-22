@@ -75,7 +75,7 @@ export const CAREER_SEN = {
   /** Oturumsuz Kariyer — kişisel vize defteri yok. */
   publicRoom: {
     eyebrow: "Kariyer",
-    title: "Yapay Zekâ CV Stüdyosu ve Doğrulanmış Yetkinlik Kartı",
+    title: "YetkinCV — Yapay Zekâ CV Stüdyosu ve Doğrulanmış Yetkinlik Kartı",
     lead: "YetkinCV, rozet ve açık ilanlar. Uygulamalı vaka testini çöz, doğrulanabilir puanını CV'ne ekle. Bu sayfa herkese açıktır; giriş yapınca kendi puanın açılır.",
     examCta: "Ücretsiz Yetkinlik Testini Başlat",
     examHref: "/login?next=%2Fcareer%23yetkincv",

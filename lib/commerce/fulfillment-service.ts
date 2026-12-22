@@ -9,6 +9,8 @@ import {
   buildPickList,
   fulfillmentChannelLabel,
   fulfillmentStatusLabel,
+  isStaleUnpaidStorefrontOrder,
+  isUnpaidStorefrontOrder,
   parseLabelSettings,
   planFulfillmentStatus,
   queueCargoNotice,
@@ -64,6 +66,12 @@ function orderJson(row: {
     shippedAt: row.shippedAt ? row.shippedAt.toISOString() : null,
     slaDeadlineAt: row.slaDeadlineAt ? row.slaDeadlineAt.toISOString() : null,
     createdAt: row.createdAt.toISOString(),
+    paymentPending: isUnpaidStorefrontOrder(row.channel, row.status),
+    paymentStale: isStaleUnpaidStorefrontOrder({
+      channel: row.channel,
+      status: row.status,
+      createdAt: row.createdAt,
+    }),
   };
 }
 
@@ -264,7 +272,8 @@ export async function listFulfillmentOrders(
     ok: true,
     data: {
       orders,
-      pickList: buildPickList(orders),
+      // Ödeme onayı gelmemiş vitrin siparişi depoya düşmez; webhook PREPARED'a çekince girer.
+      pickList: buildPickList(orders.filter((order) => !order.paymentPending)),
       label: {
         storeName: store.name,
         logoUrl: store.logoUrl,
@@ -300,6 +309,11 @@ export async function patchFulfillmentStatus(
   });
   if (!row) {
     return commerceFail(404, "Sipariş bulunamadı.");
+  }
+  // Ödeme onayı gelmeden vitrin siparişi hazırlanmış sayılmaz; webhook NEW→PREPARED
+  // akışını bozmadan el ile ilerletmeyi kapatırız (yoksa stok düşümü atlanır).
+  if (next === "PREPARED" && isUnpaidStorefrontOrder(row.channel, row.status)) {
+    return commerceFail(422, "Ödeme onayı bekleyen vitrin siparişi hazırlanamaz.");
   }
   const tracking =
     typeof body.cargoTrackingCode === "string" ? body.cargoTrackingCode.trim().slice(0, 64) : row.cargoTrackingCode;
@@ -369,6 +383,9 @@ export async function bulkPrepareLabels(
   const now = new Date();
   const prepared = [];
   for (const row of rows) {
+    if (row.status === "NEW" && isUnpaidStorefrontOrder(row.channel, row.status)) {
+      return commerceFail(422, "Ödeme onayı bekleyen vitrin siparişine etiket basılamaz.");
+    }
     if (row.status === "NEW") {
       const saved = await prisma.commerceFulfillmentOrder.update({
         where: { id: row.id },

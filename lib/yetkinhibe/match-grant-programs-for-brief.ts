@@ -55,6 +55,8 @@ export type GrantBriefCall = {
   sourceVerifiedAt: string | null;
   /** Katalog son başvuru anı. Eski çağıranlar göndermeyebilir. */
   applicationDeadline?: string | null;
+  /** Katalogda yazan hazırlanacak belgeler. Eski çağıranlar göndermeyebilir. */
+  requiredDocuments?: readonly string[] | null;
   eligibility: GrantEligibilityCriteria;
   source?: GrantProgramSource | null;
   dataVersion?: number | null;
@@ -84,6 +86,10 @@ export type GrantEligibleProgramMatch = {
   source: GrantProgramSource | null;
   specificationText: string | null;
   rulesJson: GrantSpecificationRules | null;
+  /** Katalog son başvuru anı (ISO). Yoksa `null`; uydurulmaz. */
+  applicationDeadline: string | null;
+  /** Katalogda yazan hazırlanacak belgeler. Yoksa boş liste. */
+  requiredDocuments: readonly string[];
 };
 
 export type GrantWithheldProgramMatch = {
@@ -297,6 +303,17 @@ function readSpec(value: unknown): string | null {
   return clean.slice(0, 200_000);
 }
 
+function readDocuments(value: readonly string[] | null | undefined): readonly string[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return value
+    .filter((row): row is string => typeof row === "string")
+    .map((row) => row.trim().slice(0, 200))
+    .filter((row) => row.length > 0)
+    .slice(0, 20);
+}
+
 function readRules(value: unknown): GrantSpecificationRules | null {
   const parsed = readSpecificationRules(value);
   return parsed.ok ? parsed.rules : null;
@@ -360,6 +377,8 @@ export function matchGrantProgramsForBrief(
         source: readSource(call.source),
         specificationText: readSpec(call.specificationText),
         rulesJson: readRules(call.rulesJson),
+        applicationDeadline: text(call.applicationDeadline),
+        requiredDocuments: readDocuments(call.requiredDocuments),
       });
       continue;
     }

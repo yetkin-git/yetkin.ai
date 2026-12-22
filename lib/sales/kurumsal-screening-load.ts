@@ -620,6 +620,10 @@ export async function startKurumsalJobExam(input: {
   if (job.deadlineAt && job.deadlineAt.getTime() <= now.getTime()) {
     throw new NotFoundError("İlanın son başvuru tarihi geçti.");
   }
+  // Doğrulanmamış işveren (VKN operatör kuyruğunda) aday PII'si toplayamaz.
+  if (job.verifiedEmployerAt == null) {
+    throw new ForbiddenError("İşveren doğrulaması bekleniyor.");
+  }
   const verticalId = kurumsalYetkinVertical(job.vertical);
   if (!verticalId) {
     throw new BadRequestError("İlanın uzmanlığı sınav bankasına bağlı değil.");

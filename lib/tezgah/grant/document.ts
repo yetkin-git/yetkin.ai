@@ -148,6 +148,16 @@ export function grantReportBlocks(report: GrantProjectReport): DocumentBlock[] {
     for (const line of catalogFigureLines(program)) {
       blocks.push({ kind: "p", text: line });
     }
+    if (program.deadlineLabel) {
+      blocks.push({ kind: "p", text: program.deadlineLabel });
+    }
+    if (program.requiredDocuments && program.requiredDocuments.length > 0) {
+      blocks.push({
+        kind: "table",
+        headers: ["Hazırlanacak Belgeler"],
+        rows: program.requiredDocuments.map((doc) => [doc]),
+      });
+    }
     blocks.push({
       kind: "table",
       headers: ["Kriter", "Sonuç"],

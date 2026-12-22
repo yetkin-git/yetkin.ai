@@ -12,9 +12,19 @@ import {
 } from "@/lib/yetkinhibe/grant-brief-axes";
 import { withRailApiVersion } from "@/lib/ui/rail-client-fetch";
 
+type MatchTopCall = {
+  grantId: string;
+  title: string;
+  sourceLabel: string;
+  deadlineLabel?: string | null;
+  upperLimitLabel?: string | null;
+};
+
 type MatchResult = {
   matchScorePct: number | null;
   openCallCount: number;
+  eligibleCount?: number;
+  topCalls?: readonly MatchTopCall[];
   supportBand: string;
   programLabel: string;
   constraintLabel?: string | null;
@@ -31,6 +41,44 @@ const SELECT_CLASS =
   "mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm not-italic font-normal text-[var(--foreground)]";
 
 const EMPTY_FIELDS_MESSAGE = "İş fikrini yaz, sektörü, ili ve ölçeği seç.";
+
+/**
+ * Ücretsiz taramada girilen alanları panel proje sekmesine taşır.
+ * Yalnız ziyaretçinin yazdığı değerler gider; tahmin edilen eksenler (yatırım
+ * odağı, Ar-Ge, ihracat, patent) kullanıcı beyanı sayılacağı için yazılmaz.
+ */
+function panelContinueHref(input: {
+  idea: string;
+  provinceCode: string;
+  sectorCode: string;
+  audience: string;
+  employeeCount: string;
+  companyAgeYears: string;
+  grantId: string | null;
+}): Route {
+  const params = new URLSearchParams();
+  params.set("sekme", "proje");
+  params.set("hesap", "1");
+  params.set("il", input.provinceCode);
+  params.set("nace", input.sectorCode);
+  params.set("isletme", input.audience === "yeni_girisimci" ? "startup" : "kobi");
+  const employees = input.employeeCount.trim();
+  if (employees) {
+    params.set("calisan", employees);
+  }
+  const age = input.companyAgeYears.trim();
+  if (age) {
+    params.set("yas", age);
+  }
+  const ideaText = input.idea.trim();
+  if (ideaText) {
+    params.set("fikir", ideaText.slice(0, 300));
+  }
+  if (input.grantId) {
+    params.set("grantId", input.grantId);
+  }
+  return `/panel/hibe?${params.toString()}` as Route;
+}
 
 /** Vitrin sol paneli: taranan destek kurumları (rozet) ve üç maddelik hızlı özet. */
 const GRANT_INSTITUTION_BADGES = ["KOSGEB", "TÜBİTAK", "TKDK", "İhracat"] as const;
@@ -291,6 +339,28 @@ export function GrantEligibilityWidget({ dossierHref }: { dossierHref: Route }) 
             Bu sonuç bir ön değerlendirmedir. Başvurunun sonucuna ilgili kurum karar verir.
           </p>
           <p className="mt-3 text-sm text-[var(--foreground)]">Taranan açık çağrı: {result.openCallCount}</p>
+          {typeof result.eligibleCount === "number" && result.eligibleCount > 0 ? (
+            <div className="mt-3" data-grant-eligible-list="">
+              <p className="text-sm font-semibold text-[var(--foreground)]">
+                {result.eligibleCount} uygun çağrı bulundu
+              </p>
+              {result.topCalls && result.topCalls.length > 0 ? (
+                <ul className="mt-2 space-y-2">
+                  {result.topCalls.map((call) => (
+                    <li key={call.grantId} className="rounded-xl border border-[var(--border)] bg-white/70 px-3 py-2">
+                      <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--muted)]">
+                        {call.sourceLabel}
+                      </p>
+                      <p className="mt-0.5 text-sm font-medium text-[var(--foreground)]">{call.title}</p>
+                      <p className="mt-0.5 text-xs text-[var(--muted)]">
+                        {[call.upperLimitLabel, call.deadlineLabel].filter(Boolean).join(" · ")}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          ) : null}
           <p className="mt-1 text-sm text-[var(--foreground)]">{result.supportBand}</p>
           {result.programLabel ? (
             <p className="mt-1 text-sm text-[var(--muted)]">Yakın program: {result.programLabel}</p>
@@ -313,14 +383,29 @@ export function GrantEligibilityWidget({ dossierHref }: { dossierHref: Route }) 
               </a>
             </p>
           ) : null}
-          <div className="mt-4">
+          <div className="mt-4 flex flex-wrap gap-2">
             <LinkButton href={dossierHref} variant="success" size="sm">
               Ücretli proje dosyası seçeneklerini gör
             </LinkButton>
-            <p className="mt-2 text-xs text-[var(--muted)]">
-              Tam dosya için hesap ve tek seferlik ödeme gerekir.
-            </p>
+            <LinkButton
+              href={panelContinueHref({
+                idea,
+                provinceCode,
+                sectorCode,
+                audience,
+                employeeCount,
+                companyAgeYears,
+                grantId: result.topCalls?.[0]?.grantId ?? null,
+              })}
+              variant="outline"
+              size="sm"
+            >
+              Panelde bu bilgilerle devam et
+            </LinkButton>
           </div>
+          <p className="mt-2 text-xs text-[var(--muted)]">
+            Tam dosya için hesap ve tek seferlik ödeme gerekir. Panel bağlantısı girdiğin bilgileri forma taşır.
+          </p>
         </div>
       ) : null}
         </div>

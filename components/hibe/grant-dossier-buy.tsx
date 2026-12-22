@@ -57,7 +57,15 @@ export function HibeGrantDossierBuy({ priceLabel }: { priceLabel: string | null 
   }
 
   if (!priceLabel) {
-    return null;
+    return (
+      <p className="mt-3 text-sm leading-6" data-hibe-buy-unavailable="">
+        Fiyat şu an yayınlanmadı; satışa kapalıyız. Liste açıldığında haber almak için{" "}
+        <a href="/iletisim" className="font-semibold text-[var(--safir-deep)] hover:underline">
+          bize ulaş
+        </a>
+        .
+      </p>
+    );
   }
 
   return (

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { commerceMutate, commerceRead } from "@/components/commerce/api";
 import { credentialFieldErrors } from "@/lib/commerce/channel-credentials";
+import { formatTryMinor } from "@/lib/commerce/storefront";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -20,9 +21,21 @@ type ChannelState = {
   listings: { total: number; pending: number; synced: number; failed: number };
 };
 
+type RemoteSampleOrder = { orderNumber: string; status: string | null; placedAt: string | null };
+type RemoteSampleListing = {
+  name: string | null;
+  barcode: string | null;
+  priceMinor: number | null;
+  stock: number | null;
+};
+type RemoteSamples = {
+  sampleOrders?: RemoteSampleOrder[];
+  sampleListings?: RemoteSampleListing[];
+};
+
 type ScanResult = {
   channel: ChannelName;
-  remote: { verified: boolean; error?: string };
+  remote: { verified: boolean; error?: string; samples?: RemoteSamples };
   catalog: {
     productsTotal: number;
     variantsTotal: number;
@@ -271,6 +284,53 @@ export function SetupWizard({ storeId }: { storeId: string }) {
             >
               {scan.remote.verified ? copy.scanVerified : `${copy.scanFailed} ${scan.remote.error ?? ""}`}
             </p>
+            {scan.remote.verified && scan.remote.samples ? (
+              <div>
+                <h3 className="mb-2 text-sm font-semibold">{copy.liveDataTitle}</h3>
+                <div className="grid gap-3">
+                  {scan.remote.samples.sampleOrders && scan.remote.samples.sampleOrders.length > 0 ? (
+                    <div>
+                      <p className="mb-1 text-xs font-semibold text-[var(--muted)]">{copy.sampleOrdersTitle}</p>
+                      <ul className="grid gap-1">
+                        {scan.remote.samples.sampleOrders.map((order) => (
+                          <li
+                            key={order.orderNumber}
+                            className="flex flex-wrap items-center gap-x-3 gap-y-0.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
+                          >
+                            <span className="font-semibold">{order.orderNumber}</span>
+                            {order.status ? <span className="text-xs text-[var(--muted)]">{order.status}</span> : null}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+                  {scan.remote.samples.sampleListings && scan.remote.samples.sampleListings.length > 0 ? (
+                    <div>
+                      <p className="mb-1 text-xs font-semibold text-[var(--muted)]">{copy.sampleListingsTitle}</p>
+                      <ul className="grid gap-1">
+                        {scan.remote.samples.sampleListings.map((listing, index) => (
+                          <li
+                            key={`${listing.barcode ?? "row"}-${index}`}
+                            className="flex flex-wrap items-center gap-x-3 gap-y-0.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
+                          >
+                            <span className="font-semibold">{listing.name ?? listing.barcode ?? "—"}</span>
+                            {listing.barcode ? (
+                              <span className="text-xs text-[var(--muted)]">{copy.listingBarcode}: {listing.barcode}</span>
+                            ) : null}
+                            {listing.priceMinor != null ? (
+                              <span className="text-xs text-[var(--muted)]">{formatTryMinor(listing.priceMinor)}</span>
+                            ) : null}
+                            {listing.stock != null ? (
+                              <span className="text-xs text-[var(--muted)]">{copy.listingStock}: {listing.stock}</span>
+                            ) : null}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+            ) : null}
             <div>
               <h3 className="mb-2 text-sm font-semibold">{copy.catalogTitle}</h3>
               <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">

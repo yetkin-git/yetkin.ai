@@ -1,6 +1,6 @@
 import "server-only";
 
-import { isPublicSealVisible, YETKINCV_PASS_SCORE } from "@/lib/career/yetkincv";
+import { isPublicSealVisible, YETKINCV_PASS_SCORE, YETKINCV_PUBLIC_ROLE_KEYS } from "@/lib/career/yetkincv";
 import { getPrisma } from "@/lib/kernel/db";
 import { toAmountMinor, type AmountMinor } from "@/lib/kernel/money/amount-minor";
 import { logEvent } from "@/lib/kernel/observability/log";
@@ -86,7 +86,7 @@ export async function loadYetkinCvPublicationState(
 ): Promise<YetkinCvPublicationState> {
   try {
     const row = await getPrisma().yetkinCvSeal.findFirst({
-      where: { userId },
+      where: { userId, roleKey: { in: YETKINCV_PUBLIC_ROLE_KEYS } },
       orderBy: { issuedAt: "desc" },
       select: {
         sealedPublication: true,
@@ -158,7 +158,7 @@ export async function fulfillYetkinCvPublication(
   }
   const prisma = getPrisma();
   const seal = await prisma.yetkinCvSeal.findFirst({
-    where: { userId: order.userId },
+    where: { userId: order.userId, roleKey: { in: YETKINCV_PUBLIC_ROLE_KEYS } },
     orderBy: { issuedAt: "desc" },
     select: { id: true, sealedPublication: true, score: true, publicationPaidMerchantOid: true },
   });

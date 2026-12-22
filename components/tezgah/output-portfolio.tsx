@@ -15,43 +15,19 @@ import {
   type TezgahToolId,
 } from "@/lib/tezgah/catalog";
 import { PAZARYERI_FILENAME } from "@/lib/tezgah/pazaryeri/copy";
-import { buildPazaryeriDocxFromCsv, buildPazaryeriPdfFromCsv } from "@/lib/tezgah/pazaryeri/document";
-import { buildProposalDocx, buildProposalPdf } from "@/lib/tezgah/proposal/document";
 import {
   REKLAM_GOOGLE_CSV_FILENAME,
   REKLAM_META_CSV_FILENAME,
 } from "@/lib/tezgah/reklam/copy";
 import { buildGoogleAdsCsv, buildMetaAdsCsv } from "@/lib/tezgah/reklam/csv";
-import { buildReklamDocx, buildReklamPdf } from "@/lib/tezgah/reklam/document";
 import { parseSealedReklamMarkdown } from "@/lib/tezgah/reklam/guard";
 import { parseTetkikArchive } from "@/lib/tezgah/tetkik/archive";
-import { buildTetkikPdf, tetkikPdfFileName, tetkikReportPlainText } from "@/lib/tezgah/tetkik/document";
-import {
-  base64ToBytes,
-  buildStudioPhotoZip,
-  buildStudioPhoto,
-  parseStudioPhotoArchive,
-  STUDIO_PHOTO_IMAGE_FILENAME,
-  STUDIO_PHOTO_ZIP_FILENAME,
-} from "@/lib/tezgah/pro/studio-photo";
-import {
-  archiveToSaasZip,
-  parseSaasBuilderArchive,
-  SAAS_HTML_FILENAME,
-  SAAS_REACT_FILENAME,
-  SAAS_ZIP_FILENAME,
-} from "@/lib/tezgah/pro/saas-builder";
+import type { SaasBuilderArchive } from "@/lib/tezgah/pro/saas-builder";
 import {
   TECHNICAL_DRAWING_DXF_FILENAME,
   TECHNICAL_DRAWING_FILENAME,
   TECHNICAL_DRAWING_PDF_FILENAME,
 } from "@/lib/tezgah/pro/technical-drawing";
-import {
-  archiveToTechnicalDrawingPack,
-  buildTechnicalDrawingPdf,
-  parseTechnicalDrawingArchive,
-  readTechnicalDrawingSvg,
-} from "@/lib/tezgah/pro/technical-drawing-export";
 import { ArchiveWorkOrder } from "@/components/tezgah/archive-work-order";
 import { withRailApiVersion } from "@/lib/ui/rail-client-fetch";
 
@@ -185,6 +161,40 @@ function ArchiveItemActions({ item }: { item: TezgahHistoryItem }) {
   const [note, setNote] = useState("");
   const [opened, setOpened] = useState<TezgahArchiveRecord | null>(null);
   const [copied, setCopied] = useState(false);
+  /**
+   * Açılan arşivin önizleme parçaları `await import()` ile tembel yüklenir;
+   * `undefined` = henüz istenmedi/yükleniyor, `null` = çözülemedi.
+   */
+  const [openedDrawingSvg, setOpenedDrawingSvg] = useState<string | null | undefined>(undefined);
+  const [openedSaasArchive, setOpenedSaasArchive] = useState<SaasBuilderArchive | null | undefined>(undefined);
+  const [openedStudioMarkdown, setOpenedStudioMarkdown] = useState<string | null | undefined>(undefined);
+  const [openedTetkikText, setOpenedTetkikText] = useState<string | null | undefined>(undefined);
+
+  /** DOCX/PDF/ZIP üreticileri ilk yükte çekilmesin diye yalnız ihtiyaç anında import edilir. */
+  function hydrateOpenedArchive(record: TezgahArchiveRecord) {
+    if (record.toolKey === "saas-builder") {
+      void import("@/lib/tezgah/pro/saas-builder")
+        .then((mod) => setOpenedSaasArchive(mod.parseSaasBuilderArchive(record.outputContent)))
+        .catch(() => setOpenedSaasArchive(null));
+    } else if (record.toolKey === "technical-drawing") {
+      void import("@/lib/tezgah/pro/technical-drawing-export")
+        .then((mod) => setOpenedDrawingSvg(mod.readTechnicalDrawingSvg(record.outputContent)))
+        .catch(() => setOpenedDrawingSvg(null));
+    } else if (record.toolKey === "studio-photo") {
+      void import("@/lib/tezgah/pro/studio-photo")
+        .then((mod) =>
+          setOpenedStudioMarkdown(mod.parseStudioPhotoArchive(record.outputContent)?.markdown ?? null),
+        )
+        .catch(() => setOpenedStudioMarkdown(null));
+    } else if (record.toolKey === "tetkik") {
+      void import("@/lib/tezgah/tetkik/document")
+        .then((mod) => {
+          const archive = parseTetkikArchive(record.outputContent);
+          setOpenedTetkikText(archive ? mod.tetkikReportPlainText(archive.report) : null);
+        })
+        .catch(() => setOpenedTetkikText(null));
+    }
+  }
 
   async function load(): Promise<TezgahArchiveRecord | null> {
     if (opened) {
@@ -207,6 +217,7 @@ function ArchiveItemActions({ item }: { item: TezgahHistoryItem }) {
         return null;
       }
       setOpened(body.data);
+      hydrateOpenedArchive(body.data);
       return body.data;
     } catch {
       setNote("Arşiv açılamadı.");
@@ -261,148 +272,159 @@ function ArchiveItemActions({ item }: { item: TezgahHistoryItem }) {
       return;
     }
     const stem = fileStemFor(record.toolKey, record.title);
-    if (kind === "saas-html" || kind === "saas-jsx" || kind === "saas-zip") {
-      const archive = parseSaasBuilderArchive(record.outputContent);
-      if (!archive) {
-        setNote("Mini SaaS arşivi yeniden kurulamadı.");
-        return;
-      }
-      if (kind === "saas-html") {
-        downloadText(SAAS_HTML_FILENAME, archive.html, "text/html;charset=utf-8");
-        return;
-      }
-      if (kind === "saas-jsx") {
-        downloadText(SAAS_REACT_FILENAME, archive.reactJsx, "text/jsx;charset=utf-8");
-        return;
-      }
-      downloadBytes(SAAS_ZIP_FILENAME, archiveToSaasZip(archive), "application/zip");
-      return;
-    }
-    if (kind === "drawing-svg" || kind === "drawing-dxf" || kind === "drawing-pdf") {
-      const archive = parseTechnicalDrawingArchive(record.outputContent);
-      const svg = readTechnicalDrawingSvg(record.outputContent);
-      if (kind === "drawing-svg") {
-        if (!svg) {
-          setNote("Ölçü şeması yeniden kurulamadı.");
+    const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+    try {
+      if (kind === "saas-html" || kind === "saas-jsx" || kind === "saas-zip") {
+        const mod = await import("@/lib/tezgah/pro/saas-builder");
+        const archive = mod.parseSaasBuilderArchive(record.outputContent);
+        if (!archive) {
+          setNote("Mini SaaS arşivi yeniden kurulamadı.");
           return;
         }
-        downloadText(TECHNICAL_DRAWING_FILENAME, svg, "image/svg+xml");
+        if (kind === "saas-html") {
+          downloadText(mod.SAAS_HTML_FILENAME, archive.html, "text/html;charset=utf-8");
+          return;
+        }
+        if (kind === "saas-jsx") {
+          downloadText(mod.SAAS_REACT_FILENAME, archive.reactJsx, "text/jsx;charset=utf-8");
+          return;
+        }
+        downloadBytes(mod.SAAS_ZIP_FILENAME, mod.archiveToSaasZip(archive), "application/zip");
         return;
       }
-      if (!archive) {
-        setNote("Teknik çizim arşivi yeniden kurulamadı.");
+      if (kind === "drawing-svg" || kind === "drawing-dxf" || kind === "drawing-pdf") {
+        const mod = await import("@/lib/tezgah/pro/technical-drawing-export");
+        const archive = mod.parseTechnicalDrawingArchive(record.outputContent);
+        const svg = mod.readTechnicalDrawingSvg(record.outputContent);
+        if (kind === "drawing-svg") {
+          if (!svg) {
+            setNote("Ölçü şeması yeniden kurulamadı.");
+            return;
+          }
+          downloadText(TECHNICAL_DRAWING_FILENAME, svg, "image/svg+xml");
+          return;
+        }
+        if (!archive) {
+          setNote("Teknik çizim arşivi yeniden kurulamadı.");
+          return;
+        }
+        if (kind === "drawing-dxf") {
+          downloadText(TECHNICAL_DRAWING_DXF_FILENAME, archive.dxf, "application/dxf");
+          return;
+        }
+        const pdf = mod.buildTechnicalDrawingPdf(mod.archiveToTechnicalDrawingPack(archive));
+        downloadBytes(TECHNICAL_DRAWING_PDF_FILENAME, pdf, "application/pdf");
         return;
       }
-      if (kind === "drawing-dxf") {
-        downloadText(TECHNICAL_DRAWING_DXF_FILENAME, archive.dxf, "application/dxf");
+      if (kind === "studio-png" || kind === "studio-zip") {
+        const mod = await import("@/lib/tezgah/pro/studio-photo");
+        const archive = mod.parseStudioPhotoArchive(record.outputContent);
+        if (!archive) {
+          setNote("Stüdyo paketi yeniden kurulamadı.");
+          return;
+        }
+        if (kind === "studio-png") {
+          downloadBytes(
+            mod.STUDIO_PHOTO_IMAGE_FILENAME,
+            mod.base64ToBytes(archive.imageBase64),
+            archive.mimeType || "image/png",
+          );
+          return;
+        }
+        const pack = mod.buildStudioPhoto(
+          {
+            productName: archive.productName,
+            features: archive.altTexts[0]?.text ?? archive.productName,
+            scene: archive.scene,
+            galleryCount: Math.max(3, Math.min(8, archive.altTexts.length || 4)),
+          },
+          archive.producedWidthPx != null && archive.producedHeightPx != null
+            ? { widthPx: archive.producedWidthPx, heightPx: archive.producedHeightPx }
+            : null,
+        );
+        if (!pack) {
+          setNote("Stüdyo paketi yeniden kurulamadı.");
+          return;
+        }
+        const zip = mod.buildStudioPhotoZip({
+          imageBytes: mod.base64ToBytes(archive.imageBase64),
+          pack: {
+            ...pack,
+            markdown: archive.markdown,
+            guideMarkdown: archive.guideMarkdown,
+            altMarkdown: archive.altMarkdown,
+          },
+        });
+        downloadBytes(mod.STUDIO_PHOTO_ZIP_FILENAME, zip, "application/zip");
         return;
       }
-      const pdf = buildTechnicalDrawingPdf(archiveToTechnicalDrawingPack(archive));
-      downloadBytes(TECHNICAL_DRAWING_PDF_FILENAME, pdf, "application/pdf");
-      return;
-    }
-    if (kind === "studio-png" || kind === "studio-zip") {
-      const archive = parseStudioPhotoArchive(record.outputContent);
-      if (!archive) {
-        setNote("Stüdyo paketi yeniden kurulamadı.");
+      if (kind === "html") {
+        downloadText(`${stem}.html`, record.outputContent, "text/html;charset=utf-8");
         return;
       }
-      if (kind === "studio-png") {
-        downloadBytes(
-          STUDIO_PHOTO_IMAGE_FILENAME,
-          base64ToBytes(archive.imageBase64),
-          archive.mimeType || "image/png",
+      if (kind === "pazaryeri-csv") {
+        downloadText(PAZARYERI_FILENAME, record.outputContent, "text/csv;charset=utf-8");
+        return;
+      }
+      if (kind === "md") {
+        const mod = await import("@/lib/tezgah/pro/studio-photo");
+        const studioArchive = mod.parseStudioPhotoArchive(record.outputContent);
+        downloadText(
+          `${stem}.md`,
+          studioArchive?.markdown ?? record.outputContent,
+          "text/markdown",
         );
         return;
       }
-      const pack = buildStudioPhoto(
-        {
-          productName: archive.productName,
-          features: archive.altTexts[0]?.text ?? archive.productName,
-          scene: archive.scene,
-          galleryCount: Math.max(3, Math.min(8, archive.altTexts.length || 4)),
-        },
-        archive.producedWidthPx != null && archive.producedHeightPx != null
-          ? { widthPx: archive.producedWidthPx, heightPx: archive.producedHeightPx }
-          : null,
-      );
-      if (!pack) {
-        setNote("Stüdyo paketi yeniden kurulamadı.");
+      if (kind === "google-csv" || kind === "meta-csv") {
+        const pack = parseSealedReklamMarkdown(record.outputContent);
+        if (!pack) {
+          setNote("Reklam CSV yeniden kurulamadı.");
+          return;
+        }
+        const csv = kind === "google-csv" ? buildGoogleAdsCsv(pack) : buildMetaAdsCsv(pack);
+        const name = kind === "google-csv" ? REKLAM_GOOGLE_CSV_FILENAME : REKLAM_META_CSV_FILENAME;
+        downloadText(name, csv, "text/csv;charset=utf-8");
         return;
       }
-      const zip = buildStudioPhotoZip({
-        imageBytes: base64ToBytes(archive.imageBase64),
-        pack: {
-          ...pack,
-          markdown: archive.markdown,
-          guideMarkdown: archive.guideMarkdown,
-          altMarkdown: archive.altMarkdown,
-        },
-      });
-      downloadBytes(STUDIO_PHOTO_ZIP_FILENAME, zip, "application/zip");
-      return;
-    }
-    if (kind === "html") {
-      downloadText(`${stem}.html`, record.outputContent, "text/html;charset=utf-8");
-      return;
-    }
-    if (kind === "pazaryeri-csv") {
-      downloadText(PAZARYERI_FILENAME, record.outputContent, "text/csv;charset=utf-8");
-      return;
-    }
-    if (kind === "md") {
-      const studioArchive = parseStudioPhotoArchive(record.outputContent);
-      downloadText(
-        `${stem}.md`,
-        studioArchive?.markdown ?? record.outputContent,
-        "text/markdown",
-      );
-      return;
-    }
-    if (kind === "google-csv" || kind === "meta-csv") {
-      const pack = parseSealedReklamMarkdown(record.outputContent);
-      if (!pack) {
-        setNote("Reklam CSV yeniden kurulamadı.");
+      if (kind === "docx") {
+        if (record.toolKey === "reklam") {
+          const mod = await import("@/lib/tezgah/reklam/document");
+          downloadBytes(`${stem}.docx`, mod.buildReklamDocx(record.outputContent), DOCX_MIME);
+          return;
+        }
+        if (record.toolKey === "pazaryeri") {
+          const mod = await import("@/lib/tezgah/pazaryeri/document");
+          downloadBytes(
+            `${stem}.docx`,
+            mod.buildPazaryeriDocxFromCsv(record.outputContent, record.title),
+            DOCX_MIME,
+          );
+          return;
+        }
+        const mod = await import("@/lib/tezgah/proposal/document");
+        downloadBytes(`${stem}.docx`, mod.buildProposalDocx(record.outputContent), DOCX_MIME);
         return;
       }
-      const csv = kind === "google-csv" ? buildGoogleAdsCsv(pack) : buildMetaAdsCsv(pack);
-      const name = kind === "google-csv" ? REKLAM_GOOGLE_CSV_FILENAME : REKLAM_META_CSV_FILENAME;
-      downloadText(name, csv, "text/csv;charset=utf-8");
-      return;
-    }
-    if (kind === "docx") {
       if (record.toolKey === "reklam") {
-        downloadBytes(
-          `${stem}.docx`,
-          buildReklamDocx(record.outputContent),
-          "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        );
+        const mod = await import("@/lib/tezgah/reklam/document");
+        downloadBytes(`${stem}.pdf`, mod.buildReklamPdf(record.outputContent), "application/pdf");
         return;
       }
       if (record.toolKey === "pazaryeri") {
+        const mod = await import("@/lib/tezgah/pazaryeri/document");
         downloadBytes(
-          `${stem}.docx`,
-          buildPazaryeriDocxFromCsv(record.outputContent, record.title),
-          "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          `${stem}.pdf`,
+          mod.buildPazaryeriPdfFromCsv(record.outputContent, record.title),
+          "application/pdf",
         );
         return;
       }
-      downloadBytes(
-        `${stem}.docx`,
-        buildProposalDocx(record.outputContent),
-        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-      );
-      return;
+      const mod = await import("@/lib/tezgah/proposal/document");
+      downloadBytes(`${stem}.pdf`, mod.buildProposalPdf(record.outputContent), "application/pdf");
+    } catch {
+      setNote("İndirme paketi üretilemedi.");
     }
-    if (record.toolKey === "reklam") {
-      downloadBytes(`${stem}.pdf`, buildReklamPdf(record.outputContent), "application/pdf");
-      return;
-    }
-    if (record.toolKey === "pazaryeri") {
-      downloadBytes(`${stem}.pdf`, buildPazaryeriPdfFromCsv(record.outputContent, record.title), "application/pdf");
-      return;
-    }
-    downloadBytes(`${stem}.pdf`, buildProposalPdf(record.outputContent), "application/pdf");
   }
 
   const isProposal = item.toolKey === "proposal";
@@ -415,8 +437,6 @@ function ArchiveItemActions({ item }: { item: TezgahHistoryItem }) {
   const isTechnicalDrawing = item.toolKey === "technical-drawing";
   const isSaasBuilder = item.toolKey === "saas-builder";
   const isTetkik = item.toolKey === "tetkik";
-  const openedSvg = opened ? readTechnicalDrawingSvg(opened.outputContent) : null;
-  const openedSaas = opened && isSaasBuilder ? parseSaasBuilderArchive(opened.outputContent) : null;
   /**
    * Y3 — tetkik arşivi `tetkik-v1` zarfıdır. Çözülürse rapor yeniden basılır
    * (PDF dahil); eski düz metin kayıtlar `null` döner ve özet olarak gösterilir.
@@ -619,43 +639,72 @@ function ArchiveItemActions({ item }: { item: TezgahHistoryItem }) {
               {openedTetkik.report.url}
             </p>
             <pre className="max-h-48 overflow-auto whitespace-pre-wrap rounded-lg bg-[var(--surface-muted)] p-2 text-xs leading-5 text-[var(--foreground)]">
-              {tetkikReportPlainText(openedTetkik.report)}
+              {openedTetkikText === undefined
+                ? "Rapor metni yükleniyor…"
+                : openedTetkikText ?? opened.outputContent}
             </pre>
             <Button
               type="button"
               size="sm"
               variant="outline"
-              onClick={() =>
-                downloadBytes(
-                  tetkikPdfFileName(openedTetkik.report),
-                  buildTetkikPdf(openedTetkik.report),
-                  "application/pdf",
-                )
-              }
+              onClick={() => {
+                void (async () => {
+                  try {
+                    const mod = await import("@/lib/tezgah/tetkik/document");
+                    downloadBytes(
+                      mod.tetkikPdfFileName(openedTetkik.report),
+                      mod.buildTetkikPdf(openedTetkik.report),
+                      "application/pdf",
+                    );
+                  } catch {
+                    setNote("PDF üretilemedi.");
+                  }
+                })();
+              }}
               data-tetkik-archive-pdf=""
             >
               PDF İndir
             </Button>
           </div>
-        ) : openedSvg ? (
-          <iframe
-            title="Arşiv ölçü şeması"
-            sandbox=""
-            srcDoc={`<!DOCTYPE html><html><body style="margin:0">${openedSvg}</body></html>`}
-            className="h-56 w-full rounded-lg border border-[var(--border)] bg-white"
-            data-drawing-archive-preview=""
-          />
-        ) : openedSaas ? (
-          <iframe
-            title="Arşiv mini SaaS önizleme"
-            sandbox="allow-scripts"
-            srcDoc={openedSaas.html}
-            className="h-56 w-full rounded-lg border border-[var(--border)] bg-white"
-            data-saas-archive-preview=""
-          />
+        ) : isTechnicalDrawing ? (
+          openedDrawingSvg === undefined ? (
+            <p className="text-xs text-[var(--muted)]">Önizleme yükleniyor…</p>
+          ) : openedDrawingSvg ? (
+            <iframe
+              title="Arşiv ölçü şeması"
+              sandbox=""
+              srcDoc={`<!DOCTYPE html><html><body style="margin:0">${openedDrawingSvg}</body></html>`}
+              className="h-56 w-full rounded-lg border border-[var(--border)] bg-white"
+              data-drawing-archive-preview=""
+            />
+          ) : (
+            <pre className="max-h-48 overflow-auto whitespace-pre-wrap rounded-lg bg-[var(--surface-muted)] p-2 text-xs leading-5 text-[var(--foreground)]">
+              {opened.outputContent}
+            </pre>
+          )
+        ) : isSaasBuilder ? (
+          openedSaasArchive === undefined ? (
+            <p className="text-xs text-[var(--muted)]">Önizleme yükleniyor…</p>
+          ) : openedSaasArchive ? (
+            <iframe
+              title="Arşiv mini SaaS önizleme"
+              sandbox="allow-scripts"
+              srcDoc={openedSaasArchive.html}
+              className="h-56 w-full rounded-lg border border-[var(--border)] bg-white"
+              data-saas-archive-preview=""
+            />
+          ) : (
+            <pre className="max-h-48 overflow-auto whitespace-pre-wrap rounded-lg bg-[var(--surface-muted)] p-2 text-xs leading-5 text-[var(--foreground)]">
+              {opened.outputContent}
+            </pre>
+          )
         ) : (
           <pre className="max-h-48 overflow-auto whitespace-pre-wrap rounded-lg bg-[var(--surface-muted)] p-2 text-xs leading-5 text-[var(--foreground)]">
-            {parseStudioPhotoArchive(opened.outputContent)?.markdown ?? opened.outputContent}
+            {isStudioPhoto
+              ? openedStudioMarkdown === undefined
+                ? "Önizleme yükleniyor…"
+                : openedStudioMarkdown ?? opened.outputContent
+              : opened.outputContent}
           </pre>
         )
       ) : null}

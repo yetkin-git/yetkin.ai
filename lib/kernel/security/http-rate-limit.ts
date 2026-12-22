@@ -122,6 +122,12 @@ export const HTTP_RATE_LIMITS = {
   supportWriteIp: { keyPrefix: "support-write-ip", limit: 30, windowMs: TEN_MINUTES_MS },
   /** Resend inbound webhook — imza doğrulaması öncesi gövde patlamasını keser. */
   supportWebhookIp: { keyPrefix: "support-webhook-ip", limit: 120, windowMs: TEN_MINUTES_MS },
+  /**
+   * Pazaryeri kurulum `scan`/`activate` — her çağrı pazaryerine gerçek GET atar
+   * (Amazon'da ayrıca LWA token POST). Kenarda IP, handler'da kullanıcı kimliği
+   * ile sayılır; kota suistimali ve credential brute-force'u keser.
+   */
+  commerceSetupScanUser: { keyPrefix: "commerce-setup-scan-user", limit: 10, windowMs: TEN_MINUTES_MS },
 } as const;
 
 export const HTTP_RATE_LIMIT_ERROR = "Çok fazla istek. Biraz sonra yeniden dene.";
@@ -282,6 +288,10 @@ export function matchEdgeRateLimit(
   }
   if (path === "/api/webhooks/resend/inbound" && verb === "POST") {
     return HTTP_RATE_LIMITS.supportWebhookIp;
+  }
+  // Kurulum scan/activate pazaryerine gerçek istek atar; kenar IP tavanı.
+  if (/^\/api\/commerce\/stores\/[^/]+\/setup$/.test(path) && verb === "POST") {
+    return HTTP_RATE_LIMITS.commerceSetupScanUser;
   }
   return null;
 }

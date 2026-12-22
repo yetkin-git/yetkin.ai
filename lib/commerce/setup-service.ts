@@ -13,7 +13,7 @@ import { verifyAmazonConnection } from "@/lib/commerce/amazon-client";
 import { verifyHepsiburadaConnection } from "@/lib/commerce/hepsiburada-client";
 import { verifyN11Connection } from "@/lib/commerce/n11-client";
 import { verifyTrendyolConnection } from "@/lib/commerce/trendyol-client";
-import type { CommerceChannelName } from "@/lib/commerce/marketplace-types";
+import type { CommerceChannelName, ConnectionVerifyResult } from "@/lib/commerce/marketplace-types";
 import { COMMERCE_CHANNELS } from "@/lib/commerce/marketplace-types";
 import type { CommerceOutgoingLicense } from "@/lib/commerce/sync-license";
 
@@ -135,18 +135,24 @@ export function readSetupCredentials(
   };
 }
 
-/** Uzak doğrulama. Yalnız GET; hiçbir pazaryeri yazması yapılmaz. */
+/**
+ * Uzak doğrulama. Yalnız GET; hiçbir pazaryeri yazması yapılmaz.
+ * `preview` açıkken doğrulama yanıtı allowlist örnek veri de taşıyabilir;
+ * bu alanlar hiçbir zaman sır/token içermez.
+ */
 export async function verifySetupCredentials(
   channel: CommerceChannelName,
   credentials: SetupCredentials,
   deps: Pick<SetupServiceDeps, "fetchImpl" | "now">,
-): Promise<{ ok: true } | { ok: false; error: string }> {
+  options?: { preview?: boolean },
+): Promise<ConnectionVerifyResult> {
   const fetchImpl = deps.fetchImpl;
+  const preview = options?.preview === true;
   if (channel === "N11") {
     if (!credentials.apiSecret) {
       return { ok: false, error: "N11 kimliği eksik." };
     }
-    return verifyN11Connection({ appKey: credentials.apiKey, appSecret: credentials.apiSecret, fetchImpl });
+    return verifyN11Connection({ appKey: credentials.apiKey, appSecret: credentials.apiSecret, fetchImpl, preview });
   }
   if (channel === "AMAZON") {
     if (!credentials.supplierId || !credentials.apiSecret || !credentials.refreshToken) {
@@ -159,6 +165,7 @@ export async function verifySetupCredentials(
       refreshToken: credentials.refreshToken,
       marketplaceId: credentials.marketplaceId ?? undefined,
       fetchImpl,
+      preview,
     });
   }
   if (!credentials.supplierId || !credentials.apiSecret) {
@@ -171,6 +178,7 @@ export async function verifySetupCredentials(
       apiSecret: credentials.apiSecret,
       fetchImpl,
       now: deps.now?.(),
+      preview,
     });
   }
   return verifyTrendyolConnection({
@@ -179,6 +187,7 @@ export async function verifySetupCredentials(
     apiSecret: credentials.apiSecret,
     fetchImpl,
     now: deps.now?.(),
+    preview,
   });
 }
 
@@ -274,7 +283,7 @@ export async function scanChannelSetup(
   if (!read.ok) {
     return commerceFail(422, read.error);
   }
-  const remote = await verifySetupCredentials(channel, read.credentials, deps);
+  const remote = await verifySetupCredentials(channel, read.credentials, deps, { preview: true });
   const products = await deps.commerce.listProducts(storeId);
   const listings = await deps.marketplace.listListings(storeId, channel);
   const credential = await deps.marketplace.findCredential(storeId, channel);
@@ -285,7 +294,9 @@ export async function scanChannelSetup(
     data: {
       channel,
       dryRun: true,
-      remote: remote.ok ? { verified: true } : { verified: false, error: remote.error },
+      remote: remote.ok
+        ? { verified: true, ...(remote.samples ? { samples: remote.samples } : {}) }
+        : { verified: false, error: remote.error },
       catalog: catalogSummary(products),
       listings: {
         mapped: listings.length,

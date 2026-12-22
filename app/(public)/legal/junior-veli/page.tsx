@@ -15,6 +15,9 @@ export const metadata: Metadata = pageMetadata({
     "Yetkin Junior çocuk profili için veli aydınlatması: hangi veri işlenir, ses neden saklanmaz, profil kapatılınca ne silinir. Ödeme sözleşmesinden ayrıdır.",
   path: "/legal/junior-veli",
   image: PAGE_SEO.legal.image,
+  // `junior.yetkin.ai` geçişi tamamlanana kadar kök alanda yetim sayfa kalmasın:
+  // indekslenmez, arama motorunda kafa karışıklığı yaratmaz.
+  robots: { index: false, follow: false },
 });
 
 export default function JuniorGuardianNoticePage() {

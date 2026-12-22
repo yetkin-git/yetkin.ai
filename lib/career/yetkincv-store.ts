@@ -24,6 +24,7 @@ import {
   YETKINCV_ATTEMPT_WINDOW_MS,
   YETKINCV_MAX_ATTEMPTS,
   YETKINCV_PASS_SCORE,
+  YETKINCV_PUBLIC_ROLE_KEYS,
   YETKINCV_VERTICALS,
   YETKINCV_SESSION_SIZE,
   YETKINCV_SITTING_MS,
@@ -405,7 +406,7 @@ export async function loadYetkinCvAttemptBudget(
 export async function loadLatestYetkinCvCard(userId: string): Promise<YetkinCvCardView | null> {
   const prisma = getPrisma();
   const row = await prisma.yetkinCvSeal.findFirst({
-    where: { userId },
+    where: { userId, roleKey: { in: YETKINCV_PUBLIC_ROLE_KEYS } },
     orderBy: { issuedAt: "desc" },
   });
   if (!row) {

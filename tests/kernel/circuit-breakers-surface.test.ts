@@ -66,7 +66,8 @@ describe("üretim kilitleri ve donmuş oda yüzey mühürü", () => {
     expect(isFrozenShellPagePath("/junior")).toBe(false);
     expect(isFrozenShellPagePath("/junior/ders/jr_06_mat-1")).toBe(false);
     expect(isFrozenShellPagePath("/junior/ebeveyn")).toBe(true);
-    expect([...FROZEN_SHELL_PAGE_ALIASES]).toEqual(["/yetkinx", "/corporate", "/market"]);
+    expect([...FROZEN_SHELL_PAGE_ALIASES]).toEqual(["/yetkinx", "/corporate", "/market", "/ogren"]);
+    expect(isFrozenShellPagePath("/ogren")).toBe(true);
   });
 
   it("vitrin donu: çalışan olmayan oda + junior + kilitli freelancer kamu yüzeyi", () => {

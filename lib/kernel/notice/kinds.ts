@@ -22,6 +22,8 @@ export type CommerceDailyBriefNoticeBody = {
   summary: string;
   lossSkuCount: number;
   criticalStockCount: number;
+  /** `syncStatus=FAILED` ilan sayısı. Eski özetlerde yoktur. */
+  syncFailedCount?: number;
   /** Panele doğrudan bağlantı (mutlak yol). */
   panelPath: string;
 };

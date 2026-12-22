@@ -32,10 +32,25 @@ import type { GrantCallWithMeta } from "@/lib/yetkinhibe/types";
  * 3. Çalışan sayısı ve şirket yaşı ziyaretçiden gelir; uydurulmaz.
  */
 
+/** Ücretsiz sonuçta gösterilen en yakın çağrı özeti. */
+export type PublicGrantTopCall = {
+  grantId: string;
+  title: string;
+  sourceLabel: string;
+  /** «Son başvuru: … · N gün» etiketi. */
+  deadlineLabel: string | null;
+  /** Program üst limiti etiketi. Tutar yoksa `null`. */
+  upperLimitLabel: string | null;
+};
+
 export type PublicGrantEligibility = {
   /** Kısıtlı kriter varsa geçen oran. Kısıt yoksa `null` — yüzde uydurulmaz. */
   matchScorePct: number | null;
   openCallCount: number;
+  /** Uygun kovaya giren çağrı sayısı (`matched.eligible.length`). */
+  eligibleCount: number;
+  /** En yakın ilk 3 uygun çağrının özeti. */
+  topCalls: readonly PublicGrantTopCall[];
   supportBand: string;
   programLabel: string;
   scopeLabel: string | null;
@@ -49,7 +64,7 @@ export type PublicGrantEligibility = {
   constraintLabels: readonly string[];
   /** En yakın eşleşen çağrının resmî ilan adresi (yalnız https). */
   officialInfoUrl: string | null;
-  /** «Son program listesi kontrolü: …» etiketi. */
+  /** «Katalog güncelleme tarihi: …» etiketi. */
   catalogCheckedLabel: string | null;
   /** «Son başvuru: … · N gün» etiketi. */
   deadlineLabel: string | null;
@@ -170,6 +185,26 @@ const EMPTY_CONSTRAINTS = {
   constraintLabels: [] as readonly string[],
 };
 
+const EMPTY_TOP_CALLS: readonly PublicGrantTopCall[] = [];
+
+/** Uygun kovadaki çağrıların sıra korunmuş ilk 3 özeti. */
+function topEligibleCalls(
+  matched: ReturnType<typeof matchGrantProgramsForBrief>,
+  ranked: ReturnType<typeof rankGrantProgramFits>,
+): readonly PublicGrantTopCall[] {
+  const eligibleIds = new Set(matched.eligible.map((row) => row.grantId));
+  return ranked
+    .filter((row) => eligibleIds.has(row.grantId))
+    .slice(0, 3)
+    .map((row) => ({
+      grantId: row.grantId,
+      title: row.title,
+      sourceLabel: row.sourceLabel,
+      deadlineLabel: row.deadlineLabel,
+      upperLimitLabel: row.ceilingLabel,
+    }));
+}
+
 export function matchPublicGrantEligibility(input: {
   idea: string;
   provinceCode: string;
@@ -196,6 +231,8 @@ export function matchPublicGrantEligibility(input: {
     return {
       matchScorePct: null,
       openCallCount,
+      eligibleCount: 0,
+      topCalls: EMPTY_TOP_CALLS,
       supportBand: NO_MATCH,
       programLabel: "",
       scopeLabel: null,
@@ -216,6 +253,8 @@ export function matchPublicGrantEligibility(input: {
     maxSupportMinor: call.maxSupportMinor,
     supportRatioBps: call.supportRatioBps,
     sourceVerifiedAt: call.sourceVerifiedAt ?? null,
+    applicationDeadline: call.applicationDeadline ?? null,
+    requiredDocuments: call.requiredDocuments ?? null,
     eligibility: call.eligibility,
     source: call.source ?? null,
     specificationText: call.specificationText ?? null,
@@ -228,6 +267,8 @@ export function matchPublicGrantEligibility(input: {
     return {
       matchScorePct: null,
       openCallCount,
+      eligibleCount: matched.eligible.length,
+      topCalls: topEligibleCalls(matched, ranked),
       supportBand: NO_MATCH,
       programLabel: "",
       scopeLabel: best?.scopeLabel ?? null,
@@ -245,6 +286,8 @@ export function matchPublicGrantEligibility(input: {
     // geçildiğinde basılır; aksi hâlde `null` döner ve arayüz «Geçen Kısıt» gösterir.
     matchScorePct: summary.constrainedCount >= 2 ? (best.fitPct ?? null) : null,
     openCallCount,
+    eligibleCount: matched.eligible.length,
+    topCalls: topEligibleCalls(matched, ranked),
     supportBand: `Program üst limiti: ${ceiling}`,
     programLabel: best.title,
     scopeLabel: best.scopeLabel,

@@ -32,6 +32,7 @@ import { readGrantDossierPlan } from "@/lib/tezgah/grant/details";
 import { readGrantDraft } from "@/lib/tezgah/grant/draft";
 import { readGrantDossierNarrative, readGrantNarrative } from "@/lib/tezgah/grant/narrative";
 import { grantSystemPrompt, grantUserPrompt } from "@/lib/tezgah/grant/prompts";
+import { formatApplicationDeadlineLabel } from "@/lib/yetkinhibe/program-fit";
 import { grantGenerateRequestSchema, type GrantGenerateRequest } from "@/lib/tezgah/grant/schema";
 import type { GrantDossier, GrantEligibleProgram, GrantProjectReport } from "@/lib/tezgah/grant/types";
 import { tezgahRequestHash } from "@/lib/tezgah/paid-lane";
@@ -124,6 +125,12 @@ function toEligibleProgram(program: GrantEligibleProgramMatch): GrantEligiblePro
     poolLabel: catalogPoolLabel(program.poolAmountMinor),
     ceilingLabel: `Liste üst limiti ${formatAmountMinorAsWholeTry(program.maxSupportMinor)}`,
     ratioLabel: catalogRatioLabel(program.supportRatioBps),
+    applicationDeadline: program.applicationDeadline ?? null,
+    deadlineLabel: formatApplicationDeadlineLabel(
+      program.applicationDeadline ?? null,
+      program.remainingDays,
+    ),
+    requiredDocuments: program.requiredDocuments,
     sourceVerifiedAt: program.sourceVerifiedAt,
     dataVersion: program.dataVersion,
     madde: articles.length > 0 ? articles.join(", ") : null,

@@ -1,6 +1,10 @@
 /** N11 REST kapısı. Kimlik `appkey` / `appsecret` başlığındadır. Fiyat yoksa fiyat uydurulmaz. */
 
 import type { N11CredentialFields } from "@/lib/commerce/channel-credentials";
+import type {
+  ConnectionVerifyResult,
+  SetupListingSample,
+} from "@/lib/commerce/marketplace-types";
 
 export const N11_API_BASE = "https://api.n11.com";
 
@@ -215,15 +219,87 @@ function assertStockCode(stockCode: string): void {
   }
 }
 
+function productSampleRow(value: unknown): SetupListingSample | null {
+  if (value == null || typeof value !== "object" || Array.isArray(value)) {
+    return null;
+  }
+  const row = value as Record<string, unknown>;
+  const name =
+    readText(row.title, 200) ??
+    readText(row.name, 200) ??
+    readText(row.productName, 200) ??
+    readText(row.productTitle, 200);
+  const barcode =
+    readText(row.stockCode, 40) ?? readText(row.barcode, 40) ?? readText(row.sku, 40);
+  const rawPrice = row.salePrice ?? row.price ?? row.listPrice;
+  const priceMinor =
+    typeof rawPrice === "number" && Number.isFinite(rawPrice) && rawPrice >= 0
+      ? Math.round(rawPrice * 100)
+      : null;
+  const rawStock = row.quantity ?? row.stock ?? row.inventory;
+  const stock =
+    typeof rawStock === "number" && Number.isInteger(rawStock) && rawStock >= 0 ? rawStock : null;
+  if (!name && !barcode) {
+    return null;
+  }
+  return { name, barcode, priceMinor, stock };
+}
+
+/**
+ * product-query yanıtından allowlist ürün özeti. Bilinmeyen alan düşer;
+ * sır/token hiçbir zaman örneğe girmez. En fazla 5 satır döner.
+ */
+export function readN11ProductSamples(payload: unknown): SetupListingSample[] {
+  const candidates: unknown[] = [];
+  const collect = (value: unknown, depth: number) => {
+    if (depth > 2 || value == null || typeof value !== "object") {
+      return;
+    }
+    const record = value as Record<string, unknown>;
+    for (const key of ["products", "items", "content", "data", "result"] as const) {
+      const inner = record[key];
+      if (Array.isArray(inner)) {
+        candidates.push(...inner);
+      } else if (inner != null && typeof inner === "object") {
+        collect(inner, depth + 1);
+      }
+    }
+  };
+  collect(payload, 0);
+  if (Array.isArray(payload)) {
+    candidates.push(...payload);
+  }
+  const seen = new Set<string>();
+  const samples: SetupListingSample[] = [];
+  for (const item of candidates) {
+    const parsed = productSampleRow(item);
+    if (!parsed) {
+      continue;
+    }
+    const key = `${parsed.barcode ?? ""}|${parsed.name ?? ""}`;
+    if (seen.has(key)) {
+      continue;
+    }
+    seen.add(key);
+    samples.push(parsed);
+    if (samples.length >= 5) {
+      break;
+    }
+  }
+  return samples;
+}
+
 export async function verifyN11Connection(input: {
   appKey: string;
   appSecret: string;
   fetchImpl?: N11Fetch;
   baseUrl?: string;
-}): Promise<{ ok: true } | { ok: false; error: string }> {
+  /** true ise doğrulama sonrası aynı yanıttan en fazla 5 ürün özeti çıkarılır. */
+  preview?: boolean;
+}): Promise<ConnectionVerifyResult> {
   const fetchImpl = input.fetchImpl ?? fetch;
   const base = (input.baseUrl ?? N11_API_BASE).replace(/\/$/, "");
-  const query = new URLSearchParams({ page: "0", size: "1" });
+  const query = new URLSearchParams({ page: "0", size: input.preview ? "5" : "1" });
   try {
     const response = await fetchImpl(`${base}${N11_PRODUCT_QUERY_PATH}?${query.toString()}`, {
       method: "GET",
@@ -236,7 +312,12 @@ export async function verifyN11Connection(input: {
     if (!response.ok) {
       return { ok: false, error: "N11 bağlantısı doğrulanamadı." };
     }
-    return { ok: true };
+    if (!input.preview) {
+      return { ok: true };
+    }
+    const json: unknown = await response.json().catch(() => null);
+    const sampleListings = readN11ProductSamples(json);
+    return sampleListings.length > 0 ? { ok: true, samples: { sampleListings } } : { ok: true };
   } catch {
     return { ok: false, error: "N11 bağlantısı kurulamadı." };
   }

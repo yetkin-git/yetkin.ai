@@ -116,9 +116,10 @@ const nextConfig: NextConfig = {
     return [
       // `/kariyer`, `/profile`, `/passport` next.config'te yok: ara oda ikinci hop
       // üretirdi. Kenar tek hop basar (`AUTH_PATH_ALIASES`).
-      // `/ogren` eski Akademi antresiydi. Hedef yüzey diskte yok ve kenar onu
-      // `frozen-410` ile kesiyordu; 301→410 zinciri Google'da kalıcı yönlendirme
-      // sinyalini ve hedefi birlikte düşürür. Kural kaldırıldı: kenar 410 basar.
+      // `/ogren` eski Akademi antresiydi. Hedef yüzey diskte yok; kenar onu
+      // `FROZEN_SHELL_PAGE_ALIASES` üzerinden `frozen-410` ile keser — `/academy/*`
+      // ile aynı sinyal. 301→410 zinciri Google'da kalıcı yönlendirme sinyalini ve
+      // hedefi birlikte düşürür; kural yazılmaz.
       { source: "/giris", destination: "https://yetkin.ai/login", permanent: true },
       // §2.5 vatandaş çifti — CEO tedavi kilidi: 8 tavanına /kayit eklenir.
       { source: "/kayit", destination: "https://yetkin.ai/register", permanent: true },

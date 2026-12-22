@@ -276,6 +276,30 @@ export function slaDeadline(now: Date): Date {
   return new Date(now.getTime() + 48 * 60 * 60 * 1000);
 }
 
+/**
+ * Ödeme onayı (POS webhook `NEW → PREPARED`) gelmeden duran vitrin siparişi.
+ * `NEW` + `OWN_STORE` kaydı "ödeme bekleniyor"dur; ödenmiş sayılmaz.
+ */
+export const STOREFRONT_PAYMENT_PENDING_TTL_MS = 48 * 60 * 60 * 1000;
+
+export function isUnpaidStorefrontOrder(channel: string, status: string): boolean {
+  return channel === "OWN_STORE" && status === "NEW";
+}
+
+/** 48 saati geçen ödenmemiş vitrin siparişi bayat sayılır; satıcı iptal edebilir. */
+export function isStaleUnpaidStorefrontOrder(input: {
+  channel: string;
+  status: string;
+  createdAt: Date;
+  now?: Date;
+}): boolean {
+  if (!isUnpaidStorefrontOrder(input.channel, input.status)) {
+    return false;
+  }
+  const now = input.now ?? new Date();
+  return now.getTime() - input.createdAt.getTime() >= STOREFRONT_PAYMENT_PENDING_TTL_MS;
+}
+
 const HTTPS_LOGO = /^https:\/\/[^\s]{8,480}$/;
 
 export function parseLabelSettings(raw: unknown):

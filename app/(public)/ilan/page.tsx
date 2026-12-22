@@ -9,12 +9,23 @@ import { listPublicOpenKurumsalJobs } from "@/lib/sales/kurumsal-screening-load"
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = pageMetadata({
-  title: "Açık iş ilanları — YetkinCV ile eleme",
-  description:
-    "Aktif kurumsal ilanları gör, pozisyon ve uzmanlığa göre filtrele. Puanı uygulamalı test belirler.",
-  path: "/ilan",
-});
+export async function generateMetadata(): Promise<Metadata> {
+  const base = {
+    title: "Açık iş ilanları — YetkinCV ile eleme",
+    description:
+      "Aktif kurumsal ilanları gör, pozisyon ve uzmanlığa göre filtrele. Puanı uygulamalı test belirler.",
+    path: "/ilan",
+  } as const;
+  try {
+    const jobs = await listPublicOpenKurumsalJobs();
+    if (jobs.length === 0) {
+      return pageMetadata({ ...base, robots: { index: false, follow: true } });
+    }
+  } catch {
+    // Dizin okunamazsa mevcut index politikası korunur; sayfa hata gövdesi basar.
+  }
+  return pageMetadata(base);
+}
 
 export default async function PublicKurumsalJobDirectoryPage({
   searchParams,

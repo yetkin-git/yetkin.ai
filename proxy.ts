@@ -43,6 +43,10 @@ import {
   kurumsalJobSlugFromPath,
   resolveKurumsalJobEdgeVerdict,
 } from "./lib/sales/kurumsal-job-edge-gate";
+import {
+  publicTalentIdFromPath,
+  resolvePublicTalentEdgeVerdict,
+} from "./lib/academy/public-vize-edge-gate";
 import { resolveVerifiedCustomDomainSlug } from "./lib/tezgah/hosting/edge-domain";
 import { juniorLegacyLessonRedirectPath } from "./lib/junior/lesson-key-alias";
 import { isUnknownJuniorLessonPath } from "./lib/junior/lesson-index";
@@ -313,6 +317,26 @@ export async function proxy(request: NextRequest) {
   const ilanSlug = kurumsalJobSlugFromPath(pathname);
   if (ilanSlug !== null) {
     const verdict = await resolveKurumsalJobEdgeVerdict(ilanSlug);
+    if (verdict === "missing") {
+      return seal(
+        new NextResponse(renderNotFoundHtml(), {
+          status: 404,
+          headers: {
+            "content-type": "text/html; charset=utf-8",
+            "x-robots-tag": "noindex",
+          },
+        }),
+      );
+    }
+  }
+
+  // Tedavi #5 — `/vize/[id]` soft-404 yerine gerçek 404. Biçim kapısı
+  // (`missingPublicSurfacePath`) yalnız desen dışı id'yi keser; biçimi geçerli
+  // ama kaydı olmayan kart (sınav mührü, akademi kanıtı, damga) buraya düşer.
+  // DB okunamazsa `unknown` → fail-open, sayfa dürüst gövde basar.
+  const publicTalentId = publicTalentIdFromPath(pathname);
+  if (publicTalentId !== null) {
+    const verdict = await resolvePublicTalentEdgeVerdict(publicTalentId);
     if (verdict === "missing") {
       return seal(
         new NextResponse(renderNotFoundHtml(), {

@@ -5,6 +5,10 @@
  */
 
 import { AMAZON_TR_MARKETPLACE_ID, type AmazonCredentialFields } from "@/lib/commerce/channel-credentials";
+import type {
+  ConnectionVerifyResult,
+  SetupOrderSample,
+} from "@/lib/commerce/marketplace-types";
 
 export { AMAZON_TR_MARKETPLACE_ID };
 
@@ -296,6 +300,46 @@ function readParticipations(payload: unknown): Array<{ id: string; participating
   return rows;
 }
 
+/**
+ * Önizleme sipariş çekimi. Doğrulama zaten LWA jetonu aldı; ikinci GET
+ * yalnızca son 14 günün ilk 5 siparişini allowlist özetine çevirir.
+ * Örnek hatası doğrulamayı düşürmez — boş liste döner.
+ */
+async function fetchAmazonOrderPreview(input: {
+  accessToken: string;
+  marketplaceId: string;
+  fetchImpl?: AmazonFetch;
+  baseUrl?: string;
+}): Promise<SetupOrderSample[]> {
+  const fetchImpl = input.fetchImpl ?? fetch;
+  const base = (input.baseUrl ?? AMAZON_SP_API_BASE).replace(/\/$/, "");
+  const query = new URLSearchParams({
+    MarketplaceIds: input.marketplaceId,
+    LastUpdatedAfter: amazonOrderWindow(new Date()).lastUpdatedAfter,
+    MaxResultsPerPage: "5",
+  });
+  try {
+    const response = await fetchImpl(`${base}/orders/v0/orders?${query.toString()}`, {
+      method: "GET",
+      headers: amazonHeaders(input.accessToken),
+      signal: AbortSignal.timeout(8_000),
+    });
+    if (!response.ok) {
+      return [];
+    }
+    const json: unknown = await response.json().catch(() => null);
+    return readAmazonOrderPage(json)
+      .orders.slice(0, 3)
+      .map((order) => ({
+        orderNumber: order.amazonOrderId,
+        status: order.status,
+        placedAt: null,
+      }));
+  } catch {
+    return [];
+  }
+}
+
 export async function verifyAmazonConnection(input: {
   sellerId: string;
   clientId: string;
@@ -305,7 +349,9 @@ export async function verifyAmazonConnection(input: {
   fetchImpl?: AmazonFetch;
   tokenUrl?: string;
   baseUrl?: string;
-}): Promise<{ ok: true } | { ok: false; error: string }> {
+  /** true ise doğrulama sonrası son siparişlerden en fazla 3 özet çıkarılır. */
+  preview?: boolean;
+}): Promise<ConnectionVerifyResult> {
   const marketplaceId = input.marketplaceId ?? AMAZON_TR_MARKETPLACE_ID;
   if (!input.sellerId.trim()) {
     return { ok: false, error: "Amazon satıcı ID'si 10–16 haneli büyük harf ve rakam olmalıdır." };
@@ -340,7 +386,16 @@ export async function verifyAmazonConnection(input: {
     if (!turkey) {
       return { ok: false, error: "Bu satıcı Türkiye pazarında yetkili görünmüyor." };
     }
-    return { ok: true };
+    if (!input.preview) {
+      return { ok: true };
+    }
+    const sampleOrders = await fetchAmazonOrderPreview({
+      accessToken: token.accessToken,
+      marketplaceId,
+      fetchImpl,
+      baseUrl: input.baseUrl,
+    });
+    return sampleOrders.length > 0 ? { ok: true, samples: { sampleOrders } } : { ok: true };
   } catch {
     return { ok: false, error: "Amazon bağlantısı kurulamadı." };
   }

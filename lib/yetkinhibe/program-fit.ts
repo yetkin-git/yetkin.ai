@@ -39,7 +39,7 @@ export type GrantProgramFit = {
   remainingDays: number | null;
   /** "Son başvuru: 15 Ocak 2027 · 44 gün" */
   deadlineLabel: string | null;
-  /** Cron damgasının dürüst etiketi. Resmî kurum onayı değildir. */
+  /** Katalog güncelleme tarihinin dürüst etiketi. Resmî kurum onayı değildir. */
   catalogCheckedLabel: string;
 };
 
@@ -83,11 +83,13 @@ export function formatApplicationDeadlineLabel(iso: string | null, remainingDays
 }
 
 export function formatCatalogCheckLabel(iso: string | null): string {
+  // Damga "program listesi kontrolü" değil, katalog satırının güncelleme anıdır;
+  // etiket bunu aynen söyler (bkz. grant-catalog-verify.ts).
   if (!iso) {
-    return "Son program listesi kontrolü yok";
+    return "Katalog güncelleme tarihi yok";
   }
   const when = trDate(iso);
-  return when ? `Son program listesi kontrolü: ${when}` : "Son program listesi kontrolü yok";
+  return when ? `Katalog güncelleme tarihi: ${when}` : "Katalog güncelleme tarihi yok";
 }
 
 export function grantFitGapLine(row: {

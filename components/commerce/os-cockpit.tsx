@@ -573,6 +573,7 @@ export function EcommerceOsCockpit({
           refreshTokens={refreshTokens}
           pending={pending}
           licenseBlock={licenseBlock}
+          licenseGate={license.gate}
           activateHref={license.activateHref}
           onKey={(kind, value) => setKeys((current) => ({ ...current, [kind]: value }))}
           onSellerId={(kind, value) => setSellerIds((current) => ({ ...current, [kind]: value }))}
@@ -580,6 +581,7 @@ export function EcommerceOsCockpit({
           onRefreshToken={(kind, value) => setRefreshTokens((current) => ({ ...current, [kind]: value }))}
           onConnect={connectChannel}
           onSync={() => void run({ action: "sync" })}
+          onSetupChanged={() => router.refresh()}
         />
       ) : null}
       {tab === "siparis" ? (
@@ -823,6 +825,87 @@ const CHANNEL_SETUP_HELP: Record<string, string> = {
   OWN_STORE: "Kendi web siten için API anahtarı gerekmez. Bağla dediğinde kanal seçili mağazaya yazılır.",
 };
 
+type ChannelScanView = {
+  verified: boolean;
+  error?: string;
+  samples?: {
+    sampleOrders?: Array<{ orderNumber: string; status: string | null; placedAt: string | null }>;
+    sampleListings?: Array<{
+      name: string | null;
+      barcode: string | null;
+      priceMinor: number | null;
+      stock: number | null;
+    }>;
+  };
+};
+
+function setupCredentialsPayload(
+  kind: string,
+  sellerIds: Record<string, string>,
+  keys: Record<string, string>,
+  secrets: Record<string, string>,
+  refreshTokens: Record<string, string>,
+): Record<string, unknown> {
+  if (kind === "N11") {
+    return {
+      appKey: keys.N11 ?? "",
+      appSecret: secrets.N11 ?? "",
+      storeId: sellerIds.N11 ?? "",
+    };
+  }
+  if (kind === "AMAZON") {
+    return {
+      sellerId: sellerIds.AMAZON ?? "",
+      clientId: keys.AMAZON ?? "",
+      clientSecret: secrets.AMAZON ?? "",
+      refreshToken: refreshTokens.AMAZON ?? "",
+    };
+  }
+  return {
+    supplierId: sellerIds[kind] ?? "",
+    apiKey: keys[kind] ?? "",
+    apiSecret: secrets[kind] ?? "",
+  };
+}
+
+function ChannelScanPreview({ scan }: { scan: ChannelScanView }) {
+  const samples = scan.samples;
+  const orders = samples?.sampleOrders ?? [];
+  const listings = samples?.sampleListings ?? [];
+  if (!scan.verified || (orders.length === 0 && listings.length === 0)) {
+    return null;
+  }
+  return (
+    <div className="mt-2 rounded-xl border border-emerald-200 bg-emerald-50/60 p-2" data-channel-scan-preview="">
+      <p className="text-xs font-semibold text-emerald-800">Canlı veri doğrulandı</p>
+      {orders.length > 0 ? (
+        <ul className="mt-1 grid gap-1">
+          {orders.map((order) => (
+            <li key={order.orderNumber} className="text-xs text-[var(--foreground)]">
+              <span className="font-semibold">{order.orderNumber}</span>
+              {order.status ? <span className="text-[var(--muted)]"> · {order.status}</span> : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {listings.length > 0 ? (
+        <ul className="mt-1 grid gap-1">
+          {listings.map((listing, index) => (
+            <li key={`${listing.barcode ?? "row"}-${index}`} className="text-xs text-[var(--foreground)]">
+              <span className="font-semibold">{listing.name ?? listing.barcode ?? "—"}</span>
+              {listing.barcode ? <span className="text-[var(--muted)]"> · {listing.barcode}</span> : null}
+              {listing.priceMinor != null ? (
+                <span className="text-[var(--muted)]"> · {formatTryMinor(listing.priceMinor)}</span>
+              ) : null}
+              {listing.stock != null ? <span className="text-[var(--muted)]"> · stok {listing.stock}</span> : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
 function ChannelTab({
   channels,
   storeId,
@@ -832,6 +915,7 @@ function ChannelTab({
   refreshTokens,
   pending,
   licenseBlock,
+  licenseGate,
   activateHref,
   onKey,
   onSellerId,
@@ -839,6 +923,7 @@ function ChannelTab({
   onRefreshToken,
   onConnect,
   onSync,
+  onSetupChanged,
 }: {
   channels: OsChannelView[];
   storeId: string | null;
@@ -848,6 +933,7 @@ function ChannelTab({
   refreshTokens: Record<string, string>;
   pending: boolean;
   licenseBlock: string | null;
+  licenseGate: boolean;
   activateHref: string;
   onKey: (kind: string, value: string) => void;
   onSellerId: (kind: string, value: string) => void;
@@ -855,7 +941,115 @@ function ChannelTab({
   onRefreshToken: (kind: string, value: string) => void;
   onConnect: (kind: string, connect: boolean, apiKey?: string) => void;
   onSync: () => void;
+  onSetupChanged: () => void;
 }) {
+  const [scans, setScans] = useState<Record<string, ChannelScanView | null>>({});
+  const [setupBusy, setSetupBusy] = useState<string | null>(null);
+  const [setupError, setSetupError] = useState<Record<string, string>>({});
+
+  function clearScan(kind: string) {
+    setScans((current) => {
+      if (!(kind in current)) {
+        return current;
+      }
+      const next = { ...current };
+      delete next[kind];
+      return next;
+    });
+  }
+
+  function handleKey(kind: string, value: string) {
+    onKey(kind, value);
+    clearScan(kind);
+  }
+
+  function handleSellerId(kind: string, value: string) {
+    onSellerId(kind, value);
+    clearScan(kind);
+  }
+
+  function handleSecret(kind: string, value: string) {
+    onSecret(kind, value);
+    clearScan(kind);
+  }
+
+  function handleRefreshToken(kind: string, value: string) {
+    onRefreshToken(kind, value);
+    clearScan(kind);
+  }
+
+  function setupReady(kind: string): boolean {
+    return Boolean(
+      storeId &&
+        channelCredentialsReady(
+          kind,
+          sellerIds[kind] ?? "",
+          keys[kind] ?? "",
+          secrets[kind] ?? "",
+          refreshTokens[kind] ?? "",
+        ),
+    );
+  }
+
+  async function testChannel(kind: string) {
+    if (!storeId || setupBusy) {
+      return;
+    }
+    setSetupBusy(kind);
+    setSetupError((current) => ({ ...current, [kind]: "" }));
+    const result = await commerceMutate<{ remote?: { verified?: boolean; error?: string; samples?: ChannelScanView["samples"] } }>(
+      `/api/commerce/stores/${storeId}/setup`,
+      "POST",
+      {
+        action: "scan",
+        channel: kind,
+        credentials: setupCredentialsPayload(kind, sellerIds, keys, secrets, refreshTokens),
+      },
+    );
+    setSetupBusy(null);
+    if (!result.ok) {
+      setScans((current) => ({ ...current, [kind]: { verified: false, error: result.error } }));
+      return;
+    }
+    const remote = result.data.remote;
+    setScans((current) => ({
+      ...current,
+      [kind]: {
+        verified: remote?.verified === true,
+        error: remote?.verified === true ? undefined : remote?.error,
+        samples: remote?.samples,
+      },
+    }));
+  }
+
+  async function connectViaSetup(kind: string) {
+    if (!storeId || setupBusy) {
+      return;
+    }
+    if (!window.confirm("Kimlikler mühürlenip kanal bağlanacak. Devam?")) {
+      return;
+    }
+    setSetupBusy(kind);
+    setSetupError((current) => ({ ...current, [kind]: "" }));
+    const result = await commerceMutate<{ message?: string }>(
+      `/api/commerce/stores/${storeId}/setup`,
+      "POST",
+      {
+        action: "activate",
+        channel: kind,
+        credentials: setupCredentialsPayload(kind, sellerIds, keys, secrets, refreshTokens),
+        confirm: true,
+      },
+    );
+    setSetupBusy(null);
+    if (!result.ok) {
+      setSetupError((current) => ({ ...current, [kind]: result.error }));
+      setScans((current) => ({ ...current, [kind]: null }));
+      return;
+    }
+    setScans((current) => ({ ...current, [kind]: null }));
+    onSetupChanged();
+  }
   return (
     <div className="mt-3">
       {licenseBlock ? (
@@ -917,6 +1111,11 @@ function ChannelTab({
             </p>
             <p className="mt-1 text-xs text-[var(--muted)]">{formatWhen(channel.lastSyncedAt)}</p>
             {channel.lastError ? <p className="mt-1 text-xs text-[var(--rose)]">{channel.lastError}</p> : null}
+            {channel.failedListings > 0 ? (
+              <p className="mt-1 text-xs font-medium text-[var(--rose)]" data-sync-failed-badge="">
+                {channel.failedListings} ilan senkron hatasında
+              </p>
+            ) : null}
             <details className="mt-2 text-xs text-[var(--muted)]">
               <summary className="cursor-pointer font-semibold text-[var(--foreground)]">
                 API bilgilerini nereden alırım?
@@ -945,7 +1144,7 @@ function ChannelTab({
                     autoComplete="off"
                     placeholder="API Key"
                     value={keys.N11 ?? ""}
-                    onChange={(event) => onKey("N11", event.target.value)}
+                    onChange={(event) => handleKey("N11", event.target.value)}
                   />
                   <Input
                     aria-label="N11 API Secret"
@@ -953,14 +1152,14 @@ function ChannelTab({
                     autoComplete="off"
                     placeholder={secretPlaceholder(channel.status === "CONNECTED", secrets.N11 ?? "", "API Secret")}
                     value={secrets.N11 ?? ""}
-                    onChange={(event) => onSecret("N11", event.target.value)}
+                    onChange={(event) => handleSecret("N11", event.target.value)}
                   />
                   <Input
                     aria-label="N11 mağaza kimliği"
                     autoComplete="off"
                     placeholder="Mağaza ID (isteğe bağlı)"
                     value={sellerIds.N11 ?? ""}
-                    onChange={(event) => onSellerId("N11", event.target.value)}
+                    onChange={(event) => handleSellerId("N11", event.target.value)}
                   />
                 </div>
               ) : channel.kind === "AMAZON" ? (
@@ -970,7 +1169,7 @@ function ChannelTab({
                     autoComplete="off"
                     placeholder="Satıcı ID"
                     value={sellerIds.AMAZON ?? ""}
-                    onChange={(event) => onSellerId("AMAZON", event.target.value)}
+                    onChange={(event) => handleSellerId("AMAZON", event.target.value)}
                   />
                   <Input
                     aria-label="Amazon Client ID"
@@ -978,7 +1177,7 @@ function ChannelTab({
                     autoComplete="off"
                     placeholder="Client ID"
                     value={keys.AMAZON ?? ""}
-                    onChange={(event) => onKey("AMAZON", event.target.value)}
+                    onChange={(event) => handleKey("AMAZON", event.target.value)}
                   />
                   <Input
                     aria-label="Amazon Client Secret"
@@ -986,7 +1185,7 @@ function ChannelTab({
                     autoComplete="off"
                     placeholder={secretPlaceholder(channel.status === "CONNECTED", secrets.AMAZON ?? "", "Client Secret")}
                     value={secrets.AMAZON ?? ""}
-                    onChange={(event) => onSecret("AMAZON", event.target.value)}
+                    onChange={(event) => handleSecret("AMAZON", event.target.value)}
                   />
                   <Input
                     aria-label="Amazon Refresh Token"
@@ -998,7 +1197,7 @@ function ChannelTab({
                       "Refresh Token",
                     )}
                     value={refreshTokens.AMAZON ?? ""}
-                    onChange={(event) => onRefreshToken("AMAZON", event.target.value)}
+                    onChange={(event) => handleRefreshToken("AMAZON", event.target.value)}
                   />
                 </div>
               ) : (
@@ -1009,33 +1208,86 @@ function ChannelTab({
                   sellerId={sellerIds[channel.kind] ?? ""}
                   secret={secrets[channel.kind] ?? ""}
                   connected={channel.status === "CONNECTED"}
-                  onKey={(value) => onKey(channel.kind, value)}
-                  onSellerId={(value) => onSellerId(channel.kind, value)}
-                  onSecret={(value) => onSecret(channel.kind, value)}
+                  onKey={(value) => handleKey(channel.kind, value)}
+                  onSellerId={(value) => handleSellerId(channel.kind, value)}
+                  onSecret={(value) => handleSecret(channel.kind, value)}
                 />
               )
             ) : null}
+            {channel.needsKey && !channel.comingSoon && !storeId ? (
+              <p className="mt-1 text-xs text-[var(--muted)]">
+                Bağlantıyı test etmek için önce bir mağaza seç.
+              </p>
+            ) : null}
+            {channel.needsKey && !channel.comingSoon ? (
+              <ChannelScanPreview scan={scans[channel.kind] ?? { verified: false }} />
+            ) : null}
+            {setupError[channel.kind] ? (
+              <p className="mt-1 text-xs font-medium text-[var(--rose)]" role="alert">
+                {setupError[channel.kind]}
+              </p>
+            ) : null}
+            {scans[channel.kind] && !scans[channel.kind]?.verified && scans[channel.kind]?.error ? (
+              <p className="mt-1 text-xs font-medium text-[var(--rose)]">{scans[channel.kind]?.error}</p>
+            ) : null}
             <div className="mt-2 flex flex-wrap gap-2">
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={
-                  pending ||
-                  channel.comingSoon ||
-                  (channel.needsKey &&
-                    !channelCredentialsReady(
-                      channel.kind,
-                      sellerIds[channel.kind] ?? "",
-                      keys[channel.kind] ?? "",
-                      secrets[channel.kind] ?? "",
-                      refreshTokens[channel.kind] ?? "",
-                    ))
-                }
-                onClick={() => onConnect(channel.kind, true, keys[channel.kind])}
-              >
-                {channel.comingSoon ? "Yakında" : channel.needsKey ? "Bağla" : "Vitrini bağla"}
-              </Button>
+              {channel.needsKey && !channel.comingSoon ? (
+                <>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={pending || setupBusy != null || !setupReady(channel.kind)}
+                    onClick={() => void testChannel(channel.kind)}
+                    data-channel-test={channel.kind}
+                  >
+                    {setupBusy === channel.kind ? "Test ediliyor…" : "Bağlantıyı Test Et"}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={
+                      pending ||
+                      setupBusy != null ||
+                      scans[channel.kind]?.verified !== true ||
+                      licenseGate
+                    }
+                    onClick={() => void connectViaSetup(channel.kind)}
+                    data-channel-connect={channel.kind}
+                  >
+                    Bağla
+                  </Button>
+                  {licenseGate && scans[channel.kind]?.verified === true ? (
+                    <p className="w-full text-xs font-medium text-amber-800">
+                      Bağlamak için lisans gerekir.{" "}
+                      <Link href={cockpitHref(activateHref)} className="underline">
+                        Paket seç →
+                      </Link>
+                    </p>
+                  ) : null}
+                </>
+              ) : (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={
+                    pending ||
+                    channel.comingSoon ||
+                    (channel.needsKey &&
+                      !channelCredentialsReady(
+                        channel.kind,
+                        sellerIds[channel.kind] ?? "",
+                        keys[channel.kind] ?? "",
+                        secrets[channel.kind] ?? "",
+                        refreshTokens[channel.kind] ?? "",
+                      ))
+                  }
+                  onClick={() => onConnect(channel.kind, true, keys[channel.kind])}
+                >
+                  {channel.comingSoon ? "Yakında" : channel.needsKey ? "Bağla" : "Vitrini bağla"}
+                </Button>
+              )}
               {channel.status === "CONNECTED" ? (
                 <Button
                   type="button"

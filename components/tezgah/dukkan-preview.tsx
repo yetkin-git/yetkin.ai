@@ -20,7 +20,6 @@ import {
 } from "@/lib/tezgah/dukkan/copy";
 import { slugifyDukkanBusinessName } from "@/lib/tezgah/dukkan/latest-draft";
 import type { DukkanSealResult } from "@/lib/tezgah/dukkan/render";
-import { stripTemplatePreviewMark } from "@/lib/tezgah/template-preview";
 
 /** Önizleme: script yok; aynı-köken izni verilmez. */
 const DUKKAN_SANDBOX = "allow-popups allow-popups-to-escape-sandbox allow-forms";
@@ -93,7 +92,9 @@ export function DukkanPreview({
   // Sandboxed srcDoc + düz href="#…" üst sayfayı (localhost) iframe içine çeker → XFO/CSP.
   // about:srcdoc#… hash'i aynı srcdoc belgesinde kalır; tel: üst kökeni tetiklemez.
   // mailto: yalnız önizlemede Gmail oluşturma sekmesine çevrilir; canlı/indirilen HTML dokunulmaz.
-  const cleanPreviewHtml = stripTemplatePreviewMark(previewHtml)
+  // Önizleme işareti (filigran) üç yüzeyde de görünür kalır; yalnız bağlantı davranışı
+  // önizlemeye özel olarak yeniden yazılır. Temiz HTML üretim/publish yolunda ayrı verilir.
+  const cleanPreviewHtml = previewHtml
     .replace(
       /href="tel:([^"]*)"/gi,
       'href="about:srcdoc#iletisim" title="Canlı sitede doğrudan arama başlatır: $1"',
@@ -191,6 +192,9 @@ export function DukkanPreview({
               </>
             )}
           </div>
+          <p className="mt-2 text-xs leading-5 text-[var(--muted)]" data-dukkan-publish-hint="">
+            Ücretsiz hesap aç — taslağın korunur, yayın paketini sonra seçersin.
+          </p>
 
           <div className="mt-3 flex flex-wrap gap-2 print:hidden" data-dukkan-bridges="">
             <LinkButton href={reklamHref} variant="outline" size="sm" data-dukkan-reklam-handoff="">

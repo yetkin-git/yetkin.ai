@@ -50,7 +50,7 @@ function catalog(): YetkinhibeGrantCatalogEntry[] {
   return [
     {
       ...makeGrantCall({ id: "route-match-a", title: "Rota eşleşme çağrısı", remainingDays: 40 }),
-      sourceVerifiedAt: "2026-11-20T00:00:00.000Z",
+      sourceVerifiedAt: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
     },
     {
       ...makeGrantCall({ id: "route-closed", status: "CLOSED", remainingDays: 0 }),

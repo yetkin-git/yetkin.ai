@@ -1,13 +1,26 @@
 import { IconCheck, IconShield } from "@/components/ui/icons";
+import { buttonClassName } from "@/components/ui/button";
 import type { HomeProofLine } from "@/lib/pricing/home-social-proof";
-import { HOME_TRUST_BADGES } from "@/lib/pricing/home-trust-badges";
+import { HOME_CHANNEL_BADGES, HOME_TRUST_BADGES } from "@/lib/pricing/home-trust-badges";
+import {
+  COMMERCE_TRUST_LINES,
+  PILOT_BODY,
+  PILOT_EMAIL_CTA,
+  PILOT_HEADLINE,
+  PILOT_WHATSAPP_CTA,
+} from "@/lib/copy/pilot-program";
+import { LEGAL_SUPPORT_MAILTO, LEGAL_WHATSAPP_HREF } from "@/lib/copy/legal-launch";
+
+const HEADING_CLASS =
+  "flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]";
 
 /**
  * Ana sayfa güven + canlı kanıt şeridi — `data-home-trust-strip` / `data-home-social-proof`.
  *
  * D5: sosyal kanıt eşiği (`HOME_PROOF_MIN_COUNT`) altında boşluk kalmaz;
- * PayTR / ücretsiz deneme / fatura / yerli altyapı rozetleri her zaman basılır.
- * Eşiği aşan gerçek sayaçlar ayrıca eklenir; sahte metin üretilmez.
+ * PayTR / ücretsiz deneme / fatura / yerli altyapı rozetleri ve desteklenen
+ * pazaryeri kanalları her zaman basılır. Eşiği aşan gerçek sayaçlar ayrıca
+ * eklenir; sahte metin üretilmez. Pilot CTA şeridi sayaç durumundan bağımsızdır.
  */
 export function HomeSocialProofStrip({ lines }: { lines: readonly HomeProofLine[] }) {
   return (
@@ -17,10 +30,7 @@ export function HomeSocialProofStrip({ lines }: { lines: readonly HomeProofLine[
         aria-labelledby="home-trust-heading"
         data-home-trust-strip=""
       >
-        <h2
-          id="home-trust-heading"
-          className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]"
-        >
+        <h2 id="home-trust-heading" className={HEADING_CLASS}>
           <IconShield className="h-3.5 w-3.5 text-blue-600" />
           Güven ve şeffaflık
         </h2>
@@ -40,16 +50,48 @@ export function HomeSocialProofStrip({ lines }: { lines: readonly HomeProofLine[
           ))}
         </ul>
       </section>
+      <section
+        className="relative"
+        aria-labelledby="home-channel-heading"
+        data-home-channel-strip=""
+      >
+        <h2 id="home-channel-heading" className={HEADING_CLASS}>
+          <IconShield className="h-3.5 w-3.5 text-sky-600" />
+          Pazaryeri kanalları
+        </h2>
+        <p className="mt-3 text-sm font-medium text-[var(--foreground)]">
+          {HOME_CHANNEL_BADGES.length} pazaryeri kanalı desteklenir
+        </p>
+        <ul className="mt-3 flex flex-wrap gap-2">
+          {HOME_CHANNEL_BADGES.map((channel) => (
+            <li
+              key={channel.id}
+              data-home-channel-item={channel.id}
+              className="rounded-full border border-slate-200 bg-white/80 px-3 py-1.5 text-sm font-semibold text-[var(--foreground)] shadow-sm"
+            >
+              {channel.label}
+            </li>
+          ))}
+        </ul>
+        <ul className="mt-3 grid gap-1.5 sm:grid-cols-2">
+          {COMMERCE_TRUST_LINES.map((line) => (
+            <li
+              key={line}
+              className="flex items-start gap-2 text-xs leading-5 text-[var(--muted)]"
+            >
+              <IconCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+              <span>{line}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
       {lines.length > 0 ? (
         <section
           className="relative"
           aria-labelledby="home-proof-heading"
           data-home-social-proof=""
         >
-          <h2
-            id="home-proof-heading"
-            className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]"
-          >
+          <h2 id="home-proof-heading" className={HEADING_CLASS}>
             <IconShield className="h-3.5 w-3.5 text-emerald-600" />
             Platformda sayılan kanıtlar
           </h2>
@@ -74,6 +116,32 @@ export function HomeSocialProofStrip({ lines }: { lines: readonly HomeProofLine[
           </p>
         </section>
       ) : null}
+      <section className="relative" aria-labelledby="home-pilot-heading" data-home-pilot="">
+        <div className="rounded-[var(--radius-card)] border border-emerald-200 bg-gradient-to-br from-emerald-50/70 via-white to-white p-5 sm:p-6">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-emerald-800">
+            Pilot programı
+          </p>
+          <h2
+            id="home-pilot-heading"
+            className="mt-1 text-lg font-semibold tracking-tight text-[var(--foreground)]"
+          >
+            {PILOT_HEADLINE}
+          </h2>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">{PILOT_BODY}</p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <a href={LEGAL_SUPPORT_MAILTO} className={buttonClassName("primary", "sm")}>
+              {PILOT_EMAIL_CTA}
+            </a>
+            <a
+              href={LEGAL_WHATSAPP_HREF}
+              className={buttonClassName("outline", "sm")}
+              rel="noopener noreferrer"
+            >
+              {PILOT_WHATSAPP_CTA}
+            </a>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

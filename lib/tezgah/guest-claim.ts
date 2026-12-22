@@ -2,11 +2,7 @@ import "server-only";
 
 import { getPrisma } from "@/lib/kernel/db";
 import { classifyPaymentOrderPurpose, PAYMENT_ORDER_PURPOSE } from "@/lib/kernel/payments/order-purpose";
-import {
-  CLAIM_TOKEN_TTL_MS,
-  createClaimToken,
-  tezgahGuestMerchantOid,
-} from "@/lib/tezgah/guest-checkout";
+import { tezgahGuestMerchantOid } from "@/lib/tezgah/guest-checkout";
 
 export const CLAIM_TOKEN_ALREADY_USED =
   "Bu bağlantı kullanıldı. Giriş yapıp Tezgâh'a geç." as const;

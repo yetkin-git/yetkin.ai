@@ -125,6 +125,7 @@ type PayStatus = { kind: "info" | "warn" | "error" | "pending"; text: string };
 function SiteCard({
   site,
   board,
+  nowMs,
   onPay,
   onDeleted,
   paySelection,
@@ -133,6 +134,7 @@ function SiteCard({
 }: {
   site: OwnerSiteView;
   board: OwnerBoard;
+  nowMs: number;
   onPay: (slug: string, tier: string) => void;
   onDeleted: (slug: string) => void;
   paySelection: PaySelection | null;
@@ -183,7 +185,7 @@ function SiteCard({
   const subscriptionFresh =
     typeof site.subscriptionEndsAt === "string" &&
     !Number.isNaN(Date.parse(site.subscriptionEndsAt)) &&
-    Date.parse(site.subscriptionEndsAt) > Date.now();
+    Date.parse(site.subscriptionEndsAt) > nowMs;
   /** Yayındayken kaldır; aboneliği varken kapalıysa tekrar aç. Askı / hiç abone olunmamış → gizle. */
   const canToggleVisibility =
     status !== "suspended" && (live || subscriptionFresh);
@@ -293,8 +295,8 @@ function SiteCard({
     router.refresh();
   }
 
-  const daysLeft = hostedSubscriptionDaysRemaining(site.subscriptionEndsAt);
-  const expiryUrgent = hostedSubscriptionExpiryUrgent(site.subscriptionEndsAt);
+  const daysLeft = hostedSubscriptionDaysRemaining(site.subscriptionEndsAt, nowMs);
+  const expiryUrgent = hostedSubscriptionExpiryUrgent(site.subscriptionEndsAt, nowMs);
 
   return (
     <article
@@ -1063,7 +1065,7 @@ function offerLabel(board: OwnerBoard, tier: string): string {
   return board.offers.find((offer) => offer.tier === tier)?.label ?? tier;
 }
 
-export function HostedSitesPanel({ board }: { board: OwnerBoard }) {
+export function HostedSitesPanel({ board, nowMs }: { board: OwnerBoard; nowMs: number }) {
   const router = useRouter();
   const [distanceAccepted, setDistanceAccepted] = useState(false);
   const [digitalAccepted, setDigitalAccepted] = useState(false);
@@ -1228,6 +1230,7 @@ export function HostedSitesPanel({ board }: { board: OwnerBoard }) {
             key={site.id}
             site={site}
             board={boardView}
+            nowMs={nowMs}
             onPay={(slug, tier) => void pay(slug, tier)}
             onDeleted={handleDeleted}
             paySelection={paySelection}

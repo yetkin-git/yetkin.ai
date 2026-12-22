@@ -162,7 +162,7 @@ export const PAGE_SEO = {
   hibe: {
     title: "YetkinHibe — KOBİ hibe uygunluğu ve proje dosyası",
     description:
-      `${PUBLIC_GRANT_PROGRAM_LIST} çağrılarını firma profiline göre eşleştir. Ücretsiz uygunluk skoru ve tam proje dosyası.`,
+      `${PUBLIC_GRANT_PROGRAM_LIST} çağrılarını firma profiline göre eşleştir. Ücretsiz uygunluk kontrolü ve tam proje dosyası.`,
     path: "/hibe",
     image: DEFAULT_OG_IMAGE,
     keywords: [
@@ -370,7 +370,8 @@ export const SITEMAP_STATIC_PATHS = [
  * Kenar tek hop (`AUTH_PATH_ALIASES`): `/kariyer` `/career`, `/genel-bakis` `/dashboard` sayfasına 307 iner.
  * Ara 308 kalkmıştır; ikinci hop yoktur.
  * Bot bu kaynakları tararsa yine yönlendirme görür; crawl edilmez.
- * Tek hop ile 200 kamu sayfasına inen alias’lar (`/ogren`, `/verify`, `/p`, yasal kısa adlar) listede yoktur: Google 301’i görüp kanoniğe birleştirir.
+ * Tek hop ile 200 kamu sayfasına inen alias’lar (`/verify`, `/p`, yasal kısa adlar) listede yoktur: Google 301’i görüp kanoniğe birleştirir.
+ * `/ogren` ölü yüzeydir: donmuş oda sicilinde (`FROZEN_SHELL_PAGE_ALIASES`) kenar 410 basar; robots listesine girmez.
  */
 export const ROBOTS_DISALLOW_AUTH_REDIRECTS = [
   "/kariyer",
