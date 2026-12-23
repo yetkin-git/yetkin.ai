@@ -1026,7 +1026,7 @@ function ChannelTab({
     if (!storeId || setupBusy) {
       return;
     }
-    if (!window.confirm("Kimlikler mühürlenip kanal bağlanacak. Devam?")) {
+    if (!window.confirm("Kimlikler kaydedilip kanal bağlanacak. Devam?")) {
       return;
     }
     setSetupBusy(kind);

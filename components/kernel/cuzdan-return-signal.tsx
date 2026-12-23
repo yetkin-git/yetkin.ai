@@ -26,9 +26,9 @@ import { trackPurchase } from "@/lib/kernel/telemetry/funnel";
 import { buttonClassName } from "@/components/ui/button";
 import { markPurchaseEmitted } from "@/components/kernel/kasa-return-panel";
 
-/** Webhook yarışı: 2,5 sn aralık × en fazla ~15 sn. */
+/** Webhook yarışı: 2,5 sn aralık × en fazla ~90 sn (P1-7 — wallet top-up formu ile aynı tavan). */
 const PENDING_POLL_MS = 2_500;
-const PENDING_POLL_MAX_MS = 15_000;
+const PENDING_POLL_MAX_MS = 90_000;
 
 const RETURN_HREF = {
   tezgah: "/tezgah",
@@ -104,6 +104,7 @@ export type CuzdanVerifiedPurchase = {
 export function CuzdanReturnSignal({
   purchase,
   pendingMerchantOid = null,
+  failed = false,
 }: {
   purchase: CuzdanVerifiedPurchase | null;
   /**
@@ -111,6 +112,11 @@ export function CuzdanReturnSignal({
    * Başarı iddia edilmez; yalnız durum bandı + kısa poll.
    */
   pendingMerchantOid?: string | null;
+  /**
+   * P0-3: `sonuc=fail` — ödeme başarısız/iptal. Poll başlatılmaz;
+   * dürüst hata bandı basılır.
+   */
+  failed?: boolean;
 }) {
   const router = useRouter();
   const [emitted, setEmitted] = useState(false);
@@ -134,7 +140,7 @@ export function CuzdanReturnSignal({
   }, [purchase]);
 
   useEffect(() => {
-    if (purchase || !pendingMerchantOid) {
+    if (purchase || failed || !pendingMerchantOid) {
       return;
     }
     setPendingTimedOut(false);
@@ -152,7 +158,26 @@ export function CuzdanReturnSignal({
     return () => {
       window.clearInterval(timer);
     };
-  }, [purchase, pendingMerchantOid, router]);
+  }, [purchase, pendingMerchantOid, failed, router]);
+
+  if (failed) {
+    return (
+      <div
+        className="mt-4 rounded-2xl border border-rose-300 bg-rose-50/70 p-4"
+        data-cuzdan-return-fail=""
+        role="alert"
+        suppressHydrationWarning
+      >
+        <p className="text-sm font-semibold text-rose-950">
+          Ödeme tamamlanamadı veya iptal edildi.
+        </p>
+        <p className="mt-1 text-sm leading-6 text-rose-950/80">
+          Kartından ücret çekildiyse birkaç dakika içinde banka iadesi görünür.
+          Yeniden denemek için aşağıdaki yükleme formunu kullanabilirsin.
+        </p>
+      </div>
+    );
+  }
 
   if (purchase) {
     const desk = cuzdanReturnDesk(purchase.desk);

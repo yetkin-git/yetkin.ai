@@ -82,7 +82,7 @@ export function isGeneratedOgImagePath(path: string): boolean {
  *
  * ISO 8601, UTC. Saat yazılmaz; gün hassasiyeti yeterlidir.
  */
-export const SITE_CONTENT_REVISED_AT = new Date("2026-10-27T00:00:00.000Z");
+export const SITE_CONTENT_REVISED_AT = new Date("2026-12-23T00:00:00.000Z");
 
 /**
  * Aşama 1 SEO — kamuya açık ana sayfaların özgün title / description kopyası.

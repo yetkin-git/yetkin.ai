@@ -1203,8 +1203,17 @@ export function HostedSitesPanel({ board, nowMs }: { board: OwnerBoard; nowMs: n
             src={iframeUrl}
             title="Site yayın aboneliği ödemesi"
             onReturn={(event) => {
-              if (!event.ok || !event.merchantOid) {
-                return;
+              // P0-2: dönüşte iFrame kapanır; sonuç durum bandına dürüstçe yazılır.
+              setIframeUrl(null);
+              if (event.ok) {
+                setPayStatus({
+                  kind: "info",
+                  text: "Ödeme penceresi kapandı. Aboneliğin onaylandığında sayfa yenilenir.",
+                });
+              } else {
+                const fail = "Ödeme tamamlanamadı veya iptal edildi.";
+                setPayStatus({ kind: "error", text: fail });
+                setError(fail);
               }
               router.refresh();
             }}

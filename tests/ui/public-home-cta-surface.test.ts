@@ -40,9 +40,10 @@ describe("ana sayfa Hero CTA oturum yüzeyi", () => {
     expect(page).toContain("href={copy.buildHref}");
     expect(page).toContain("{copy.buildCta}");
     expect(page).toContain('data-home-hero-actions=""');
-    // Vitrin kartı Wix paleti: birincil Wix Mavisi, ikincil Wix Yeşili (kartın açık zemini korunur).
+    // Vitrin kartı Wix paleti: birincil Wix Mavisi. İkincil "Nasıl çalışır?"
+    // (Faz 2 CRO) birincille yarışmasın diye soluk ghost varyanta düştü.
     expect(page).toMatch(/href=\{copy\.primaryHref\} size="lg" variant="wixBlue"/);
-    expect(page).toMatch(/href=\{copy\.buildHref\} size="lg" variant="wixGreen"/);
+    expect(page).toMatch(/href=\{copy\.buildHref\} size="md" variant="ghost"/);
     const button = readSrc("components/ui/button.tsx");
     expect(button).toContain('"bg-[#162D98] hover:bg-[#11237A] text-white border-transparent shadow-sm');
     expect(button).toContain('"bg-[#00573F] hover:bg-[#004632] text-white border-transparent shadow-sm');

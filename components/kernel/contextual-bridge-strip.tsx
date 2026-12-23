@@ -54,7 +54,7 @@ export function ContextualBridgeStrip({
   limit = 2,
   className = "",
 }: ContextualBridgeStripProps) {
-  // `tezgah` yayan taraf olamaz; tip düzeyinde kapalı ama çalışma zamanı da kapansın.
+  // Tanınmayan kaynak şerit basmaz; `tezgah` kamu vitrininde de yayabilir.
   if (!isBridgeEmitKaynak(from)) {
     return null;
   }

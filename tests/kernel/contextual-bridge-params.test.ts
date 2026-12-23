@@ -175,8 +175,9 @@ describe("kaynak allowlist — keyfi string yansımaz", () => {
     expect(parseBridgeKaynak("Ｅ－Ｔｉｃａｒｅｔ")).toBe("e-ticaret");
   });
 
-  it("Tezgâh köprü yayan taraf değildir", () => {
-    expect(isBridgeEmitKaynak("tezgah")).toBe(false);
+  it("beş merkez de şerit yayabilir; Tezgâh kamu vitrininde de köprü basar", () => {
+    // Faz 2 CRO: `/tezgah` misafir görünümü E-Ticaret/Hibe'ye köprü verir.
+    expect(isBridgeEmitKaynak("tezgah")).toBe(true);
     expect(isBridgeEmitKaynak("hibe")).toBe(true);
     expect(isBridgeEmitKaynak(null)).toBe(false);
   });
@@ -331,7 +332,8 @@ describe("köprü hedefleri — kırık bağlantı ve donmuş oda", () => {
   it("preset'lerde hedef sayısı 2'yi geçmez", () => {
     const presets = readSrc("components/kernel/contextual-bridge-presets.tsx");
     const blocks = [...presets.matchAll(/targets=\{\[([\s\S]*?)\]\}/g)].map((m) => m[1] ?? "");
-    expect(blocks.length).toBe(4);
+    // Dört panel preset'i + iki kamu vitrin preset'i (Tezgâh, Hibe vitrini).
+    expect(blocks.length).toBe(6);
     for (const block of blocks) {
       const rows = block.split("},").filter((row) => row.includes("id:"));
       const cap = block.includes('id: "tezgah"') ? 3 : 2;

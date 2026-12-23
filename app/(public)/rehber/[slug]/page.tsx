@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Route } from "next";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -9,6 +10,7 @@ import {
   GUIDE_TEZGAH_CTA_HREF,
   GUIDE_TEZGAH_CTA_LABEL,
   PUBLIC_GUIDES,
+  guideRelatedProduct,
 } from "@/lib/copy/guides";
 import { breadcrumbListJsonLd, faqPageJsonLd, guideArticleJsonLd, jsonLdDocument } from "@/lib/copy/json-ld";
 import { pageMetadata } from "@/lib/copy/seo";
@@ -54,6 +56,7 @@ export default async function GuideArticlePage({
     notFound();
   }
   const path = guideEntryPath(guide.slug);
+  const related = guideRelatedProduct(guide.slug);
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col px-6 pb-16 pt-12">
       <JsonLd
@@ -100,6 +103,15 @@ export default async function GuideArticlePage({
           {GUIDE_TEZGAH_CTA_LABEL}
         </LinkButton>
       </div>
+      <p className="mt-6 text-sm leading-6 text-[var(--muted)]">
+        İlgili ürün:{" "}
+        <Link
+          href={related.href as Route}
+          className="font-medium text-[var(--safir-deep)] hover:underline"
+        >
+          {related.label}
+        </Link>
+      </p>
       <LandingFaq heading="Sık sorulanlar" items={guide.faqs} />
     </main>
   );

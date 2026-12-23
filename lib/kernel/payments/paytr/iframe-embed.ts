@@ -15,7 +15,7 @@ export const PAYTR_IFRAME_RESIZER_SRC = `${PAYTR_IFRAME_ORIGIN}/js/iframeResizer
 export const PAYTR_IFRAME_ALLOW = "payment *; publickey-credentials-get *";
 
 export const PAYTR_RETURN_MESSAGE_TYPE = "yetkin:paytr-return" as const;
-export const PAYTR_RETURN_PATHS = ["/cuzdan", "/kasa/donus"] as const;
+export const PAYTR_RETURN_PATHS = ["/cuzdan", "/kasa/donus", "/fiyatlandirma"] as const;
 
 export type PaytrReturnMessagePayload = {
   type: typeof PAYTR_RETURN_MESSAGE_TYPE;
@@ -63,7 +63,7 @@ export function isPaytrReturnMessage(data: unknown): data is PaytrReturnMessageP
 }
 
 /**
- * `/cuzdan` veya `/kasa/donus` sayfası PayTR iFrame içinde açıldığında
+ * `/cuzdan`, `/kasa/donus` veya `/fiyatlandirma` sayfası PayTR iFrame içinde açıldığında
  * üst pencereye (`window.parent`) otomatik kapanma/lisans tetikleme sinyali gönderir.
  */
 export function emitPaytrIframeReturnIfEmbedded(ok = true): boolean {

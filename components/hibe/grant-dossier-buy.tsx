@@ -1,7 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { PaytrCheckoutIframe } from "@/components/kernel/paytr-checkout-iframe";
 import { CHECKOUT_LEGAL_CONSENT_PAYLOAD } from "@/lib/kernel/legal/checkout-consent";
+import { readPaytrIframeSrcFromCheckout } from "@/lib/kernel/payments/paytr/iframe-embed";
 import { withRailApiVersion } from "@/lib/ui/rail-client-fetch";
 
 /**
@@ -9,9 +12,11 @@ import { withRailApiVersion } from "@/lib/ui/rail-client-fetch";
  * Bakiye yetersizse cüzdan yolu ayrıca görünür.
  */
 export function HibeGrantDossierBuy({ priceLabel }: { priceLabel: string | null }) {
+  const router = useRouter();
   const [consent, setConsent] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [iframeUrl, setIframeUrl] = useState("");
 
   async function buy() {
@@ -20,6 +25,7 @@ export function HibeGrantDossierBuy({ priceLabel }: { priceLabel: string | null 
     }
     setPending(true);
     setError("");
+    setNotice("");
     try {
       const response = await fetch(
         "/api/tezgah/checkout",
@@ -44,9 +50,12 @@ export function HibeGrantDossierBuy({ priceLabel }: { priceLabel: string | null 
         setError(typeof body.error === "string" ? body.error : "Ödeme penceresi açılmadı.");
         return;
       }
-      if (body.data?.kind === "iframe" && typeof body.data.iframeUrl === "string") {
-        setIframeUrl(body.data.iframeUrl);
-        return;
+      if (body.data?.kind === "iframe") {
+        const iframe = readPaytrIframeSrcFromCheckout(body.data);
+        if (iframe) {
+          setIframeUrl(iframe);
+          return;
+        }
       }
       setError("Ödeme penceresi açılmadı. Bir süre sonra yeniden dene.");
     } catch {
@@ -88,8 +97,23 @@ export function HibeGrantDossierBuy({ priceLabel }: { priceLabel: string | null 
         </a>
       </div>
       {error ? <p className="text-sm text-[var(--rose)]">{error}</p> : null}
+      {notice ? <p className="text-sm text-[var(--emerald)]">{notice}</p> : null}
       {iframeUrl ? (
-        <iframe title="PayTR ödeme" src={iframeUrl} className="h-[520px] w-full rounded-xl border border-[var(--border)]" />
+        <PaytrCheckoutIframe
+          src={iframeUrl}
+          title="PayTR ödeme"
+          className="mt-0 h-[520px] w-full rounded-xl border border-[var(--border)]"
+          onReturn={(event) => {
+            // P0-2: ham iframe yerine PaytrCheckoutIframe — dönüşte kapanır.
+            setIframeUrl("");
+            if (event.ok) {
+              setNotice("Ödeme penceresi kapandı. Dosyan hazır olunca hesabında görünür.");
+            } else {
+              setError("Ödeme tamamlanamadı veya iptal edildi. Yeniden deneyebilirsin.");
+            }
+            router.refresh();
+          }}
+        />
       ) : null}
     </div>
   );

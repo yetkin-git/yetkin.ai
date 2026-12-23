@@ -25,6 +25,7 @@ import { LandingFaq } from "@/components/seo/landing-faq";
 import { faqPageJsonLd, jsonLdDocument } from "@/lib/copy/json-ld";
 import { HOME_LANDING_FAQ } from "@/lib/copy/sem-keywords";
 import { HomeSocialProofStrip } from "@/components/public/home-social-proof-strip";
+import { PilotBanner } from "@/components/pricing/pilot-banner";
 import { buildHomeProofLines, loadHomeSocialProof } from "@/lib/pricing/home-social-proof";
 
 const GrantEligibilityWidget = dynamic(
@@ -235,8 +236,9 @@ export default function PublicHomePage() {
                 <p className="mt-1.5 text-sm leading-6 text-[var(--muted)]">{copy.primaryHint}</p>
               </div>
               <div>
+                {/* P1-3: ikincil eylem birincil huniyle yarışmasın — soluk varyant. */}
                 <LinkButton
-                  href={copy.buildHref} size="lg" variant="wixGreen"
+                  href={copy.buildHref} size="md" variant="ghost"
                   className="w-full"
                 >
                   {copy.buildCta}
@@ -471,7 +473,9 @@ export default function PublicHomePage() {
             </ul>
           </div>
         </section>
-        <div className="relative mt-0 w-full rounded-[var(--radius-card)] bg-gradient-to-b from-indigo-50 via-white to-white px-6 py-2">
+        {/* P1-1: pilot programı ve WhatsApp kanalı ana sayfada da görünür. */}
+        <PilotBanner className="relative mt-8" />
+        <div className="relative mt-10 w-full rounded-[var(--radius-card)] bg-gradient-to-b from-indigo-50 via-white to-white px-6 py-2">
           <div className="mx-auto w-full max-w-6xl">
             <GrantEligibilityWidget dossierHref={SEN_VOICE.public.hibe.dossierVitrineHref} />
           </div>

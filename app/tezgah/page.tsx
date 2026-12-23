@@ -3,6 +3,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { TezgahWorkbench } from "@/components/tezgah/workbench";
+import { TezgahContextualBridges } from "@/components/kernel/contextual-bridge-presets";
+import { parseBridgeKaynak } from "@/lib/kernel/contextual-bridge-params";
 import { PAGE_SEO, pageMetadata } from "@/lib/copy/seo";
 import { PageHeader, RoomFrame } from "@/components/ui/page-header";
 import { getSession } from "@/lib/kernel/auth/session";
@@ -18,10 +20,12 @@ export const metadata: Metadata = pageMetadata({
 export default async function TezgahPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tool?: string | string[] }>;
+  searchParams: Promise<{ tool?: string | string[]; kaynak?: string | string[] }>;
 }) {
   const query = await searchParams;
   const rawTool = Array.isArray(query.tool) ? query.tool[0] : query.tool;
+  // P1-2: `?kaynak=` köprü geri-dönüş koruması için okunur.
+  const bridgeCameFrom = parseBridgeKaynak(query.kaynak);
   const moved = tezgahRelocatedOsHref(rawTool);
   if (moved) {
     redirect(moved);
@@ -73,6 +77,9 @@ export default async function TezgahPage({
       >
         <TezgahWorkbench freelancerName={freelancerName} signedIn={session != null} />
       </Suspense>
+      {/* P1-2: misafir/genel görünümde E-Ticaret + Hibe köprüsü. Üye çalışma
+          alanında kokpit köprüleri zaten vardır; burada yalnız misafire basılır. */}
+      {session ? null : <TezgahContextualBridges cameFrom={bridgeCameFrom} className="print:hidden" />}
     </RoomFrame>
   );
 }

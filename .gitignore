@@ -2,6 +2,9 @@ node_modules/
 .pnp
 .pnp.js
 
+# Windows aygıt-adı artefaktı (yanlış yönlendirme kalıntısı)
+nul
+
 .env
 .env.local
 .env.*.local

@@ -85,6 +85,58 @@ export async function loadVerifiedPurchase(input: {
   }
 }
 
+/**
+ * Misafir (oturumsuz) ödeme doğrulaması — `/fiyatlandirma?merchant_oid=…` (P0-1).
+ *
+ * Üye akışındaki `loadVerifiedPurchase` oturum `userId`'sine bağlanır; misafirin
+ * oturumu yoktur. Burada bağ `merchant_oid` + `guestEmail` + CLEARED durumudur:
+ * `merchant_oid` 24+ bit rastgele önektir (tahmin edilemez) ve `guestEmail` yalnız
+ * misafir checkout'unda yazılır. Başka hiçbir yüzey bu üçlüyle band basamaz.
+ * Fail-safe: emir yoksa, sahipseiz değilse, CLEARED değilse `null` döner.
+ */
+export async function loadVerifiedGuestPurchase(input: {
+  merchantOid: string | null | undefined;
+}): Promise<{ merchantOid: string; amountMinor: number; currencyCode: string } | null> {
+  const merchantOid = input.merchantOid?.trim() ?? "";
+  if (!isWellFormedMerchantOid(merchantOid)) {
+    return null;
+  }
+  if (!process.env.DATABASE_URL?.trim()) {
+    return null;
+  }
+  try {
+    const order = await getPrisma().paymentOrder.findUnique({
+      where: { merchantOid },
+      select: {
+        merchantOid: true,
+        guestEmail: true,
+        userId: true,
+        status: true,
+        amountMinor: true,
+        currencyCode: true,
+      },
+    });
+    if (!order || order.userId !== null || !order.guestEmail) {
+      return null;
+    }
+    if (order.status !== "CLEARED") {
+      return null;
+    }
+    return {
+      merchantOid: order.merchantOid,
+      amountMinor: order.amountMinor,
+      currencyCode: order.currencyCode,
+    };
+  } catch (error) {
+    logEvent({
+      level: "warn",
+      event: "fiyatlandirma.guest.return.verify_failed",
+      reason: error instanceof Error ? error.name : "unknown",
+    });
+    return null;
+  }
+}
+
 /** Ödeme emri niyeti → GA4 masa kimliği. */
 export function deskForPurpose(purpose: string | null | undefined): string {
   const value = purpose?.trim() ?? "";

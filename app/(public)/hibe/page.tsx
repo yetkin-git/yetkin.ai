@@ -1,5 +1,6 @@
 import type { Metadata, Route } from "next";
 import { GrantEligibilityWidget } from "@/components/hibe/grant-eligibility-widget";
+import { HibeVitrineContextualBridges } from "@/components/kernel/contextual-bridge-presets";
 import { JsonLd } from "@/components/seo/json-ld";
 import { LinkButton } from "@/components/ui/link-button";
 import { PageHeader } from "@/components/ui/page-header";
@@ -10,6 +11,7 @@ import { PUBLIC_SEN } from "@/lib/copy/sen-voice/public";
 import { buildCitizenLoginHref, buildCitizenRegisterHref } from "@/lib/kernel/auth/redirects";
 import { getSession } from "@/lib/kernel/auth/session";
 import { loadPublicPricingVitrine } from "@/lib/pricing/public-vitrine";
+import { parseBridgeKaynak } from "@/lib/kernel/contextual-bridge-params";
 
 export const metadata: Metadata = pageMetadata({
   ...PAGE_SEO.hibe,
@@ -42,7 +44,14 @@ function priceMajorOf(amountMinor: number | null): string | null {
   return `${whole}.${String(kurus).padStart(2, "0")}`;
 }
 
-export default async function HibeVitrinePage() {
+export default async function HibeVitrinePage({
+  searchParams,
+}: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+} = {}) {
+  // P1-2: `?kaynak=` ile gelen kullanıcıya geri dönüş köprüsü basılmaz.
+  const query = searchParams ? await searchParams : {};
+  const bridgeCameFrom = parseBridgeKaynak(query.kaynak);
   let priceLabel: string | null = null;
   let agencyPriceLabel: string | null = null;
   const productNodes: NonNullable<ReturnType<typeof pricingProductJsonLd>>[] = [];
@@ -149,6 +158,8 @@ export default async function HibeVitrinePage() {
           </div>
         </section>
       ) : null}
+      {/* P1-2: kamu vitrini → Tezgâh / E-Ticaret. */}
+      <HibeVitrineContextualBridges cameFrom={bridgeCameFrom} />
       <section>
         <h2 className="text-lg font-semibold">Sık sorulanlar</h2>
         <dl className="mt-3 space-y-3">

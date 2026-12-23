@@ -25,8 +25,8 @@
 
 /**
  * İzinli `kaynak` değerleri — beş aktif merkez.
- * `tezgah` **hedeftir**, köprü kaynağı değildir (`BridgeEmitKaynak` dışında kalır):
- * Tezgâh'tan çıkan bir köprü yoktur, ama param sözleşmesi beş merkezi tanır.
+ * `tezgah` hem hedeftir hem kamu vitrini sayfasında köprü **yayar**
+ * (Faz 2 CRO: misafir görünümünden E-Ticaret/Hibe'ye çapraz bağlantı).
  */
 export const BRIDGE_KAYNAK_VALUES = [
   "e-ticaret",
@@ -38,12 +38,13 @@ export const BRIDGE_KAYNAK_VALUES = [
 
 export type BridgeKaynak = (typeof BRIDGE_KAYNAK_VALUES)[number];
 
-/** Şerit çizen merkezler — Tezgâh köprü **yaymaz**. */
+/** Şerit çizen merkezler — beşinin tamamı köprü yayabilir. */
 export const BRIDGE_EMIT_KAYNAK_VALUES = [
   "e-ticaret",
   "hibe",
   "kurumsal",
   "kariyer",
+  "tezgah",
 ] as const;
 
 export type BridgeEmitKaynak = (typeof BRIDGE_EMIT_KAYNAK_VALUES)[number];
@@ -254,11 +255,11 @@ export function parseBridgeKaynak(
   return null;
 }
 
-/** Şerit yayan merkez mi? `tezgah` burada `false` — Tezgâh köprü yaymaz. */
+/** Beş merkez de şerit yayabilir; tanınmayan kaynak `false`. */
 export function isBridgeEmitKaynak(
   kaynak: BridgeKaynak | null,
 ): kaynak is BridgeEmitKaynak {
-  return kaynak != null && kaynak !== "tezgah";
+  return kaynak != null;
 }
 
 /** Kurumsal ilan başlığı ön-doldurma — 3–160 karakter; PII reddedilir. */

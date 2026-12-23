@@ -86,10 +86,10 @@ export function formatCatalogCheckLabel(iso: string | null): string {
   // Damga "program listesi kontrolü" değil, katalog satırının güncelleme anıdır;
   // etiket bunu aynen söyler (bkz. grant-catalog-verify.ts).
   if (!iso) {
-    return "Katalog güncelleme tarihi yok";
+    return "Liste güncelleme tarihi yok";
   }
   const when = trDate(iso);
-  return when ? `Katalog güncelleme tarihi: ${when}` : "Katalog güncelleme tarihi yok";
+  return when ? `Liste güncelleme tarihi: ${when}` : "Liste güncelleme tarihi yok";
 }
 
 export function grantFitGapLine(row: {

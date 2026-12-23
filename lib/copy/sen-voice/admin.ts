@@ -284,7 +284,7 @@ export const ADMIN_SEN = {
     eyebrow: "B2B tanışma",
     title: "Otonom Outreach Kokpiti",
     description:
-      "Şalter açıkken motor her gün sabit 09:00 TRT'de uyanır: havuzdan dikey dengeli hedef seçer, metin kapısını tam geçen taslakları onaylar ve günlük tavan (15–20) içinde gönderir. Kapıdan geçemeyen taslaklar incelenmek için kuyrukta kalır. Gönderen alan adı ayrı durmuyorsa hiçbir mail gitmez. Her iletide abonelikten çıkma başlığı ve bağlantısı bulunur.",
+      "Açıkken motor her gün sabit 09:00 TRT'de uyanır. Havuzdan dengeli hedef seçer, metin kapısını tam geçen taslakları onaylar ve günlük üst limitin (15–20) içinde gönderir. Kapıdan geçemeyen taslaklar incelenmek için kuyrukta kalır. Gönderen alan adı ayrı durmuyorsa hiçbir mail gitmez. Her iletide abonelikten çıkma başlığı ve bağlantısı bulunur.",
     link: "Outreach Kokpiti",
     back: "Listeye dön",
     cardBody: "Anahtar, günlük üst limit, AI taslak kuyruğu, onay ve abonelikten çıkma listesi bu masadadır.",

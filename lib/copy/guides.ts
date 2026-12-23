@@ -614,3 +614,27 @@ export function guidePath(slug: string): string {
 export function publicGuide(slug: string): PublicGuide | null {
   return PUBLIC_GUIDES.find((guide) => guide.slug === slug) ?? null;
 }
+
+/**
+ * Rehber sonu "İlgili ürün" köprüsü — yazının konusunun ana ürün sayfası.
+ * `toolHref`'ten ayrıdır: o Tezgâh aracına, bu ürün hunisine (fiyat/kapasite
+ * sayfasına) tek adım atar. Eşleme yoksa genel huni `/fiyatlandirma`'dır.
+ */
+const GUIDE_RELATED_PRODUCT: Readonly<Record<string, { href: string; label: string }>> = {
+  "trendyol-urun-aciklamasi": { href: "/e-ticaret", label: "E-ticaret lisansını incele" },
+  "hepsiburada-urun-karti": { href: "/e-ticaret", label: "E-ticaret lisansını incele" },
+  "e-ticaret-seo": { href: "/e-ticaret", label: "E-ticaret lisansını incele" },
+  "kosgeb-is-plani": { href: "/hibe", label: "Hibe dosyası paketini incele" },
+  "hibe-proje-dosyasi": { href: "/hibe", label: "Hibe dosyası paketini incele" },
+  "web-sitesi-tetkik": { href: "/tetkik", label: "Site analizini ücretsiz dene" },
+  "dijital-dukkan": { href: "/fiyatlandirma", label: "Yayın paketlerini incele" },
+};
+
+export function guideRelatedProduct(slug: string): { href: string; label: string } {
+  return (
+    GUIDE_RELATED_PRODUCT[slug] ?? {
+      href: "/fiyatlandirma",
+      label: "Paketleri ve fiyatları karşılaştır",
+    }
+  );
+}

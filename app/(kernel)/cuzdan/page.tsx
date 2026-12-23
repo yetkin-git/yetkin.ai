@@ -66,7 +66,9 @@ export default async function WalletPage({
   // Başarı kartı ve GA4 `purchase` yalnız sunucuda PAID/CLEARED emirle basılır.
   const masa = firstQuery(query.masa);
   const merchantOid = firstQuery(query.merchant_oid);
-  const settled = merchantOid
+  // P0-3: `sonuc=fail` başarısız ödemedir; poll başlatılmaz, doğrulama sorgusu atlanır.
+  const failed = firstQuery(query.sonuc) === "fail";
+  const settled = merchantOid && !failed
     ? await loadVerifiedPurchase({ userId: session.id, merchantOid })
     : null;
   const purchase = settled
@@ -80,7 +82,7 @@ export default async function WalletPage({
       }
     : null;
   // P2: webhook henüz PENDING iken boş ekran yerine durum bandı + kısa poll.
-  const pendingMerchantOid = merchantOid && !purchase ? merchantOid : null;
+  const pendingMerchantOid = merchantOid && !failed && !purchase ? merchantOid : null;
   const [board, identity, recentOrders] = await Promise.all([
     loadWalletBoard(session.id),
     loadIdentityBoard(session.id),
@@ -103,7 +105,7 @@ export default async function WalletPage({
           {copy.billingHrefLabel}
         </Link>
       </div>
-      <CuzdanReturnSignal purchase={purchase} pendingMerchantOid={pendingMerchantOid} />
+      <CuzdanReturnSignal purchase={purchase} pendingMerchantOid={pendingMerchantOid} failed={failed} />
       <StatGrid
         columns={3}
         items={[

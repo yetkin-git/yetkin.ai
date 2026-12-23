@@ -6,7 +6,8 @@ import { mapGrantCallRow } from "@/lib/yetkinhibe/grant-catalog-core";
 import { loadHibeCockpit } from "@/lib/yetkinhibe/os-load";
 import { parseHibeAnalysis } from "@/lib/yetkinhibe/os-brief";
 
-const NOW = new Date("2026-11-23T12:00:00.000Z");
+const DAY_MS = 24 * 60 * 60 * 1000;
+const NOW = new Date();
 
 const mocks = vi.hoisted(() => ({
   profileFind: vi.fn(),
@@ -40,8 +41,8 @@ const RETAIL = mapGrantCallRow(
     minSupportMinor: 0,
     maxSupportMinor: 250_000_00,
     supportRatioBps: 6000,
-    applicationOpensAt: new Date("2026-11-20T21:00:00.000Z"),
-    applicationDeadline: new Date("2027-06-30T20:59:00.000Z"),
+    applicationOpensAt: new Date(NOW.getTime() - 3 * DAY_MS),
+    applicationDeadline: new Date(NOW.getTime() + 200 * DAY_MS),
     eligibilityJson: {
       eligibleSectorCodes: null,
       minEmployeeCount: null,
@@ -61,7 +62,7 @@ const RETAIL = mapGrantCallRow(
     tags: [],
     officialInfoUrl: "https://www.kosgeb.gov.tr/",
     publicationUrl: null,
-    sourceVerifiedAt: new Date("2026-11-23T09:00:00.000Z"),
+    sourceVerifiedAt: new Date(NOW.getTime() - DAY_MS),
   },
   NOW,
 );
@@ -101,7 +102,7 @@ describe("YetkinHibe kalıcı profil ve arşiv", () => {
         title: "Kahve Dükkanı",
         markdown: "Tam dosya gövdesi yeniden açılır.",
         grantId: "perakende-2027",
-        createdAt: new Date("2026-11-23T10:00:00.000Z"),
+        createdAt: new Date(NOW.getTime() - DAY_MS),
       },
     ]);
 

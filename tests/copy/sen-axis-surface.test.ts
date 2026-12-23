@@ -82,10 +82,10 @@ describe("SEN yayılımı ve verify:sen-axis", () => {
   it("kamu, profil ve kalan odalar siz kaçakları taşımaz; SEN_VOICE bağlar", () => {
     // Hero revizyonu: H1 e-ticaret kârlılık hattına çevrildi (sen aksı korunur).
     expect(SEN_VOICE.public.home.title).toBe(
-      "Pazaryeri işletmen yalnızca siparişlerini değil, kârlılığını da yönet.",
+      "Pazaryeri siparişini ve kârını tek panelden yönet.",
     );
     expect(SEN_VOICE.public.home.description).toBe(
-      "Trendyol, Hepsiburada, Amazon TR ve N11 siparişlerini ve stoklarını tek panelden yönet; komisyon, kargo ve indirim sonrası gerçek kârını gör, zarar ettiren fiyatlara geçmeden müdahale et.",
+      "Trendyol, Hepsiburada, Amazon TR ve N11 siparişlerini ve stoklarını tek panelden yönet. Komisyon, kargo ve indirim sonrası gerçek kârını gör; zarar ettiren fiyatlara geçmeden müdahale et.",
     );
     expect(SEN_VOICE.public.home.tracksKicker).toBe("Hızlı giriş");
     expect(SEN_VOICE.public.home.tracksTitle).toBe("Ne yapmak istiyorsun?");

@@ -2,7 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { PaytrCheckoutIframe } from "@/components/kernel/paytr-checkout-iframe";
 import { CHECKOUT_LEGAL_CONSENT_PAYLOAD } from "@/lib/kernel/legal/checkout-consent";
+import { readPaytrIframeSrcFromCheckout } from "@/lib/kernel/payments/paytr/iframe-embed";
 import { GRANT_NACE_GROUPS, GRANT_PROVINCES, GRANT_RD_LEVELS } from "@/lib/yetkinhibe/grant-brief-axes";
 import {
   AGENCY_FOCUS_OPTIONS,
@@ -68,9 +70,12 @@ export function HibeAgencyDesk({
         setBuyError(typeof body.error === "string" ? body.error : "Ödeme penceresi açılmadı.");
         return;
       }
-      if (body.data?.kind === "iframe" && typeof body.data.iframeUrl === "string") {
-        setIframeUrl(body.data.iframeUrl);
-        return;
+      if (body.data?.kind === "iframe") {
+        const iframe = readPaytrIframeSrcFromCheckout(body.data);
+        if (iframe) {
+          setIframeUrl(iframe);
+          return;
+        }
       }
       setBuyError("Ödeme penceresi açılmadı. Bir süre sonra yeniden dene.");
     } catch {
@@ -114,10 +119,20 @@ export function HibeAgencyDesk({
             </button>
             {buyError ? <p className="text-sm text-[var(--red-700,#b91c1c)]">{buyError}</p> : null}
             {iframeUrl ? (
-              <iframe
-                title="PayTR ödeme"
+              <PaytrCheckoutIframe
                 src={iframeUrl}
-                className="h-[520px] w-full rounded-xl border border-[var(--border)]"
+                title="PayTR ödeme"
+                className="mt-0 h-[520px] w-full rounded-xl border border-[var(--border)]"
+                onReturn={(event) => {
+                  // P0-2: ham iframe yerine PaytrCheckoutIframe — dönüşte kapanır.
+                  setIframeUrl("");
+                  if (event.ok) {
+                    setBuyError("");
+                  } else {
+                    setBuyError("Ödeme tamamlanamadı veya iptal edildi. Yeniden deneyebilirsin.");
+                  }
+                  router.refresh();
+                }}
               />
             ) : null}
           </div>

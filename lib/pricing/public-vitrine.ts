@@ -1,9 +1,11 @@
 import "server-only";
 
+import { unstable_cache } from "next/cache";
 import { toAmountMinor, type AmountMinor } from "@/lib/kernel/money/amount-minor";
 import { SETTLEMENT_CURRENCY } from "@/lib/kernel/money/currency";
 import { formatMinorCompact } from "@/lib/kernel/money/format";
 import { createPrismaPriceCatalogStore } from "@/lib/kernel/pricing/prisma-catalog-store";
+import { PRICING_VITRINE_CACHE_TAG } from "@/lib/kernel/pricing/catalog";
 import {
   TRIAL_CANCEL_LINE,
   TRIAL_HEADLINE,
@@ -154,8 +156,12 @@ function catalogItem(input: {
 /**
  * Kamu fiyat vitrini. Kurs kartı basılmaz.
  * Tutarlar `PriceCatalogEntry` satırından okunur. Satır yoksa tutar uydurulmaz.
+ *
+ * Faz 3 / tedavi §1: gövde istek başına ~13 katalog okuması yapıyordu; artık
+ * `unstable_cache` (180 sn, `pricing-vitrine` etiketi) arkasında. Etiket
+ * Super Admin katalog PATCH'iyle `revalidateTag` üzerinden anında düşer.
  */
-export async function loadPublicPricingVitrine(): Promise<PublicPricingVitrine> {
+async function loadPublicPricingVitrineUncached(): Promise<PublicPricingVitrine> {
   const catalog = createPrismaPriceCatalogStore();
   /**
    * B6: hibe dosyası **tek** çözücüden okunur (`resolveHibeDossierPrice`:
@@ -477,4 +483,38 @@ export async function loadPublicPricingVitrine(): Promise<PublicPricingVitrine> 
       statusLabel: jobScreeningLive ? "Tek seferlik" : PUBLIC_KURUMSAL_QUOTE_LABEL,
     },
   };
+}
+
+/**
+ * Katalog satırları insan hızında değişir; 180 sn'lik veri cache'i istek
+ * başına Prisma SELECT maliyetini `/fiyatlandirma`, `/e-ticaret`, `/hibe`,
+ * `/kurumsal` ve `/llms.txt` TTFB'sinden siler. `revalidate: false` değil:
+ * etiket invalidate'i birincil yol, TTL ops-script yazımlarının sigortasıdır.
+ */
+const cachedPublicPricingVitrine = unstable_cache(loadPublicPricingVitrineUncached, [
+  "public-pricing-vitrine",
+], {
+  revalidate: 180,
+  tags: [PRICING_VITRINE_CACHE_TAG],
+});
+
+/**
+ * `unstable_cache` incremental cache ister; istek bağlamı olmayan ortamlarda
+ * (vitest, `tsx` ops script) `incrementalCache missing` invariant'ı fırlatır.
+ * Bu durumda önbellek yokmuş gibi davranılır — doğruluk korunur, hız kazancı
+ * yalnız Next çalışma zamanında geçerlidir.
+ */
+function isMissingIncrementalCache(error: unknown): boolean {
+  return error instanceof Error && error.message.includes("incrementalCache");
+}
+
+export async function loadPublicPricingVitrine(): Promise<PublicPricingVitrine> {
+  try {
+    return await cachedPublicPricingVitrine();
+  } catch (error) {
+    if (isMissingIncrementalCache(error)) {
+      return loadPublicPricingVitrineUncached();
+    }
+    throw error;
+  }
 }

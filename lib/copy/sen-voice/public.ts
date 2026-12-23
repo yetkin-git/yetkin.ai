@@ -50,9 +50,9 @@ export const PUBLIC_SEN = {
      */
     // P1-08 + Hero revizyonu: KOBİ ve e-ticaret satıcısı kitlesine netleştirildi;
     // ana vaat Yetkin Commerce kârlılık hattıdır (başlık + şerit ≤60 karakter kuralı korunur).
-    title: "Pazaryeri işletmen yalnızca siparişlerini değil, kârlılığını da yönet.",
+    title: "Pazaryeri siparişini ve kârını tek panelden yönet.",
     description:
-      "Trendyol, Hepsiburada, Amazon TR ve N11 siparişlerini ve stoklarını tek panelden yönet; komisyon, kargo ve indirim sonrası gerçek kârını gör, zarar ettiren fiyatlara geçmeden müdahale et.",
+      "Trendyol, Hepsiburada, Amazon TR ve N11 siparişlerini ve stoklarını tek panelden yönet. Komisyon, kargo ve indirim sonrası gerçek kârını gör; zarar ettiren fiyatlara geçmeden müdahale et.",
     /** Kapalı Akademi yüzeyi hâlâ bu anahtarı okur; ana sayfa kullanmaz. */
     academyCta: "Hibe Masası",
     /** Kök iniş — zincir / tezgâh bağlantısı. */

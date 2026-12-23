@@ -475,11 +475,13 @@ export function LicenseCheckout({
           src={iframeUrl}
           title={copy.iframeTitle}
           onReturn={(event) => {
+            // P0-2: dönüşte iFrame her durumda kapanır; başarıda sayfa tazelenir,
+            // başarısızlıkta teklif sıfırlanıp dürüst hata basılır.
+            setIframeUrl(null);
+            setConsent(null);
+            setRefreshedOffer(null);
+            attempt.current = null;
             if (!event.ok) {
-              setIframeUrl(null);
-              setConsent(null);
-              setRefreshedOffer(null);
-              attempt.current = null;
               setError("Ödeme tamamlanmadı. Yeniden denemeden önce güncel teklifi incele.");
             }
             router.refresh();

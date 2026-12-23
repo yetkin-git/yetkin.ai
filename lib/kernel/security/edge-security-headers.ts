@@ -41,8 +41,9 @@ export function edgePermissionsPolicyForPath(pathname?: string | null): string {
 }
 
 /**
- * PayTR dönüş köprüsü. Üst pencere aynı kökendir; yalnız bu iki yol
+ * PayTR dönüş köprüsü. Üst pencere aynı kökendir; yalnız bu yollar
  * `frame-ancestors 'self'` alır. Sitenin geri kalanı `'none'` kalır.
+ * `/fiyatlandirma` misafir PayTR dönüşünün indiği sayfadır (P0-1).
  */
 export function isPaytrReturnBridgePath(pathname?: string | null): boolean {
   const bare = (pathname ?? "").split("#")[0]?.split("?")[0] ?? "";
@@ -50,7 +51,7 @@ export function isPaytrReturnBridgePath(pathname?: string | null): boolean {
     return false;
   }
   const path = bare.length > 1 && bare.endsWith("/") ? bare.slice(0, -1) : bare;
-  return path === "/cuzdan" || path === "/kasa/donus";
+  return path === "/cuzdan" || path === "/kasa/donus" || path === "/fiyatlandirma";
 }
 
 /** CSP `frame-ancestors`. Dönüş köprüsü kendi kökende çerçevelenir. */

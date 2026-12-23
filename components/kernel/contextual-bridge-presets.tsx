@@ -15,8 +15,12 @@ type Came = { cameFrom?: BridgeKaynak | null };
 export function EcommerceContextualBridges({
   className = "mt-4",
   cameFrom = null,
-}: Came & { className?: string }) {
+  hibeHref,
+  kurumsalHref,
+}: Came & { className?: string; hibeHref?: string | null; kurumsalHref?: string | null }) {
   const row = copy.ecommerce;
+  const hibe = hibeHref ? { ...row.hibe, href: hibeHref } : row.hibe;
+  const kurumsal = kurumsalHref ? { ...row.kurumsal, href: kurumsalHref } : row.kurumsal;
   return (
     <ContextualBridgeStrip
       from="e-ticaret"
@@ -27,8 +31,8 @@ export function EcommerceContextualBridges({
       limit={3}
       targets={[
         { id: "tezgah", ...row.tezgah },
-        { id: "hibe", ...row.hibe },
-        { id: "kurumsal", ...row.kurumsal },
+        { id: "hibe", ...hibe },
+        { id: "kurumsal", ...kurumsal },
       ]}
     />
   );
@@ -79,6 +83,52 @@ export function KurumsalContextualBridges({
         { id: "tezgah", ...tezgah },
         { id: "hibe", ...row.hibe },
         { id: "kariyer", ...row.vitrin },
+      ]}
+    />
+  );
+}
+
+/**
+ * Kamu `/tezgah` vitrin görünümü → E-Ticaret + YetkinHibe.
+ * Panel kokpitlerindeki köprülerin aksine hedefler herkese açık vitrin
+ * yollarıdır; oturumsuz ziyaretçi giriş duvarına çarpmaz.
+ */
+export function TezgahContextualBridges({
+  className = "mt-4",
+  cameFrom = null,
+}: Came & { className?: string }) {
+  const row = copy.vitrin.tezgah;
+  return (
+    <ContextualBridgeStrip
+      from="tezgah"
+      className={className}
+      title={row.title}
+      body={row.body}
+      cameFrom={cameFrom}
+      targets={[
+        { id: "e-ticaret", ...row.ecommerce },
+        { id: "hibe", ...row.hibe },
+      ]}
+    />
+  );
+}
+
+/** Kamu `/hibe` vitrini → Tezgâh + E-Ticaret. */
+export function HibeVitrineContextualBridges({
+  className = "mt-4",
+  cameFrom = null,
+}: Came & { className?: string }) {
+  const row = copy.vitrin.hibe;
+  return (
+    <ContextualBridgeStrip
+      from="hibe"
+      className={className}
+      title={row.title}
+      body={row.body}
+      cameFrom={cameFrom}
+      targets={[
+        { id: "tezgah", ...row.tezgah },
+        { id: "e-ticaret", ...row.ecommerce },
       ]}
     />
   );

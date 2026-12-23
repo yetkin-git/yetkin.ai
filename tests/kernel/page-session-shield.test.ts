@@ -51,7 +51,9 @@ describe("sığınak sayfa oturum kalkanı", () => {
     expect(readSrc("app/career/page.tsx")).toContain("PublicCareerPanel");
     expect(readSrc("components/dashboard/public-home-panel.tsx")).toContain('data-public-view="home"');
     expect(readSrc("components/career/public-career-panel.tsx")).toContain('data-public-view="career"');
-    expect(readSrc("components/career/public-career-panel.tsx")).toContain("data-sample-certificate");
+    // Örnek kart ortak bileşende; panel onu basar.
+    expect(readSrc("components/career/public-career-panel.tsx")).toContain("SampleCertificate");
+    expect(readSrc("components/career/sample-certificate.tsx")).toContain("data-sample-certificate");
     // Akademi vitrini arşivde; `guestHold` yasağı oradaki kopyada da geçerli.
     expect(readSrc("archived/academy/app/page.tsx")).not.toContain("guestHold");
     expect(readSrc("lib/kernel/security/edge-guard.ts")).not.toContain("catalog-307");

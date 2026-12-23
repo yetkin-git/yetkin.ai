@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { PaytrCheckoutIframe } from "@/components/kernel/paytr-checkout-iframe";
 import { CheckoutBillingFields } from "@/components/legal/checkout-billing-fields";
 import { CheckoutConsentFields } from "@/components/legal/checkout-consent-fields";
@@ -30,7 +29,6 @@ import { withRailApiVersion } from "@/lib/ui/rail-client-fetch";
  * e-postadaki `/claim/[token]` bağlantısında belirlenir.
  */
 export function TezgahGuestCheckoutCard() {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [priceLabel, setPriceLabel] = useState<string | null>(null);
   const [email, setEmail] = useState("");
@@ -183,10 +181,15 @@ export function TezgahGuestCheckoutCard() {
               src={iframeUrl}
               title="Tezgâh Pro ödemesi"
               onReturn={(event) => {
-                if (!event.ok || !event.merchantOid) {
+                // P0-2: dönüş ne olursa olsun iFrame kapanır; sonuç dürüst metinle basılır.
+                setIframeUrl(null);
+                if (event.ok) {
+                  setNotice(
+                    "Ödeme penceresi kapandı. Ödemen onaylanırsa 30 günlük Tezgâh Pro aktivasyon bağlantısı e-postana gönderilir.",
+                  );
                   return;
                 }
-                router.refresh();
+                setError("Ödeme tamamlanamadı veya iptal edildi. Yeniden deneyebilirsin.");
               }}
             />
           ) : null}

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import type { Route } from "next";
 import { Badge } from "@/components/ui/badge";
@@ -6,8 +7,7 @@ import { LinkButton } from "@/components/ui/link-button";
 import { IconCheck, IconShield } from "@/components/ui/icons";
 import { cn } from "@/components/ui/cn";
 import { JsonLd } from "@/components/seo/json-ld";
-import { PricingCheckoutTracker } from "@/components/pricing/pricing-checkout-tracker";
-import { TezgahGuestCheckoutCard } from "@/components/tezgah/guest-checkout-card";
+import { GuestCheckoutReturnSignal } from "@/components/tezgah/guest-return-signal";
 import { buttonClassName } from "@/components/ui/button";
 import { breadcrumbListJsonLd, jsonLdDocument, productsJsonLd } from "@/lib/copy/json-ld";
 import { PAGE_SEO, pageMetadata } from "@/lib/copy/seo";
@@ -24,6 +24,7 @@ import { buildCitizenRegisterHref } from "@/lib/kernel/auth/redirects";
 import { getSession } from "@/lib/kernel/auth/session";
 import { isProtectedCitizenPath } from "@/lib/kernel/security/edge-guard";
 import { loadPublicPricingVitrine, type PublicVitrineItem } from "@/lib/pricing/public-vitrine";
+import { loadVerifiedGuestPurchase } from "@/lib/kernel/payments/verified-purchase";
 import { FREE_QUOTA_PUBLIC_LINE } from "@/lib/copy/free-quota";
 import { TRIAL_CARD_MICRO, TRIAL_PLAN_NOTE, TRIAL_RENEWAL_FLOOR_LINE, YETKINCV_SCORE_MICRO } from "@/lib/pricing/trial-copy";
 import { TEZGAH_CREDIT_PACK_SIZE, TEZGAH_PRO_MONTHLY_CREDITS } from "@/lib/tezgah/catalog";
@@ -31,6 +32,28 @@ import { TEZGAH_CREDIT_PACK_SIZE, TEZGAH_PRO_MONTHLY_CREDITS } from "@/lib/tezga
 export const metadata: Metadata = pageMetadata(PAGE_SEO.pricing);
 
 const FEATURED_VITRINE_ID = "commerce:growth";
+
+/**
+ * Faz 3 / tedavi §4 — ilk ekran kritik olmayan ağır istemci adaları ayrı
+ * chunk'ta iner. İkisi de SSR metni taşımaz: tracker `null` döner, misafir
+ * kartı fiyatı tıklamada `/api/tezgah/offers`'tan çeker. `ssr` açık kalır;
+ * karşılaştırma tablosu (`data-pricing-compare`) ve tüm vitrin SSR'dadır.
+ */
+const PricingCheckoutTracker = dynamic(
+  () =>
+    import("@/components/pricing/pricing-checkout-tracker").then(
+      (mod) => mod.PricingCheckoutTracker,
+    ),
+  { loading: () => null },
+);
+
+const TezgahGuestCheckoutCard = dynamic(
+  () =>
+    import("@/components/tezgah/guest-checkout-card").then(
+      (mod) => mod.TezgahGuestCheckoutCard,
+    ),
+  { loading: () => null },
+);
 
 const TRUST_BADGES = [
   "PayTR 3D Secure güvencesi",
@@ -92,7 +115,7 @@ type CompareRow = {
 
 const COMPARE_COLUMNS = [
   { id: "free", label: "Ücretsiz" },
-  { id: "pro", label: "Tezgâh Pro" },
+  { id: "pro", label: "Tezgâh Pro (30 gün)" },
   { id: "credits", label: "Üretim kredisi" },
   { id: "commerce", label: "E-Ticaret" },
   { id: "grant", label: "Hibe Dosyası" },
@@ -158,8 +181,8 @@ const COMPARE_ROWS: readonly CompareRow[] = [
     label: "Canlı site yayını",
     values: [
       "—",
-      "Açmaz; Sitelerim yayın paketi ayrıdır",
-      "Açmaz",
+      "Sitelerim yayın paketi ayrı",
+      "—",
       "—",
       "—",
       "—",
@@ -390,6 +413,13 @@ function VitrineCard({ item, cta }: { item: PublicVitrineItem; cta: string }) {
             {YETKINCV_SCORE_MICRO}
           </p>
         ) : null}
+        {/* P0-2: Tezgâh Pro tek seferlik 30 günlük erişimdir; E-Ticaret
+            aboneliklerinden ayrımı ilk bakışta okunur olsun. */}
+        {item.id === "tezgah:pro" ? (
+          <p className="mt-2 text-xs font-medium text-[var(--muted)]" data-vitrine-billing-note={item.id}>
+            Tek seferlik ödeme · abonelik yok
+          </p>
+        ) : null}
       </div>
       {item.facts && item.facts.length > 0 ? <DecisionFacts id={item.id} lines={item.facts} /> : null}
       <FeatureList lines={itemLines(item)} className="mt-4 flex-1" />
@@ -534,19 +564,36 @@ function CreditPackBlock({ item, cta }: { item: PublicVitrineItem; cta: string }
   );
 }
 
+function firstQuery(value: string | string[] | undefined): string | null {
+  const raw = Array.isArray(value) ? value[0] : value;
+  const trimmed = raw?.trim() ?? "";
+  return trimmed.length > 0 ? trimmed : null;
+}
+
 export default async function PricingPage({
   searchParams,
 }: {
-  searchParams: Promise<{ odeme?: string | string[] }>;
+  searchParams: Promise<{
+    odeme?: string | string[];
+    sonuc?: string | string[];
+    merchant_oid?: string | string[];
+  }>;
 }) {
   const [vitrine, session, query] = await Promise.all([
     loadPublicPricingVitrine(),
     getSession(),
     searchParams,
   ]);
-  const odemeRaw = query.odeme;
-  const odeme = (Array.isArray(odemeRaw) ? odemeRaw[0] : odemeRaw)?.trim() ?? "";
-  const guestPaymentOk = odeme === "misafir-ok";
+  // P0-1: misafir PayTR dönüşü. `odeme`/`sonuc` işareti tek başına kanıt değildir;
+  // başarı bandı yalnız CLEARED misafir emriyle (`merchant_oid` + guestEmail) basılır.
+  const odeme = firstQuery(query.odeme) ?? "";
+  const sonuc = firstQuery(query.sonuc) ?? "";
+  const merchantOid = firstQuery(query.merchant_oid);
+  const guestFailed = sonuc === "fail" || odeme === "misafir-fail";
+  const guestVerified =
+    !guestFailed && merchantOid ? await loadVerifiedGuestPurchase({ merchantOid }) : null;
+  const guestPending =
+    !guestFailed && !guestVerified && merchantOid ? merchantOid : null;
   const tezgahPro = (session || !vitrine.tezgahPro.href)
     ? vitrine.tezgahPro
     : { ...vitrine.tezgahPro, href: "#guest-checkout-heading" };
@@ -619,7 +666,7 @@ export default async function PricingPage({
         ])}
       />
       <PricingCheckoutTracker />
-      {guestPaymentOk ? (
+      {guestVerified ? (
         <div
           className="mb-6 rounded-[var(--radius-card)] border border-emerald-300 bg-emerald-50/80 p-4"
           data-pricing-guest-ok=""
@@ -629,6 +676,24 @@ export default async function PricingPage({
             Ödemen alındı! 30 günlük Tezgâh Pro aktivasyon bağlantısı e-posta adresine gönderildi.
           </p>
         </div>
+      ) : null}
+      {guestFailed ? (
+        <div
+          className="mb-6 rounded-[var(--radius-card)] border border-rose-300 bg-rose-50/80 p-4"
+          data-pricing-guest-fail=""
+          role="alert"
+        >
+          <p className="text-sm font-semibold leading-6 text-rose-950">
+            Ödeme tamamlanamadı veya iptal edildi. Yeniden denemek için aşağıdaki misafir ödeme
+            formunu kullanabilirsin.
+          </p>
+        </div>
+      ) : null}
+      {guestPending || guestVerified || guestFailed ? (
+        <GuestCheckoutReturnSignal
+          state={guestVerified ? "verified" : guestFailed ? "failed" : "pending"}
+          merchantOid={merchantOid}
+        />
       ) : null}
       <section className="relative overflow-hidden rounded-[var(--radius-card)] bg-gradient-to-br from-slate-50 via-blue-50/80 to-white px-6 py-8 ring-1 ring-blue-100">
         <div
@@ -718,7 +783,7 @@ export default async function PricingPage({
         <div className="mt-10" data-pricing-group="tezgah">
           <h3 className="text-base font-semibold tracking-tight">AI Tezgâh — üretim araçları</h3>
           <p className="mt-1 text-sm text-[var(--muted)]">
-            Ücretsiz kota, 30 günlük Pro ve tek seferlik üretim kredisi.
+            Ücretsiz kota, 30 günlük tek seferlik Pro (abonelik yok) ve tek seferlik üretim kredisi.
           </p>
           <ul className="mt-3 grid items-stretch gap-6 md:grid-cols-2">
             <li>
@@ -728,6 +793,24 @@ export default async function PricingPage({
               <VitrineCard item={tezgahPro} cta={session ? "Tezgâh’a git" : "Misafir Pro ödeme formunu gör"} />
             </li>
           </ul>
+          {/*
+            P0-1: misafir ödeme kartı Tezgâh Pro'nun hemen altında durur;
+            `#guest-checkout-heading` artık sayfa sonuna değil bu bölüme iner.
+            Oturumlu kullanıcıda misafir formu basılmaz — hesabıyla devam eder.
+          */}
+          {session ? null : (
+            <section className="mt-4" aria-labelledby="guest-checkout-heading" data-pricing-guest="">
+              <h3 id="guest-checkout-heading" className="text-base font-semibold tracking-tight">
+                Kayıt olmadan Pro&apos;ya geç
+              </h3>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">
+                Fatura bilgilerini ve e-posta adresini gir, kartla öde. Ödeme onaylanınca hesabını e-postadaki bağlantıyla açarsın.
+              </p>
+              <div className="mt-4">
+                <TezgahGuestCheckoutCard />
+              </div>
+            </section>
+          )}
           <div className="mt-4">
             <CreditPackBlock
               item={creditPack}
@@ -781,19 +864,6 @@ export default async function PricingPage({
               />
             </li>
           </ul>
-        </div>
-      </section>
-
-      <section className="mt-12" aria-labelledby="guest-checkout-heading" data-pricing-guest="">
-        <h2 id="guest-checkout-heading" className="text-xl font-semibold tracking-tight">
-          Kayıt olmadan Pro&apos;ya geç
-        </h2>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">
-          Fatura bilgilerini ve e-posta adresini gir, kartla öde. Ödeme onaylanınca hesabını e-postadaki bağlantıyla açarsın.
-          Mevcut hesabın varsa, misafir formu yerine Tezgâh’ta hesabınla devam et.
-        </p>
-        <div className="mt-4">
-          <TezgahGuestCheckoutCard />
         </div>
       </section>
 

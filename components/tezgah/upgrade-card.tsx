@@ -248,8 +248,10 @@ export function TezgahUpgradeCard({ focusTool }: { focusTool?: string }) {
                 src={iframeUrl}
                 title="Tezgâh ödemesi"
                 onReturn={(event) => {
-                  if (!event.ok || !event.merchantOid) {
-                    return;
+                  // P0-2: dönüşte iFrame kapanır; başarısızlıkta dürüst hata basılır.
+                  setIframeUrl(null);
+                  if (!event.ok) {
+                    setError("Ödeme tamamlanamadı veya iptal edildi. Yeniden deneyebilirsin.");
                   }
                   router.refresh();
                 }}

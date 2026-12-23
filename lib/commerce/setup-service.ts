@@ -401,7 +401,7 @@ async function setPauseState(
   const current = deps.channelStatus ? await deps.channelStatus(storeId, channel) : null;
   const expected = target === "PAUSED" ? "CONNECTED" : "PAUSED";
   if (current !== expected) {
-    return commerceFail(409, target === "PAUSED" ? "Kanal zaten duraklatılmış ya da bağlı değil." : "Kanal duraklatılmış değil.");
+    return commerceFail(409, target === "PAUSED" ? "Kanal duraklatılmış ya da henüz bağlanmamış." : "Kanal duraklatılmış durumda olmalı.");
   }
   if (target === "CONNECTED" && !(await deps.marketplace.findCredential(storeId, channel))) {
     return commerceFail(422, "Kasa kimliği yok; kurulumu yeniden tamamlayın.");

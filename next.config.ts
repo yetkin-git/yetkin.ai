@@ -125,6 +125,9 @@ const nextConfig: NextConfig = {
       { source: "/kayit", destination: "https://yetkin.ai/register", permanent: true },
       // Eski kamu dizini — soft RSC redirect 200 akar; hard 308 kenarda basılır.
       { source: "/uzmanlar", destination: "https://yetkin.ai/career/vitrin", permanent: true },
+      // P2-1: İngilizce tahmin URL'leri 404 almasın; tek hopta kanoniğe 308 iner.
+      { source: "/pricing", destination: "https://yetkin.ai/fiyatlandirma", permanent: true },
+      { source: "/vize/portal", destination: "https://yetkin.ai/vize", permanent: true },
       {
         source: "/legal/gizlilik-politikasi",
         destination: "https://yetkin.ai/legal/gizlilik",
@@ -307,11 +310,13 @@ const nextConfig: NextConfig = {
         headers: [IMMUTABLE_STATIC_CACHE],
       },
       {
-        source: "/:path((?!junior$|junior/|cuzdan$|cuzdan/|kasa/donus$|kasa/donus/).*)",
+        source: "/:path((?!junior$|junior/|cuzdan$|cuzdan/|kasa/donus$|kasa/donus/|fiyatlandirma$|fiyatlandirma/).*)",
         headers: securityHeaders,
       },
       { source: "/cuzdan", headers: paytrReturnSecurityHeaders },
       { source: "/kasa/donus", headers: paytrReturnSecurityHeaders },
+      // P0-1: misafir PayTR dönüşü bu sayfada iFrame'e gömülür; köprü başlıkları gerekir.
+      { source: "/fiyatlandirma", headers: paytrReturnSecurityHeaders },
       { source: "/junior", headers: juniorSecurityHeaders },
       { source: "/junior/:path*", headers: juniorSecurityHeaders },
     ];

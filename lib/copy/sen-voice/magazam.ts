@@ -296,7 +296,7 @@ export const MAGAZAM_SEN = {
     supportBody:
       "Kimlik alanlarını bilmiyor ya da tarama takıldıysa destek ekibine yaz; kurulumu birlikte bitirelim.",
     reload: "Durumu yenile",
-    statusDisconnected: "Bağlı değil",
+    statusDisconnected: "Bağlanmadı",
     statusConnected: "Bağlı",
     statusPaused: "Duraklatıldı",
     statusError: "Hata",

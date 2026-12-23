@@ -188,8 +188,14 @@ export async function placeTezgahGuestCheckout(
   }
 
   const paytrUser = paytrUserFromBilling(input.billing);
-  const returnUrl = normalizePaytrMerchantReturnUrl(
-    `${resolvePaytrMerchantAppOrigin().replace(/\/+$/, "")}/fiyatlandirma?odeme=misafir-ok`,
+  // P0-1: ok/fail ayrı adrese gider ve ikisi de `merchant_oid` taşır.
+  // Dönüş sayfası bandı bu kimlikle sunucuda doğrular; `odeme` tek başına kanıt değildir.
+  const origin = resolvePaytrMerchantAppOrigin().replace(/\/+$/, "");
+  const merchantOkUrl = normalizePaytrMerchantReturnUrl(
+    `${origin}/fiyatlandirma?odeme=misafir-ok&sonuc=ok&merchant_oid=${merchantOid}`,
+  );
+  const merchantFailUrl = normalizePaytrMerchantReturnUrl(
+    `${origin}/fiyatlandirma?odeme=misafir-fail&sonuc=fail&merchant_oid=${merchantOid}`,
   );
   try {
     const checkout = await paytrPaymentProvider.beginCheckout({
@@ -199,8 +205,8 @@ export async function placeTezgahGuestCheckout(
       paymentAmountMinor: amountMinor,
       currencyCode: SETTLEMENT_CURRENCY,
       analytics: { itemId: "tezgah:pro", audience: "guest" },
-      merchantOkUrl: returnUrl,
-      merchantFailUrl: returnUrl,
+      merchantOkUrl,
+      merchantFailUrl,
       userBasket: [
         {
           // B5: 30 günlük tek seferlik erişim paketi; "aylık abonelik" değil.

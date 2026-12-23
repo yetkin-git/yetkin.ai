@@ -13,6 +13,9 @@ import { PUBLIC_SEN } from "@/lib/copy/sen-voice/public";
 import { buildCitizenLoginHref, buildCitizenRegisterHref } from "@/lib/kernel/auth/redirects";
 import { getSession } from "@/lib/kernel/auth/session";
 import { parseCommercePlanUnit } from "@/lib/commerce/plan-offer";
+import { EcommerceContextualBridges } from "@/components/kernel/contextual-bridge-presets";
+import { PilotBanner } from "@/components/pricing/pilot-banner";
+import { parseBridgeKaynak } from "@/lib/kernel/contextual-bridge-params";
 import { loadPublicPricingVitrine, type PublicVitrineItem } from "@/lib/pricing/public-vitrine";
 import { TRIAL_CARD_MICRO, TRIAL_COPY } from "@/lib/pricing/trial-copy";
 
@@ -93,6 +96,8 @@ export default async function ETicaretVitrinePage({
   const query = await searchParams;
   const rawPlan = Array.isArray(query.plan) ? query.plan[0] : query.plan;
   const selectedPlan = parseCommercePlanUnit(rawPlan);
+  // P1-2: `?kaynak=` ile gelen kullanıcıya geri dönüş köprüsü basılmaz.
+  const bridgeCameFrom = parseBridgeKaynak(query.kaynak);
   const panelPath = selectedPlan ? `/panel/e-ticaret?plan=${selectedPlan}` : "/panel/e-ticaret";
   const [session, vitrine] = await Promise.all([getSession(), loadCommerceVitrine()]);
   const plans = vitrine?.commercePlans ?? [];
@@ -185,6 +190,9 @@ export default async function ETicaretVitrinePage({
           </Link>
         </p>
       </section>
+
+      {/* P1-1: pilot programı ve WhatsApp kanalı vitrin hero'sunun altında. */}
+      <PilotBanner />
 
       <section aria-labelledby="eticaret-fark" className="space-y-4">
         <div>
@@ -317,6 +325,14 @@ export default async function ETicaretVitrinePage({
           ))}
         </div>
       </section>
+
+      {/* P1-2: kamu vitrini → Tezgâh / Hibe / Kurumsal. Hibe ve Kurumsal
+          hedefleri oturumsuz ziyaretçiyi kokpit yerine kamu vitrinine indirir. */}
+      <EcommerceContextualBridges
+        cameFrom={bridgeCameFrom}
+        hibeHref="/hibe?kaynak=e-ticaret"
+        kurumsalHref="/kurumsal?kaynak=e-ticaret"
+      />
 
       <section className="flex flex-col gap-4 rounded-[var(--radius-card)] bg-gradient-to-br from-slate-900 via-blue-950 to-indigo-950 p-6 text-white shadow-xl sm:flex-row sm:items-center sm:justify-between">
         <div className="max-w-xl">

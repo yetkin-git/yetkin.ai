@@ -39,6 +39,7 @@ export function StorefrontBuyButton({
   const [error, setError] = useState("");
   const [iframeUrl, setIframeUrl] = useState<string | null>(null);
   const [paymentPageUrl, setPaymentPageUrl] = useState<string | null>(null);
+  const [notice, setNotice] = useState("");
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [email, setEmail] = useState("");
@@ -53,6 +54,7 @@ export function StorefrontBuyButton({
     dispatchStorefrontInitiateCheckout();
     setPending(true);
     setError("");
+    setNotice("");
     setIframeUrl(null);
     setPaymentPageUrl(null);
     try {
@@ -174,6 +176,7 @@ export function StorefrontBuyButton({
         <p className="mt-1 text-xs text-[var(--muted)]">iyzico ile ödemede zorunlu; 10-11 haneli.</p>
       </div>
       {error ? <p className="text-sm text-[var(--danger)]">{error}</p> : null}
+      {notice ? <p className="text-sm text-[var(--emerald)]">{notice}</p> : null}
       <div className="flex flex-wrap gap-2">
         <Button type="button" disabled={pending} onClick={() => void startCheckout()}>
           {pending ? "Hazırlanıyor…" : "Ödemeye geç"}
@@ -188,12 +191,17 @@ export function StorefrontBuyButton({
             src={iframeUrl}
             title="Kart ile ödeme"
             onReturn={(event) => {
+              // P0-2: dönüşte iFrame kapanır; sonuç dürüst metinle basılır.
+              setIframeUrl(null);
               if (event.ok) {
                 dispatchStorefrontPurchase({
                   transactionId: event.merchantOid ?? undefined,
                   valueMinor: line.amountMinor,
                 });
+                setNotice("Ödeme penceresi kapandı. Siparişin onaylandığında mağazadan haber alırsın.");
+                return;
               }
+              setError("Ödeme tamamlanamadı veya iptal edildi. Yeniden deneyebilirsin.");
             }}
           />
         </div>

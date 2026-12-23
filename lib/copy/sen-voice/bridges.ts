@@ -88,6 +88,43 @@ export const BRIDGES_SEN = {
       href: "/panel/e-ticaret",
     },
   },
+  /**
+   * Faz 2 CRO — kamu vitrin sayfaları arası köprüler. Panel preset'lerinden
+   * ayrıdır: hedefler korumalı kokpit değil herkese açık vitrin yollarıdır,
+   * böylece oturumsuz ziyaretçi giriş duvarına çarpmaz.
+   */
+  vitrin: {
+    /** `/tezgah` misafir/genel görünümü → E-Ticaret + YetkinHibe. */
+    tezgah: {
+      title: "Tezgâh çıktısından sonraki adım",
+      body: "Ürettiğin metni satış kanalına taşı veya işletmen için hibe çağrılarını tara.",
+      ecommerce: {
+        label: "E-Ticaret",
+        cta: "Ürün metnini pazaryeri panelinde sat",
+        href: "/e-ticaret?kaynak=tezgah",
+      },
+      hibe: {
+        label: "YetkinHibe",
+        cta: "İşletmen için açık hibe çağrılarını tara",
+        href: "/hibe?kaynak=tezgah",
+      },
+    },
+    /** `/hibe` kamu vitrini → Tezgâh + E-Ticaret. */
+    hibe: {
+      title: "Hibe taramasından sonraki adım",
+      body: "Proje metnini Tezgâh'ta taslakla veya ürünlerini satış kanalında yönet.",
+      tezgah: {
+        label: "Tezgâh",
+        cta: "Proje özetini Tezgâh'ta taslakla",
+        href: "/tezgah?kaynak=hibe",
+      },
+      ecommerce: {
+        label: "E-Ticaret",
+        cta: "Ürünlerini pazaryeri panelinde yönet",
+        href: "/e-ticaret?kaynak=hibe",
+      },
+    },
+  },
   tezgahHint: {
     hibe: {
       title: "Hibe köprüsü",

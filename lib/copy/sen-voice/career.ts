@@ -164,6 +164,20 @@ export const CAREER_SEN = {
     academyCta: "YetkinCV merkezine dön",
     homeCta: "Ana sayfa",
     faqHeading: "Sık sorulanlar",
+    /**
+     * Faz 2 CRO — `/vize` açılış sayfası akışı. "Nasıl doğrularım / Nasıl kendi
+     * kartımı alırım" sorularını üç adımda kapatır; kart bağlantısı `/vize/[id]`
+     * yoludur, kelime olarak "vize" metne girmez (ton kapısı yasağı).
+     */
+    landingStepsTitle: "Nasıl çalışır?",
+    landingStepsLead: "Doğrulama bağı herkese açıktır; oturum istemez.",
+    landingSteps: [
+      "Kariyer sayfasındaki ücretsiz vaka testini çöz; puanın 0–100 hesaplanır.",
+      "Doğrulanmış kartının herkese açık bağlantısı oluşur.",
+      "Bağlantıyı paylaş; doğrulayan oturum açmadan kartı ve rozetleri görür.",
+    ],
+    landingPrimaryCta: "Ücretsiz testi başlat",
+    vitrineCta: "Yetenek vitrinini incele",
     featured: "Öne çıkan rozet",
     /**
      * Viral büyüme döngüsü (Faz 2 / P4). Kartın üzerindeki paylaşım çubuğu bu

@@ -147,7 +147,7 @@ describe("yetkin.ai marka / favicon yüzeyi", () => {
     // Hero revizyonu: H1 e-ticaret kârlılık hattında; şablonlu SERP başlığı
     // Google sınırında kırpılır, bu bilinçli bir trade-off'tur.
     expect(PUBLIC_SEN.home.title).toBe(
-      "Pazaryeri işletmen yalnızca siparişlerini değil, kârlılığını da yönet.",
+      "Pazaryeri siparişini ve kârını tek panelden yönet.",
     );
     expect(`${PUBLIC_SEN.home.title} · yetkin.ai`.length).toBeLessThanOrEqual(90);
   });

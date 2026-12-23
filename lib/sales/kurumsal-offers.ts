@@ -1,9 +1,11 @@
 import "server-only";
 
+import { unstable_cache } from "next/cache";
 import { toAmountMinor } from "@/lib/kernel/money/amount-minor";
 import { SETTLEMENT_CURRENCY } from "@/lib/kernel/money/currency";
 import { formatMinorCompact } from "@/lib/kernel/money/format";
 import { createPrismaPriceCatalogStore } from "@/lib/kernel/pricing/prisma-catalog-store";
+import { PRICING_VITRINE_CACHE_TAG } from "@/lib/kernel/pricing/catalog";
 import { PUBLIC_PREORDER_LABEL, type PriceHonesty } from "@/lib/pricing/showcase-price";
 import { KURUMSAL_SCREENING_MODULE, KURUMSAL_SCREENING_UNIT } from "@/lib/sales/kurumsal-screening";
 
@@ -51,8 +53,14 @@ async function liveOffer(moduleKey: string, unitKey: string): Promise<KurumsalOf
   }
 }
 
-/** Ekip rozeti, ajans lisansı ve YetkinCV: kasa yok, ön talep. Aday eleme: katalog varsa canlı. */
-export async function loadKurumsalOfferPrices(): Promise<KurumsalOfferPrices> {
+/**
+ * Ekip rozeti, ajans lisansı ve YetkinCV: kasa yok, ön talep. Aday eleme: katalog varsa canlı.
+ *
+ * Faz 3 / tedavi §1: kamu `/kurumsal` ve vitrin bunu istek başına okuyordu.
+ * 180 sn'lik `unstable_cache` (`pricing-vitrine` etiketi) Prisma SELECT'ini
+ * veri katmanına taşır; Super Admin katalog PATCH'i etiketle anında düşürür.
+ */
+async function loadKurumsalOfferPricesUncached(): Promise<KurumsalOfferPrices> {
   const quote = plannedOffer();
   const jobScreening = await liveOffer(KURUMSAL_SCREENING_MODULE, KURUMSAL_SCREENING_UNIT);
   return {
@@ -61,4 +69,26 @@ export async function loadKurumsalOfferPrices(): Promise<KurumsalOfferPrices> {
     yetkinCv: quote,
     jobScreening,
   };
+}
+
+const cachedKurumsalOfferPrices = unstable_cache(loadKurumsalOfferPricesUncached, [
+  "kurumsal-offer-prices",
+], {
+  revalidate: 180,
+  tags: [PRICING_VITRINE_CACHE_TAG],
+});
+
+function isMissingIncrementalCache(error: unknown): boolean {
+  return error instanceof Error && error.message.includes("incrementalCache");
+}
+
+export async function loadKurumsalOfferPrices(): Promise<KurumsalOfferPrices> {
+  try {
+    return await cachedKurumsalOfferPrices();
+  } catch (error) {
+    if (isMissingIncrementalCache(error)) {
+      return loadKurumsalOfferPricesUncached();
+    }
+    throw error;
+  }
 }

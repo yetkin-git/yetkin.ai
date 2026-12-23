@@ -240,7 +240,9 @@ describe("30 günlük aksiyon planı", () => {
     expect(page).toContain("loadAcademyActionPulse");
     expect(page).toContain("listCommerceStores");
     expect(panel).toContain("{plan}");
-    expect(panel).toContain("data-sample-certificate");
+    // Örnek kart `/vize` ile ortak bileşene taşındı (Faz 2 CRO).
+    expect(panel).toContain("SampleCertificate");
+    expect(readSrc("components/career/sample-certificate.tsx")).toContain("data-sample-certificate");
     expect(planner).not.toContain("invokeLlm");
     expect(planner).not.toContain("prisma");
     expect(planner).not.toContain("/freelancer");

@@ -8,7 +8,7 @@ test.describe("Faz 1 kamu navigasyonu", () => {
     expect(home?.status()).toBeLessThan(400);
     await expect(
       page.getByRole("heading", {
-        name: "Pazaryeri işletmen yalnızca siparişlerini değil, kârlılığını da yönet.",
+        name: "Pazaryeri siparişini ve kârını tek panelden yönet.",
       }),
     ).toBeVisible();
     await expect(page.getByRole("link", { name: "Ücretsiz dene" })).toHaveAttribute(
