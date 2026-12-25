@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import type { Route } from "next";
 import { CheckCircle2, Landmark } from "lucide-react";
+import { LeadCaptureInline } from "@/components/public/lead-capture-inline";
 import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
 import { SmartTextarea } from "@/components/ui/smart-textarea";
@@ -10,6 +11,7 @@ import {
   GRANT_NACE_GROUPS,
   GRANT_PROVINCES,
 } from "@/lib/yetkinhibe/grant-brief-axes";
+import { emitSemConversion } from "@/lib/kernel/sem/conversion";
 import { withRailApiVersion } from "@/lib/ui/rail-client-fetch";
 
 type MatchTopCall = {
@@ -142,6 +144,7 @@ export function GrantEligibilityWidget({ dossierHref }: { dossierHref: Route }) 
         return;
       }
       setResult(body.data);
+      emitSemConversion("freeToolResult", { tool: "hibe-scan" });
     } catch {
       setError("Uygunluk hesaplanamadı.");
     } finally {
@@ -383,6 +386,19 @@ export function GrantEligibilityWidget({ dossierHref }: { dossierHref: Route }) 
               </a>
             </p>
           ) : null}
+          <div className="mt-4">
+            <LeadCaptureInline
+              source="hibe-scan"
+              context={{
+                matchCount: result.eligibleCount ?? 0,
+                openCallCount: result.openCallCount,
+                eligibleCount: result.eligibleCount ?? null,
+                matchScorePct: result.matchScorePct ?? null,
+                passedConstrained: result.passedConstrained ?? null,
+                constrainedCount: result.constrainedCount ?? null,
+              }}
+            />
+          </div>
           <div className="mt-4 flex flex-wrap gap-2">
             <LinkButton href={dossierHref} variant="success" size="sm">
               Ücretli proje dosyası seçeneklerini gör

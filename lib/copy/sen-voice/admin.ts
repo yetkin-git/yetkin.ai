@@ -10,6 +10,41 @@ export const ADMIN_SEN = {
   /** Katalog okunamadığında vatandaşa dürüst, gürültüsüz mesaj — geliştirici rozeti yok. */
   loadSoft:
     "Liste şu an okunamadı. Bağlantı kurulunca fiyat satırları burada durur. Fiyatlar fiyat listesi satırlarından okunur.",
+  leads: {
+    eyebrow: "İzinli lead",
+    title: "Leadler",
+    description:
+      "Ücretsiz araçlardan açık rızayla gelen kayıtlar burada durur. Durum değişimi Super Admin mührüyle yazılır.",
+    link: "Leadler",
+    back: "Listeye dön",
+    cardBody: "E-posta, kaynak, izin ve minimize araç özeti bu masadadır.",
+    unavailable: "Lead listesi okunamadı.",
+    empty: "Bu süzgeçte lead yok.",
+    source: "Kaynak",
+    status: "Durum",
+    filterAll: "Tümü",
+    consentYes: "İzinli",
+    consentNo: "İzin çıkışı",
+    context: "Araç özeti",
+    contextEmpty: "Özet yok",
+    created: "Oluşma",
+    save: "Durumu kaydet",
+    pending: "İşleniyor…",
+    saved: "Lead durumu kaydedildi.",
+    failed: "Lead durumu güncellenemedi.",
+    pagePrev: "Önceki",
+    pageNext: "Sonraki",
+    pageLabel: (page: number, totalPages: number, total: number) =>
+      `Sayfa ${page} / ${totalPages} · ${total} lead`,
+    statusLabels: {
+      NEW: "Yeni",
+      CONTACTED: "İletişimde",
+      QUALIFIED: "Nitelikli",
+      WON: "Kazanıldı",
+      LOST: "Kaybedildi",
+      UNSUBSCRIBED: "İzin çıkışı",
+    },
+  },
   funnel: {
     eyebrow: "B2C kazanım hunisi",
     title: "Ziyaretten rozete",

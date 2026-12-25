@@ -12,6 +12,24 @@ export const PUBLIC_LEAD_SOURCES = [
 
 export type PublicLeadSource = (typeof PUBLIC_LEAD_SOURCES)[number];
 
+export const PUBLIC_LEAD_STATUSES = [
+  "NEW",
+  "CONTACTED",
+  "QUALIFIED",
+  "WON",
+  "LOST",
+  "UNSUBSCRIBED",
+] as const;
+
+export type PublicLeadStatus = (typeof PUBLIC_LEAD_STATUSES)[number];
+
+export function isPublicLeadStatus(value: unknown): value is PublicLeadStatus {
+  return (
+    typeof value === "string" &&
+    (PUBLIC_LEAD_STATUSES as readonly string[]).includes(value)
+  );
+}
+
 export function isPublicLeadSource(value: unknown): value is PublicLeadSource {
   return (
     typeof value === "string" &&

@@ -115,6 +115,14 @@ const NAMED_ROUTES: readonly WebBffRouteRecord[] = [
     "Kurumsal teklif talebi durum güncellemesi. Super Admin. Native hop değildir.",
   ),
   ...verbs(
+    "admin-public-lead-status",
+    ["PATCH"],
+    "/api/admin/leads/[id]",
+    "admin",
+    true,
+    "Ücretsiz araç lead durum güncellemesi. Super Admin. Audit mührü zorunlu. Native hop değildir.",
+  ),
+  ...verbs(
     "admin-b2b-send",
     ["POST"],
     "/api/admin/b2b/send",

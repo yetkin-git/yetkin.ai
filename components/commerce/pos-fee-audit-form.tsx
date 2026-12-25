@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import type { Route } from "next";
+import { LeadCaptureInline } from "@/components/public/lead-capture-inline";
 import { Button } from "@/components/ui/button";
 import { INPUT_SURFACE_CLASS } from "@/components/ui/input";
 import { LinkButton } from "@/components/ui/link-button";
@@ -174,6 +175,16 @@ export function PosFeeAuditForm({
             </div>
           </dl>
           <p className="text-sm leading-6 text-slate-600">{POS_FEE_FORMULA_LINE}</p>
+          <LeadCaptureInline
+            source="pos-audit"
+            context={{
+              provider: output.audit.provider,
+              grossMinor: output.audit.grossMinor,
+              totalFeeMinor: output.audit.totalFeeMinor,
+              netMinor: output.audit.netMinor,
+              effectiveCostBps: output.audit.effectiveCostBps,
+            }}
+          />
           <aside className="rounded-2xl bg-slate-950 px-5 py-5 text-white">
             <p className="text-base font-semibold leading-7">{saveLine}</p>
             <div className="mt-4 flex flex-wrap gap-3">

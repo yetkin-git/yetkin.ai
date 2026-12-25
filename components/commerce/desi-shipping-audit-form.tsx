@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import type { Route } from "next";
+import { LeadCaptureInline } from "@/components/public/lead-capture-inline";
 import { Button } from "@/components/ui/button";
 import { INPUT_SURFACE_CLASS } from "@/components/ui/input";
 import { LinkButton } from "@/components/ui/link-button";
@@ -132,6 +133,18 @@ export function DesiShippingAuditForm({
             </div>
           </dl>
           <p className="text-sm leading-6 text-slate-600">{DESI_SHIPPING_FORMULA_LINE}</p>
+          <LeadCaptureInline
+            source="desi-audit"
+            context={{
+              lengthCm: output.audit.lengthCm,
+              widthCm: output.audit.widthCm,
+              heightCm: output.audit.heightCm,
+              weightKg: output.audit.weightKg,
+              volumeCm3: output.audit.volumeCm3,
+              billableDesi: output.audit.billableDesi,
+              cargoMinor: output.audit.cargoMinor,
+            }}
+          />
           <aside className="rounded-2xl bg-slate-950 px-5 py-5 text-white">
             <p className="text-base font-semibold leading-7">{saveLine}</p>
             <div className="mt-4 flex flex-wrap gap-3">

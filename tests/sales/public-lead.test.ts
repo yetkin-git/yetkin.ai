@@ -106,6 +106,38 @@ describe("Faz 3 public lead — context minimizasyonu", () => {
     expect(JSON.stringify(result.value)).not.toContain("https://ornek.test");
   });
 
+  it("hibe-scan whitelist'i yalnız sayısal uygunluk özetini saklar", () => {
+    const result = sanitizePublicLeadContext(
+      {
+        matchCount: 3,
+        openCallCount: 12,
+        eligibleCount: 3,
+        matchScorePct: 75,
+        passedConstrained: 2,
+        constrainedCount: 4,
+        idea: "Kişisel iş fikri saklanmamalı",
+        companyName: "Firma adı saklanmamalı",
+        sectorCode: "yazilim",
+        topCalls: [{ title: "Çağrı başlığı saklanmamalı" }],
+      },
+      "hibe-scan",
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value).toEqual({
+      matchCount: 3,
+      openCallCount: 12,
+      eligibleCount: 3,
+      matchScorePct: 75,
+      passedConstrained: 2,
+      constrainedCount: 4,
+    });
+    expect(JSON.stringify(result.value)).not.toContain("Kişisel iş fikri");
+    expect(JSON.stringify(result.value)).not.toContain("Firma adı");
+    expect(JSON.stringify(result.value)).not.toContain("Çağrı başlığı");
+  });
+
   it("kök object olmayanı ve boyut sınırını aşanı reddeder", () => {
     expect(sanitizePublicLeadContext(null, "profit-audit").ok).toBe(false);
     expect(sanitizePublicLeadContext([], "profit-audit").ok).toBe(false);
@@ -281,7 +313,7 @@ describe("Faz 3 public lead — sicil ve yüzey mühürleri", () => {
     expect(matchEdgeRateLimit(PATH, "GET")).toBeNull();
   });
 
-  it("lead capture iki yüksek niyetli yüzeye bağlıdır ve kişisel girdi context'e girmez", () => {
+  it("lead capture beş yüksek niyetli yüzeye bağlıdır ve kişisel girdi context'e girmez", () => {
     const tetkik = readSrc("app/(public)/tetkik/[hash]/page.tsx");
     expect(tetkik).toContain("LeadCaptureInline");
     expect(tetkik).toContain('source="tetkik"');
@@ -292,6 +324,25 @@ describe("Faz 3 public lead — sicil ve yüzey mühürleri", () => {
     expect(profit).toContain("LeadCaptureInline");
     expect(profit).toContain('source="profit-audit"');
     expect(profit).not.toContain("productName: output");
+
+    const pos = readSrc("components/commerce/pos-fee-audit-form.tsx");
+    expect(pos).toContain("LeadCaptureInline");
+    expect(pos).toContain('source="pos-audit"');
+    expect(pos).toContain("provider: output.audit.provider");
+    expect(pos).toContain("effectiveCostBps: output.audit.effectiveCostBps");
+
+    const desi = readSrc("components/commerce/desi-shipping-audit-form.tsx");
+    expect(desi).toContain("LeadCaptureInline");
+    expect(desi).toContain('source="desi-audit"');
+    expect(desi).toContain("billableDesi: output.audit.billableDesi");
+    expect(desi).toContain("cargoMinor: output.audit.cargoMinor");
+
+    const hibe = readSrc("components/hibe/grant-eligibility-widget.tsx");
+    expect(hibe).toContain("LeadCaptureInline");
+    expect(hibe).toContain('source="hibe-scan"');
+    expect(hibe).toContain("eligibleCount: result.eligibleCount ?? null");
+    expect(hibe).not.toContain("companyName: result");
+    expect(hibe).not.toContain("idea: result");
   });
 
   it("izin copy'si unchecked checkbox taşır ve hukuk metni açık rıza modeliyle uyumludur", () => {
@@ -306,13 +357,14 @@ describe("Faz 3 public lead — sicil ve yüzey mühürleri", () => {
     expect(legal).not.toContain("Pazarlama izni alınmaz; pazarlama e-postası gönderilmez");
   });
 
-  it("ücretsiz araç sonuç eventleri dört yüzeyde tetiklenir", () => {
+  it("ücretsiz araç sonuç eventleri beş yüzeyde tetiklenir", () => {
     expect(readSrc("app/(public)/tetkik/[hash]/page.tsx")).toContain('tool="tetkik"');
     expect(readSrc("components/commerce/marketplace-profit-audit-form.tsx")).toContain(
       'tool: "profit-audit"',
     );
     expect(readSrc("components/commerce/pos-fee-audit-form.tsx")).toContain('tool: "pos-audit"');
     expect(readSrc("components/commerce/desi-shipping-audit-form.tsx")).toContain('tool: "desi-audit"');
+    expect(readSrc("components/hibe/grant-eligibility-widget.tsx")).toContain('tool: "hibe-scan"');
     expect(readSrc("components/public/lead-capture-inline.tsx")).toContain('emitSemConversion("leadSubmit"');
   });
 });

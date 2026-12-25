@@ -68,6 +68,9 @@ export const ADMIN_OPS_GAP_REFUND_PATH = "/api/admin/ops/license-gap-refund" as 
 export const ADMIN_OPS_GAP_HEAL_PATH = "/api/admin/ops/license-gap-heal" as const;
 /** B2B fırsat motoru. Yeni oda değildir; `/admin` sığınağının altıdır. */
 export const ADMIN_B2B_SURFACE_PATH = "/admin/b2b" as const;
+/** Ücretsiz araç lead masası. Yeni oda değildir; `/admin` sığınağının altıdır. */
+export const ADMIN_LEADS_SURFACE_PATH = "/admin/leads" as const;
+export const ADMIN_LEADS_PATH = "/api/admin/leads" as const;
 /** Otonom outreach kokpiti. Yeni oda değildir; `/admin` sığınağının altıdır. */
 export const ADMIN_OUTREACH_SURFACE_PATH = "/admin/outreach" as const;
 export const ADMIN_OUTREACH_PATH = "/api/admin/outreach" as const;

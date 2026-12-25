@@ -34,6 +34,7 @@ export const ROUTE_AUTH_MAP = {
   "/api/admin/funnel": "admin",
   "/api/admin/grant-calls": "admin",
   "/api/admin/grant-calls/[id]": "admin",
+  "/api/admin/leads/[id]": "admin",
   "/api/admin/ops/certificate-revoke": "admin",
   "/api/admin/ops/employer-verify": "admin",
   "/api/admin/ops/grant": "admin",

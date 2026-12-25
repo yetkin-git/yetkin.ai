@@ -23,6 +23,7 @@ import { loadAdminGa4Board } from "@/lib/kernel/telemetry/ga4-data-client";
 import { coerceFunnelRange } from "@/lib/kernel/admin/funnel-window";
 import {
   ADMIN_B2B_SURFACE_PATH,
+  ADMIN_LEADS_SURFACE_PATH,
   ADMIN_OPS_SURFACE_PATH,
   ADMIN_OUTREACH_SURFACE_PATH,
   ADMIN_SOCIAL_SURFACE_PATH,
@@ -86,6 +87,9 @@ export default async function AdminPage({
           <div className="flex flex-wrap gap-2">
             <LinkButton href={ADMIN_B2B_SURFACE_PATH} variant="outline" size="sm">
               {copy.b2b.link}
+            </LinkButton>
+            <LinkButton href={ADMIN_LEADS_SURFACE_PATH} variant="outline" size="sm">
+              {copy.leads.link}
             </LinkButton>
             <LinkButton href={ADMIN_OUTREACH_SURFACE_PATH} variant="outline" size="sm">
               {copy.outreach.link}

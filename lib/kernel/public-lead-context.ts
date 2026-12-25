@@ -43,7 +43,14 @@ export const PUBLIC_LEAD_CONTEXT_KEYS: Record<PublicLeadSource, readonly string[
     "billableDesi",
     "cargoMinor",
   ],
-  "hibe-scan": ["matchCount"],
+  "hibe-scan": [
+    "matchCount",
+    "openCallCount",
+    "eligibleCount",
+    "matchScorePct",
+    "passedConstrained",
+    "constrainedCount",
+  ],
   pilot: [],
   newsletter: [],
 } as const;
