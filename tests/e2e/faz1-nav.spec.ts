@@ -11,9 +11,9 @@ test.describe("Faz 1 kamu navigasyonu", () => {
         name: "Pazaryeri siparişini ve kârını tek panelden yönet.",
       }),
     ).toBeVisible();
-    await expect(page.getByRole("link", { name: "Ücretsiz dene" })).toHaveAttribute(
+    await expect(page.getByRole("link", { name: "30 gün denemeyi incele" })).toHaveAttribute(
       "href",
-      "/e-ticaret",
+      "/e-ticaret#eticaret-planlar",
     );
     await expect(page.getByRole("link", { name: "Nasıl çalışır?" })).toHaveAttribute(
       "href",

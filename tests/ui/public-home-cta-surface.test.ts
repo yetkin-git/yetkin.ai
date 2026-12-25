@@ -19,6 +19,7 @@ import {
   TEZGAH_NAV_LABEL,
 } from "@/lib/copy/platform-discovery";
 import { resolveTezgahDeskTool } from "@/lib/tezgah/catalog";
+import { TRIAL_PLAN_NOTE } from "@/lib/pricing/trial-copy";
 
 const ROOT = process.cwd();
 
@@ -27,13 +28,16 @@ function readSrc(relative: string): string {
 }
 
 describe("ana sayfa Hero CTA oturum yüzeyi", () => {
-  it("hero Yetkin Commerce hattını öne çıkarır; birincil /e-ticaret, ikincil /rehber", () => {
+  it("hero Yetkin Commerce hattını öne çıkarır; birincil plan anchor'ı, ikincil /rehber", () => {
     const page = readSrc("app/(public)/page.tsx");
     const copy = SEN_VOICE.public.home;
-    // Hero revizyonu: birincil eylem Yetkin Commerce vitrinini açar; ikincil
-    // eylem kurulum akışını anlatan Rehber'i açar. Genel Tezgâh girişi `tezgahHubHref`.
-    expect(copy.primaryCta).toBe("Ücretsiz dene");
-    expect(copy.primaryHref).toBe("/e-ticaret");
+    // Faz 5: birincil eylem deneme koşullarını gösteren Commerce plan bölümüne iner;
+    // "ücretsiz dene" yerine inceleme niyeti ve kart doğrulama şeffaflığı birlikte basılır.
+    expect(copy.primaryCta).toBe("30 gün denemeyi incele");
+    expect(copy.primaryHref).toBe("/e-ticaret#eticaret-planlar");
+    expect(copy.primaryTrialNote).toBe(TRIAL_PLAN_NOTE);
+    expect(page).toContain("data-home-hero-trial-note");
+    expect(page).toContain("{copy.primaryTrialNote}");
     expect(copy.buildCta).toBe("Nasıl çalışır?");
     expect(copy.buildHref).toBe("/rehber");
     expect(copy.tezgahHubHref).toBe("/tezgah");

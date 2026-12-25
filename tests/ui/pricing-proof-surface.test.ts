@@ -168,6 +168,28 @@ describe("fiyatlandırma karşılaştırma matrisi", () => {
     expect(page).toContain("data-vitrine-trial-headline");
   });
 
+  it("Faz 5: commerce kartında taban yenileme cümlesi tekrarlanmaz; karar rehberi anchor'ları vardır", () => {
+    const page = readSrc("app/(public)/fiyatlandirma/page.tsx");
+    expect(page).not.toContain("TRIAL_RENEWAL_FLOOR_LINE");
+    expect(page).not.toContain("data-pricing-renewal-floor");
+    expect(page).toContain("item.trial?.renewalLabel ?? item.statusLabel");
+    expect(page).toContain("data-pricing-decision-guide");
+    for (const label of [
+      "Pazaryerlerimi yönetmek istiyorum",
+      "İçerik veya site üretmek istiyorum",
+      "Hibe / destek dosyası lazım",
+      "Aday veya ekip değerlendiriyorum",
+    ]) {
+      expect(page, label).toContain(label);
+    }
+    for (const anchor of ["pricing-commerce", "pricing-tezgah", "pricing-hibe", "pricing-kurumsal"]) {
+      expect(page, anchor).toContain(`#${anchor}`);
+      expect(page, anchor).toContain(`id="${anchor}"`);
+    }
+    expect(page).toContain("Başlangıç 1 pazaryeri içindir.");
+    expect(page).toContain("Büyüme ve üzerindedir.");
+  });
+
   it("Faz 2: kurumsal vitrin anchor'ı var olan paket bölümüne iner", () => {
     const vitrine = readSrc("lib/pricing/public-vitrine.ts");
     const kurumsal = readSrc("app/(public)/kurumsal/page.tsx");
@@ -188,7 +210,6 @@ describe("fiyatlandırma karşılaştırma matrisi", () => {
 
     for (const file of [
       "components/pricing/pilot-banner.tsx",
-      "components/public/home-social-proof-strip.tsx",
       "app/(public)/fiyatlandirma/page.tsx",
     ]) {
       const source = readSrc(file);
@@ -197,6 +218,13 @@ describe("fiyatlandırma karşılaştırma matrisi", () => {
       expect(source, file).not.toContain("LEGAL_SUPPORT_MAILTO");
       expect(source, file).not.toContain("LEGAL_WHATSAPP_HREF");
     }
+
+    // Faz 5 / P2: ana sayfada pilot teklifi yalnız gövdedeki PilotBanner'dan basılır;
+    // sosyal kanıt şeridi ikinci bir data-home-pilot bölümü üretmez.
+    const homeStrip = readSrc("components/public/home-social-proof-strip.tsx");
+    expect(homeStrip).not.toContain("PILOT_CONTACT_HREF");
+    expect(homeStrip).not.toContain("data-home-pilot");
+    expect(readSrc("app/(public)/page.tsx")).toContain("<PilotBanner");
   });
 
   it("hibe ve fiyatlandırma aynı destek programı listesini basar", () => {
@@ -212,6 +240,8 @@ describe("fiyatlandırma karşılaştırma matrisi", () => {
     const badges = readSrc("lib/pricing/home-trust-badges.ts");
     expect(badges).toContain("Kurumsal e-Arşiv fatura");
     expect(badges).toContain("Ödeme sonrası faturan e-postana iletilir");
+    expect(badges).toContain("Tezgâh ve açık araçlar kartsız denenir");
+    expect(badges).not.toContain("Kredi kartı gerekmeden ücretsiz deneme");
     expect(badges).not.toContain("Anında fatura");
     const pricing = readSrc("app/(public)/fiyatlandirma/page.tsx");
     expect(pricing).toContain("Kurumsal e-Arşiv fatura");

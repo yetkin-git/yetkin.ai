@@ -22,7 +22,7 @@ export const HOME_TRUST_BADGES: readonly HomeTrustBadge[] = [
   },
   {
     id: "free-trial",
-    label: "Kredi kartı gerekmeden ücretsiz deneme",
+    label: "Tezgâh ve açık araçlar kartsız denenir",
     hint: "Tezgâh misafir kotası ve ücretsiz araçlar kayıt veya kart istemez.",
   },
   {

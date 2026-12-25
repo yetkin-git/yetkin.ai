@@ -63,7 +63,8 @@ describe("public purchase next steps", () => {
   beforeEach(() => {
     stubs.getSession.mockResolvedValue(null);
     stubs.findActiveEntry.mockImplementation(async (moduleKey: string, unitKey: string) => {
-      if (moduleKey !== "commerce" && !(moduleKey === "tezgah" && unitKey === "pro")) return null;
+      const activeTezgahUnit = unitKey === "pro" || unitKey.startsWith("hosted-");
+      if (moduleKey !== "commerce" && !(moduleKey === "tezgah" && activeTezgahUnit)) return null;
       return {
         id: `${moduleKey}:${unitKey}`,
         moduleKey,
@@ -91,6 +92,9 @@ describe("public purchase next steps", () => {
     const anonymous = await renderCommerce("scale");
     const target = "/panel/e-ticaret?plan=scale";
     expect(anonymous).toContain("Hesap açmak denemeyi başlatmaz.");
+    expect(anonymous).toContain("API anahtarların şifreli saklanır");
+    expect(anonymous).toContain("Fiyat ve stok değişiklikleri senin onayın olmadan pazaryerine gönderilmez");
+    expect(anonymous).toContain("Başlangıç tek pazaryeri / dört kanal Büyüme ve üzerindedir");
     expect(resolveAuthCallbackNext({ next: nextFrom(anonymous, "register", target), type: "signup" })).toBe(target);
     expect(resolvePostLoginPath(nextFrom(anonymous, "login", target))).toBe(target);
     expect(nextFrom(anonymous, "login", "/panel/e-ticaret?plan=starter")).toBe("/panel/e-ticaret?plan=starter");
@@ -207,6 +211,8 @@ describe("public purchase next steps", () => {
     const plansGrid = html.match(/data-pricing-commerce-plans=""[\s\S]*?data-pricing-micro="grid"/u)?.[0];
     expect(plansGrid).toBeDefined();
     expect(plansGrid).not.toContain("tezgah:credit-pack");
+    expect(html).not.toContain("data-pricing-renewal-floor");
+    expect(html).not.toContain("/aydan başlayan plan");
     // Yeni IA: ana ürün (Commerce) önce, Tezgâh ikinci, Ek Hizmetler sonra.
     expect(html.indexOf("data-pricing-commerce-plans")).toBeLessThan(
       html.indexOf("tezgah:credit-pack"),
@@ -216,6 +222,42 @@ describe("public purchase next steps", () => {
     );
     expect(html).toContain("data-pricing-hosted-plans");
     expect(html).toContain("tezgah:hosted-basit");
+  });
+
+  it("routes hosted package CTA through draft production for guests and Sitelerim for members", async () => {
+    const guest = renderToStaticMarkup(await renderPricing());
+    expect(guest.match(/href="\/tezgah\?tool=dukkan"/gu)).toHaveLength(3);
+    expect(guest).not.toContain('href="/tezgah/sitelerim"');
+    expect(guest).toContain("Önce site taslağını üret");
+    expect(guest).toContain("yayın paketi bu taslağa bağlanır");
+
+    stubs.getSession.mockResolvedValue({ id: "member" });
+    const member = renderToStaticMarkup(await renderPricing());
+    expect(member.match(/href="\/tezgah\/sitelerim"/gu)).toHaveLength(3);
+    expect(member).not.toContain('href="/tezgah?tool=dukkan"');
+    expect(member).toContain("Sitelerime git");
+  });
+
+  it("renders the static decision guide and commerce plan boundary before package groups", async () => {
+    const html = renderToStaticMarkup(await renderPricing());
+    expect(html).toContain('data-pricing-decision-guide=""');
+    expect(html.indexOf('data-pricing-decision-guide=""')).toBeLessThan(
+      html.indexOf('data-pricing-group="commerce"'),
+    );
+    for (const label of [
+      "Pazaryerlerimi yönetmek istiyorum",
+      "İçerik veya site üretmek istiyorum",
+      "Hibe / destek dosyası lazım",
+      "Aday veya ekip değerlendiriyorum",
+    ]) {
+      expect(html).toContain(label);
+    }
+    for (const anchor of ["pricing-commerce", "pricing-tezgah", "pricing-hibe", "pricing-kurumsal"]) {
+      expect(html).toContain(`href="#${anchor}"`);
+      expect(html).toContain(`id="${anchor}"`);
+    }
+    expect(html).toContain("Başlangıç 1 pazaryeri içindir.");
+    expect(html).toContain("Büyüme ve üzerindedir.");
   });
 
   it.each([null, 12_341])("does not offer missing or invalid credit prices (%s)", async (amount) => {

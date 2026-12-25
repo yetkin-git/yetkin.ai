@@ -212,11 +212,12 @@ async function loadPublicPricingVitrineUncached(): Promise<PublicPricingVitrine>
         title: plan.label,
         summary: `Canlı yayın ${HOSTED_SITE_PERIOD_DAYS} gün. Tezgâh Pro ve üretim kredisi bu paketi açmaz.`,
         lines: [...plan.features, `Tek seferlik ${HOSTED_SITE_PERIOD_DAYS} gün · otomatik yenileme yok`],
-        href: "/tezgah/sitelerim",
+        href: "/tezgah?tool=dukkan",
         entry,
         periodLabel: `${HOSTED_SITE_PERIOD_DAYS} gün`,
       }),
       facts: [
+        "Önce Tezgâh'ta site taslağını üretirsin; yayın paketi bu taslağa bağlanır.",
         "yetkin.ai/v/adres canlı yayını bu pakettedir; ZIP indirme ayrı üründür.",
         "Web Site Analizi (tetkik) bu paketten hak almaz.",
         entry

@@ -80,6 +80,14 @@ describe("E-Ticaret kamu vitrini (/e-ticaret) ve kokpit ayrımı", () => {
     expect(page).not.toContain("Henüz canlı değil");
   });
 
+  it("güven satırları ve plan kanal sınırı satış sayfasında görünür render edilir", () => {
+    expect(page).toContain("COMMERCE_TRUST_LINES");
+    expect(page).toContain('data-commerce-trust=""');
+    expect(page).toContain("Verin ve onay sınırı");
+    expect(page).toContain("Başlangıç tek pazaryeri / dört kanal Büyüme ve üzerindedir");
+    expect(page).toContain('data-commerce-plan-boundary=""');
+  });
+
   it("sen aksı: vitrin metni siz kalıbı taşımaz", () => {
     // JSX özniteliklerini (`size="lg"`, `href="…"`) ayıkla; yalnız kullanıcıya giden metin taranır.
     const visibleCopy = page.replace(/\b[a-zA-Z]+="[^"]*"/gu, "");

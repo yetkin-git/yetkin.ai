@@ -233,6 +233,12 @@ export default function PublicHomePage() {
                 >
                   {copy.primaryCta}
                 </LinkButton>
+                <p
+                  className="mt-1.5 text-xs font-medium leading-5 text-[var(--emerald)]"
+                  data-home-hero-trial-note=""
+                >
+                  {copy.primaryTrialNote}
+                </p>
                 <p className="mt-1.5 text-sm leading-6 text-[var(--muted)]">{copy.primaryHint}</p>
               </div>
               <div>

@@ -1,6 +1,6 @@
 import { YETKIN_BRAND } from "@/lib/copy/brand";
 import { ANASAYFA_ENTER_CTA } from "@/lib/copy/platform-discovery";
-import { TRIAL_BADGE, TRIAL_HONESTY_LINE } from "@/lib/pricing/trial-copy";
+import { TRIAL_BADGE, TRIAL_HONESTY_LINE, TRIAL_PLAN_NOTE } from "@/lib/pricing/trial-copy";
 
 /**
  * Ana sayfa ürün vitrini kimlikleri — sayı iddiasının tek kaynağı.
@@ -63,13 +63,14 @@ export const PUBLIC_SEN = {
      * akışını anlatan Rehber'i açar. Genel Tezgâh girişi `tezgahHubHref`.
      * Ürün açıklaması kısayolu `productDescriptionHref` pricing yüzeyinde durur.
      */
-    primaryHref: "/e-ticaret",
-    primaryCta: "Ücretsiz dene",
+    primaryHref: "/e-ticaret#eticaret-planlar",
+    primaryCta: "30 gün denemeyi incele",
     buildHref: "/rehber",
     buildCta: "Nasıl çalışır?",
     /** Hero sağ vitrin kartı: rozet + her aksiyon için tek satırlık açıklama. */
     showcaseBadge: "Yetkin Commerce",
     showcaseKicker: TRIAL_BADGE,
+    primaryTrialNote: TRIAL_PLAN_NOTE,
     primaryHint: "Trendyol, Hepsiburada, Amazon TR, N11 tek panelde.",
     buildHint: "Adım adım kurulum ve kullanım akışı.",
     tezgahHubHref: TEZGAH_HUB_HREF,

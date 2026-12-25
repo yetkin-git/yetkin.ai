@@ -15,6 +15,7 @@ import { getSession } from "@/lib/kernel/auth/session";
 import { parseCommercePlanUnit } from "@/lib/commerce/plan-offer";
 import { EcommerceContextualBridges } from "@/components/kernel/contextual-bridge-presets";
 import { PilotBanner } from "@/components/pricing/pilot-banner";
+import { COMMERCE_TRUST_LINES } from "@/lib/copy/pilot-program";
 import { parseBridgeKaynak } from "@/lib/kernel/contextual-bridge-params";
 import { loadPublicPricingVitrine, type PublicVitrineItem } from "@/lib/pricing/public-vitrine";
 import { TRIAL_CARD_MICRO, TRIAL_COPY } from "@/lib/pricing/trial-copy";
@@ -37,6 +38,7 @@ const RENEWAL_FALLBACK = "Planın aylık ücretini ödeme onayından önce panel
 
 const COPY = PUBLIC_SEN.eTicaret;
 const HERO_BADGES = [COPY.channelBadge, "Stok onayı sende", "Kart doğrulamalı deneme"] as const;
+const PLAN_CHANNEL_BOUNDARY = "Başlangıç tek pazaryeri / dört kanal Büyüme ve üzerindedir";
 
 /** Bugün çalışan akışlar. Her madde kod yolunda var; kapsam dışı bir şey burada yazılmaz. */
 const LIVE_CAPABILITIES = [
@@ -181,6 +183,12 @@ export default async function ETicaretVitrinePage({
           Hesap açmak denemeyi başlatmaz. Denemeye uygunsan: {TRIAL_COPY.headline}.
           Aylık yenileme onayına bağlıdır; panelden iptal edersen erişim dönem sonunda biter.
         </p>
+        <p
+          className="mt-3 inline-flex rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-800 shadow-sm ring-1 ring-slate-200"
+          data-commerce-plan-boundary=""
+        >
+          {PLAN_CHANNEL_BOUNDARY}
+        </p>
         <p className="mt-4 text-sm text-slate-700">
           <Link
             href={PUBLIC_SEN.eTicaret.profitAuditHref as Route}
@@ -189,6 +197,28 @@ export default async function ETicaretVitrinePage({
             {PUBLIC_SEN.eTicaret.profitAuditLabel}
           </Link>
         </p>
+      </section>
+
+      <section
+        aria-labelledby="eticaret-guven-heading"
+        className="rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-5"
+        data-commerce-trust=""
+      >
+        <h2
+          id="eticaret-guven-heading"
+          className="flex items-center gap-2 text-base font-semibold tracking-tight text-[var(--foreground)]"
+        >
+          <IconShield className="h-4 w-4 text-blue-600" />
+          Verin ve onay sınırı
+        </h2>
+        <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+          {COMMERCE_TRUST_LINES.map((line) => (
+            <li key={line} className="flex items-start gap-2 text-sm leading-6 text-[var(--foreground)]">
+              <IconCheck className="mt-1 h-4 w-4 shrink-0 text-emerald-500" />
+              <span>{line}</span>
+            </li>
+          ))}
+        </ul>
       </section>
 
       {/* P1-1: pilot programı ve WhatsApp kanalı vitrin hero'sunun altında. */}

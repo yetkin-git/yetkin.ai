@@ -27,7 +27,7 @@ import { isProtectedCitizenPath } from "@/lib/kernel/security/edge-guard";
 import { loadPublicPricingVitrine, type PublicVitrineItem } from "@/lib/pricing/public-vitrine";
 import { loadVerifiedGuestPurchase } from "@/lib/kernel/payments/verified-purchase";
 import { FREE_QUOTA_PUBLIC_LINE } from "@/lib/copy/free-quota";
-import { TRIAL_CARD_MICRO, TRIAL_PLAN_NOTE, TRIAL_RENEWAL_FLOOR_LINE, YETKINCV_SCORE_MICRO } from "@/lib/pricing/trial-copy";
+import { TRIAL_CARD_MICRO, TRIAL_PLAN_NOTE, YETKINCV_SCORE_MICRO } from "@/lib/pricing/trial-copy";
 import { TEZGAH_CREDIT_PACK_SIZE, TEZGAH_PRO_MONTHLY_CREDITS } from "@/lib/tezgah/catalog";
 
 export const metadata: Metadata = pageMetadata(PAGE_SEO.pricing);
@@ -61,6 +61,16 @@ const TRUST_BADGES = [
   "Kurumsal e-Arşiv fatura",
   "Sürpriz ek ücret yok",
 ] as const;
+
+const PRICING_DECISION_LINKS = [
+  { label: "Pazaryerlerimi yönetmek istiyorum", href: "#pricing-commerce" },
+  { label: "İçerik veya site üretmek istiyorum", href: "#pricing-tezgah" },
+  { label: "Hibe / destek dosyası lazım", href: "#pricing-hibe" },
+  { label: "Aday veya ekip değerlendiriyorum", href: "#pricing-kurumsal" },
+] as const;
+
+const COMMERCE_PLAN_BOUNDARY_NOTE =
+  "Başlangıç 1 pazaryeri içindir. Trendyol, Hepsiburada, Amazon TR ve N11'in tamamı Büyüme ve üzerindedir.";
 
 /** Katalog satırı henüz canlı değilken soğuk "Yakında" yerine sıcak dönüş yolu (K2). */
 const PLANNED_SOFT_CTA = "Ücretsiz hesabı aç, Tezgâh'ı hemen dene" as const;
@@ -367,12 +377,6 @@ function PlanCard({ item, cta }: { item: PublicVitrineItem; cta: string }) {
               {PLANNED_CALLBACK_CTA}
             </LinkButton>
           ) : null}
-          <p
-            className="text-xs leading-5 text-[var(--muted)]"
-            data-pricing-renewal-floor={item.id}
-          >
-            {TRIAL_RENEWAL_FLOOR_LINE}
-          </p>
         </div>
       ) : (
         <span aria-hidden />
@@ -601,10 +605,13 @@ export default async function PricingPage({
   const creditPack = (session || !vitrine.tezgahCreditPack.href)
     ? vitrine.tezgahCreditPack
     : { ...vitrine.tezgahCreditPack, href: buildCitizenRegisterHref(vitrine.tezgahCreditPack.href) };
+  const hostedPlans = vitrine.hostedPlans.map((plan) =>
+    session && plan.href ? { ...plan, href: "/tezgah/sitelerim" } : plan,
+  );
   const catalogGap = [
     tezgahPro,
     creditPack,
-    ...vitrine.hostedPlans,
+    ...hostedPlans,
     ...vitrine.commercePlans,
     vitrine.grantDossier,
   ].some(isPlannedItem);
@@ -630,7 +637,7 @@ export default async function PricingPage({
         path: PAGE_SEO.pricing.path,
         monthly: false,
       },
-      ...vitrine.hostedPlans.map((plan) => ({
+      ...hostedPlans.map((plan) => ({
         id: plan.id,
         name: plan.title,
         description: plan.summary,
@@ -743,18 +750,49 @@ export default async function PricingPage({
         ) : null}
       </section>
 
+      <section
+        className="mt-8 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-5"
+        aria-labelledby="pricing-decision-guide-heading"
+        data-pricing-decision-guide=""
+      >
+        <h2 id="pricing-decision-guide-heading" className="text-base font-semibold tracking-tight">
+          Hangi plan bana göre?
+        </h2>
+        <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {PRICING_DECISION_LINKS.map((item) => (
+            <li key={item.href}>
+              <LinkButton
+                href={item.href}
+                size="sm"
+                variant="outline"
+                className="!h-full !w-full !items-start !justify-start whitespace-normal text-left"
+                data-pricing-guide-link={item.href.slice(1)}
+              >
+                {item.label}
+              </LinkButton>
+            </li>
+          ))}
+        </ul>
+      </section>
+
       <section className="mt-10" aria-label="Paketler ve fiyatlar">
         <h2 id="pricing-packages-heading" className="text-xl font-semibold tracking-tight">
           Paketler
         </h2>
 
-        <div className="mt-6" data-pricing-group="commerce">
+        <div id="pricing-commerce" className="mt-6 scroll-mt-24" data-pricing-group="commerce">
           <h3 className="text-base font-semibold tracking-tight">
             Yetkin Commerce — ana ürün, aylık e-ticaret lisansı
           </h3>
           <p className="mt-1 max-w-2xl text-sm leading-6 text-[var(--muted)]">
             Trendyol, Hepsiburada, Amazon TR ve N11&apos;de stok ve sipariş tek panelde; komisyon,
             kargo ve indirim sonrası gerçek kârını gör.
+          </p>
+          <p
+            className="mt-2 max-w-2xl text-sm font-medium leading-6 text-[var(--foreground)]"
+            data-commerce-plan-boundary=""
+          >
+            {COMMERCE_PLAN_BOUNDARY_NOTE}
           </p>
           <ul
             className="mt-4 grid items-stretch gap-x-6 gap-y-6 md:grid-cols-3"
@@ -781,7 +819,7 @@ export default async function PricingPage({
           </p>
         </div>
 
-        <div className="mt-10" data-pricing-group="tezgah">
+        <div id="pricing-tezgah" className="mt-10 scroll-mt-24" data-pricing-group="tezgah">
           <h3 className="text-base font-semibold tracking-tight">AI Tezgâh — üretim araçları</h3>
           <p className="mt-1 text-sm text-[var(--muted)]">
             Ücretsiz kota, 30 günlük tek seferlik Pro (abonelik yok) ve tek seferlik üretim kredisi.
@@ -829,9 +867,9 @@ export default async function PricingPage({
             className="mt-3 grid items-stretch gap-x-6 gap-y-6 md:grid-cols-3"
             data-pricing-hosted-plans=""
           >
-            {vitrine.hostedPlans.map((plan) => (
+            {hostedPlans.map((plan) => (
               <li key={plan.id}>
-                <AddOnStripCard item={plan} cta={session ? "Sitelerime git" : "Yayın paketini incele"} />
+                <AddOnStripCard item={plan} cta={session ? "Sitelerime git" : "Önce site taslağını üret"} />
               </li>
             ))}
           </ul>
@@ -843,7 +881,7 @@ export default async function PricingPage({
             Ön taramalar ücretsizdir; ücretli çıktılar tek seferlik paketlerdir.
           </p>
           <ul className="mt-3 grid items-stretch gap-x-6 gap-y-6 md:grid-cols-2 xl:grid-cols-4">
-            <li>
+            <li id="pricing-hibe" className="scroll-mt-24">
               <AddOnStripCard item={vitrine.grantDossier} cta="Ücretli proje dosyası seçeneklerini gör" />
             </li>
             {vitrine.grantAgency.honesty === "live" && vitrine.grantAgency.amountMinor != null ? (
@@ -854,7 +892,7 @@ export default async function PricingPage({
             <li>
               <AddOnStripCard item={vitrine.yetkinCv} cta="Ücretsiz sınavı incele" />
             </li>
-            <li>
+            <li id="pricing-kurumsal" className="scroll-mt-24">
               <AddOnStripCard
                 item={vitrine.kurumsal}
                 cta={

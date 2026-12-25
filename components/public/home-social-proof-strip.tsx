@@ -1,20 +1,11 @@
 import { IconCheck, IconShield } from "@/components/ui/icons";
-import { buttonClassName } from "@/components/ui/button";
 import type { HomeProofLine } from "@/lib/pricing/home-social-proof";
 import {
   HOME_CHANNEL_BADGES,
   HOME_PROOF_FALLBACK_LINES,
   HOME_TRUST_BADGES,
 } from "@/lib/pricing/home-trust-badges";
-import {
-  COMMERCE_TRUST_LINES,
-  PILOT_BODY,
-  PILOT_CONTACT_CTA,
-  PILOT_CONTACT_HREF,
-  PILOT_HEADLINE,
-  PILOT_WHATSAPP_CTA,
-  PILOT_WHATSAPP_HREF,
-} from "@/lib/copy/pilot-program";
+import { COMMERCE_TRUST_LINES } from "@/lib/copy/pilot-program";
 
 const HEADING_CLASS =
   "flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]";
@@ -25,7 +16,7 @@ const HEADING_CLASS =
  * D5: sosyal kanıt eşiği (`HOME_PROOF_MIN_COUNT`) altında boşluk kalmaz;
  * PayTR / ücretsiz deneme / fatura / yerli altyapı rozetleri ve desteklenen
  * pazaryeri kanalları her zaman basılır. Eşiği aşan gerçek sayaçlar ayrıca
- * eklenir; sahte metin üretilmez. Pilot CTA şeridi sayaç durumundan bağımsızdır.
+ * eklenir; sahte metin üretilmez.
  */
 export function HomeSocialProofStrip({ lines }: { lines: readonly HomeProofLine[] }) {
   return (
@@ -150,32 +141,6 @@ export function HomeSocialProofStrip({ lines }: { lines: readonly HomeProofLine[
           </ul>
         </section>
       )}
-      <section className="relative" aria-labelledby="home-pilot-heading" data-home-pilot="">
-        <div className="rounded-[var(--radius-card)] border border-emerald-200 bg-gradient-to-br from-emerald-50/70 via-white to-white p-5 sm:p-6">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-emerald-800">
-            Pilot programı
-          </p>
-          <h2
-            id="home-pilot-heading"
-            className="mt-1 text-lg font-semibold tracking-tight text-[var(--foreground)]"
-          >
-            {PILOT_HEADLINE}
-          </h2>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">{PILOT_BODY}</p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <a href={PILOT_CONTACT_HREF} className={buttonClassName("primary", "sm")}>
-              {PILOT_CONTACT_CTA}
-            </a>
-            <a
-              href={PILOT_WHATSAPP_HREF}
-              className={buttonClassName("outline", "sm")}
-              rel="noopener noreferrer"
-            >
-              {PILOT_WHATSAPP_CTA}
-            </a>
-          </div>
-        </div>
-      </section>
     </div>
   );
 }

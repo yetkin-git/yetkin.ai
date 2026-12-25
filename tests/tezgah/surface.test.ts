@@ -45,9 +45,9 @@ describe("Tezgâh kamu yüzeyi", () => {
     expect(page).not.toContain('href="/tezgah"');
     expect(page).toContain("copy.tezgahCta");
     expect(SEN_VOICE.public.home.tezgahCta).toBe("Tezgâhı Aç");
-    // Hero revizyonu: birincil eylem Yetkin Commerce vitrinini (`/e-ticaret`),
+    // Faz 5: birincil eylem Commerce deneme koşullarını gösteren plan anchor'ına iner;
     // ikincil eylem Rehber'i (`/rehber`) açar; genel Tezgâh girişi `tezgahHubHref`'te durur.
-    expect(SEN_VOICE.public.home.primaryHref).toBe("/e-ticaret");
+    expect(SEN_VOICE.public.home.primaryHref).toBe("/e-ticaret#eticaret-planlar");
     expect(SEN_VOICE.public.home.buildHref).toBe("/rehber");
     expect(SEN_VOICE.public.home.tezgahHubHref).toBe("/tezgah");
     // V2 Halka 6 — Tezgâh hızlı giriş kapısı `/tezgah` ham adresine iner.
