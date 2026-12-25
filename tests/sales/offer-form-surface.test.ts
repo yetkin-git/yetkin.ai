@@ -106,6 +106,15 @@ describe("Faz 2 kurumsal teklif formu — doğrulama davranışı", () => {
     expect(validateOfferForm({ companyName: padded, email: "a@b.co", city: "Ankara" })).toEqual({});
   });
 
+  it("Faz 2 ticari lead metni otomatik panel açılışı vaat etmez", () => {
+    const form = readSrc("components/kurumsal/offer-form.tsx");
+    const page = readSrc("app/(public)/kurumsal/page.tsx");
+    expect(form).toContain("Talebin kaydedildi. Ekibimiz iş günü içinde inceleyip e-posta ile dönüş yapacak.");
+    expect(form).not.toContain("Panelin hazır olunca");
+    expect(page).toContain("Talebin kaydedilir; ekibimiz iş günü içinde inceleyip e-posta ile dönüş yapar.");
+    expect(page).not.toContain("panelin dakikalar içinde açılsın");
+  });
+
   it("paket anahtarları sunucu allowlist'iyle aynı SSOT'tan gelir", () => {
     const form = readSrc("components/kurumsal/offer-form.tsx");
     expect(form).toContain("KURUMSAL_OFFER_PACKAGES");

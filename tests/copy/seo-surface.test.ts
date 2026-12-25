@@ -728,6 +728,8 @@ describe("Aşama 4 SEM — Kalite Puanı anahtar kelime ve dönüşüm kancası"
       tezgahQuotaWall: "tezgah_quota_wall",
       pricingView: "pricing_view",
       pricingCtaClick: "pricing_cta_click",
+      freeToolResult: "free_tool_result",
+      leadSubmit: "lead_submit",
     });
     expect(SEM_CONVERSION_EVENT).toBe("yetkin:conversion");
     expect(readSrc("archived/academy/components/purchase-button.tsx")).toContain("trackPurchase(");

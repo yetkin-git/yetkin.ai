@@ -1588,6 +1588,14 @@ const NAMED_ROUTES: readonly WebBffRouteRecord[] = [
     "Kurumsal teklif kaydı. Oda açılmaz. Gönderim kuyruğuna düşmez. v1 hop satırı yoktur.",
   ),
   ...verbs(
+    "product-public-lead",
+    ["POST"],
+    "/api/public-lead",
+    "product-write",
+    true,
+    "Ücretsiz araçlardan izinli lead kaydı. Honeypot, IP rate limit ve 24 saatlik mükerrer penceresi vardır. v1 hop satırı yoktur.",
+  ),
+  ...verbs(
     "product-support-contact",
     ["POST"],
     "/api/support/contact",

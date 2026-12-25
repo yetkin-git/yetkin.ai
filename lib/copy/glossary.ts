@@ -213,8 +213,8 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
       "Bir kişinin bir ay tam zamanlı çalışmasına denk iş gücü birimi. Hibe bütçesinde personel kalemi çoğu zaman böyle yazılır.",
     tezgahExample:
       "Proje dosyasında iki kişi yarım dönem çalışacaksa bunu adam-ay cümlesine çevirirsin. Tutarı çağrıdaki kalemden alırsın.",
-    toolHref: "/tezgah?tool=grant",
-    toolLabel: "Personel gerekçesi yaz",
+    toolHref: "/hibe",
+    toolLabel: "Hibe ön taramasını aç",
     examHref: "/tezgah",
     examLabel: "Tezgâh'ta devam et",
   },

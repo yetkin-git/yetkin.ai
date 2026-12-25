@@ -103,12 +103,12 @@ describe("ana sayfa Hero CTA oturum yüzeyi", () => {
     expect(topBar).toContain('href: "/tezgah", label: TEZGAH_NAV_LABEL');
     // Kariyer sol panelde olduğu gibi kamu menüsünde de görünür.
     expect(topBar).toContain('href: "/career", label: "Kariyer"');
-    // Anasayfa emniyet sübabı: marka bloğunun yanında ayrı, görünür `/` bağı.
-    // `/dashboard` etiketi "Çalışma Alanım"dır; `/` ile karışmaz.
+    // Faz 1 Tedavi: ayrı "Anasayfa" bağı kaldırıldı — logo bloğu `/` adresine
+    // gider, çift bağlantı tekrarı yok. `/dashboard` etiketi "Çalışma Alanım"dır.
     expect(ON_PANEL_NAV_LABEL).toBe("Anasayfa");
     expect(ANASAYFA_NAV_LABEL).toBe("Çalışma Alanım");
-    expect(topBar).toContain("data-public-home-link");
-    expect(topBar).toContain("{ON_PANEL_NAV_LABEL}");
+    expect(topBar).not.toContain("data-public-home-link");
+    expect(topBar).not.toContain("{ON_PANEL_NAV_LABEL}");
     expect(topBar).not.toContain("{ANASAYFA_NAV_LABEL}");
     expect(topBar).toContain('href="/"');
     // K1: Fiyatlandırma üst menüde görünür.

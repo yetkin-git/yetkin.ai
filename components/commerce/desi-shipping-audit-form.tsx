@@ -11,6 +11,7 @@ import {
   auditDesiShipping,
   type DesiShippingAuditOk,
 } from "@/lib/commerce/desi-shipping-audit";
+import { emitSemConversion } from "@/lib/kernel/sem/conversion";
 import { TRIAL_HEADLINE } from "@/lib/pricing/trial-copy";
 
 const FIELD = "grid gap-1.5 text-sm font-medium text-slate-800";
@@ -44,6 +45,7 @@ export function DesiShippingAuditForm({
     }
     setError(null);
     setOutput(next);
+    emitSemConversion("freeToolResult", { tool: "desi-audit" });
   }
 
   return (

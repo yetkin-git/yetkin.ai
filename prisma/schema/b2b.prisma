@@ -92,6 +92,39 @@ model KurumsalOfferRequest {
   @@map("kurumsal_offer_requests")
 }
 
+/// Ücretsiz kamu araçlarından gelen izinli lead durumu.
+/// NEW → CONTACTED → QUALIFIED → WON | LOST; UNSUBSCRIBED izin çıkışıdır.
+enum PublicLeadStatus {
+  NEW
+  CONTACTED
+  QUALIFIED
+  WON
+  LOST
+  UNSUBSCRIBED
+}
+
+/// Ücretsiz araç sonucunu e-postayla isteyen anonim ziyaretçinin izinli lead kaydı.
+/// Sahiplik kolonu yoktur. PostgREST okuması kapalıdır. `contextJson` minimize edilmiş araç özetidir.
+model PublicLead {
+  id                   String           @id @default(cuid())
+  email                String           @db.VarChar(160)
+  /// API whitelist değerleri: tetkik, profit-audit, pos-audit, desi-audit, hibe-scan, pilot, newsletter.
+  source               String           @db.VarChar(40)
+  contextJson          Json             @map("context_json")
+  consentVersion       String           @map("consent_version") @db.VarChar(64)
+  marketingConsent     Boolean          @map("marketing_consent")
+  status               PublicLeadStatus @default(NEW)
+  duplicateFingerprint String           @map("duplicate_fingerprint") @db.VarChar(64)
+  createdAt            DateTime         @default(now()) @map("created_at")
+  updatedAt            DateTime         @updatedAt @map("updated_at")
+
+  @@index([source, createdAt])
+  @@index([status, createdAt])
+  @@index([duplicateFingerprint, createdAt])
+  @@index([email, source, createdAt])
+  @@map("public_leads")
+}
+
 /// İlanın uzmanlık dikeyi. Soru bankası `YetkinCv` dikeyiyle aynı kimliktedir.
 enum KurumsalJobVertical {
   ECOMMERCE

@@ -13,7 +13,7 @@ import {
   guideRelatedProduct,
 } from "@/lib/copy/guides";
 import { breadcrumbListJsonLd, faqPageJsonLd, guideArticleJsonLd, jsonLdDocument } from "@/lib/copy/json-ld";
-import { pageMetadata } from "@/lib/copy/seo";
+import { DEFAULT_OG_IMAGE, pageMetadata } from "@/lib/copy/seo";
 import { guideEntryPath, loadPublicGuide } from "@/lib/content/public-content";
 
 export function generateStaticParams(): { slug: string }[] {
@@ -34,6 +34,7 @@ export async function generateMetadata({
       title: "Rehber",
       description: "Rehber bulunamadı.",
       path: GUIDE_HUB_PATH,
+      image: DEFAULT_OG_IMAGE,
       robots: { index: false, follow: true },
     });
   }
@@ -41,6 +42,7 @@ export async function generateMetadata({
     title: guide.title,
     description: guide.description,
     path: guideEntryPath(guide.slug),
+    image: DEFAULT_OG_IMAGE,
     robots: { index: true, follow: true },
   });
 }

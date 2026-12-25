@@ -129,6 +129,19 @@ describe("sözlük ve rehber yüzeyi", () => {
       expect(term.definition.length).toBeGreaterThan(40);
     }
   });
+
+  it("hibe editoryal köprüleri kayıt duvarı yerine kamu ön taramasına gider", () => {
+    expect(GLOSSARY_TERMS.find((term) => term.slug === "adam-ay")?.toolHref).toBe("/hibe");
+    for (const slug of ["kosgeb-is-plani", "hibe-proje-dosyasi"]) {
+      const guide = PUBLIC_GUIDES.find((row) => row.slug === slug);
+      expect(guide?.toolHref, slug).toBe("/hibe");
+      expect(guide?.examHref, slug).toBe("/hibe");
+    }
+    for (const guide of PUBLIC_GUIDES) {
+      expect(guide.toolHref).not.toContain("/panel/hibe");
+      expect(guide.examHref).not.toContain("/panel/hibe");
+    }
+  });
 });
 
 describe("kamuya açık tetkik", () => {

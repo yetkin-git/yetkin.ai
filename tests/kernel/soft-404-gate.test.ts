@@ -91,3 +91,41 @@ describe("soft 404 kapısı — dinamik kamu segmentleri", () => {
     expect(missingPublicSurfacePath("/academy/python-temel")).toBeNull();
   });
 });
+
+describe("soft 404 kapısı — Faz 1 editöryal ve tetkik yüzeyleri", () => {
+  it("kayıtlı sözlük ve rehber slug'ları kapıya takılmaz; uydurma slug 404", () => {
+    // `lib/copy` SSOT'undaki gerçek slug'lar (generateStaticParams ile aynı kaynak).
+    expect(missingPublicSurfacePath("/sozluk/muhur")).toBeNull();
+    expect(missingPublicSurfacePath("/sozluk/vize")).toBeNull();
+    expect(missingPublicSurfacePath("/rehber/trendyol-urun-aciklamasi")).toBeNull();
+    // Hub sayfaları tek segment kapısına girmez.
+    expect(missingPublicSurfacePath("/sozluk")).toBeNull();
+    expect(missingPublicSurfacePath("/rehber")).toBeNull();
+    expect(missingPublicSurfacePath("/tetkik")).toBeNull();
+
+    expect(missingPublicSurfacePath("/sozluk/olmayan-terim")).toBe("/sozluk/olmayan-terim");
+    expect(missingPublicSurfacePath("/rehber/olmayan-rehber")).toBe("/rehber/olmayan-rehber");
+    // Çok segmentli iç içe yol bu rotalarda hiç var olmamıştır.
+    expect(missingPublicSurfacePath("/sozluk/muhur/ek")).toBe("/sozluk/muhur/ek");
+    expect(missingPublicSurfacePath("/rehber/x/y")).toBe("/rehber/x/y");
+  });
+
+  it("tetkik rapor kimliği biçimi kapıda kesilir; biçim geçerli id sayfaya düşer", () => {
+    const wellFormed = "a".repeat(22);
+    expect(missingPublicSurfacePath(`/tetkik/${wellFormed}`)).toBeNull();
+    expect(missingPublicSurfacePath("/tetkik/kisa")).toBe("/tetkik/kisa");
+    expect(missingPublicSurfacePath(`/tetkik/${"a".repeat(23)}`)).toBe(`/tetkik/${"a".repeat(23)}`);
+    expect(missingPublicSurfacePath("/tetkik/abc/def")).toBe("/tetkik/abc/def");
+  });
+
+  it("kenar uydurma editöryal slug'a gerçek 404 basar", async () => {
+    for (const path of ["/sozluk/olmayan-terim", "/rehber/olmayan-rehber", "/tetkik/kisa"]) {
+      const response = await proxy(request(path));
+      expect(response.status, path).toBe(404);
+      expect(response.headers.get("content-type")).toContain("text/html");
+    }
+    // Geçerli slug'lar 404 yemez (biçim kapısı + statik üretim).
+    expect((await proxy(request("/sozluk/muhur"))).status).toBe(200);
+    expect((await proxy(request("/rehber/trendyol-urun-aciklamasi"))).status).toBe(200);
+  });
+});

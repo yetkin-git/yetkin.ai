@@ -47,6 +47,10 @@ import {
   publicTalentIdFromPath,
   resolvePublicTalentEdgeVerdict,
 } from "./lib/academy/public-vize-edge-gate";
+import {
+  publicTetkikIdFromPath,
+  resolvePublicTetkikEdgeVerdict,
+} from "./lib/tezgah/tetkik/public-report-edge-gate";
 import { resolveVerifiedCustomDomainSlug } from "./lib/tezgah/hosting/edge-domain";
 import { juniorLegacyLessonRedirectPath } from "./lib/junior/lesson-key-alias";
 import { isUnknownJuniorLessonPath } from "./lib/junior/lesson-index";
@@ -317,6 +321,26 @@ export async function proxy(request: NextRequest) {
   const ilanSlug = kurumsalJobSlugFromPath(pathname);
   if (ilanSlug !== null) {
     const verdict = await resolveKurumsalJobEdgeVerdict(ilanSlug);
+    if (verdict === "missing") {
+      return seal(
+        new NextResponse(renderNotFoundHtml(), {
+          status: 404,
+          headers: {
+            "content-type": "text/html; charset=utf-8",
+            "x-robots-tag": "noindex",
+          },
+        }),
+      );
+    }
+  }
+
+  // Faz 1 Tedavi — `/tetkik/[id]` soft-404 yerine gerçek 404. Biçim kapısı
+  // (`missingPublicSurfacePath`) yalnız 22 karakterlik rapor kimliğini keser;
+  // desene uyan ama `tetkik_reports`'ta olmayan id buraya düşer. DB okunamazsa
+  // `unknown` → fail-open, sayfa dürüst gövde basar.
+  const tetkikId = publicTetkikIdFromPath(pathname);
+  if (tetkikId !== null) {
+    const verdict = await resolvePublicTetkikEdgeVerdict(tetkikId);
     if (verdict === "missing") {
       return seal(
         new NextResponse(renderNotFoundHtml(), {

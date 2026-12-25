@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { LEGAL_SUPPORT_EMAIL } from "@/lib/copy/legal-launch";
@@ -19,14 +19,23 @@ type FormState =
 export function SupportContactForm({
   defaultName = "",
   defaultEmail = "",
+  defaultSubject = "",
+  defaultMessage = "",
 }: {
   defaultName?: string;
   defaultEmail?: string;
+  defaultSubject?: string;
+  defaultMessage?: string;
 }) {
-  const [subject, setSubject] = useState("");
-  const [message, setMessage] = useState("");
+  const [subject, setSubject] = useState(defaultSubject.slice(0, 300));
+  const [message, setMessage] = useState(defaultMessage.slice(0, 20000));
   const [website, setWebsite] = useState("");
   const [state, setState] = useState<FormState>({ kind: "idle" });
+
+  useEffect(() => {
+    setSubject(defaultSubject.slice(0, 300));
+    setMessage(defaultMessage.slice(0, 20000));
+  }, [defaultSubject, defaultMessage]);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -77,7 +86,7 @@ export function SupportContactForm({
       </p>
       <form
         id="destek-formu"
-        key={`${defaultEmail}\0${defaultName}`}
+        key={`${defaultEmail}\0${defaultName}\0${defaultSubject}\0${defaultMessage}`}
         className="scroll-mt-24 space-y-4"
         onSubmit={onSubmit}
         noValidate

@@ -1,11 +1,9 @@
 import Link from "next/link";
 import { BrandIcon } from "@/components/ui/brand-icon";
-import { IconHome } from "@/components/ui/icons";
 import { HomeAccountNav } from "@/components/public/home-account-nav";
 import { SurfaceModeMarker } from "@/components/shell/surface-mode-marker";
 import { YETKIN_BRAND } from "@/lib/copy/brand";
 import {
-  ON_PANEL_NAV_LABEL,
   REHBER_NAV_LABEL,
   TEZGAH_NAV_LABEL,
 } from "@/lib/copy/platform-discovery";
@@ -26,8 +24,9 @@ import {
  * - `min-h-11` dokunma hedefi — mevcut ana sayfa bağlarıyla aynı erişilebilirlik.
  * - Hesap aksiyonları (`Giriş Yap` / `Ücretsiz Başla`) `HomeAccountNav`'dan gelir:
  *   `getSession()` Suspense içinde okunur, HTML kabuğu bloklanmaz.
- * - "Anasayfa" (`/`) marka bloğunun yanında ayrı, görünür bir bağdır. Kokpit
- *   (`/dashboard`) yalnız `HomeAccountNav` içindeki "Çalışma alanına geç"tir.
+ * - Marka bloğu `/` adresine gider; ayrı "Anasayfa" bağı Faz 1 Tedavi'de
+ *   kaldırıldı (çift bağlantıydı). Kokpit (`/dashboard`) yalnız `HomeAccountNav`
+ *   içindeki "Çalışma alanına geç"tir.
  * - "Fiyatlandırma" üst menüde görünür (K1): satın alma niyeti footer'a gömülmez.
  * - Etiketler `lib/copy/platform-discovery.ts` sabitlerinden okunur; rota yolları değişmez.
  * - `flex-wrap` + kompakt `px-2` menü: dar ekranda Fiyatlandırma eklense de taşma olmaz.
@@ -61,14 +60,6 @@ export function PublicTopBar() {
         <span className="text-sm font-semibold tracking-tight text-[var(--foreground)]">
           {YETKIN_BRAND}
         </span>
-      </Link>
-      <Link
-        href="/"
-        data-public-home-link=""
-        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[var(--border)] px-2.5 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
-      >
-        <IconHome className="h-4 w-4" aria-hidden />
-        {ON_PANEL_NAV_LABEL}
       </Link>
       <nav aria-label="Kamu menüsü" className="flex flex-wrap items-center gap-0.5">
         {PUBLIC_TOP_BAR_PATHS.map((item) => (

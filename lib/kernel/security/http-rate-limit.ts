@@ -89,6 +89,8 @@ export const HTTP_RATE_LIMITS = {
   claimOrderIp: { keyPrefix: "claim-order-ip", limit: 10, windowMs: TEN_MINUTES_MS },
   /** Kurumsal teklif formu — IP başına (lead). */
   leadIp: { keyPrefix: "kurumsal-lead", limit: 5, windowMs: TEN_MINUTES_MS },
+  /** Ücretsiz araç lead yakalama — IP başına. */
+  publicLeadIp: { keyPrefix: "public-lead-ip", limit: 5, windowMs: TEN_MINUTES_MS },
   /** Kurumsal ilan oluşturma — IP+userId (O-03 / F2.8). */
   kurumsalIlanUser: { keyPrefix: "kurumsal-ilan-user", limit: 8, windowMs: TEN_MINUTES_MS },
   /** Kurumsal başvuru — IP+userId (O-03 / F2.8). */
@@ -249,6 +251,9 @@ export function matchEdgeRateLimit(
   }
   if (isFinancialMutationPath(path) && verb !== "GET" && verb !== "HEAD") {
     return HTTP_RATE_LIMITS.financialMutationIp;
+  }
+  if (path === "/api/public-lead" && verb === "POST") {
+    return HTTP_RATE_LIMITS.publicLeadIp;
   }
   if (isKurumsalMutationPath(path) && verb !== "GET" && verb !== "HEAD") {
     if (path === "/api/lead") {

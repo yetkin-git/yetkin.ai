@@ -28,10 +28,10 @@ test.describe("Faz 1 kamu navigasyonu", () => {
       "href",
       "/tezgah",
     );
-    await expect(page.getByRole("link", { name: "Anasayfa", exact: true }).first()).toHaveAttribute(
-      "href",
-      "/",
-    );
+    // Faz 1 Tedavi: ayrı "Anasayfa" bağı kaldırıldı; `/` yalnız marka logosunda.
+    await expect(
+      page.getByRole("link", { name: "yetkin.ai ana sayfa" }),
+    ).toHaveAttribute("href", "/");
     await expect(
       page.getByRole("navigation", { name: "Kamu menüsü" }).getByRole("link", { name: "Fiyatlandırma" }),
     ).toHaveAttribute("href", "/fiyatlandirma");

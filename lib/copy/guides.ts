@@ -1,10 +1,8 @@
 /**
  * Kamuya açık rehber makaleleri. /rehber dizini durur; bunlar alt sayfadır.
- * Her biri gerçek tezgâh aracına gider. Kabul, tutar ve sıra uydurulmaz.
- * Hibe rehberleri tezgâhın eski `?tool=grant` duvarına değil, hibe masasına gider.
+ * Her biri aktif ürün yüzeyine gider. Kabul, tutar ve sıra uydurulmaz.
+ * Hibe rehberleri kayıt duvarına değil, kamu ön tarama sayfasına gider.
  */
-
-import { buildCitizenRegisterHref } from "@/lib/kernel/auth/redirects";
 
 export const GUIDE_HUB_PATH = "/rehber" as const;
 
@@ -108,10 +106,10 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
         answer: "Başvuru kurumun kendi sistemindedir.",
       },
     ],
-    toolHref: buildCitizenRegisterHref("/panel/hibe"),
-    toolLabel: "Hibe masasını aç",
-    examHref: buildCitizenRegisterHref("/panel/hibe"),
-    examLabel: "Hibe masasında devam et",
+    toolHref: "/hibe",
+    toolLabel: "Hibe ön taramasını aç",
+    examHref: "/hibe",
+    examLabel: "Hibe ön taramasında devam et",
   },
   {
     slug: "kobi-whatsapp-chatbot",
@@ -489,10 +487,10 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
         answer: "Dosyayı kendin üretebilir veya dizindeki rozetli kişiye kendi sözleşmenle bakabilirsin.",
       },
     ],
-    toolHref: buildCitizenRegisterHref("/panel/hibe"),
-    toolLabel: "Hibe masasını aç",
-    examHref: buildCitizenRegisterHref("/panel/hibe"),
-    examLabel: "Hibe masasında devam et",
+    toolHref: "/hibe",
+    toolLabel: "Hibe ön taramasını aç",
+    examHref: "/hibe",
+    examLabel: "Hibe ön taramasında devam et",
   },
   {
     slug: "dijital-dukkan",

@@ -182,7 +182,7 @@ export default async function KurumsalSalesPage() {
         </Card>
         <TipPanel title="Kendin başlatınca ne olur">
           <p className="text-sm leading-6">
-            Talebi bırak; panelin dakikalar içinde açılsın. Bu formda kart çekilmez. İlan ve eleme işi{" "}
+            Talebin kaydedilir; ekibimiz iş günü içinde inceleyip e-posta ile dönüş yapar. Bu formda kart çekilmez. İlan ve eleme işi{" "}
             <a href="/kurumsal/ilanlar" className="font-semibold text-[var(--safir)] hover:underline">
               /kurumsal/ilanlar
             </a>{" "}

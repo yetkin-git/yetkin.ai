@@ -84,9 +84,25 @@ export default async function PublicKurumsalJobDirectoryPage({
       {unavailable ? (
         <p className="mt-6 text-sm text-[var(--foreground)]">İlan listesi şu an yüklenemedi. Sayfayı yenile.</p>
       ) : jobs.length === 0 ? (
-        <p className="mt-6 text-sm text-[var(--muted)]">
-          Bu filtreyle açık ilan yok. Yeni ilanlar işveren doğrulamasından sonra burada görünür.
-        </p>
+        <div className="mt-6 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm">
+          <p className="text-sm leading-6 text-[var(--muted)]">
+            Bu filtreyle açık ilan yok. Yeni ilanlar işveren doğrulamasından sonra burada görünür.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Link
+              href="/kurumsal#kurumsal-teklif"
+              className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[var(--safir)] px-4 text-sm font-semibold text-white hover:bg-[var(--safir-deep)]"
+            >
+              İlk ilanı aç / Kurumsal teklif al
+            </Link>
+            <Link
+              href="/career"
+              className="inline-flex min-h-10 items-center justify-center rounded-xl border border-[var(--border)] bg-white px-4 text-sm font-semibold text-[var(--foreground)] hover:border-[var(--safir)] hover:text-[var(--safir)]"
+            >
+              YetkinCV sınavına hazırlan
+            </Link>
+          </div>
+        </div>
       ) : (
         <ul className="mt-6 grid gap-3">
           {jobs.map((job) => (

@@ -1,5 +1,7 @@
 import { normalizePathname } from "@/lib/kernel/security/edge-guard";
 import { COURSE_REGISTRY } from "@yetkin/kernel/catalog-ids/course-registry";
+import { GLOSSARY_TERMS } from "@/lib/copy/glossary";
+import { PUBLIC_GUIDES } from "@/lib/copy/guides";
 import { isAcademyRetiredStorefrontSlug } from "@/lib/academy/retired-storefront";
 
 /**
@@ -72,6 +74,26 @@ const MAGAZA_RE = /^\/magaza\/([^/]+)$/;
 const MAGAZA_SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /**
+ * Faz 1 Tedavi — editöryal alt sayfalar. `/sozluk/[terim]` ve `/rehber/[slug]`
+ * `dynamicParams = false` ile statik üretilir; slug listeleri `lib/copy`
+ * SSOT'undan okunur (sayfanın `generateStaticParams` ile birebir aynı kaynak).
+ * Kayıtta olmayan slug adresi hiç var olmamıştır → gerçek 404.
+ */
+const SOZLUK_RE = /^\/sozluk\/(.+)$/;
+const REHBER_RE = /^\/rehber\/(.+)$/;
+const GLOSSARY_SLUGS: ReadonlySet<string> = new Set(GLOSSARY_TERMS.map((term) => term.slug));
+const GUIDE_SLUGS: ReadonlySet<string> = new Set(PUBLIC_GUIDES.map((guide) => guide.slug));
+
+/**
+ * `/tetkik/[id]` biçim kapısı. `public-report.ts` `HASH_PATTERN` ile aynı desen;
+ * dosya `server-only` + Prisma taşıdığı için kapı deseni yerel tekrarlar.
+ * Biçimi geçerli ama kaydı olmayan raporun varlık sorgusu kenarda async yapılır
+ * (`lib/tezgah/tetkik/public-report-edge-gate.ts`); burada yalnız biçim kesilir.
+ */
+const TETKIK_RE = /^\/tetkik\/(.+)$/;
+const TETKIK_REPORT_ID_RE = /^[A-Za-z0-9_-]{22}$/;
+
+/**
  * Kurumsal satış/İK yüzeyinin **kapalı** çocuk listesi.
  *
  * `/kurumsal` Faz 1'de donmuş odadan çıktı; artık canlı vitrin + kokpit. Ama
@@ -137,6 +159,24 @@ export function missingPublicSurfacePath(pathname: string): string | null {
   const claim = CLAIM_TOKEN_RE.exec(path);
   if (claim) {
     return /^[A-Za-z0-9_-]{43}$/u.test(decodeSegment(claim[1] ?? "")) ? null : path;
+  }
+
+  // Faz 1 Tedavi — `/sozluk/*` ve `/rehber/*` soft-404 kapanır. Tek segment +
+  // kayıtlı slug geçer; çok segmentli veya uydurma slug gerçek 404 alır.
+  const sozluk = SOZLUK_RE.exec(path);
+  if (sozluk) {
+    return GLOSSARY_SLUGS.has(decodeSegment(sozluk[1] ?? "")) ? null : path;
+  }
+
+  const rehber = REHBER_RE.exec(path);
+  if (rehber) {
+    return GUIDE_SLUGS.has(decodeSegment(rehber[1] ?? "")) ? null : path;
+  }
+
+  // `/tetkik/[id]`: rapor kimliği biçimi burada kesilir; varlık (DB) kenarda.
+  const tetkik = TETKIK_RE.exec(path);
+  if (tetkik) {
+    return TETKIK_REPORT_ID_RE.test(decodeSegment(tetkik[1] ?? "")) ? null : path;
   }
 
   // Kurumsal yüzeyi: `/kurumsal` ve `/kurumsal/ilanlar` açık; diğer alt yollar

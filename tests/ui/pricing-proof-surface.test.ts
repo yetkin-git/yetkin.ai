@@ -9,6 +9,12 @@ import {
 } from "@/lib/pricing/home-social-proof";
 import { TALENT_DIRECTORY_K_MIN } from "@/lib/career/k-anonymity";
 import { PUBLIC_GRANT_PROGRAM_LIST } from "@/lib/copy/grant-programs";
+import {
+  PILOT_CONTACT_HREF,
+  PILOT_CONTACT_MESSAGE,
+  PILOT_CONTACT_SUBJECT,
+  PILOT_WHATSAPP_HREF,
+} from "@/lib/copy/pilot-program";
 
 const ROOT = process.cwd();
 
@@ -160,6 +166,37 @@ describe("fiyatlandırma karşılaştırma matrisi", () => {
     expect(vitrine).not.toContain("self-servis talep");
     expect(page).toContain("data-pricing-decision");
     expect(page).toContain("data-vitrine-trial-headline");
+  });
+
+  it("Faz 2: kurumsal vitrin anchor'ı var olan paket bölümüne iner", () => {
+    const vitrine = readSrc("lib/pricing/public-vitrine.ts");
+    const kurumsal = readSrc("app/(public)/kurumsal/page.tsx");
+    expect(vitrine).toContain('"/kurumsal#kurumsal-paketler"');
+    expect(vitrine).not.toContain('"/kurumsal#kurumsal-paket"');
+    expect(kurumsal).toContain('id="kurumsal-paketler"');
+    expect(kurumsal).not.toContain('id="kurumsal-paket"');
+  });
+
+  it("Faz 2: pilot CTA'ları yapılandırılmış iletişim ve WhatsApp başlangıcı taşır", () => {
+    expect(PILOT_CONTACT_HREF).toBe("/iletisim?konu=pilot");
+    expect(PILOT_CONTACT_SUBJECT).toBe("PILOT | İlk 5 Satıcı Pilot Başvurusu");
+    const whatsapp = new URL(PILOT_WHATSAPP_HREF);
+    expect(whatsapp.origin).toBe("https://wa.me");
+    expect(whatsapp.pathname).toBe("/905516751674");
+    expect(whatsapp.searchParams.get("text")).toBe(PILOT_CONTACT_MESSAGE);
+    expect(PILOT_CONTACT_MESSAGE).toContain("İlk 5 Satıcı Pilot programına başvurmak istiyorum");
+
+    for (const file of [
+      "components/pricing/pilot-banner.tsx",
+      "components/public/home-social-proof-strip.tsx",
+      "app/(public)/fiyatlandirma/page.tsx",
+    ]) {
+      const source = readSrc(file);
+      expect(source, file).toContain("PILOT_CONTACT_HREF");
+      expect(source, file).toContain("PILOT_WHATSAPP_HREF");
+      expect(source, file).not.toContain("LEGAL_SUPPORT_MAILTO");
+      expect(source, file).not.toContain("LEGAL_WHATSAPP_HREF");
+    }
   });
 
   it("hibe ve fiyatlandırma aynı destek programı listesini basar", () => {

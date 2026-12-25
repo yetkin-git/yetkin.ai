@@ -476,7 +476,7 @@ async function loadPublicPricingVitrineUncached(): Promise<PublicPricingVitrine>
         "Çoklu mağaza: e-ticaret Kurumsal (Scale) veya teklif formu.",
       ],
       // Canlı eleme paketi → satın alma alanı; aksi hâlde teklif formu.
-      href: jobScreeningLive ? "/kurumsal#kurumsal-paket" : "/kurumsal",
+      href: jobScreeningLive ? "/kurumsal#kurumsal-paketler" : "/kurumsal",
       honesty: "live",
       amountMinor: jobScreeningLive ? toAmountMinor(jobScreening.amountMinor!) : null,
       priceLabel: jobScreeningLive ? jobScreening.label : PUBLIC_KURUMSAL_QUOTE_LABEL,

@@ -114,7 +114,7 @@ export function KurumsalOfferForm() {
         return;
       }
       emitSemConversion("form", { form: "kurumsal", packageKey });
-      setMessage("Talebin alındı. Panelin hazır olunca e-posta ile haber veririz.");
+      setMessage("Talebin kaydedildi. Ekibimiz iş günü içinde inceleyip e-posta ile dönüş yapacak.");
       setNote("");
       setFieldErrors({});
     } catch {

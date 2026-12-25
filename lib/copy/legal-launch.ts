@@ -238,7 +238,7 @@ export const LEGAL_LAUNCH_SECTIONS: readonly LegalLaunchSection[] = [
         id: "gizlilik-politikasi",
         heading: "2. Gizlilik politikası — Ne toplanır, ne toplanmaz?",
         paragraphs: [
-          "İşlenen başlıca veriler: Hesap e-postası, görünen ad, oturum çerezleri, bakiye bilgisi, değiştirilemez hesap hareketleri (işlem tutarları ve para birimi), YetkinCV vaka oturumu ve puanı ile kamu kanıt sayfasındaki doğrulama kodlarıdır.",
+          "İşlenen başlıca veriler: Hesap e-postası, görünen ad, oturum çerezleri, bakiye bilgisi, değiştirilemez hesap hareketleri (işlem tutarları ve para birimi), YetkinCV vaka oturumu ve puanı ile kamu kanıt sayfasındaki doğrulama kodlarıdır. Ücretsiz araç lead formlarında e-posta, minimize edilmiş araç özeti, izin sürümü ve izin zamanı işlenir.",
           "Modül bazında işlenen veriler: (1) E-Ticaret OS — mağaza ürün, stok ve pazaryeri entegrasyon verileri. (2) YetkinHibe OS — firma profil bilgileri ve proje taslak verileri. (3) Tezgâh — kullanıcının üretim için girdiği metin ve ürün girdileri ile oluşturulan çıktılar. (4) YetkinCV ve kurumsal ilan — adayların sınav puanları, SHA-256 doğrulama özetleri ve yalnızca ilanı açan yetkili şirketle paylaşılan başvuru bilgileri.",
           "Kişiselleştirilmiş reklam takibi ve çerezle yeniden hedefleme yoktur. Google Analytics (GA4) yalnız «Analitik Çerezleri Kabul Et» tercihi verildiğinde yüklenir. «Sadece Zorunlu» seçilince analitik çerez yazılmaz. Bu ölçüm birinci taraf dönüşüm ve performans ölçümüdür; reklam profili kurulmaz. Kredi kartı numaranız platform sunucularımızda asla tutulmaz; kart tahsilatları Yetkili Ödeme Kuruluşu altyapısı üzerinden güvenle yürütülür.",
         ],
@@ -248,7 +248,7 @@ export const LEGAL_LAUNCH_SECTIONS: readonly LegalLaunchSection[] = [
         heading: "3. Veriler neden işlenir?",
         paragraphs: [
           "Verilerinizi şu amaçlarla işleriz: hesap açmak, satın alınan dijital erişim paketini, aylık işletme lisansını ve tek seferlik dijital çıktıyı sunmak, E-Ticaret OS, YetkinHibe OS, Tezgâh, YetkinCV ve kurumsal ilan modüllerini işletmek, YetkinCV puanı ve SHA-256 doğrulamasını sağlamak ve güvenliği (sahtecilik, mükerrer ödeme, oturum) korumak.",
-          "Hukuki sebepler: sözleşmenin yerine getirilmesi (satın alma ve YetkinCV doğrulaması), meşru menfaat (oturum ve sahtecilik önleme), analitik çerez için açık rıza ve kanuni yükümlülüktür. Pazarlama izni alınmaz; pazarlama e-postası gönderilmez.",
+          "Hukuki sebepler: sözleşmenin yerine getirilmesi (satın alma ve YetkinCV doğrulaması), meşru menfaat (oturum ve sahtecilik önleme), analitik çerez ve ücretsiz araç lead iletişimi için açık rıza ve kanuni yükümlülüktür. Açık rıza verilmeden pazarlama amaçlı ileti gönderilmez.",
         ],
       },
       {

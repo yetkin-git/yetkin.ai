@@ -16,8 +16,18 @@ export const PILOT_HEADLINE =
   "İlk 5 pazaryeri satıcısı için ücretsiz kurulum ve kârlılık analizi" as const;
 
 export const PILOT_BODY =
-  "Pilot kontenjanı sınırlı. Başvurunu destek kanalından ilet; kurulum ve kârlılık analizin ekibimizce yapılır." as const;
+  "Pilot kontenjanı sınırlı. Başvuru formu konu ve mesajı hazır açar; mağaza bağlantını ve pazaryerini yazman yeterli. İkinci kanal olarak WhatsApp'tan da hazır mesajla yazabilirsin." as const;
 
-export const PILOT_EMAIL_CTA = "E-posta ile yaz" as const;
+export const PILOT_CONTACT_SUBJECT = "PILOT | İlk 5 Satıcı Pilot Başvurusu" as const;
+
+export const PILOT_CONTACT_MESSAGE =
+  "Merhaba, İlk 5 Satıcı Pilot programına başvurmak istiyorum. Mağazam: " as const;
+
+export const PILOT_CONTACT_HREF = "/iletisim?konu=pilot" as const;
+
+export const PILOT_CONTACT_CTA = "Başvuru formunu aç" as const;
+
+export const PILOT_WHATSAPP_HREF =
+  `https://wa.me/${LEGAL_ENTITY.whatsappE164}?text=${encodeURIComponent(PILOT_CONTACT_MESSAGE)}` as const;
 
 export const PILOT_WHATSAPP_CTA = `WhatsApp'tan ulaş (${LEGAL_ENTITY.whatsappDisplay})` as const;

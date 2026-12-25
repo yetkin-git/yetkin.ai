@@ -14,11 +14,12 @@ import { PAGE_SEO, pageMetadata } from "@/lib/copy/seo";
 import {
   COMMERCE_TRUST_LINES,
   PILOT_BODY,
-  PILOT_EMAIL_CTA,
+  PILOT_CONTACT_CTA,
+  PILOT_CONTACT_HREF,
   PILOT_HEADLINE,
   PILOT_WHATSAPP_CTA,
+  PILOT_WHATSAPP_HREF,
 } from "@/lib/copy/pilot-program";
-import { LEGAL_SUPPORT_MAILTO, LEGAL_WHATSAPP_HREF } from "@/lib/copy/legal-launch";
 import { PUBLIC_SEN } from "@/lib/copy/sen-voice/public";
 import { buildCitizenRegisterHref } from "@/lib/kernel/auth/redirects";
 import { getSession } from "@/lib/kernel/auth/session";
@@ -970,11 +971,11 @@ export default async function PricingPage({
           </h2>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">{PILOT_BODY}</p>
           <div className="mt-4 flex flex-wrap gap-2">
-            <a href={LEGAL_SUPPORT_MAILTO} className={buttonClassName("primary", "sm")}>
-              {PILOT_EMAIL_CTA}
+            <a href={PILOT_CONTACT_HREF} className={buttonClassName("primary", "sm")}>
+              {PILOT_CONTACT_CTA}
             </a>
             <a
-              href={LEGAL_WHATSAPP_HREF}
+              href={PILOT_WHATSAPP_HREF}
               className={buttonClassName("outline", "sm")}
               rel="noopener noreferrer"
             >

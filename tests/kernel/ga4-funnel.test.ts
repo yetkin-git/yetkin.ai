@@ -362,6 +362,31 @@ describe("GA4 huni olayı", () => {
     expect(dataLayer).toEqual([]);
   });
 
+  it("ücretsiz araç ve lead dönüşümleri tool/source ile basılır; e-posta GA4'e gitmez", () => {
+    vi.stubEnv("NEXT_PUBLIC_GA_ID", "G-ABCDE123");
+    vi.stubGlobal("document", { cookie: "yetkin_cookie_consent=analytics", referrer: "" });
+    const gtag = vi.fn();
+    vi.stubGlobal("window", {
+      location: { pathname: "/pazaryeri-kar-hesaplama", origin: "https://yetkin.ai" },
+      dataLayer: [],
+      gtag,
+      dispatchEvent: () => true,
+    });
+
+    emitSemConversion("freeToolResult", { tool: "profit-audit", marketplace: "trendyol" });
+    emitSemConversion("leadSubmit", { source: "profit-audit", duplicate: false, email: "kisi@example.com" });
+
+    expect(gtag.mock.calls[0]?.[1]).toBe("free_tool_result");
+    expect(gtag.mock.calls[0]?.[2]).toEqual(
+      expect.objectContaining({ tool: "profit-audit", marketplace: "trendyol" }),
+    );
+    expect(gtag.mock.calls[1]?.[1]).toBe("lead_submit");
+    expect(gtag.mock.calls[1]?.[2]).toEqual(
+      expect.objectContaining({ source: "profit-audit", duplicate: false }),
+    );
+    expect(gtag.mock.calls[1]?.[2]).not.toHaveProperty("email");
+  });
+
   it("Junior paket yoklaması açık plan yoksa purchase üretmez", async () => {
     const waits: number[] = [];
     const active = await pollJuniorPlanActive({

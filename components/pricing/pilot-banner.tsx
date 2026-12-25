@@ -1,11 +1,12 @@
 import { buttonClassName } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
-import { LEGAL_SUPPORT_MAILTO, LEGAL_WHATSAPP_HREF } from "@/lib/copy/legal-launch";
 import {
   PILOT_BODY,
-  PILOT_EMAIL_CTA,
+  PILOT_CONTACT_CTA,
+  PILOT_CONTACT_HREF,
   PILOT_HEADLINE,
   PILOT_WHATSAPP_CTA,
+  PILOT_WHATSAPP_HREF,
 } from "@/lib/copy/pilot-program";
 
 /**
@@ -33,11 +34,11 @@ export function PilotBanner({ className = "" }: { className?: string }) {
       </p>
       <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">{PILOT_BODY}</p>
       <div className="mt-4 flex flex-wrap gap-2">
-        <a href={LEGAL_SUPPORT_MAILTO} className={buttonClassName("primary", "sm")}>
-          {PILOT_EMAIL_CTA}
+        <a href={PILOT_CONTACT_HREF} className={buttonClassName("primary", "sm")}>
+          {PILOT_CONTACT_CTA}
         </a>
         <a
-          href={LEGAL_WHATSAPP_HREF}
+          href={PILOT_WHATSAPP_HREF}
           className={buttonClassName("outline", "sm")}
           rel="noopener noreferrer"
         >

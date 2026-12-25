@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { Route } from "next";
+import { FreeToolResultBeacon } from "@/components/public/free-tool-result-beacon";
+import { LeadCaptureInline } from "@/components/public/lead-capture-inline";
 import { IconArrow } from "@/components/ui/icons";
 import { LinkButton } from "@/components/ui/link-button";
 import { PublicHero } from "@/components/ui/public-hero";
@@ -49,8 +51,10 @@ export default async function TetkikReportPage({
     notFound();
   }
   const tone = scoreTone(report.score);
+  const passedCheckCount = report.checks.filter((check) => check.earned >= check.weight).length;
   return (
     <main className="mx-auto w-full max-w-3xl px-6 pb-16 pt-10">
+      <FreeToolResultBeacon tool="tetkik" />
       <PublicHero
         eyebrow="Paylaşılabilir Web Site Analizi"
         title={`${report.score} / ${report.maxScore}`}
@@ -111,6 +115,20 @@ export default async function TetkikReportPage({
         <h2 className="text-lg font-semibold">{report.action.title}</h2>
         <p className="mt-2 text-sm leading-6 text-[var(--muted)]">{report.action.body}</p>
       </section>
+      <div className="mt-8">
+        <LeadCaptureInline
+          source="tetkik"
+          context={{
+            score: report.score,
+            maxScore: report.maxScore,
+            passedCheckCount,
+            totalCheckCount: report.checks.length,
+            ttfbMs: report.ttfbMs,
+            htmlBytes: report.htmlBytes,
+            techSeoCount: report.techSeo?.length ?? 0,
+          }}
+        />
+      </div>
       <div className="mt-8 flex flex-wrap gap-3">
         <LinkButton href={"/tezgah?tool=dukkan" as Route}>
           Bu Sitenin Eksiklerini Yenile — Ücretsiz Vitrin Oluştur

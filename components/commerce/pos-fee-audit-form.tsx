@@ -15,6 +15,7 @@ import {
   suggestPosRatePercent,
   type PosFeeAuditOk,
 } from "@/lib/commerce/pos-fee-audit";
+import { emitSemConversion } from "@/lib/kernel/sem/conversion";
 import { TRIAL_HEADLINE } from "@/lib/pricing/trial-copy";
 
 const INITIAL_PROVIDER = POS_PROVIDERS[0].id;
@@ -64,6 +65,10 @@ export function PosFeeAuditForm({
     }
     setError(null);
     setOutput(next);
+    emitSemConversion("freeToolResult", {
+      tool: "pos-audit",
+      provider: next.audit.provider,
+    });
   }
 
   return (

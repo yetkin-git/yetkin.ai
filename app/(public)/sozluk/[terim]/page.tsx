@@ -7,7 +7,7 @@ import { PublicHero } from "@/components/ui/public-hero";
 import { GLOSSARY_PATH, GLOSSARY_TERMS } from "@/lib/copy/glossary";
 import { GUIDE_TEZGAH_CTA_HREF, GUIDE_TEZGAH_CTA_LABEL } from "@/lib/copy/guides";
 import { breadcrumbListJsonLd, guideArticleJsonLd, jsonLdDocument } from "@/lib/copy/json-ld";
-import { pageMetadata } from "@/lib/copy/seo";
+import { DEFAULT_OG_IMAGE, pageMetadata } from "@/lib/copy/seo";
 import { glossaryEntryPath, loadGlossaryTerm } from "@/lib/content/public-content";
 import type { Route } from "next";
 
@@ -29,13 +29,16 @@ export async function generateMetadata({
       title: "Sözlük",
       description: "Terim bulunamadı.",
       path: GLOSSARY_PATH,
+      image: DEFAULT_OG_IMAGE,
       robots: { index: false, follow: true },
     });
   }
   return pageMetadata({
-    title: term.term,
+    // Arama niyeti "{terim} nedir?" kalıbındadır; marka `TITLE_TEMPLATE` ile eklenir.
+    title: `${term.term} nedir?`,
     description: term.definition.slice(0, 160),
     path: glossaryEntryPath(term.slug),
+    image: DEFAULT_OG_IMAGE,
     robots: { index: true, follow: true },
   });
 }

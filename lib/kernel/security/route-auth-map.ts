@@ -186,6 +186,7 @@ export const ROUTE_AUTH_MAP = {
   "/api/profile": "session",
   "/api/profile/billing": "session",
   "/api/profile/close": "session",
+  "/api/public-lead": "public",
   "/api/support/contact": "public",
   "/api/tezgah/checkout": "session",
   "/api/tezgah/claim-guest": "session",

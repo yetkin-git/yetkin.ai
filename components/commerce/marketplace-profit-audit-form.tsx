@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import type { Route } from "next";
+import { LeadCaptureInline } from "@/components/public/lead-capture-inline";
 import { Button } from "@/components/ui/button";
 import { INPUT_SURFACE_CLASS } from "@/components/ui/input";
 import { LinkButton } from "@/components/ui/link-button";
@@ -17,6 +18,7 @@ import {
   suggestCommissionPercent,
   type MarketplaceProfitAuditOk,
 } from "@/lib/commerce/marketplace-profit-audit";
+import { emitSemConversion } from "@/lib/kernel/sem/conversion";
 import { TRIAL_HEADLINE } from "@/lib/pricing/trial-copy";
 
 const INITIAL_MARKETPLACE = MARKETPLACES[0].id;
@@ -65,6 +67,10 @@ export function MarketplaceProfitAuditForm({
     setError(null);
     setCopied(false);
     setOutput(next);
+    emitSemConversion("freeToolResult", {
+      tool: "profit-audit",
+      marketplace: next.audit.marketplace,
+    });
   }
 
   async function copyDraft() {
@@ -253,6 +259,17 @@ export function MarketplaceProfitAuditForm({
               </LinkButton>
             </div>
           </section>
+
+          <LeadCaptureInline
+            source="profit-audit"
+            context={{
+              marketplace: output.audit.marketplace,
+              commissionMinor: output.audit.commissionMinor,
+              netMinor: output.audit.netMinor,
+              marginBps: output.audit.marginBps,
+              breakEvenMinor: output.audit.breakEvenMinor,
+            }}
+          />
 
           <aside className="rounded-2xl bg-slate-950 px-5 py-5 text-white">
             <p className="text-base font-semibold leading-7">{saveLine}</p>

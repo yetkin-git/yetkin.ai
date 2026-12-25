@@ -12,6 +12,7 @@ import {
   LEGAL_RETENTION_SUMMARY,
   LEGAL_WHATSAPP_HREF,
 } from "@/lib/copy/legal-launch";
+import { PILOT_CONTACT_MESSAGE, PILOT_CONTACT_SUBJECT } from "@/lib/copy/pilot-program";
 import { PAGE_SEO, pageMetadata } from "@/lib/copy/seo";
 import { getSession } from "@/lib/kernel/auth/session";
 import { loadIdentityBoard } from "@/lib/kernel/identity/load";
@@ -21,8 +22,36 @@ export const metadata: Metadata = pageMetadata(PAGE_SEO.contact);
 const CONTACT_HERO_DESCRIPTION =
   "Merhaba — buradayız. Destek talebine ve kurumsal başvuruya genelde 1 iş günü içinde dönüş yapılır. Aşağıdaki kanallardan yazman yeterli.";
 
-export default async function ContactPage() {
-  const session = await getSession().catch(() => null);
+type ContactSearchParams = {
+  konu?: string | string[];
+  mesaj?: string | string[];
+};
+
+function firstQueryValue(value: string | string[] | undefined): string {
+  return Array.isArray(value) ? value[0] ?? "" : value ?? "";
+}
+
+function contactPrefill(query: ContactSearchParams): {
+  defaultSubject: string;
+  defaultMessage: string;
+} {
+  const rawSubject = firstQueryValue(query.konu).trim();
+  const rawMessage = firstQueryValue(query.mesaj);
+  const pilot = rawSubject.toLowerCase() === "pilot";
+  const fallbackMessage = pilot ? PILOT_CONTACT_MESSAGE : "";
+  return {
+    defaultSubject: (pilot ? PILOT_CONTACT_SUBJECT : rawSubject).slice(0, 300),
+    defaultMessage: (rawMessage.trim().length > 0 ? rawMessage : fallbackMessage).slice(0, 20000),
+  };
+}
+
+export default async function ContactPage({
+  searchParams,
+}: {
+  searchParams: Promise<ContactSearchParams>;
+}) {
+  const [session, query] = await Promise.all([getSession().catch(() => null), searchParams]);
+  const { defaultSubject, defaultMessage } = contactPrefill(query);
   const board = session ? await loadIdentityBoard(session.id).catch(() => null) : null;
   const defaultName = (board?.user?.displayName ?? "").trim().slice(0, 120);
   const defaultEmail = (board?.user?.email ?? session?.email ?? "").trim().slice(0, 320);
@@ -31,7 +60,12 @@ export default async function ContactPage() {
     <main className="relative mx-auto max-w-3xl px-6 pb-20 pt-8">
       <div className="relative space-y-6">
         <PublicHero eyebrow="İletişim" title="İletişim" description={CONTACT_HERO_DESCRIPTION} />
-        <SupportContactForm defaultName={defaultName} defaultEmail={defaultEmail} />
+        <SupportContactForm
+          defaultName={defaultName}
+          defaultEmail={defaultEmail}
+          defaultSubject={defaultSubject}
+          defaultMessage={defaultMessage}
+        />
         <Card title="Hızlı destek kanalları">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
             <LegalSupportEmailLine />

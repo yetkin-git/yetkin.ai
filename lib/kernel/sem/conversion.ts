@@ -31,6 +31,10 @@ export const SEM_CONVERSION_NAMES = {
   pricingView: "pricing_view",
   /** Fiyat kartındaki CTA'ya tıklandı; kasa başlatıldığı anlamına gelmez. */
   pricingCtaClick: "pricing_cta_click",
+  /** Ücretsiz araç sonucu kullanıcıya gösterildi; `tool` detayı kaynağı taşır. */
+  freeToolResult: "free_tool_result",
+  /** İzinli lead formu başarıyla gönderildi; `source` detayı aracı taşır. */
+  leadSubmit: "lead_submit",
 } as const;
 
 export type SemConversionName = keyof typeof SEM_CONVERSION_NAMES;

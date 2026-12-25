@@ -58,7 +58,12 @@ describe("Kurumsal Faz 1 tedavisi (F1.1–F1.6)", () => {
   });
 
   it("F1.3 — /ilan dizini ve sitemap yalnız doğrulanmış ilanı yazar", () => {
-    expect(src("app/(public)/ilan/page.tsx")).toContain("listPublicOpenKurumsalJobs");
+    const directory = src("app/(public)/ilan/page.tsx");
+    expect(directory).toContain("listPublicOpenKurumsalJobs");
+    expect(directory).toContain('href="/kurumsal#kurumsal-teklif"');
+    expect(directory).toContain("İlk ilanı aç / Kurumsal teklif al");
+    expect(directory).toContain('href="/career"');
+    expect(directory).toContain("YetkinCV sınavına hazırlan");
     const sitemap = src("app/sitemap.ts");
     expect(sitemap).toContain("listSitemapKurumsalJobSlugs");
     expect(sitemap).toContain("verifiedEmployerAt");
