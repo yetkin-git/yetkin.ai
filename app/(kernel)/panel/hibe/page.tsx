@@ -3,7 +3,6 @@ import { PageHeader } from "@/components/ui/page-header";
 import { requirePageSession } from "@/lib/kernel/auth/session";
 import { parseBridgeKaynak } from "@/lib/kernel/contextual-bridge-params";
 import { hibeBridgeContext } from "@/lib/kernel/contextual-bridge-seed";
-import { saveHibeCompanyProfile } from "@/lib/yetkinhibe/company-profile";
 import {
   hibeProfileToParams,
   mergeHibeAnalysisParams,
@@ -11,6 +10,7 @@ import {
   parseHibeTab,
 } from "@/lib/yetkinhibe/os-brief";
 import { loadHibeCockpit, readHibeSavedProfile } from "@/lib/yetkinhibe/os-load";
+import { parseHibePaymentCommandKey } from "@/lib/yetkinhibe/payment-command-key";
 import { readStoreHibePrefill } from "@/lib/yetkinhibe/store-prefill-live";
 
 export default async function HibeOsPage({
@@ -67,12 +67,9 @@ export default async function HibeOsPage({
     ],
   });
   const submitted = parseHibeAnalysis(merged);
-  if (submitted) {
-    await saveHibeCompanyProfile(session.id, submitted);
-  }
   const data = await loadHibeCockpit(session.id, merged);
   const seed = submitted ?? data.savedProfile;
-  const paymentCommandKey = one("odeme") ?? null;
+  const paymentCommandKey = parseHibePaymentCommandKey(one("odeme"));
   const idea = one("fikir") ?? "";
   const defaults = {
     ad: merged.ad ?? "",

@@ -2,6 +2,11 @@ import { requireSession } from "@/lib/kernel/auth/session";
 import { jsonFail, jsonFromUnknown, jsonOk } from "@/lib/kernel/http/json";
 import { resolveRequestId } from "@/lib/kernel/http/request-id";
 import { requireRailV1IdempotencyKey } from "@/lib/kernel/http/v1-runtime-shield";
+import {
+  applyHttpRateLimit,
+  HTTP_RATE_LIMITS,
+  rateLimitedJsonResponse,
+} from "@/lib/kernel/security/http-rate-limit";
 import { generatePaidGrantDossier } from "@/lib/tezgah/grant/paid-dossier";
 import { recordSignedTezgahOutput } from "@/lib/tezgah/record-output";
 import { grantGenerateRequestSchema } from "@/lib/tezgah/grant/schema";
@@ -20,6 +25,10 @@ export async function POST(request: Request) {
     const idempotency = requireRailV1IdempotencyKey(request, requestId);
     if (!idempotency.ok) {
       return idempotency.response;
+    }
+    const limited = await applyHttpRateLimit(request, HTTP_RATE_LIMITS.tezgahGrantDossierUser, user.id);
+    if (!limited.allowed) {
+      return rateLimitedJsonResponse(limited, request);
     }
     const parsed = grantGenerateRequestSchema.safeParse(await request.json().catch(() => null));
     if (!parsed.success || !parsed.data.details) {

@@ -296,7 +296,7 @@ describe("Tezgâh kamu yüzeyi", () => {
     // Hibe raporu bileşeni hâlâ vardır; sahibi `components/hibe/project-desk.tsx`.
     expect(readSrc("components/hibe/project-desk.tsx")).toContain("GrantProjectReportView");
     const wizard = readSrc("components/tezgah/grant-detail-wizard.tsx");
-    expect(wizard).toContain("Programa özel bilgileri ekle (isteğe bağlı)");
+    expect(wizard).toContain("Programa özel bilgileri ekle (Tam dosya için gerekli)");
     expect(wizard).toContain("Tam Proje Dosyasını Oluştur");
     expect(wizard).toContain("data-grant-detail-wizard");
     expect(wizard).not.toContain("/api/");

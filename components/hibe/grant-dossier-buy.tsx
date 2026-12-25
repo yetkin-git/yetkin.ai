@@ -107,7 +107,7 @@ export function HibeGrantDossierBuy({ priceLabel }: { priceLabel: string | null 
             // P0-2: ham iframe yerine PaytrCheckoutIframe — dönüşte kapanır.
             setIframeUrl("");
             if (event.ok) {
-              setNotice("Ödeme penceresi kapandı. Dosyan hazır olunca hesabında görünür.");
+              setNotice("Ödemen cüzdana işlendi; şimdi program bilgilerini tamamlayıp dosyanı üret.");
             } else {
               setError("Ödeme tamamlanamadı veya iptal edildi. Yeniden deneyebilirsin.");
             }

@@ -18,7 +18,8 @@ describe("Ş3 — ödeme komutu dosya üretimine taşınır", () => {
   it("proje masası ödeme anahtarını `Idempotency-Key` olarak kullanır", () => {
     const desk = readSrc("components/hibe/project-desk.tsx");
     expect(desk).toContain("paymentCommandKey");
-    expect(desk).toContain("paymentCommandKey ?? crypto.randomUUID()");
+    expect(desk).toContain("resolveHibeDossierCommandKey(paymentCommandKey, freshDossierKey)");
+    expect(desk).toContain('"Idempotency-Key": details ? dossierCommandKey : generateKey');
     // Ücretsiz taslak kendi anahtarını korur.
     expect(desk).toContain(": generateKey");
   });

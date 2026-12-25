@@ -10,6 +10,10 @@ import {
   rateLimitedJsonResponse,
 } from "@/lib/kernel/security/http-rate-limit";
 import { isAgencyFocusValue, matchAgencyClientsToCatalog } from "@/lib/yetkinhibe/agency-match";
+import {
+  HIBE_AGENCY_PACKAGE_REQUIRED_ERROR,
+  hasActiveHibeAgencyPackage,
+} from "@/lib/yetkinhibe/agency-entitlement";
 import { createHibeClient, hibeWriteResult, listHibeClients } from "@/lib/yetkinhibe/application-service";
 import { isGrantProfileMode, parseGrantProfileModeParam } from "@/lib/yetkinhibe/grant-profile-mode";
 import { GrantCatalogUnavailableError } from "@/lib/yetkinhibe/grant-catalog-core";
@@ -67,6 +71,9 @@ export async function GET(request: Request) {
     if (!limited.allowed) {
       return rateLimitedJsonResponse(limited, request);
     }
+    if (!(await hasActiveHibeAgencyPackage(session.id))) {
+      return jsonFail(HIBE_AGENCY_PACKAGE_REQUIRED_ERROR, 403, requestId, request);
+    }
     const mode = parseGrantProfileModeParam(new URL(request.url).searchParams.get("mod") ?? undefined);
     const clients = await listHibeClients(session.id);
     let catalogNote: string | null = null;
@@ -107,6 +114,9 @@ export async function POST(request: Request) {
     const limited = await applyHttpRateLimit(request, HTTP_RATE_LIMITS.yetkinhibeMatchUser, session.id);
     if (!limited.allowed) {
       return rateLimitedJsonResponse(limited, request);
+    }
+    if (!(await hasActiveHibeAgencyPackage(session.id))) {
+      return jsonFail(HIBE_AGENCY_PACKAGE_REQUIRED_ERROR, 403, requestId, request);
     }
     const raw: unknown = await request.json().catch(() => null);
     const parsed = bodySchema.safeParse(raw);

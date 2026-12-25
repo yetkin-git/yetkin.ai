@@ -140,10 +140,10 @@ export function HibeAgencyDesk({
       </section>
 
       <form
-        className="grid gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:grid-cols-2"
+        className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4"
         onSubmit={(event) => {
           event.preventDefault();
-          if (pending) {
+          if (pending || !agencyActive) {
             return;
           }
           const form = new FormData(event.currentTarget);
@@ -182,6 +182,12 @@ export function HibeAgencyDesk({
             .finally(() => setPending(false));
         }}
       >
+        {!agencyActive ? (
+          <p className="mb-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm leading-6 text-amber-950" data-hibe-agency-locked="">
+            Müşteri eklemek ve portföy×çağrı matrisini kullanmak için aktif Ajans Paketi gerekli.
+          </p>
+        ) : null}
+        <fieldset disabled={!agencyActive} className="m-0 grid gap-3 border-0 p-0 disabled:opacity-60 sm:grid-cols-2">
         <label className="text-sm font-medium sm:col-span-2">
           Firma adı
           <input name="companyName" required minLength={2} maxLength={160} className="mt-1 w-full rounded-xl border border-[var(--border)] px-3 py-2 text-sm" />
@@ -252,14 +258,22 @@ export function HibeAgencyDesk({
             <option value="evet">Evet</option>
           </select>
         </label>
-        <button type="submit" disabled={pending} className="h-10 rounded-xl bg-emerald-700 px-3 text-sm font-semibold text-white disabled:opacity-60 sm:col-span-2">
+        <button type="submit" disabled={pending || !agencyActive} className="h-10 rounded-xl bg-emerald-700 px-3 text-sm font-semibold text-white disabled:opacity-60 sm:col-span-2">
           Müşteri ekle
         </button>
+        </fieldset>
       </form>
 
       {error ? <p className="text-sm text-red-700">{error}</p> : null}
 
-      {clients.length === 0 ? (
+      {!agencyActive ? (
+        <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4" data-hibe-agency-matrix-locked="">
+          <h3 className="text-sm font-semibold">Portföy matrisi paketle açılır</h3>
+          <p className="mt-1 text-sm leading-6 text-[var(--muted)]">
+            Müşteri kartları ve açık çağrı eşleşmesi yalnız aktif Ajans Paketi olan hesaplarda çalışır.
+          </p>
+        </section>
+      ) : clients.length === 0 ? (
         <p className="text-sm">Müşteri portföyün boş.</p>
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-[var(--border)]">

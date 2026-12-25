@@ -136,7 +136,7 @@ export function GrantDetailWizard({
       {...(startOpen ? { open: true } : {})}
     >
       <summary className="cursor-pointer px-6 py-4 text-base font-semibold text-[var(--foreground)]">
-        Programa özel bilgileri ekle (isteğe bağlı)
+        Programa özel bilgileri ekle (Tam dosya için gerekli)
       </summary>
       <div className="px-6 pb-6">
         <p className="text-sm leading-6 text-[var(--muted)]">{GRANT_DOSSIER_WIZARD_NOTE}</p>

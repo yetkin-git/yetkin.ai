@@ -67,6 +67,7 @@ export const HTTP_RATE_LIMITS = {
    * tek kalkanının tek IP'den tüketilmesi engellenir.
    */
   tezgahGenerateUser: { keyPrefix: "tezgah-generate-user", limit: 30, windowMs: TEN_MINUTES_MS },
+  tezgahGrantDossierUser: { keyPrefix: "tezgah-grant-dossier-user", limit: 10, windowMs: TEN_MINUTES_MS },
   /**
    * Misafir üretim — cihaz çerezinden bağımsız günlük IP tavanı.
    * Cihaz kovası (`guest:` + IP + çerez) çerez döndürülerek aşılır.

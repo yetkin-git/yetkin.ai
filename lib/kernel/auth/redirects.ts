@@ -176,6 +176,26 @@ const SAFE_NEXT_SEKME = new Set([
   "buyume",
 ]);
 const FIKIR_MAX_LEN = 400;
+const HIBE_NEXT_BUSINESS_KINDS = new Set(["esnaf", "kobi", "startup", "danismanlik"]);
+const HIBE_NEXT_NACE_GROUPS = new Set([
+  "01",
+  "10",
+  "13",
+  "22",
+  "25",
+  "28",
+  "41",
+  "46",
+  "47",
+  "49",
+  "55",
+  "56",
+  "62",
+  "70",
+  "72",
+  "86",
+]);
+const HIBE_NEXT_GRANT_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{1,119}$/;
 
 function sanitizeUtmValue(raw: string | null): string | null {
   const value = raw?.trim() ?? "";
@@ -214,7 +234,28 @@ function sanitizeFikirValue(raw: string | null): string | null {
   return limited;
 }
 
-/** `fikir` uzunluk sınırlı düz metin; `sekme`/`mod` yalnız allowlist. */
+function sanitizeIntegerQueryValue(raw: string | null, max: number): string | null {
+  const value = raw?.trim() ?? "";
+  if (!/^\d{1,6}$/.test(value)) {
+    return null;
+  }
+  const parsed = Number(value);
+  if (!Number.isInteger(parsed) || parsed < 0 || parsed > max) {
+    return null;
+  }
+  return String(parsed);
+}
+
+function sanitizeHibeProvinceQueryValue(raw: string | null): string | null {
+  const value = raw?.trim() ?? "";
+  if (!/^\d{2}$/.test(value)) {
+    return null;
+  }
+  const parsed = Number(value);
+  return parsed >= 1 && parsed <= 81 ? value : null;
+}
+
+/** `fikir` uzunluk sınırlı düz metin; `sekme`/`mod` ve hibe firmografisi yalnız allowlist. */
 function sanitizeGuestContextSearch(rawQuery: string): string {
   const params = new URLSearchParams(rawQuery);
   const out = new URLSearchParams();
@@ -230,6 +271,33 @@ function sanitizeGuestContextSearch(rawQuery: string): string {
   const fikir = sanitizeFikirValue(params.get("fikir"));
   if (fikir) {
     out.set("fikir", fikir);
+  }
+  const il = sanitizeHibeProvinceQueryValue(params.get("il"));
+  if (il) {
+    out.set("il", il);
+  }
+  const nace = params.get("nace")?.trim() ?? "";
+  if (HIBE_NEXT_NACE_GROUPS.has(nace)) {
+    out.set("nace", nace);
+  }
+  const isletme = params.get("isletme")?.trim().toLowerCase() ?? "";
+  if (HIBE_NEXT_BUSINESS_KINDS.has(isletme)) {
+    out.set("isletme", isletme);
+  }
+  const calisan = sanitizeIntegerQueryValue(params.get("calisan"), 100_000);
+  if (calisan) {
+    out.set("calisan", calisan);
+  }
+  const yas = sanitizeIntegerQueryValue(params.get("yas"), 150);
+  if (yas) {
+    out.set("yas", yas);
+  }
+  const grantId = params.get("grantId")?.trim() ?? "";
+  if (HIBE_NEXT_GRANT_ID.test(grantId)) {
+    out.set("grantId", grantId);
+  }
+  if (params.get("hesap")?.trim() === "1") {
+    out.set("hesap", "1");
   }
   return out.toString();
 }

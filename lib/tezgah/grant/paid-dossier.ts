@@ -2,7 +2,7 @@ import "server-only";
 
 import { getPrisma } from "@/lib/kernel/db";
 import { appendLedgerEntry } from "@/lib/kernel/ledger/engine";
-import { createPrismaLedgerStore } from "@/lib/kernel/ledger/prisma-store";
+import { bindLedgerStore } from "@/lib/kernel/ledger/prisma-store";
 import { toAmountMinor, toPositiveAmountMinor } from "@/lib/kernel/money/amount-minor";
 import { SETTLEMENT_CURRENCY } from "@/lib/kernel/money/currency";
 import { isInsufficientBalanceError } from "@/lib/kernel/money/insufficient-balance";
@@ -180,14 +180,43 @@ export async function generatePaidGrantDossier(input: {
   const { remaining: _remaining, limit: _limit, guest: _guest, ok: _ok, ...report } = generated;
   const markdown = renderGrantProjectText(report);
   try {
-    await appendLedgerEntry(createPrismaLedgerStore(), {
-      userId: input.userId,
-      currencyCode: "TRY",
-      amountMinor: toPositiveAmountMinor(amount),
-      direction: "DEBIT",
-      label: "Hibe proje dosyası",
-      purpose: TEZGAH_GRANT_DEBIT_PURPOSE,
-      idempotencyKey: `${TEZGAH_GRANT_DEBIT_PURPOSE}:${input.userId}:${input.commandKey}`,
+    await prisma.$transaction(async (tx) => {
+      await appendLedgerEntry(bindLedgerStore(tx), {
+        userId: input.userId,
+        currencyCode: "TRY",
+        amountMinor: toPositiveAmountMinor(amount),
+        direction: "DEBIT",
+        label: "Hibe proje dosyası",
+        purpose: TEZGAH_GRANT_DEBIT_PURPOSE,
+        idempotencyKey: `${TEZGAH_GRANT_DEBIT_PURPOSE}:${input.userId}:${input.commandKey}`,
+      });
+      await tx.paidCommandReservation.update({
+        where,
+        data: {
+          status: "SETTLED",
+          providerJson: JSON.stringify({ markdown, report }),
+          settledAt: now,
+          updatedAt: now,
+        },
+      });
+      await tx.hibeDossier.upsert({
+        where: { userId_commandKey: { userId: input.userId, commandKey: input.commandKey } },
+        create: {
+          userId: input.userId,
+          grantId: report.eligible[0]?.grantId ?? null,
+          title: report.businessName,
+          markdown,
+          reportJson: JSON.parse(JSON.stringify(report)) as object,
+          commandKey: input.commandKey,
+          createdAt: now,
+        },
+        update: {
+          grantId: report.eligible[0]?.grantId ?? null,
+          title: report.businessName,
+          markdown,
+          reportJson: JSON.parse(JSON.stringify(report)) as object,
+        },
+      });
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
@@ -200,33 +229,6 @@ export async function generatePaidGrantDossier(input: {
     }
     throw error;
   }
-  await prisma.paidCommandReservation.update({
-    where,
-    data: {
-      status: "SETTLED",
-      providerJson: JSON.stringify({ markdown, report }),
-      settledAt: now,
-      updatedAt: now,
-    },
-  });
-  await prisma.hibeDossier.upsert({
-    where: { userId_commandKey: { userId: input.userId, commandKey: input.commandKey } },
-    create: {
-      userId: input.userId,
-      grantId: report.eligible[0]?.grantId ?? null,
-      title: report.businessName,
-      markdown,
-      reportJson: JSON.parse(JSON.stringify(report)) as object,
-      commandKey: input.commandKey,
-      createdAt: now,
-    },
-    update: {
-      grantId: report.eligible[0]?.grantId ?? null,
-      title: report.businessName,
-      markdown,
-      reportJson: JSON.parse(JSON.stringify(report)) as object,
-    },
-  });
   return {
     ok: true,
     report,

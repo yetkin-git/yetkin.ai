@@ -448,12 +448,14 @@ export async function loadHibeCockpit(
   } catch {
     applications = [];
   }
-  try {
-    clients = await listHibeClients(userId);
-  } catch {
-    clients = [];
+  if (price.agencyActive) {
+    try {
+      clients = await listHibeClients(userId);
+    } catch {
+      clients = [];
+    }
   }
-  const agencyMatrix = matchAgencyClientsToCatalog(clients, calls, now);
+  const agencyMatrix = price.agencyActive ? matchAgencyClientsToCatalog(clients, calls, now) : [];
 
   const ceiling = analysis ? highestEligibleCeilingMinor(analysis) : null;
   const matchedCount = analysis ? analysis.filter((row) => row.eligible).length : null;

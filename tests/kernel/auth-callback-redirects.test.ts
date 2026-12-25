@@ -64,6 +64,25 @@ describe("Auth redirect sicili", () => {
     expect(buildCitizenLoginHref("/panel/hibe?mod=agency")).toBe(
       "/login?next=%2Fpanel%2Fhibe%3Fmod%3Dagency",
     );
+    const hibeContext = resolvePostLoginPath(
+      "/panel/hibe?sekme=proje&hesap=1&il=34&nace=62&isletme=kobi&calisan=4&yas=2&grantId=tubitak-1501-sanayi-arge&fikir=Depo+yazılımı",
+    );
+    expect(hibeContext.startsWith("/panel/hibe?")).toBe(true);
+    const hibeParams = new URLSearchParams(hibeContext.slice("/panel/hibe?".length));
+    expect(hibeParams.get("sekme")).toBe("proje");
+    expect(hibeParams.get("hesap")).toBe("1");
+    expect(hibeParams.get("il")).toBe("34");
+    expect(hibeParams.get("nace")).toBe("62");
+    expect(hibeParams.get("isletme")).toBe("kobi");
+    expect(hibeParams.get("calisan")).toBe("4");
+    expect(hibeParams.get("yas")).toBe("2");
+    expect(hibeParams.get("grantId")).toBe("tubitak-1501-sanayi-arge");
+    expect(hibeParams.get("fikir")).toBe("Depo yazılımı");
+    expect(
+      resolvePostLoginPath(
+        "/panel/hibe?sekme=proje&hesap=2&il=99&nace=99&isletme=evil&calisan=100001&yas=151&grantId=javascript:alert",
+      ),
+    ).toBe("/panel/hibe?sekme=proje");
     expect(resolvePostLoginPath("/panel/e-ticaret?sekme=havuz")).toBe("/panel/e-ticaret?sekme=havuz");
     expect(resolvePostLoginPath("/vize/abc123")).toBe("/vize/abc123");
     expect(isSafeAuthNextPath("/vize/abc123")).toBe(true);

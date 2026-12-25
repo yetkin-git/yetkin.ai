@@ -16,6 +16,7 @@ import {
   isProvinceCode,
 } from "@/lib/yetkinhibe/grant-brief-axes";
 import type { GrantPrepPlanNote } from "@/lib/yetkinhibe/master-plan";
+import { resolveHibeDossierCommandKey } from "@/lib/yetkinhibe/payment-command-key";
 import {
   HIBE_BUSINESS_KINDS,
   HIBE_FORM_LISTS,
@@ -112,6 +113,8 @@ export function HibeProjectDesk({
   const [walletShort, setWalletShort] = useState(false);
   const [freeQuotaFull, setFreeQuotaFull] = useState(false);
   const generateKey = useState(() => crypto.randomUUID())[0];
+  const freshDossierKey = useState(() => crypto.randomUUID())[0];
+  const dossierCommandKey = resolveHibeDossierCommandKey(paymentCommandKey, freshDossierKey);
   const [report, setReport] = useState<GrantProjectReport | null>(null);
   const [docx, setDocx] = useState<{ base64: string; filename: string } | null>(null);
   const [planCopied, setPlanCopied] = useState(false);
@@ -164,9 +167,7 @@ export function HibeProjectDesk({
         "content-type": "application/json",
         // Tam dosyada ödeme anahtarı varsa o kullanılır: aynı anahtar rezervasyonu,
         // defter DEBIT'ini ve `hibe_dossiers.command_key` satırını bağlar (Ş3).
-        "Idempotency-Key": details
-          ? (paymentCommandKey ?? crypto.randomUUID())
-          : generateKey,
+        "Idempotency-Key": details ? dossierCommandKey : generateKey,
       };
       const response = await fetch(
         path,
