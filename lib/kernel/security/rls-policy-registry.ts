@@ -108,6 +108,7 @@ export const RLS_FORCE_TABLES = [
   "payment_orders",
   "price_catalog_decision_ledger",
   "price_catalog_entries",
+  "public_leads",
   "sales_channels",
   "social_inbound_messages",
   "social_post_queue_items",

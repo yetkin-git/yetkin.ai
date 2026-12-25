@@ -29,6 +29,7 @@ import {
   resetHttpRateLimitBucketsForTests,
 } from "@/lib/kernel/security/http-rate-limit";
 import { ROUTE_AUTH_MAP } from "@/lib/kernel/security/route-auth-map";
+import { RLS_FORCE_TABLES } from "@/lib/kernel/security/rls-policy-registry";
 import { WEB_ONLY_WRITE_ROUTES } from "@/lib/kernel/http/web-only-write-routes";
 
 const ROOT = process.cwd();
@@ -266,6 +267,7 @@ describe("Faz 3 public lead — sicil ve yüzey mühürleri", () => {
     expect(migration).toContain("public_leads_marketing_consent_state");
     expect(migration).toContain("\"marketing_consent\" = true OR \"status\" = 'UNSUBSCRIBED'");
     expect(migration).toContain("public_leads_context_object");
+    expect(RLS_FORCE_TABLES).toContain("public_leads");
   });
 
   it("rota auth ve web-only yazma sicilindedir; kenar rate limit eşleşir", () => {
