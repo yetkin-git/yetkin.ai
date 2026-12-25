@@ -74,6 +74,8 @@ export const HTTP_RATE_LIMITS = {
    * sayaç `resolveRateLimitPort` ile üretimde Redis/KV, laboratuvarda süreç belleğidir.
    */
   tezgahGuestIpDay: { keyPrefix: "tezgah-guest-ip-day", limit: 24, windowMs: ONE_DAY_MS },
+  tezgahQuotaReadIp: { keyPrefix: "tezgah-quota-read-ip", limit: 60, windowMs: TEN_MINUTES_MS },
+  tezgahOffersReadIp: { keyPrefix: "tezgah-offers-read-ip", limit: 60, windowMs: TEN_MINUTES_MS },
   /** Site yayınlama ve özel alan adı — oturum başına yazma tavanı (LLM çağrısı yok). */
   tezgahHostingUser: { keyPrefix: "tezgah-hosting-user", limit: 20, windowMs: TEN_MINUTES_MS },
   /** Web Site Oluşturucu AI alan doldurma — IP burst ve aktör tavanı (LITE_STREAM). */

@@ -212,7 +212,7 @@ describe("metin kapıları", () => {
       body: "Merhaba, bu metin yeterince uzun ama doğru bağlantıyı taşımıyor maalesef.",
     });
     expect(result).toEqual({ ok: false, reason: "missing_link" });
-    expect(OUTREACH_VERTICAL_LINKS.HIBE).toContain("tezgah");
+    expect(OUTREACH_VERTICAL_LINKS.HIBE).toBe("https://yetkin.ai/hibe");
   });
 });
 

@@ -43,6 +43,17 @@ describe("kariyer koçu", () => {
     expect(dossier.offers[0]?.tezgahHref).toBe("/tezgah?tool=proposal");
   });
 
+  it("hibe kartı eski masa adresi yerine kamu vitrinine bağlanır", () => {
+    const dossier = buildFallbackDossier({
+      targetRole: "KOBİ kurucusu",
+      experience: "Üretim hattı kurdum.",
+      goal: "own_business",
+      verifiedBadges: [],
+    });
+    const grant = dossier.offers.find((offer) => offer.tezgahLabel === "Hibe Proje Dosyası");
+    expect(grant?.tezgahHref).toBe("/hibe");
+  });
+
   it("kazanılmış rozeti yazar; e-ticaret hedefini tezgâh aracıyla eşler", () => {
     const dossier = buildFallbackDossier({
       targetRole: "E-Ticaret Uzmanı",

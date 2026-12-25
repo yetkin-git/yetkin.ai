@@ -115,6 +115,52 @@ describe("Faz 2 — yayın HTML kapısı", () => {
     expect(inspectHostedHtml(`${page}${"a".repeat(500_000)}`).ok).toBe(false);
   });
 
+  it("meta refresh yönlendirmesini öznitelik sırası ve yazım biçiminden bağımsız reddeder", () => {
+    const normal = page.replace(
+      "<head>",
+      '<head><meta http-equiv="refresh" content="0;url=https://kotu.example">',
+    );
+    const reversed = page.replace(
+      "<head>",
+      "<head><meta content=\"0;url=https://kotu.example\" http-equiv='refresh'>",
+    );
+    const unquotedUpper = page.replace(
+      "<head>",
+      '<head><meta content="0;url=https://kotu.example" HTTP-EQUIV=refresh>',
+    );
+    expect(inspectHostedHtml(normal).ok).toBe(false);
+    expect(inspectHostedHtml(reversed).ok).toBe(false);
+    expect(inspectHostedHtml(unquotedUpper).ok).toBe(false);
+  });
+
+  it("harici form action hedefini reddeder; parçalı/göreli ve izinli WhatsApp hedefini korur", () => {
+    const external = page.replace(
+      "<h1>",
+      '<form method="post" action="https://kotu.example/topla"><button>gönder</button></form><h1>',
+    );
+    const protocolRelative = page.replace(
+      "<h1>",
+      '<form action="//kotu.example/topla"><button>gönder</button></form><h1>',
+    );
+    const encoded = page.replace(
+      "<h1>",
+      '<form action="https&#58;//kotu.example/topla"><button>gönder</button></form><h1>',
+    );
+    expect(inspectHostedHtml(external).ok).toBe(false);
+    expect(inspectHostedHtml(protocolRelative).ok).toBe(false);
+    expect(inspectHostedHtml(encoded).ok).toBe(false);
+
+    const fragment = page.replace("<h1>", '<form action="#randevu"><button>gönder</button></form><h1>');
+    const relative = page.replace("<h1>", '<form action="/randevu"><button>gönder</button></form><h1>');
+    const whatsapp = page.replace(
+      "<h1>",
+      '<form method="get" action="https://api.whatsapp.com/send" target="_blank"><button>gönder</button></form><h1>',
+    );
+    expect(inspectHostedHtml(fragment).ok).toBe(true);
+    expect(inspectHostedHtml(relative).ok).toBe(true);
+    expect(inspectHostedHtml(whatsapp).ok).toBe(true);
+  });
+
   it("site_meta HTML'den düz metin çıkarır; bozuk meta boş döner", () => {
     const meta = extractSiteMetaFromHtml(
       '<title>Ahmet &amp; Oğul Lokantası</title><meta name="description" content="Taze ve sıcak.">',

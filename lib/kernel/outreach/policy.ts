@@ -22,7 +22,7 @@ export const OUTREACH_VERTICAL_LABELS: Record<OutreachVertical, string> = {
 export const OUTREACH_VERTICAL_LINKS: Record<OutreachVertical, string> = {
   KURUMSAL: "https://yetkin.ai/kurumsal",
   ETICARET: "https://yetkin.ai/e-ticaret",
-  HIBE: "https://yetkin.ai/tezgah?tool=grant",
+  HIBE: "https://yetkin.ai/hibe",
 };
 
 /** Dikeyin tek cümlelik vaadi. Uydurma metrik yoktur. */

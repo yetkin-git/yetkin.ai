@@ -7,6 +7,7 @@ import { findPublishedHopId } from "@/lib/kernel/http/api-route-census";
 import { isLlmMutationPath } from "@/lib/kernel/security/http-rate-limit";
 import { TEZGAH_TOOLS, tezgahPoolForTool, tezgahToolHref } from "@/lib/tezgah/catalog";
 import { TEZGAH_DESK_GROUPS } from "@/lib/tezgah/desk-groups";
+import { inspectHostedHtml } from "@/lib/tezgah/hosting/html-guard";
 import { TEZGAH_EXAMPLES } from "@/lib/tezgah/examples";
 import { generateMobilPage } from "@/lib/tezgah/mobil/engine";
 import {
@@ -116,6 +117,7 @@ describe("8. istasyon — Mobil Vitrin (PWA) Oluşturucu", () => {
     expect(html).toContain("https://wa.me/905321112233");
     expect(html).toContain("tel:+905321112233");
     expect(html).toContain('action="https://api.whatsapp.com/send"');
+    expect(inspectHostedHtml(html).ok).toBe(true);
     expect(html).toContain('<link rel="manifest" href="manifest.json">');
     expect(html).toContain('<meta name="theme-color" content="#c45c26">');
     expect(html).toContain('<meta name="apple-mobile-web-app-capable" content="yes">');

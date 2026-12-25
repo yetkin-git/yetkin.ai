@@ -15,15 +15,22 @@ import { grantGenerateRequestSchema } from "@/lib/tezgah/grant/schema";
  * Hibe proje dosyası. Kenar `public`; günlük hak handler'dadır.
  * Yol `/generate` ile bittiği için kenar ayrıca `llmIp` patlama kalkanını uygular.
  * Uygun program kodda eşleşir. Taslak tablosuna ve cüzdana yazılmaz.
- * İsteğe bağlı `details` kuruma özel tam dosyayı aynı uçta üretir.
+ * İsteğe bağlı `details` bu public uçta reddedilir; tam dosya prepaid rotasındadır.
  * YetkinHibe odası bu rotayla açılmaz.
  */
 export const auth = "public" as const;
 
+const PUBLIC_GRANT_DOSSIER_MESSAGE =
+  "Tam proje başvuru dosyası tek seferlik paket ile /panel/hibe üzerinden üretilir.";
+
 export async function POST(request: Request) {
   const requestId = resolveRequestId(request);
   try {
-    const parsed = grantGenerateRequestSchema.safeParse(await request.json().catch(() => ({})));
+    const payload: unknown = await request.json().catch(() => ({}));
+    if (typeof payload === "object" && payload !== null && "details" in payload) {
+      return jsonFail(PUBLIC_GRANT_DOSSIER_MESSAGE, 402, requestId, request);
+    }
+    const parsed = grantGenerateRequestSchema.safeParse(payload);
     if (!parsed.success) {
       return jsonFail("Alanları kısa ve net doldur.", 400, requestId, request);
     }

@@ -1480,12 +1480,10 @@ export function TezgahWorkbench({
 
   function productionHeaders(body?: unknown): HeadersInit {
     const headers: Record<string, string> = { "content-type": "application/json" };
-    if (signedIn) {
-      if (body !== undefined) {
-        prepareIntent(body);
-      }
-      Object.assign(headers, productionIdempotency.headers());
+    if (body !== undefined) {
+      prepareIntent(body);
     }
+    Object.assign(headers, productionIdempotency.headers());
     return headers;
   }
 
@@ -1509,9 +1507,7 @@ export function TezgahWorkbench({
   }
 
   function rotateProductionKey() {
-    if (signedIn) {
-      productionIdempotency.rotate();
-    }
+    productionIdempotency.rotate();
   }
 
   const resetDeliverable = useCallback(() => {

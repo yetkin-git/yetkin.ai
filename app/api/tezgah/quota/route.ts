@@ -1,6 +1,11 @@
 import { requireSession } from "@/lib/kernel/auth/session";
 import { jsonFromUnknown, jsonOk } from "@/lib/kernel/http/json";
 import { resolveRequestId } from "@/lib/kernel/http/request-id";
+import {
+  applyHttpRateLimit,
+  HTTP_RATE_LIMITS,
+  rateLimitedJsonResponse,
+} from "@/lib/kernel/security/http-rate-limit";
 import { resolveTezgahActor } from "@/lib/tezgah/guest-device";
 import {
   isTezgahPoolKey,
@@ -44,6 +49,10 @@ function resolveQuotaPool(request: Request): {
 export async function GET(request: Request) {
   const requestId = resolveRequestId(request);
   try {
+    const limited = await applyHttpRateLimit(request, HTTP_RATE_LIMITS.tezgahQuotaReadIp);
+    if (!limited.allowed) {
+      return rateLimitedJsonResponse(limited, request);
+    }
     const user = await requireSession(request).catch(() => null);
     const actor = await resolveTezgahActor(user, request);
     const { pool, poolKey, toolId } = resolveQuotaPool(request);

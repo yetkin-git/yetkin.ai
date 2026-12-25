@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DUKKAN_CTA_LABEL, DUKKAN_SECTORS, DUKKAN_TONES } from "@/lib/tezgah/dukkan/copy";
 import { inspectDukkanDelivery, renderDukkanHtml } from "@/lib/tezgah/dukkan/render";
 import { readDukkanDraft, type DukkanDraft, type DukkanGenerateRequest } from "@/lib/tezgah/dukkan/schema";
+import { inspectHostedHtml } from "@/lib/tezgah/hosting/html-guard";
 import { parseHomepageHtml } from "@/lib/tezgah/tetkik/parse-html";
 
 const BASE: DukkanGenerateRequest = {
@@ -47,6 +48,7 @@ describe("sektörel dijital dükkan yapısal mühürleri", () => {
       expect(html).toContain("wa-fab");
       expect(html).toContain("clamp(");
       expect(html).toContain('action="https://api.whatsapp.com/send"');
+      expect(inspectHostedHtml(html).ok, sector.id).toBe(true);
       expect(html).not.toMatch(/<img\b/i);
       expect(html).not.toMatch(/fonts\.google|cdn\.tailwind|<script/i);
       expect(html).not.toMatch(/100\s*\/\s*100|Öz-skor|ttfbMs/);

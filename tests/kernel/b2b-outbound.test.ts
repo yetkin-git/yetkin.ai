@@ -68,6 +68,11 @@ describe("B2B fırsat motoru", () => {
     vi.useRealTimers();
   });
 
+  it("hibe bağlantısı anonim kullanıcıyı kamu vitrinine indirir", () => {
+    expect(B2B_GRANT_URL).toBe("https://yetkin.ai/hibe");
+    expect(B2B_GRANT_URL).not.toContain("/tezgah?tool=grant");
+  });
+
   it("anahtar kapalıyken ve 15 dolunca gönderimi kilitler", () => {
     expect(b2bSendGate({ enabled: false, sentToday: 0 })).toEqual({ ok: false, reason: "disabled" });
     expect(b2bSendGate({ enabled: true, sentToday: 14 })).toEqual({ ok: true });

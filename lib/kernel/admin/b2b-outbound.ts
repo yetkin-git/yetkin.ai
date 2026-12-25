@@ -12,7 +12,7 @@ export const B2B_OUTBOUND_DAILY_LIMIT = 15;
 export const B2B_OUTBOUND_BATCH_LIMIT = 15;
 
 export const B2B_TETKIK_URL = "https://yetkin.ai/tezgah?tool=tetkik";
-export const B2B_GRANT_URL = "https://yetkin.ai/tezgah?tool=grant";
+export const B2B_GRANT_URL = "https://yetkin.ai/hibe";
 export const B2B_COMMERCIAL_FOOTER =
   'Bu ileti ticari elektronik iletidir. Almak istemezseniz bu e-postaya "RET" yazmanız yeter.';
 

@@ -46,6 +46,20 @@ describe("Y2 — istemci niyet anahtarı", () => {
     expect(rotations.length).toBeGreaterThanOrEqual(6);
   });
 
+  it("misafir üretimi de aynı niyet anahtarını gönderir ve anahtar dönebilir", () => {
+    const headerStart = workbench.indexOf("function productionHeaders");
+    const headerEnd = workbench.indexOf("function prepareIntent", headerStart);
+    const headerFn = workbench.slice(headerStart, headerEnd);
+    expect(headerFn).toContain("Object.assign(headers, productionIdempotency.headers())");
+    expect(headerFn).not.toContain("if (signedIn)");
+
+    const rotateStart = workbench.indexOf("function rotateProductionKey");
+    const rotateEnd = workbench.indexOf("const resetDeliverable", rotateStart);
+    const rotateFn = workbench.slice(rotateStart, rotateEnd);
+    expect(rotateFn).toContain("productionIdempotency.rotate()");
+    expect(rotateFn).not.toContain("if (signedIn)");
+  });
+
   it("hibe dosyası yolu tezgâhta kendi UUID'sini üretmez", () => {
     // `onDeepen` kaldırıldı (Y4); hibe dosyası kendi odasında `paymentCommandKey` taşır.
     expect(workbench).not.toContain('"/api/tezgah/grant/dossier"');

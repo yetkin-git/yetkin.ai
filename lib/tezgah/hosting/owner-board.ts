@@ -11,7 +11,6 @@ import {
 import {
   HOSTED_SITE_MAX_PER_USER,
   HOSTED_SITE_TIERS,
-  isHostedSiteLive,
   type HostedSiteTier,
 } from "@/lib/tezgah/hosting/site-gate";
 import { parseSiteMeta } from "@/lib/tezgah/hosting/site-meta";
@@ -82,7 +81,6 @@ export async function loadHostedOwnerBoard(userId: string, now: Date = new Date(
         toolKey: true,
         tier: true,
         status: true,
-        publishedHtml: true,
         draftHtml: true,
         siteMeta: true,
         subscriptionEndsAt: true,
@@ -100,6 +98,19 @@ export async function loadHostedOwnerBoard(userId: string, now: Date = new Date(
     }),
     readBillingInfo(createPrismaBillingInfoStore(), userId).catch(() => null),
   ]);
+  const liveRows =
+    rows.length === 0
+      ? []
+      : await prisma.hostedSite.findMany({
+          where: {
+            id: { in: rows.map((row) => row.id) },
+            status: "active",
+            subscriptionEndsAt: { gt: now },
+            AND: [{ publishedHtml: { not: null } }, { publishedHtml: { not: "" } }],
+          },
+          select: { id: true },
+        });
+  const liveSiteIds = new Set(liveRows.map((row) => row.id));
   return {
     sites: rows.map((row) => {
       const meta = parseSiteMeta(row.siteMeta);
@@ -112,7 +123,7 @@ export async function loadHostedOwnerBoard(userId: string, now: Date = new Date(
         toolKey: row.toolKey,
         tier: row.tier,
         status: row.status,
-        live: isHostedSiteLive(row, now),
+        live: liveSiteIds.has(row.id),
         subscriptionEndsAt: row.subscriptionEndsAt ? row.subscriptionEndsAt.toISOString() : null,
         revisionQuotaRemaining: row.revisionQuotaRemaining,
         customDomain: row.customDomain,

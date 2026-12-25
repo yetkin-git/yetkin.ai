@@ -106,7 +106,7 @@ const TEZGAH_TOOLS: readonly TezgahTool[] = [
   {
     id: "grant",
     label: "Hibe Proje Dosyası",
-    href: "/tezgah?tool=grant",
+    href: "/hibe",
     hints: ["hibe", "proje dosyası", "proje dosyasi"],
   },
 ];
