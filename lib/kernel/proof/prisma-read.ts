@@ -194,11 +194,15 @@ function sealedFromYetkin(row: YetkinCvSealProofRow): SealedProofRecord {
   };
 }
 
-/** 70 ve üzeri YetkinCV mührü. Kaynak mühür satırının kimliğidir. */
+/**
+ * 70 ve üzeri serbest YetkinCV mührü. `corporate` kurumsal eleme oturumudur;
+ * ilan bazlıdır ve genel kariyer kanıtı/rozeti olarak okunamaz. Kernel sınırı nedeniyle
+ * burada dikey rol listesi import edilmez; özel eleme rolü açıkça dışlanır.
+ */
 export async function getYetkinCvSealProofRow(sourceId: string): Promise<YetkinCvSealProofRow | null> {
   const prisma = getPrisma();
-  const row = await prisma.yetkinCvSeal.findUnique({
-    where: { id: sourceId },
+  const row = await prisma.yetkinCvSeal.findFirst({
+    where: { id: sourceId, roleKey: { not: "corporate" } },
     select: {
       id: true,
       userId: true,
@@ -224,7 +228,7 @@ export async function getYetkinCvSealProofRow(sourceId: string): Promise<YetkinC
 export async function listYetkinCvSealProofRows(userId: string): Promise<YetkinCvSealProofRow[]> {
   const prisma = getPrisma();
   const rows = await prisma.yetkinCvSeal.findMany({
-    where: { userId, score: { gte: YETKINCV_BADGE_SCORE } },
+    where: { userId, score: { gte: YETKINCV_BADGE_SCORE }, roleKey: { not: "corporate" } },
     orderBy: { issuedAt: "asc" },
     select: {
       id: true,

@@ -58,7 +58,10 @@ export function YetkinCvPublicationCta({
             "content-type": "application/json",
             "Idempotency-Key": crypto.randomUUID(),
           },
-          body: JSON.stringify(CHECKOUT_LEGAL_CONSENT_PAYLOAD),
+          body: JSON.stringify({
+            ...CHECKOUT_LEGAL_CONSENT_PAYLOAD,
+            certificateHash,
+          }),
         }),
       );
       const body = (await response.json().catch(() => null)) as {

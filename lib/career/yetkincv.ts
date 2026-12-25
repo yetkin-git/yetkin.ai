@@ -9,6 +9,7 @@ import { z } from "zod";
 import { parseSha256Hex, sha256Hex } from "@/lib/kernel/crypto/sha256";
 import { yetkinCvBankForVertical } from "@/lib/career/yetkincv-bank";
 import {
+  YETKINCV_FREE_ROLES,
   YETKINCV_ROLES,
   YETKINCV_VERTICALS,
   type YetkinCvCardView,
@@ -18,6 +19,8 @@ import {
 } from "@/lib/career/yetkincv-options";
 
 export {
+  YETKINCV_DEFAULT_FREE_ROLE_ID,
+  YETKINCV_FREE_ROLES,
   YETKINCV_ROLES,
   YETKINCV_VERTICALS,
   type YetkinCvCardView,
@@ -33,9 +36,7 @@ export const YETKINCV_PASS_SCORE = 70 as const;
  * okuyabildiği mühür rol anahtarları. Kurumsal başvuru sınavı `corporate` mührü
  * basar; serbest listeye girmediği için kamu/yayın yüzeylerine sızamaz.
  */
-export const YETKINCV_PUBLIC_ROLE_KEYS = YETKINCV_ROLES.map((row) => row.id).filter(
-  (id) => id !== "corporate",
-) as YetkinCvRoleId[];
+export const YETKINCV_PUBLIC_ROLE_KEYS = YETKINCV_FREE_ROLES.map((row) => row.id) as YetkinCvRoleId[];
 
 /**
  * Kamuya açık kart ve uzman dizini için tek görünürlük kuralı: ücretli yayın **ve**
@@ -502,7 +503,7 @@ export type YetkinCvSubmitInput = {
   answers: YetkinCvAnswer[];
 };
 
-const yetkinCvRoleIds = YETKINCV_ROLES.map((row) => row.id) as [YetkinCvRoleId, ...YetkinCvRoleId[]];
+const yetkinCvFreeRoleIds = YETKINCV_FREE_ROLES.map((row) => row.id) as [YetkinCvRoleId, ...YetkinCvRoleId[]];
 const yetkinCvVerticalIds = YETKINCV_VERTICALS.map((row) => row.id) as [
   YetkinCvVerticalId,
   ...YetkinCvVerticalId[],
@@ -515,7 +516,7 @@ const yetkinCvVerticalIds = YETKINCV_VERTICALS.map((row) => row.id) as [
  */
 export const yetkinCvStartSchema = z.strictObject({
   action: z.literal("start").optional(),
-  roleId: z.enum(yetkinCvRoleIds),
+  roleId: z.enum(yetkinCvFreeRoleIds),
   verticalId: z.enum(yetkinCvVerticalIds),
   cvText: z.string(),
 });

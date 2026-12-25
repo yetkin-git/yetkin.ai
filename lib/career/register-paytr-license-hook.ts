@@ -2,7 +2,7 @@ import { registerCareerLicenseHook } from "@/lib/kernel/payments/career-license-
 import { logEvent } from "@/lib/kernel/observability/log";
 import {
   fulfillYetkinCvPublication,
-  YETKINCV_PUBLICATION_ORDER_PURPOSE,
+  isYetkinCvPublicationPurpose,
 } from "@/lib/career/yetkincv-publication";
 
 /**
@@ -13,7 +13,7 @@ import {
  */
 export function registerPaytrCareerLicenseHook(): void {
   registerCareerLicenseHook(async (order) => {
-    if (order.purpose !== YETKINCV_PUBLICATION_ORDER_PURPOSE) {
+    if (!isYetkinCvPublicationPurpose(order.purpose)) {
       return;
     }
     const result = await fulfillYetkinCvPublication(order);

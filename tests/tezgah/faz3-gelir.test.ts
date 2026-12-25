@@ -212,7 +212,7 @@ describe("PAKET 2 — YetkinCV ücretli yayın mührü (§4.3)", () => {
     expect(route).toContain("placeSingleCatalogPurchase");
     expect(route).toContain("checkoutLegalConsentSchema");
     expect(route).toContain("requireRailV1IdempotencyKey");
-    expect(route).toContain("YETKINCV_PUBLICATION_ORDER_PURPOSE");
+    expect(route).toContain("buildYetkinCvPublicationPurpose");
     expect(route).toContain("YETKINCV_PUBLICATION_UNIT");
     // Mühür yoksa satın alma kapalı; zaten yayındaysa ikinci ücret yok.
     expect(route).toContain("publication.hasSeal");

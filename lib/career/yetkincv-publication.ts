@@ -1,10 +1,12 @@
 import "server-only";
 
 import { isPublicSealVisible, YETKINCV_PASS_SCORE, YETKINCV_PUBLIC_ROLE_KEYS } from "@/lib/career/yetkincv";
+import { parseSha256Hex } from "@/lib/kernel/crypto/sha256";
 import { getPrisma } from "@/lib/kernel/db";
 import { toAmountMinor, type AmountMinor } from "@/lib/kernel/money/amount-minor";
 import { logEvent } from "@/lib/kernel/observability/log";
 import type { PaymentOrderSnapshot } from "@/lib/kernel/payments/clearing";
+import { loadOpenPaymentOrdersForPurposeFamily } from "@/lib/kernel/payments/purpose-family-orders";
 import { createPrismaPriceCatalogStore } from "@/lib/kernel/pricing/prisma-catalog-store";
 
 /**
@@ -35,6 +37,85 @@ export const YETKINCV_PUBLICATION_UNIT = "yetkincv-exam" as const;
 export const YETKINCV_PUBLICATION_ORDER_PURPOSE = "career-license:yetkincv-publication" as const;
 export const YETKINCV_PUBLICATION_BASKET_NAME = "YetkinCV kamuya açık kariyer kartı" as const;
 export const YETKINCV_PUBLICATION_RETURN_DESK = "career" as const;
+
+/** Sipariş niyeti hash taşır: fulfillment ödemeyi "o anki son mühre" değil, satın alınan sertifikaya bağlar. */
+export function buildYetkinCvPublicationPurpose(certificateHash: string): string {
+  const hash = parseSha256Hex(certificateHash);
+  if (!hash) {
+    throw new Error("YetkinCV yayın sertifikası geçersiz.");
+  }
+  return `${YETKINCV_PUBLICATION_ORDER_PURPOSE}:${hash}`;
+}
+
+/** Hash'li yeni niyetten sertifikayı okur. Hash'siz eski niyet legacy'dir ve null döner. */
+export function parseYetkinCvPublicationPurposeHash(purpose: string | null | undefined): string | null {
+  if (!purpose) {
+    return null;
+  }
+  const prefix = `${YETKINCV_PUBLICATION_ORDER_PURPOSE}:`;
+  if (!purpose.startsWith(prefix)) {
+    return null;
+  }
+  return parseSha256Hex(purpose.slice(prefix.length));
+}
+
+/** Eksiz eski niyet ve hash'li yeni niyet aynı üründür. */
+export function isYetkinCvPublicationPurpose(purpose: string | null | undefined): boolean {
+  return purpose === YETKINCV_PUBLICATION_ORDER_PURPOSE || parseYetkinCvPublicationPurposeHash(purpose) !== null;
+}
+
+export type YetkinCvPublicationOrderGate = {
+  /** Aynı ürün için yeni tahsilat açılmasını engelleyen sipariş. */
+  blockingOrder: {
+    merchantOid: string;
+    status: "PENDING" | "PAID" | "CLEARED";
+    purpose: string;
+  } | null;
+  /** Aynı hash için yeniden kullanılabilir PENDING oturum var mı? */
+  reusablePendingOrder: { merchantOid: string; purpose: string } | null;
+  /** Kapanmış FAILED deneme sayısı; yeni merchantOid denemesi buna bağlanır. */
+  failedAttempts: number;
+};
+
+/**
+ * Yayın siparişi kapısı. Schema değişmeden çift tahsilat iki katmanla kapanır:
+ * 1. aynı hash+deneme için merchantOid deterministiktir (farklı Idempotency-Key ikinci PSP siparişi üretmez),
+ * 2. başka hash/legacy açık sipariş varken yeni sipariş 409 döner.
+ */
+export async function loadYetkinCvPublicationOrderGate(input: {
+  userId: string;
+  certificateHash: string;
+}): Promise<YetkinCvPublicationOrderGate> {
+  const targetPurpose = buildYetkinCvPublicationPurpose(input.certificateHash);
+  const purposePrefix = `${YETKINCV_PUBLICATION_ORDER_PURPOSE}:`;
+  const { rows, failedAttempts } = await loadOpenPaymentOrdersForPurposeFamily({
+    userId: input.userId,
+    purpose: YETKINCV_PUBLICATION_ORDER_PURPOSE,
+    purposePrefix,
+  });
+  const openRows = rows.filter((row) => row.status === "PENDING" || row.status === "PAID");
+  const blockingOpen = openRows.find((row) => {
+    // Aynı hash'in PENDING satırı aynı merchantOid ile sürdürülebilir; yeni tahsilat değildir.
+    if (row.status === "PENDING" && row.purpose === targetPurpose) {
+      return false;
+    }
+    return true;
+  });
+  const blockingCleared = rows.find(
+    (row) =>
+      row.status === "CLEARED" &&
+      (row.purpose === targetPurpose || row.purpose === YETKINCV_PUBLICATION_ORDER_PURPOSE),
+  );
+  const reusable = openRows.find((row) => row.status === "PENDING" && row.purpose === targetPurpose);
+  return {
+    // Sorgu zaten FAILED satırları dışlar; Prisma `in` filtresi tipi daraltmadığı için burada daraltılır.
+    blockingOrder: (blockingOpen ?? blockingCleared ?? null) as YetkinCvPublicationOrderGate["blockingOrder"],
+    reusablePendingOrder: reusable
+      ? { merchantOid: reusable.merchantOid, purpose: reusable.purpose }
+      : null,
+    failedAttempts,
+  };
+}
 
 export type YetkinCvPublicationState = {
   /** Mühür var mı? Puan yoksa yayın satın alınamaz. */
@@ -83,10 +164,19 @@ const UNPUBLISHED: YetkinCvPublicationState = {
  */
 export async function loadYetkinCvPublicationState(
   userId: string,
+  certificateHash?: string,
 ): Promise<YetkinCvPublicationState> {
   try {
+    const requestedHash = certificateHash ? parseSha256Hex(certificateHash) : null;
+    if (certificateHash && !requestedHash) {
+      return UNPUBLISHED;
+    }
     const row = await getPrisma().yetkinCvSeal.findFirst({
-      where: { userId, roleKey: { in: YETKINCV_PUBLIC_ROLE_KEYS } },
+      where: {
+        userId,
+        roleKey: { in: YETKINCV_PUBLIC_ROLE_KEYS },
+        ...(requestedHash ? { certificateHash: requestedHash } : {}),
+      },
       orderBy: { issuedAt: "desc" },
       select: {
         sealedPublication: true,
@@ -141,15 +231,16 @@ export type FulfillPublicationResult = { applied: boolean; reason: string };
  * operatöre `license_gap` alarmı olarak düşer (`lib/kernel/payments/license-gap`).
  * Puan baraj altındaysa `below_pass` döner; aynı lisans-boşluğu yolu geçerlidir.
  *
- * Yayın **en son** mühre uygulanır: kullanıcı yeni bir sınav yaptıysa eski kart
- * kendiliğinden yayınlanmaz.
+ * Hash'li sipariş yalnız siparişteki sertifikayı açar. Hash'siz legacy sipariş
+ * geriye dönük uyumluluk için en son public-role mühre uygulanır.
  */
 export async function fulfillYetkinCvPublication(
   order: PaymentOrderSnapshot,
 ): Promise<FulfillPublicationResult> {
-  if (order.purpose !== YETKINCV_PUBLICATION_ORDER_PURPOSE) {
+  if (!isYetkinCvPublicationPurpose(order.purpose)) {
     return { applied: false, reason: "not_yetkincv" };
   }
+  const purposeHash = parseYetkinCvPublicationPurposeHash(order.purpose);
   if (order.status !== "CLEARED") {
     return { applied: false, reason: "not_cleared" };
   }
@@ -158,7 +249,12 @@ export async function fulfillYetkinCvPublication(
   }
   const prisma = getPrisma();
   const seal = await prisma.yetkinCvSeal.findFirst({
-    where: { userId: order.userId, roleKey: { in: YETKINCV_PUBLIC_ROLE_KEYS } },
+    where: {
+      userId: order.userId,
+      roleKey: { in: YETKINCV_PUBLIC_ROLE_KEYS },
+      // Hash'li sipariş yalnız satın alınan sertifikayı açar; legacy sipariş son mühre bağlı kalır.
+      ...(purposeHash ? { certificateHash: purposeHash } : {}),
+    },
     orderBy: { issuedAt: "desc" },
     select: { id: true, sealedPublication: true, score: true, publicationPaidMerchantOid: true },
   });
@@ -175,7 +271,7 @@ export async function fulfillYetkinCvPublication(
     });
     return { applied: false, reason: "no_seal" };
   }
-  if (seal.sealedPublication && seal.publicationPaidMerchantOid === order.merchantOid) {
+  if (seal.sealedPublication) {
     return { applied: false, reason: "already_published" };
   }
   if (seal.score < YETKINCV_PASS_SCORE) {

@@ -280,6 +280,9 @@ export function KurumsalJobApplyGate({
         <p className="text-xs leading-5 text-[var(--muted)]">
           Metin ilanı açan şirkete gider. Puan, çözdüğün uygulamalı testten gelir.
         </p>
+        <p className="text-xs leading-5 text-[var(--muted)]">
+          Mevcut YetkinCV puanların da bu başvuruyla şirketle paylaşılır.
+        </p>
         {error ? <p className="text-sm text-rose-700">{error}</p> : null}
         {notice ? <p className="text-sm text-emerald-800">{notice}</p> : null}
         {error === EMAIL_CONFIRM_REQUIRED ? (

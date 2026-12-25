@@ -6,6 +6,14 @@ export const YETKINCV_ROLES = [
   { id: "freelancer", label: "Freelancer" },
 ] as const;
 
+/** Serbest YetkinCV sınavının seçebildiği roller. `corporate` yalnız kurumsal eleme oturumudur. */
+export const YETKINCV_FREE_ROLES = [
+  { id: "specialist", label: "Uzman" },
+  { id: "freelancer", label: "Freelancer" },
+] as const;
+
+export const YETKINCV_DEFAULT_FREE_ROLE_ID = "specialist" as const;
+
 export const YETKINCV_VERTICALS = [
   { id: "ecommerce", label: "E-Ticaret", practiceHref: "/panel/e-ticaret" },
   { id: "grant", label: "Hibe & Proje Yönetimi", practiceHref: "/panel/hibe" },

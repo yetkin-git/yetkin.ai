@@ -10,6 +10,8 @@ import {
 import { notifyTalentNewInterviewMessage } from "@/lib/career/interview-notify";
 import {
   readYetkinCvChoiceOrder,
+  YETKINCV_ATTEMPT_WINDOW_MS,
+  YETKINCV_MAX_ATTEMPTS,
   yetkinCvPublicQuestions,
   yetkinCvQuestionsByIds,
   yetkinCvSkillCatalog,
@@ -585,6 +587,31 @@ export type KurumsalExamScore = {
 
 export type KurumsalExamStart = ({ kind: "sitting" } & YetkinCvStartResult) | ({ kind: "scored" } & KurumsalExamScore);
 
+/**
+ * Kurumsal elemelerde schema'da `(jobId, candidateUserId)` için tarihsel oturum sayacı yoktur;
+ * başvuru satırı yalnız son `sittingId` taşır. Bu yüzden tavan kullanıcı bazında uygulanır.
+ * Sayım yeni oturum açılmadan önce yapılır: açık oturumun sürdürülmesi ve tamamlanmış
+ * başvurunun okunması deneme hakkı tüketmez.
+ */
+async function assertKurumsalScreeningAttemptBudget(input: {
+  userId: string;
+  now: Date;
+}): Promise<void> {
+  const since = new Date(input.now.getTime() - YETKINCV_ATTEMPT_WINDOW_MS);
+  const usedAttempts = await getPrisma().yetkinCvSitting.count({
+    where: {
+      userId: input.userId,
+      roleKey: SCREENING_ROLE,
+      createdAt: { gte: since },
+    },
+  });
+  if (usedAttempts >= YETKINCV_MAX_ATTEMPTS) {
+    throw new ConflictError(
+      `Kurumsal eleme sınavlarında 30 gün içinde en fazla ${YETKINCV_MAX_ATTEMPTS} yeni oturum açılabilir.`,
+    );
+  }
+}
+
 export async function startKurumsalJobExam(input: {
   slug: string;
   userId: string;
@@ -660,6 +687,7 @@ export async function startKurumsalJobExam(input: {
       return { kind: "sitting", ...open };
     }
   }
+  await assertKurumsalScreeningAttemptBudget({ userId: input.userId, now });
   const started = await startYetkinCvSitting({
     userId: input.userId,
     roleId: SCREENING_ROLE,

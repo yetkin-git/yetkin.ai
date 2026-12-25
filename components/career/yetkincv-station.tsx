@@ -10,7 +10,8 @@ import { INPUT_SURFACE_CLASS } from "@/components/ui/input";
 import { LinkButton } from "@/components/ui/link-button";
 import { SmartTextarea } from "@/components/ui/smart-textarea";
 import {
-  YETKINCV_ROLES,
+  YETKINCV_DEFAULT_FREE_ROLE_ID,
+  YETKINCV_FREE_ROLES,
   YETKINCV_VERTICALS,
   type YetkinCvCardView,
   type YetkinCvPublicQuestion,
@@ -50,7 +51,7 @@ export function YetkinCvStation({
   publicationAmountMinor?: AmountMinor | null;
 }) {
   const router = useRouter();
-  const [roleId, setRoleId] = useState<YetkinCvRoleId>("corporate");
+  const [roleId, setRoleId] = useState<YetkinCvRoleId>(YETKINCV_DEFAULT_FREE_ROLE_ID);
   const [verticalId, setVerticalId] = useState<YetkinCvVerticalId>("ecommerce");
   const [cvText, setCvText] = useState(initialCvText);
   const [sitting, setSitting] = useState<StartData | null>(null);
@@ -172,7 +173,7 @@ export function YetkinCvStation({
                 value={roleId}
                 onChange={(event) => setRoleId(event.target.value as YetkinCvRoleId)}
               >
-                {YETKINCV_ROLES.map((row) => (
+                {YETKINCV_FREE_ROLES.map((row) => (
                   <option key={row.id} value={row.id}>
                     {row.label}
                   </option>

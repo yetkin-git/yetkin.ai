@@ -19,7 +19,7 @@ export async function DELETE(request: Request) {
     if (!limited.allowed) {
       return rateLimitedJsonResponse(limited, request);
     }
-    const result = await eraseCareerPersonalData(user.id);
+    const result = await eraseCareerPersonalData(user.id, { requesterEmail: user.email });
     return jsonOk({ erased: true, ...result }, 200, requestId, request);
   } catch (error) {
     return jsonFromUnknown(error, 400, requestId, request);

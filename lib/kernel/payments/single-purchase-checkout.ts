@@ -54,6 +54,13 @@ export type SinglePurchaseInput = {
   /** Dönüş masası (`?masa=`). Tanınmayan değer cüzdana düşer. */
   returnDesk: string;
   idempotencyKey: string;
+  /**
+   * Ürün bazlı deterministik sipariş anahtarı. Verilirse merchantOid hesabında HTTP
+   * Idempotency-Key yerine bu kullanılır; farklı istemci anahtarları aynı PSP siparişine düşer.
+   */
+  merchantOidKey?: string;
+  /** Sunucunun bulduğu açık siparişi sürdürür. İstemciden gelmez; yalnız ürün kapısı verir. */
+  merchantOidOverride?: string;
   userIp: string;
   consent: CheckoutLegalConsent;
   billing?: CheckoutBillingInfo | null;
@@ -115,13 +122,15 @@ export async function placeSingleCatalogPurchase(
   if (amountMinor == null) {
     return { ok: false, status: 422, error: "Katalogda aktif fiyat yok." };
   }
-  const merchantOid = singlePurchaseMerchantOid({
-    prefix: "SP",
-    userId: input.userId,
-    moduleKey: input.moduleKey,
-    unitKey: input.unitKey,
-    idempotencyKey: input.idempotencyKey,
-  });
+  const merchantOid =
+    input.merchantOidOverride ??
+    singlePurchaseMerchantOid({
+      prefix: "SP",
+      userId: input.userId,
+      moduleKey: input.moduleKey,
+      unitKey: input.unitKey,
+      idempotencyKey: input.merchantOidKey ?? input.idempotencyKey,
+    });
   const billing =
     input.billing === undefined
       ? await readBillingInfo(createPrismaBillingInfoStore(), input.userId)
@@ -143,6 +152,13 @@ export async function placeSingleCatalogPurchase(
       ok: false,
       status: 409,
       error: "Bu ödeme denemesi kapandı. Sayfayı yenileyip yeniden dene.",
+    };
+  }
+  if (order?.status === "PAID") {
+    return {
+      ok: false,
+      status: 409,
+      error: "Ödemen alındı ve sipariş işleniyor. İkinci tahsilat açılmaz.",
     };
   }
   if (order?.status === "CLEARED") {

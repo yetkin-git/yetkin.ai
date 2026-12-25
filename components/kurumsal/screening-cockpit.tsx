@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { KurumsalContextualBridges } from "@/components/kernel/contextual-bridge-presets";
 import { PaytrCheckoutIframe } from "@/components/kernel/paytr-checkout-iframe";
+import { useIdempotencyKey } from "@/components/kernel/use-idempotency-key";
 import type { BridgeKaynak } from "@/lib/kernel/contextual-bridge-params";
 import { CheckoutBillingFields } from "@/components/legal/checkout-billing-fields";
 import { CheckoutConsentFields } from "@/components/legal/checkout-consent-fields";
@@ -114,6 +115,7 @@ export function KurumsalScreeningCockpit({
   quota?: KurumsalQuotaPanel | null;
 }) {
   const router = useRouter();
+  const createJobIdempotency = useIdempotencyKey();
   const startVertical: KurumsalJobVerticalId =
     initialVertical && skills[initialVertical]?.length ? initialVertical : "ECOMMERCE";
   const startSkills = skills[startVertical] ?? [];
@@ -268,7 +270,7 @@ export function KurumsalScreeningCockpit({
         "/api/kurumsal/ilanlar",
         withRailApiVersion({
           method: "POST",
-          headers: { "content-type": "application/json" },
+          headers: { "content-type": "application/json", ...createJobIdempotency.headers() },
           body: JSON.stringify({
             companyName,
             taxNumber,
@@ -290,6 +292,7 @@ export function KurumsalScreeningCockpit({
         setError(parsed.error);
         return;
       }
+      createJobIdempotency.rotate();
       setTitle("");
       setDescription("");
       setTaxNumber("");

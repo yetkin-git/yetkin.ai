@@ -85,7 +85,7 @@ describe("O8 — YetkinCV Zod standardizasyonu", () => {
       false,
     );
     const start = parseYetkinCvStart({
-      roleId: "corporate",
+      roleId: "specialist",
       verticalId: "ecommerce",
       cvText: "a".repeat(40),
     });

@@ -102,7 +102,15 @@ export default async function CareerVitrinPage({
         eyebrow="YetkinCV kamu dizini"
         title="YetkinCV Onaylı Yetenek Vitrini"
         description="Sınavı geçen yeteneklerin doğrulanmış profilleri. İletişim doğrudan kart sahibiyle."
-      />
+      >
+        <div className="flex flex-wrap items-center gap-3">
+          <LinkButton href={"/kurumsal" as Route} variant="outline" size="sm">
+            Eleme ilanı aç
+            <IconArrow className="h-3.5 w-3.5" />
+          </LinkButton>
+          <span className="text-sm text-[var(--muted)]">Şirketler için kurumsal paketleri incele.</span>
+        </div>
+      </PublicHero>
 
       <form
         method="get"
@@ -173,6 +181,12 @@ export default async function CareerVitrinPage({
               className="text-sm font-medium text-[var(--muted)] underline-offset-4 hover:underline"
             >
               {TALENT_DIRECTORY_JOBS_CTA}
+            </Link>
+            <Link
+              href={"/kurumsal" as Route}
+              className="text-sm font-medium text-[var(--safir-deep)] underline-offset-4 hover:underline"
+            >
+              Eleme ilanı aç / Kurumsal paketleri incele
             </Link>
           </div>
         </Card>

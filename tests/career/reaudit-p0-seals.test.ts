@@ -129,7 +129,7 @@ describe("P0-S1 — sınav rotası gövde sözleşmesi (sınav hiç açılmıyor
     // önceden bu gövde "Hedef pozisyon ve uzmanlık listeden seçilir." ile düşüyordu.
     const parsed = parseYetkinCvStart({
       action: "start",
-      roleId: "corporate",
+      roleId: "specialist",
       verticalId: "ecommerce",
       cvText,
     });
@@ -147,12 +147,12 @@ describe("P0-S1 — sınav rotası gövde sözleşmesi (sınav hiç açılmıyor
 
   it("yanlış action değeri yine reddedilir (gevşeme yok)", () => {
     expect(
-      parseYetkinCvStart({ action: "submit", roleId: "corporate", verticalId: "ecommerce", cvText }).ok,
+      parseYetkinCvStart({ action: "submit", roleId: "specialist", verticalId: "ecommerce", cvText }).ok,
     ).toBe(false);
   });
 
   it("action olmadan da çalışır (geriye dönük)", () => {
-    expect(parseYetkinCvStart({ roleId: "corporate", verticalId: "ecommerce", cvText }).ok).toBe(true);
+    expect(parseYetkinCvStart({ roleId: "specialist", verticalId: "ecommerce", cvText }).ok).toBe(true);
     expect(
       parseYetkinCvSubmit({ sittingId: "sitting01", answers: [{ questionId: "q1", choiceIndex: 0 }] }).ok,
     ).toBe(true);

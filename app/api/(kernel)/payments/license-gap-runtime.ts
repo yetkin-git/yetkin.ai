@@ -50,6 +50,7 @@ export async function loadLicenseGapSnapshot(): Promise<LicenseGapSnapshot> {
             { purpose: JUNIOR_LICENSE_PURPOSE },
             { purpose: COMMERCE_LICENSE_PURPOSE },
             { purpose: CAREER_PUBLICATION_PURPOSE },
+            { purpose: { startsWith: `${CAREER_PUBLICATION_PURPOSE}:` } },
             { purpose: { startsWith: HOSTED_SITE_PURPOSE_PREFIX } },
             { purpose: TEZGAH_PRO_LICENSE_PURPOSE },
             { purpose: TEZGAH_CREDIT_LICENSE_PURPOSE },

@@ -6,7 +6,10 @@
  */
 
 import { logEvent } from "@/lib/kernel/observability/log";
-import { HOSTED_SITE_PURPOSE_PREFIX } from "@/lib/kernel/payments/order-purpose";
+import {
+  HOSTED_SITE_PURPOSE_PREFIX,
+  isCareerPublicationPurpose,
+} from "@/lib/kernel/payments/order-purpose";
 import {
   recordPaymentAnomaly,
   type PaymentAnomalyStore,
@@ -138,7 +141,7 @@ export function isClearedLicensePurpose(purpose: string): boolean {
     purpose.startsWith(ACADEMY_LICENSE_PURPOSE_PREFIX) ||
     purpose === JUNIOR_LICENSE_PURPOSE ||
     isCommerceLicensePurpose(purpose) ||
-    purpose === CAREER_PUBLICATION_PURPOSE ||
+    isCareerPublicationPurpose(purpose) ||
     purpose.startsWith(HOSTED_SITE_PURPOSE_PREFIX) ||
     isTezgahLicensePurpose(purpose)
   );
@@ -192,7 +195,7 @@ function classifyOrder(
   if (isCommerceLicensePurpose(order.purpose)) {
     return classifyCommerce(order, commerceByOwner);
   }
-  if (order.purpose === CAREER_PUBLICATION_PURPOSE) {
+  if (isCareerPublicationPurpose(order.purpose)) {
     // Para alındı ama `sealedPublication` hiç açılmadı: operatör müdahalesi gerekir.
     return careerPublishedOids.has(order.merchantOid)
       ? null

@@ -28,7 +28,7 @@ export async function POST(request: Request) {
     return rateLimitedJsonResponse(limited, request);
   }
   try {
-    await requireSession(request);
+    const user = await requireSession(request);
     const body: unknown = await request.json().catch(() => null);
     if (!isRecord(body)) {
       throw new BadRequestError("İstek gövdesi okunamadı.");
@@ -38,11 +38,15 @@ export async function POST(request: Request) {
       .replace(/\s+/g, " ")
       .trim()
       .slice(0, 120);
-    const requesterEmail = String(body.requesterEmail ?? "")
+    const requesterEmailInput = String(body.requesterEmail ?? "")
       .replace(/\s+/g, " ")
       .trim()
       .toLowerCase()
       .slice(0, 160);
+    const requesterEmail = user.email.trim().toLowerCase();
+    if (requesterEmailInput && requesterEmailInput !== requesterEmail) {
+      throw new BadRequestError("İletişim e-postası oturumundaki e-posta ile aynı olmalıdır.");
+    }
     const message = String(body.message ?? "")
       .replace(/\s+/g, " ")
       .trim()

@@ -49,8 +49,17 @@ export type YetkinCvStartResult = {
 
 export type YetkinCvAttemptBudget = Record<YetkinCvVerticalId, number>;
 
-async function issueYetkinCvBadge(input: { userId: string; sealId: string; score: number }): Promise<void> {
+async function issueYetkinCvBadge(input: {
+  userId: string;
+  sealId: string;
+  score: number;
+  roleKey: string;
+}): Promise<void> {
   if (input.score < YETKINCV_PASS_SCORE) {
+    return;
+  }
+  // Kurumsal eleme (`corporate`) ilan bazlı kanıttır; genel kariyer rozeti/kamu kanıtı değildir.
+  if (!YETKINCV_PUBLIC_ROLE_KEYS.includes(input.roleKey as YetkinCvRoleId)) {
     return;
   }
   try {
@@ -327,6 +336,7 @@ export async function sealYetkinCvSitting(input: {
       userId: sitting.userId,
       sealId: seal.id,
       score: graded.score,
+      roleKey: sitting.roleKey,
     });
     const card = cardFromRow(seal);
     if (!card) {
@@ -348,6 +358,7 @@ export async function sealYetkinCvSitting(input: {
       userId: existing.userId,
       sealId: existing.id,
       score: existing.score,
+      roleKey: existing.roleKey,
     });
     const card = cardFromRow(existing);
     if (!card) {

@@ -100,7 +100,8 @@ describe("B-01 / §4.3 — YetkinCV ücretsiz sınav + ücretli yayın", () => {
     const purchase = readSrc("app/api/career/yetkincv/purchase/route.ts");
     expect(purchase).toContain("placeSingleCatalogPurchase");
     expect(purchase).toContain("YETKINCV_PUBLICATION_UNIT");
-    expect(purchase).toContain("YETKINCV_PUBLICATION_ORDER_PURPOSE");
+    expect(purchase).toContain("buildYetkinCvPublicationPurpose");
+    expect(purchase).toContain("certificateHash");
     expect(purchase).toContain('auth = "session"');
 
     const publication = readSrc("lib/career/yetkincv-publication.ts");

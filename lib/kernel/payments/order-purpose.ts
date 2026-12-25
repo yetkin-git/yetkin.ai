@@ -72,6 +72,20 @@ const COMMERCE_LICENSE_PURPOSE_PREFIX = "commerce-license:" as const;
 const COMMERCE_LICENSE_PURPOSE_UNITS = new Set(["monthly", "starter", "growth", "scale"]);
 /** Barındırılan site aboneliği öneki. Biçim: `hosted-site:{tier}:{siteId}`. */
 export const HOSTED_SITE_PURPOSE_PREFIX = "hosted-site:" as const;
+/** YetkinCV yayın niyeti. Yeni siparişler hash taşır: `career-license:yetkincv-publication:<sha256>`. */
+export const CAREER_PUBLICATION_PURPOSE_PREFIX = "career-license:yetkincv-publication" as const;
+
+/** Hash'siz legacy niyet ve hash'li yeni niyet aynı CAREER_PUBLICATION ürünüdür. */
+export function isCareerPublicationPurpose(purpose: string | null | undefined): boolean {
+  if (!purpose) {
+    return false;
+  }
+  if (purpose === CAREER_PUBLICATION_PURPOSE_PREFIX) {
+    return true;
+  }
+  const prefix = `${CAREER_PUBLICATION_PURPOSE_PREFIX}:`;
+  return purpose.startsWith(prefix) && /^[a-f0-9]{64}$/.test(purpose.slice(prefix.length));
+}
 
 export function classifyPaymentOrderPurpose(
   purpose: string | null | undefined,
@@ -93,6 +107,9 @@ export function classifyPaymentOrderPurpose(
     purpose === PAYMENT_ORDER_PURPOSE.HOSTED_SITE
   ) {
     return purpose;
+  }
+  if (isCareerPublicationPurpose(purpose)) {
+    return PAYMENT_ORDER_PURPOSE.CAREER_PUBLICATION;
   }
   if (purpose.startsWith(HOSTED_SITE_PURPOSE_PREFIX)) {
     return PAYMENT_ORDER_PURPOSE.HOSTED_SITE;
