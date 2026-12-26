@@ -16,7 +16,7 @@ export const PILOT_HEADLINE =
   "İlk 5 pazaryeri satıcısı için ücretsiz kurulum ve kârlılık analizi" as const;
 
 export const PILOT_BODY =
-  "Pilot kontenjanı sınırlı. Başvuru formu konu ve mesajı hazır açar; mağaza bağlantını ve pazaryerini yazman yeterli. İkinci kanal olarak WhatsApp'tan da hazır mesajla yazabilirsin." as const;
+  "Erken erişim dönemi: kurulum ve ilk destek doğrudan ekipten. Başvuru formu konu ve mesajı hazır açar; mağaza bağlantını ve pazaryerini yazman yeterli. İkinci kanal olarak WhatsApp'tan da hazır mesajla yazabilirsin." as const;
 
 export const PILOT_CONTACT_SUBJECT = "PILOT | İlk 5 Satıcı Pilot Başvurusu" as const;
 

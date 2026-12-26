@@ -223,8 +223,11 @@ describe("Aşama 2 SEO — ürün odaları ve dinamik sitemap", () => {
     expect(PRODUCT_ROOM_PATHS).toEqual(["/career"]);
     // Kök marka iniş sayfası artık indekslenebilir (P1 tedavi).
     expect(byPath.has("/")).toBe(true);
-    for (const path of ["/vize", "/legal", "/iletisim", "/hakkimizda"]) {
+    for (const path of ["/vize", "/iletisim", "/hakkimizda"]) {
       expect(byPath.has(path), path).toBe(true);
+    }
+    for (const path of ["/career/vitrin", "/legal", "/legal/gizlilik", "/legal/cerez", "/legal/iade", "/legal/mesafeli-satis", "/legal/kullanim"]) {
+      expect(byPath.has(path), path).toBe(false);
     }
     expect(byPath.has("/academy")).toBe(false);
     expect(byPath.has("/academy/dogrula")).toBe(false);
@@ -327,6 +330,12 @@ describe("Aşama 2 SEO — ürün odaları ve dinamik sitemap", () => {
     expect(readSrc("app/layout.tsx")).toContain("verification");
   });
 
+  it("kamu başlıkları render sonrası 60 karakteri aşmaz (ana sayfa hariç; H1 ile aynı kaynak)", () => {
+    for (const key of ["guide", "career", "contact", "kurumsal", "hibe", "about", "legal"] as const) {
+      expect([...`${PAGE_SEO[key].title} · yetkin.ai`].length, key).toBeLessThanOrEqual(60);
+    }
+  });
+
   it("robots allow listesi sitemap statik yollarıyla aynı SSOT'tur; sığınaklar disallow", async () => {
     const { default: robots } = await import("@/app/robots");
     const rules = robots().rules;
@@ -343,7 +352,6 @@ describe("Aşama 2 SEO — ürün odaları ve dinamik sitemap", () => {
       "/hibe",
       "/kurumsal",
       "/vize",
-      "/career/vitrin",
       "/sozluk",
       "/tetkik",
       "/pazaryeri-kar-hesaplama",

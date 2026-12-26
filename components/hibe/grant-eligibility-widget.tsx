@@ -86,7 +86,7 @@ function panelContinueHref(input: {
 const GRANT_INSTITUTION_BADGES = ["KOSGEB", "TÜBİTAK", "TKDK", "İhracat"] as const;
 const GRANT_HIGHLIGHTS = [
   "Hesap ve e-posta gerekmez; tarama ücretsizdir.",
-  "Sonuç açık çağrılarla kural tabanlı eşlemeden gelir.",
+  "Sonuç, açık çağrıların şartlarını işletme bilgilerinle karşılaştırarak çıkar.",
   "Nihai kararı başvurduğun kurum verir.",
 ] as const;
 
@@ -162,7 +162,7 @@ export function GrantEligibilityWidget({ dossierHref }: { dossierHref: Route }) 
           >
             <Landmark className="size-5" strokeWidth={2} />
           </span>
-          <p className="mt-4 text-[11px] font-semibold uppercase tracking-[0.18em] text-indigo-700">
+          <p className="mt-4 text-xs font-semibold uppercase tracking-[0.18em] text-indigo-700">
             KOBİ ve girişimci
           </p>
           <h2

@@ -1,5 +1,5 @@
 import { COMMERCE_CHANNELS, type CommerceChannelName } from "@/lib/commerce/marketplace-types";
-import { PAGE_SEO } from "@/lib/copy/seo";
+import { TRIAL_CANCEL_LINE, TRIAL_PERIOD_DAYS, TRIAL_VERIFY_LINE } from "@/lib/pricing/trial-copy";
 
 /**
  * Ana sayfa güven şeridi — sosyal kanıt eşiği altında boşluk bırakmaz (D5).
@@ -33,8 +33,8 @@ export const HOME_TRUST_BADGES: readonly HomeTrustBadge[] = [
   },
   {
     id: "local",
-    label: "Yerli altyapı",
-    hint: "TRY, KDV ve Türkiye pazaryeri diliyle çalışan iş araçları.",
+    label: "KDV dahil TL hesabı",
+    hint: "Satış fiyatını KDV dahil gir; komisyon ve kargo net kârından düşülür.",
   },
 ] as const;
 
@@ -68,39 +68,31 @@ export const HOME_CHANNEL_BADGES: readonly HomeChannelBadge[] = COMMERCE_CHANNEL
  * gerçekler). Sayaçlar eşiği aşınca dinamik kanıt şeridi bunların yerini alır.
  */
 
-/** Kayıtsız açık araç rotaları — `PAGE_SEO` kamu sayfalarından türetilir. */
-const FREE_AUDIT_TOOL_PATHS = [
-  PAGE_SEO.tetkik.path,
-  PAGE_SEO.pazaryeriKar.path,
-  PAGE_SEO.sanalPosKomisyon.path,
-  PAGE_SEO.kargoDesi.path,
-] as const;
-
 export type HomeProofFallbackLine = {
-  id: "channels" | "free-tools" | "payments" | "local";
+  id: "trial" | "founder" | "cancel" | "contact";
   label: string;
   hint: string;
 };
 
 export const HOME_PROOF_FALLBACK_LINES: readonly HomeProofFallbackLine[] = [
   {
-    id: "channels",
-    label: `${HOME_CHANNEL_BADGES.length} pazaryeri entegrasyonu`,
-    hint: `${HOME_CHANNEL_BADGES.map((channel) => channel.label).join(", ")} tek panelde.`,
+    id: "trial",
+    label: `İlk ${TRIAL_PERIOD_DAYS} gün ücretsiz`,
+    hint: TRIAL_VERIFY_LINE,
   },
   {
-    id: "free-tools",
-    label: `${FREE_AUDIT_TOOL_PATHS.length} ücretsiz açık araç`,
-    hint: "Kayıt veya kart istemeden çalışan analiz ve hesaplama sayfaları.",
+    id: "founder",
+    label: "Anahtar teslim kurulum",
+    hint: "Bilgilerini gönder; mağaza bağlantını ve ilk ayarlarını biz yapıp hazır teslim edelim.",
   },
   {
-    id: "payments",
-    label: "PayTR 3D Secure ve e-Arşiv fatura",
-    hint: "Kart platformda saklanmaz; ödeme PayTR üzerinden, fatura e-postana iletilir.",
+    id: "cancel",
+    label: "Tek tıkla iptal",
+    hint: TRIAL_CANCEL_LINE,
   },
   {
-    id: "local",
-    label: "KVKK aydınlatma metni yayında",
-    hint: "Yerli altyapı — TRY, KDV ve Türkiye pazaryeri diliyle çalışır.",
+    id: "contact",
+    label: "Ekiple doğrudan iletişim",
+    hint: "E-posta veya WhatsApp üzerinden ekibe yazarsın.",
   },
 ] as const;

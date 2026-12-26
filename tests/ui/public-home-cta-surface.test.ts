@@ -39,10 +39,11 @@ describe("ana sayfa Hero CTA oturum yüzeyi", () => {
     expect(page).toContain("data-home-hero-trial-note");
     expect(page).toContain("{copy.primaryTrialNote}");
     expect(copy.buildCta).toBe("Nasıl çalışır?");
-    expect(copy.buildHref).toBe("/rehber");
+    expect(copy.buildHref).toBe("#nasil-calisir");
     expect(copy.tezgahHubHref).toBe("/tezgah");
     expect(page).toContain("href={copy.buildHref}");
     expect(page).toContain("{copy.buildCta}");
+    expect(page).toContain('id="nasil-calisir"');
     expect(page).toContain('data-home-hero-actions=""');
     // Vitrin kartı Wix paleti: birincil Wix Mavisi. İkincil "Nasıl çalışır?"
     // (Faz 2 CRO) birincille yarışmasın diye soluk ghost varyanta düştü.

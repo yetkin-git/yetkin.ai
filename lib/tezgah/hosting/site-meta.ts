@@ -5,12 +5,15 @@ import { z } from "zod";
  * Yazan: yayın API'si. Okuyan: kamu sayfası (yalnız `title` ve `description` basılır).
  * Biçimi bozuk satır sayfayı düşürmez; `parseSiteMeta` boş meta döner.
  */
+const plainText = (max: number) =>
+  z.string().trim().max(max).transform((value) => value.replace(/[<>]/g, "").trim());
+
 export const siteMetaSchema = z.strictObject({
-  title: z.string().trim().max(120).optional(),
-  description: z.string().trim().max(300).optional(),
-  businessName: z.string().trim().max(120).optional(),
-  place: z.string().trim().max(120).optional(),
-  phone: z.string().trim().max(32).optional(),
+  title: plainText(120).optional(),
+  description: plainText(300).optional(),
+  businessName: plainText(120).optional(),
+  place: plainText(120).optional(),
+  phone: plainText(32).optional(),
 });
 
 export type SiteMeta = z.infer<typeof siteMetaSchema>;

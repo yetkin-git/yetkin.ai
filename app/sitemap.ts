@@ -1,5 +1,4 @@
 import type { MetadataRoute } from "next";
-import { LEGAL_SITE_PATHS } from "@/lib/copy/legal-launch";
 import { GLOSSARY_TERMS, glossaryPath } from "@/lib/copy/glossary";
 import { guidePath, PUBLIC_GUIDES } from "@/lib/copy/guides";
 import {
@@ -18,7 +17,7 @@ import { listSitemapKurumsalJobSlugs } from "@/lib/sales/kurumsal-screening-load
  * o kökenler apexe yönlenir ve «Yönlendirmeli sayfa» üretir.
  */
 function absoluteSiteUrl(path: string): string {
-  return new URL(path, `${CANONICAL_SITE_ORIGIN}/`).href;
+  return path === "/" ? CANONICAL_SITE_ORIGIN : new URL(path, `${CANONICAL_SITE_ORIGIN}/`).href;
 }
 
 function sitemapEntry(
@@ -41,12 +40,7 @@ function staticSitemapEntries(lastModified: Date): MetadataRoute.Sitemap {
   // footer bağı koparsa iki sayfa site haritasından düşmez (Faz 2 SEO tedavisi).
   // `/legal/junior-veli` ana vitrin sitemap'inden çıkarıldı (V2 Halka 6): sayfa
   // `/junior` akışının parçası olarak ayrı alan adına taşınacak.
-  const staticPaths = [
-    ...SITEMAP_STATIC_PATHS,
-    "/legal",
-    ...LEGAL_SITE_PATHS,
-  ];
-  const uniqueStatic = [...new Set(staticPaths)];
+  const uniqueStatic = [...new Set(SITEMAP_STATIC_PATHS)];
   return uniqueStatic.map((path) => sitemapEntry(path, lastModified));
 }
 

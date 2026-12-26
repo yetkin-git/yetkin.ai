@@ -26,7 +26,7 @@ export function PilotBanner({ className = "" }: { className?: string }) {
       )}
       data-pilot-banner=""
     >
-      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-emerald-800">
+      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-800">
         Pilot programı
       </p>
       <p className="mt-1 text-base font-semibold tracking-tight text-[var(--foreground)]">

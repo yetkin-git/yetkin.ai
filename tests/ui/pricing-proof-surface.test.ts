@@ -10,11 +10,13 @@ import {
 import { TALENT_DIRECTORY_K_MIN } from "@/lib/career/k-anonymity";
 import { PUBLIC_GRANT_PROGRAM_LIST } from "@/lib/copy/grant-programs";
 import {
+  PILOT_BODY,
   PILOT_CONTACT_HREF,
   PILOT_CONTACT_MESSAGE,
   PILOT_CONTACT_SUBJECT,
   PILOT_WHATSAPP_HREF,
 } from "@/lib/copy/pilot-program";
+import { HOME_PROOF_FALLBACK_LINES } from "@/lib/pricing/home-trust-badges";
 
 const ROOT = process.cwd();
 
@@ -39,6 +41,17 @@ describe("ana sayfa sosyal kanıt — sahte veri yasağı", () => {
     expect(strip).toContain("data-home-social-proof");
     expect(strip).toContain("lines.length > 0");
     expect(strip).not.toContain("return null");
+  });
+
+  it("eşik altı yedek şerit kurucu pilot mesajı taşır; kıtlık ve genel ürün tekrarı yok", () => {
+    expect(HOME_PROOF_FALLBACK_LINES.map((line) => line.id)).toEqual(["trial", "founder", "cancel", "contact"]);
+    expect(HOME_PROOF_FALLBACK_LINES.map((line) => `${line.label} ${line.hint}`).join("\n")).not.toMatch(
+      /Trendyol|Hepsiburada|PayTR|Yerli|kontenjan/,
+    );
+    const strip = readSrc("components/public/home-social-proof-strip.tsx");
+    expect(strip).toContain("Kurucu pilot programı · Doğrudan destek");
+    expect(strip).not.toContain("Doğrulanabilir ürün gerçekleri");
+    expect(readSrc("lib/pricing/home-trust-badges.ts")).not.toContain("pazaryeri diliyle");
   });
 
   it("eşiğin altındaki sayaç yayımlanmaz; eşik aşılınca satır çıkar", () => {
@@ -105,6 +118,7 @@ describe("fiyatlandırma karşılaştırma matrisi", () => {
   it("semantik tablo basar: caption + thead + tbody ve dört özellik satırı", () => {
     const page = readSrc("app/(public)/fiyatlandirma/page.tsx");
     expect(page).toContain("data-pricing-compare");
+    expect(page).toContain("relative mt-4 overflow-x-auto");
     expect(page).toContain("<table");
     expect(page).toContain("<caption");
     expect(page).toContain("<thead");
@@ -207,6 +221,8 @@ describe("fiyatlandırma karşılaştırma matrisi", () => {
     expect(whatsapp.pathname).toBe("/905516751674");
     expect(whatsapp.searchParams.get("text")).toBe(PILOT_CONTACT_MESSAGE);
     expect(PILOT_CONTACT_MESSAGE).toContain("İlk 5 Satıcı Pilot programına başvurmak istiyorum");
+    expect(PILOT_BODY).toContain("Erken erişim dönemi");
+    expect(PILOT_BODY).not.toContain("kontenjan");
 
     for (const file of [
       "components/pricing/pilot-banner.tsx",

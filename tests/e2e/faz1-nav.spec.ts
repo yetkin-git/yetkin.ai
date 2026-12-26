@@ -17,7 +17,7 @@ test.describe("Faz 1 kamu navigasyonu", () => {
     );
     await expect(page.getByRole("link", { name: "Nasıl çalışır?" })).toHaveAttribute(
       "href",
-      "/rehber",
+      "#nasil-calisir",
     );
     await expect(page.locator("#home-production-quota")).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Paketleri İncele" })).toHaveCount(0);

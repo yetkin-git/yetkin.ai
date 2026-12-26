@@ -65,13 +65,13 @@ export const PUBLIC_SEN = {
      */
     primaryHref: "/e-ticaret#eticaret-planlar",
     primaryCta: "30 gün denemeyi incele",
-    buildHref: "/rehber",
+    buildHref: "#nasil-calisir",
     buildCta: "Nasıl çalışır?",
     /** Hero sağ vitrin kartı: rozet + her aksiyon için tek satırlık açıklama. */
     showcaseBadge: "Yetkin Commerce",
     showcaseKicker: TRIAL_BADGE,
     primaryTrialNote: TRIAL_PLAN_NOTE,
-    primaryHint: "Trendyol, Hepsiburada, Amazon TR, N11 tek panelde.",
+    primaryHint: "Fiyatı ve koşulları planlar bölümünde görürsün.",
     buildHint: "Adım adım kurulum ve kullanım akışı.",
     tezgahHubHref: TEZGAH_HUB_HREF,
     /** Ürün vitrini ilk kartına basılan öne çıkan rozeti. */
@@ -123,7 +123,7 @@ export const PUBLIC_SEN = {
      * Dönüşüm hunisi (O3/D1): tekrarlayan "Beş halka" yerine üç net adım.
      * Ücretsiz Dene → Sonucu Gör → Paket Seç.
      */
-    chainKicker: "Nasıl başlarım?",
+    chainKicker: "Nasıl çalışır?",
     chainTitle: "Ücretsiz dene → Sonucu gör → Paket seç",
     chain: [
       {
@@ -154,7 +154,7 @@ export const PUBLIC_SEN = {
       {
         title: "Pazaryerlerimi yönet",
         note: "E-ticaret lisansı",
-        body: "Trendyol, Hepsiburada, Amazon TR ve N11 tek panelde durur.",
+        body: "Sipariş ve stok tek panelde durur; komisyon ve kargo sonrası kârını da görürsün.",
         href: "/e-ticaret",
         cta: "E-ticaret paketlerini gör",
         trialNote: TRIAL_HONESTY_LINE,
@@ -209,7 +209,7 @@ export const PUBLIC_SEN = {
       },
       {
         title: "Web Site Analizi",
-        body: "Sitenin SEO, ikna ve dönüşüm karnesini ölç; eksikleri hazır çözümlerle gör.",
+        body: "Sitenin SEO ve satış performansını ölç; eksikleri hazır çözümlerle gör.",
         href: "/tetkik",
         kind: "tool",
         cta: "Analizi aç",
@@ -230,7 +230,7 @@ export const PUBLIC_SEN = {
       },
       {
         title: "Pazaryeri Kâr Hesaplama",
-        body: "Satış fiyatı, maliyet, kargo ve komisyondan tahmini katkı kârını ve başabaş fiyatını kayıt olmadan görürsün.",
+        body: "Satış fiyatını, maliyeti, kargoyu ve komisyonu gir; net kârını ve zarar etmeden satabileceğin en düşük fiyatı kayıt olmadan görürsün.",
         href: PROFIT_AUDIT_HREF,
         kind: "tool",
         cta: "Kârı hesapla",

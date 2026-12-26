@@ -18,7 +18,7 @@ import {
  */
 export function LegalColophonStrip({ compact = false }: { compact?: boolean }) {
   const linkClassName =
-    "whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-medium tracking-wide text-[var(--muted)] opacity-90 transition-opacity hover:opacity-100 hover:underline";
+    "whitespace-nowrap rounded-md px-2 py-1 text-xs font-medium tracking-wide text-[var(--muted)] opacity-90 transition-opacity hover:opacity-100 hover:underline";
 
   return (
     <footer

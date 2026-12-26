@@ -200,7 +200,7 @@ export default function PublicHomePage() {
           data-home-hero=""
         >
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--safir-deep)]">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--safir-deep)]">
               {copy.badge}
             </p>
             <h1 className="mt-2 text-pretty text-3xl font-semibold tracking-tight sm:text-4xl lg:text-5xl">
@@ -219,7 +219,7 @@ export default function PublicHomePage() {
               aria-hidden
               className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-500 via-sky-500 to-blue-600"
             />
-            <p className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-emerald-800 ring-1 ring-emerald-200">
+            <p className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800 ring-1 ring-emerald-200">
               <Star aria-hidden className="size-3 fill-emerald-500 text-emerald-500" strokeWidth={2} />
               {copy.showcaseBadge}
               <span aria-hidden className="text-emerald-400">·</span>
@@ -258,7 +258,7 @@ export default function PublicHomePage() {
           <HomeSocialProofSlot />
         </Suspense>
         <section className="relative mt-8 min-h-0" aria-labelledby="home-tracks-heading" data-home-tasks="">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">
             {copy.tracksKicker}
           </p>
           <h2
@@ -285,12 +285,12 @@ export default function PublicHomePage() {
                     >
                       <TrackIcon className="size-5" strokeWidth={2} />
                     </span>
-                    <p className={`text-[11px] font-semibold uppercase tracking-[0.14em] ${tone.note}`}>
+                    <p className={`text-xs font-semibold uppercase tracking-[0.14em] ${tone.note}`}>
                       {track.note}
                     </p>
                   </div>
                   <h3 className="mt-3 text-base font-semibold text-[var(--foreground)]">
-                    <Link href={track.href} className={STRETCHED_LINK_CLASS}>
+                    <Link href={track.href} className={`inline-flex min-h-6 items-center ${STRETCHED_LINK_CLASS}`}>
                       {track.title}
                     </Link>
                   </h3>
@@ -322,11 +322,12 @@ export default function PublicHomePage() {
           </ul>
         </section>
         <section
-          className="relative mt-8 min-h-0 rounded-[var(--radius-card)] border border-slate-200/80 bg-slate-100/70 px-5 py-8 sm:px-8"
+          id="nasil-calisir"
+          className="relative mt-8 scroll-mt-24 min-h-0 rounded-[var(--radius-card)] border border-slate-200/80 bg-slate-100/70 px-5 py-8 sm:px-8"
           aria-labelledby="home-chain-heading"
           data-home-value-chain=""
         >
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">
             {copy.chainKicker}
           </p>
           <h2
@@ -383,7 +384,7 @@ export default function PublicHomePage() {
                     {"href" in step ? (
                       <Link
                         href={step.href}
-                        className={`mt-3 inline-flex text-sm font-semibold text-[var(--safir-deep)] ${STRETCHED_LINK_CLASS}`}
+                        className={`mt-3 inline-flex min-h-6 items-center text-sm font-semibold text-[var(--safir-deep)] ${STRETCHED_LINK_CLASS}`}
                       >
                         {"cta" in step && step.cta ? step.cta : copy.tezgahCta}
                       </Link>
@@ -408,7 +409,7 @@ export default function PublicHomePage() {
             className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-amber-300/70 to-transparent"
           />
           <div className="relative mx-auto w-full max-w-6xl">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-amber-200">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-200">
               {copy.productsKicker}
             </p>
             <h2
@@ -445,7 +446,7 @@ export default function PublicHomePage() {
                       />
                       {featured ? (
                         <span
-                          className="absolute right-3 top-3.5 inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-amber-800 ring-1 ring-amber-300"
+                          className="absolute right-3 top-3.5 inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold uppercase tracking-[0.1em] text-amber-800 ring-1 ring-amber-300"
                           data-home-products-featured-badge=""
                         >
                           <Star aria-hidden className="size-3 fill-amber-500 text-amber-500" strokeWidth={2} />
@@ -461,13 +462,13 @@ export default function PublicHomePage() {
                         </span>
                         <p
                           aria-hidden
-                          className={`text-[11px] font-semibold uppercase tracking-[0.14em] ${tone.station}`}
+                          className={`text-xs font-semibold uppercase tracking-[0.14em] ${tone.station}`}
                         >
                           Ürün {String(index + 1).padStart(2, "0")}
                         </p>
                       </div>
                       <h3 className="mt-3 text-base font-semibold text-[var(--foreground)]">
-                        <Link href={item.href} className={STRETCHED_LINK_CLASS}>
+                        <Link href={item.href} className={`inline-flex min-h-6 items-center ${STRETCHED_LINK_CLASS}`}>
                           {item.title}
                         </Link>
                       </h3>
@@ -487,7 +488,7 @@ export default function PublicHomePage() {
           </div>
         </div>
         <section className="relative mt-10 min-h-0" aria-labelledby="home-resources-heading" data-home-resources="">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">
             {copy.resourcesKicker}
           </p>
           <h2
@@ -523,7 +524,7 @@ export default function PublicHomePage() {
                             <ResourceIcon className="size-[18px]" strokeWidth={2} />
                           </span>
                           <h4 className="pt-1.5 text-base font-semibold text-[var(--foreground)]">
-                            <Link href={resource.href as Route} className={STRETCHED_LINK_CLASS}>
+                            <Link href={resource.href as Route} className={`inline-flex min-h-6 items-center ${STRETCHED_LINK_CLASS}`}>
                               {resource.title}
                             </Link>
                           </h4>

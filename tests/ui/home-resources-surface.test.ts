@@ -170,14 +170,14 @@ describe("Faz 2 SEO — yetim sayfa kapanışı ve sitemap kapsamı", () => {
     for (const path of SITEMAP_STATIC_PATHS) {
       expect(paths, path).toContain(path);
     }
-    expect(paths).toContain(LEGAL_HUB_FIXTURE);
+    expect(paths).not.toContain(LEGAL_HUB_FIXTURE);
     for (const term of GLOSSARY_TERMS) {
       expect(paths).toContain(glossaryPath(term.slug));
     }
     for (const guide of PUBLIC_GUIDES) {
       expect(paths).toContain(guidePath(guide.slug));
     }
-    expect(paths.length).toBeGreaterThanOrEqual(64);
+    expect(paths.length).toBeGreaterThanOrEqual(61);
 
     // Site haritası kapalı oda basmaz.
     for (const path of paths) {

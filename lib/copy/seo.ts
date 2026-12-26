@@ -91,7 +91,7 @@ export const SITE_CONTENT_REVISED_AT = new Date("2026-12-23T00:00:00.000Z");
 export const PAGE_SEO = {
   guide: {
     // Makale değil: beş aktif modülün uçtan uca kurulum akışı (Görsel İş Akış Merkezi).
-    title: "İş Akışı ve Kurulum Merkezi — adım adım süreç şeması",
+    title: "İş Akışı ve Kurulum Merkezi — adım adım şema",
     description:
       "E-ticaret, hibe, Tezgâh, YetkinCV ve Kurumsal ilan kurulumunu adım adım gör: süre, somut girdi → çıktı, kritik ipucu ve doğrudan ilgili ekrana giden buton.",
     path: "/rehber",
@@ -112,7 +112,7 @@ export const PAGE_SEO = {
     image: DEFAULT_OG_IMAGE,
   },
   career: {
-    title: "YetkinCV — kariyer, doğrulanmış rozet ve açık ilanlar",
+    title: "YetkinCV — kariyer, doğrulanmış rozet, ilanlar",
     description:
       "YetkinCV vaka testi, doğrulanabilir puan, doğrulanmış rozet ve açık ilanlar. Doğrulama bağı herkese açıktır.",
     path: "/career",
@@ -145,7 +145,7 @@ export const PAGE_SEO = {
   // meta basan sayfa olmadığı için bu girdiler yalnız testte yaşıyordu.
   contact: {
     // SEO-03: başlık 30 → 57 karakter. "İletişim" niyeti korunur, kapsam zenginleşir.
-    title: "İletişim — destek, kurumsal başvuru ve KVKK talepleri",
+    title: "İletişim — destek, kurumsal başvuru ve KVKK",
     description:
       "Destek talebine ve kurumsal başvuruya genelde 1 iş günü içinde dönüş yapılır. E-posta, WhatsApp ve hesap içi bildirim aynı kanaldır.",
     path: "/iletisim",
@@ -160,7 +160,7 @@ export const PAGE_SEO = {
   },
   // E-Ticaret kamu vitrini (satış sayfası). Kokpit `/panel/e-ticaret` altındadır ve robots'ta kapalıdır.
   hibe: {
-    title: "YetkinHibe — KOBİ hibe uygunluğu ve proje dosyası",
+    title: "YetkinHibe — KOBİ hibe uygunluğu, proje dosyası",
     description:
       `${PUBLIC_GRANT_PROGRAM_LIST} çağrılarını firma profiline göre eşleştir. Ücretsiz uygunluk kontrolü ve tam proje dosyası.`,
     path: "/hibe",
@@ -189,7 +189,7 @@ export const PAGE_SEO = {
     ],
   },
   kurumsal: {
-    title: "Kurumsal İK Eleme — ilan, YetkinCV testi ve kısa liste",
+    title: "Kurumsal İK Eleme — ilan ve YetkinCV testi",
     // SEO-03: 177 → 152 karakter. SERP ~155 sınırına çekildi; anlam korundu.
     description:
       "İlanı aç, kriterleri ağırlıklandır, testi sistem uygulasın. Kısa liste dakikalar içinde hazır; CV metni kamuya yayınlanmaz.",
@@ -258,7 +258,7 @@ export const PAGE_SEO = {
     ],
   },
   about: {
-    title: "Hakkımızda — günlük iş yükünü azaltan AI araçları",
+    title: "Hakkımızda — iş yükünü azaltan AI araçları",
     description:
       "KOBİ’lerin günlük iş yükünü azaltmak ve iş süreçlerini hızlandırmak için kurulduk; teklif, pazaryeri, hibe ve aday değerlendirmesi tek çatıda.",
     path: "/hakkimizda",
@@ -267,7 +267,7 @@ export const PAGE_SEO = {
   legal: {
     // SEO-03: 28 → 58 karakter. H1 (`LEGAL_PAGE_TITLE`) sade kalır; meta başlık
     // kapsamı (KVKK, mesafeli satış, kullanım şartları) zenginleşir.
-    title: "Yasal metinler — KVKK, mesafeli satış ve kullanım şartları",
+    title: "Yasal metinler — KVKK, mesafeli satış, kullanım",
     description:
       "KVKK aydınlatma, çerez politikası, mesafeli satış, ön bilgilendirme, iade koşulları ve platform kullanım şartları.",
     path: "/legal",
@@ -353,7 +353,6 @@ export const SITEMAP_STATIC_PATHS = [
   PAGE_SEO.hibe.path,
   PAGE_SEO.kurumsal.path,
   PAGE_SEO.publicTalent.path,
-  PAGE_SEO.uzmanlar.path,
   PAGE_SEO.sozluk.path,
   PAGE_SEO.tetkik.path,
   PAGE_SEO.pazaryeriKar.path,

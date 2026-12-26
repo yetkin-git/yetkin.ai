@@ -913,7 +913,7 @@ export default async function PricingPage({
         <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">
           “—” işareti paket kapsamı dışında demektir.
         </p>
-        <div className="mt-4 overflow-x-auto rounded-[var(--radius-card)] border border-[var(--border)]">
+        <div className="relative mt-4 overflow-x-auto rounded-[var(--radius-card)] border border-[var(--border)]">
           <table className="w-full min-w-[46rem] border-collapse text-left text-sm">
             <caption className="sr-only">
               Yetkin paketlerinin özellik karşılaştırması: üretim hakkı, DOCX/ZIP indirme,

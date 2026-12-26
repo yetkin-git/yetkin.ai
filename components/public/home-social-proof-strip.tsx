@@ -8,7 +8,7 @@ import {
 import { COMMERCE_TRUST_LINES } from "@/lib/copy/pilot-program";
 
 const HEADING_CLASS =
-  "flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]";
+  "flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-[var(--muted)]";
 
 /**
  * Ana sayfa güven + canlı kanıt şeridi — `data-home-trust-strip` / `data-home-social-proof`.
@@ -122,7 +122,7 @@ export function HomeSocialProofStrip({ lines }: { lines: readonly HomeProofLine[
         >
           <h2 id="home-proof-fallback-heading" className={HEADING_CLASS}>
             <IconShield className="h-3.5 w-3.5 text-slate-500" />
-            Doğrulanabilir ürün gerçekleri
+            Kurucu pilot programı · Doğrudan destek
           </h2>
           <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {HOME_PROOF_FALLBACK_LINES.map((line) => (

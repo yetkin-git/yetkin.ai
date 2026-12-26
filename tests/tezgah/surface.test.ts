@@ -48,7 +48,7 @@ describe("Tezgâh kamu yüzeyi", () => {
     // Faz 5: birincil eylem Commerce deneme koşullarını gösteren plan anchor'ına iner;
     // ikincil eylem Rehber'i (`/rehber`) açar; genel Tezgâh girişi `tezgahHubHref`'te durur.
     expect(SEN_VOICE.public.home.primaryHref).toBe("/e-ticaret#eticaret-planlar");
-    expect(SEN_VOICE.public.home.buildHref).toBe("/rehber");
+    expect(SEN_VOICE.public.home.buildHref).toBe("#nasil-calisir");
     expect(SEN_VOICE.public.home.tezgahHubHref).toBe("/tezgah");
     // V2 Halka 6 — Tezgâh hızlı giriş kapısı `/tezgah` ham adresine iner.
     const tezgahGate = SEN_VOICE.public.home.tracks.find((track) => track.href === "/tezgah");

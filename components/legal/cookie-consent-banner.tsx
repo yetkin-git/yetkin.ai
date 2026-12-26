@@ -29,30 +29,31 @@ export function CookieConsentBanner({
     <div
       role="dialog"
       aria-label={COOKIE_CONSENT_COPY.title}
-      className="fixed inset-x-0 bottom-0 z-50 border-t border-[var(--border)] bg-[var(--surface)]/95 px-4 py-3 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur-sm"
+      className="fixed inset-x-0 bottom-0 z-50 border-t border-[var(--border)] bg-[var(--surface)]/95 px-4 py-1.5 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur-sm sm:py-3"
     >
-      <div className="mx-auto flex max-w-6xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <p className="text-sm font-semibold text-[var(--foreground)]">{COOKIE_CONSENT_COPY.title}</p>
-          <p className="mt-1 text-sm leading-6 text-[var(--muted)]">
-            <span className="font-medium text-[var(--foreground)]">{COOKIE_CONSENT_COPY.necessaryLegend}. </span>
-            {COOKIE_CONSENT_COPY.body}{" "}
-            <Link href={COOKIE_CONSENT_COPY.policyHref} className="font-semibold text-[var(--safir-deep)] hover:underline">
-              {COOKIE_CONSENT_COPY.policyLabel}
-            </Link>
-          </p>
-        </div>
-        <div className="flex shrink-0 flex-wrap gap-2">
+      <div className="mx-auto flex max-w-6xl flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+        <p className="min-w-0 text-xs leading-normal text-[var(--muted)] sm:text-sm sm:leading-6">
+          <span className="font-semibold text-[var(--foreground)]">{COOKIE_CONSENT_COPY.title}. </span>
+          <span className="font-medium text-[var(--foreground)]">{COOKIE_CONSENT_COPY.necessaryLegend}. </span>
+          {COOKIE_CONSENT_COPY.body}{" "}
+          <Link
+            href={COOKIE_CONSENT_COPY.policyHref}
+            className="inline-flex min-h-6 items-center font-semibold text-[var(--safir-deep)] hover:underline"
+          >
+            {COOKIE_CONSENT_COPY.policyLabel}
+          </Link>
+        </p>
+        <div className="grid shrink-0 grid-cols-2 gap-2 sm:flex">
           <button
             type="button"
-            className={buttonClassName("outline", "sm")}
+            className={buttonClassName("outline", "sm", "w-full sm:w-44")}
             onClick={() => choose("necessary")}
           >
             {COOKIE_CONSENT_COPY.necessaryOnly}
           </button>
           <button
             type="button"
-            className={buttonClassName("primary", "sm")}
+            className={buttonClassName("outline", "sm", "w-full sm:w-44")}
             onClick={() => choose("analytics")}
           >
             {COOKIE_CONSENT_COPY.accept}

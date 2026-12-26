@@ -3,6 +3,7 @@ import { buildHostedSiteJsonLd } from "@/lib/tezgah/hosting/json-ld";
 import { loadPublicHostedSite } from "@/lib/tezgah/hosting/store";
 import { isHostedSiteLive } from "@/lib/tezgah/hosting/site-gate";
 import { parseSiteMeta } from "@/lib/tezgah/hosting/site-meta";
+import { serializeJsonLd } from "@/lib/copy/json-ld";
 
 /**
  * Barındırılan site: `yetkin.ai/v/[slug]` ve doğrulanmış özel alan adı (kenar yeniden yazar).
@@ -78,7 +79,7 @@ export default async function HostedSitePage({ params }: { params: Promise<{ slu
       <script
         type="application/ld+json"
         data-hosted-site-jsonld=""
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
       <iframe
         title={meta.title ?? meta.businessName ?? "Site"}

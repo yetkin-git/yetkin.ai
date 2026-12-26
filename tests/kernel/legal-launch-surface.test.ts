@@ -406,7 +406,7 @@ describe("lansman hukuk yüzeyi (O13)", () => {
     expect(robots).toContain("LEGAL_SITE_PATHS");
     expect(robots).toContain("SITEMAP_STATIC_PATHS");
     expect(robots).toContain("ROBOTS_DISALLOW_PATHS");
-    expect(sitemap).toContain("LEGAL_SITE_PATHS");
+    expect(sitemap).not.toContain("LEGAL_SITE_PATHS");
     expect(sitemap).toContain("SITEMAP_STATIC_PATHS");
     expect(readSrc("app/(public)/hakkimizda/page.tsx")).toContain("LEGAL_ABOUT_LEAD");
     expect(readSrc("app/(public)/hakkimizda/page.tsx")).toContain("LEGAL_ACTIVITY_SCOPE_BODY");
@@ -535,11 +535,11 @@ describe("lansman hukuk yüzeyi (O13)", () => {
     const { default: robots } = await import("@/app/robots");
     const urls = (await sitemap()).map((entry) => entry.url);
     // Kök marka iniş sayfası indekslenebilir (P1 tedavi): 308 kilidi kalktı.
-    expect(urls).toContain("https://yetkin.ai/");
-    expect(urls).toContain("https://yetkin.ai/legal");
-    expect(urls).toContain("https://yetkin.ai/legal/gizlilik");
-    expect(urls).toContain("https://yetkin.ai/legal/cerez");
-    expect(urls).toContain("https://yetkin.ai/legal/kullanim");
+    expect(urls).toContain("https://yetkin.ai");
+    expect(urls).not.toContain("https://yetkin.ai/legal");
+    expect(urls).not.toContain("https://yetkin.ai/legal/gizlilik");
+    expect(urls).not.toContain("https://yetkin.ai/legal/cerez");
+    expect(urls).not.toContain("https://yetkin.ai/legal/kullanim");
     expect(urls).toContain("https://yetkin.ai/iletisim");
     expect(urls).not.toContain("https://yetkin.ai/academy");
     expect(urls).toContain("https://yetkin.ai/career");
