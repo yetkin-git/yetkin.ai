@@ -13,15 +13,15 @@ export const COMMERCE_TRUST_LINES = [
 ] as const;
 
 export const PILOT_HEADLINE =
-  "İlk 5 pazaryeri satıcısı için ücretsiz kurulum ve kârlılık analizi" as const;
+  "Erken erişim: ücretsiz kurulum ve kârlılık analizi" as const;
 
 export const PILOT_BODY =
   "Erken erişim dönemi: kurulum ve ilk destek doğrudan ekipten. Başvuru formu konu ve mesajı hazır açar; mağaza bağlantını ve pazaryerini yazman yeterli. İkinci kanal olarak WhatsApp'tan da hazır mesajla yazabilirsin." as const;
 
-export const PILOT_CONTACT_SUBJECT = "PILOT | İlk 5 Satıcı Pilot Başvurusu" as const;
+export const PILOT_CONTACT_SUBJECT = "PILOT | Erken Erişim Pilot Başvurusu" as const;
 
 export const PILOT_CONTACT_MESSAGE =
-  "Merhaba, İlk 5 Satıcı Pilot programına başvurmak istiyorum. Mağazam: " as const;
+  "Merhaba, erken erişim pilot programına başvurmak istiyorum. Mağazam: " as const;
 
 export const PILOT_CONTACT_HREF = "/iletisim?konu=pilot" as const;
 

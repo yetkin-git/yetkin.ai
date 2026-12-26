@@ -337,7 +337,7 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
     slug: "web-sitesi-tetkik",
     title: "Web Site Analizi rehberi",
     description:
-      "Ana sayfanın SEO, ikna ve dönüşüm karnesini kayıt olmadan alın. Skor kodda; yönetici özeti Hydrogen ile üretilir.",
+      "Ana sayfanın SEO ve satış performansını kayıt olmadan al. Skor kodda; yönetici özeti Hydrogen ile üretilir.",
     h1: "Web sitenin açık sayfasını analiz et",
     lead: "Merak edilen soru “sitem kaç puan?”. Cevap, herkese açık ilk HTML'den kodla hesaplanır; çözümler karnede gelir.",
     sections: [

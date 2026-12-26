@@ -23,10 +23,12 @@ describe("E-Ticaret kamu vitrini (/e-ticaret) ve kokpit ayrımı", () => {
     expect(page).toContain('export const dynamic = "force-dynamic"');
   });
 
-  it("kayıt ve giriş CTA'ları kokpite seçilen planla gider", () => {
+  it("hero plan seçimine iner; plan kartlarındaki kayıt ve giriş CTA'ları kokpite seçilen planla gider", () => {
     expect(page).toContain('selectedPlan ? `/panel/e-ticaret?plan=${selectedPlan}` : "/panel/e-ticaret"');
-    expect(page).toContain("buildCitizenRegisterHref(panelPath)");
+    expect(page).toContain('<LinkButton href="#eticaret-planlar" size="lg">{COPY.choosePlanCta}</LinkButton>');
     expect(page).toContain("buildCitizenLoginHref(panelPath)");
+    expect(page).not.toContain("buildCitizenRegisterHref(panelPath)");
+    expect(page).toContain("buildCitizenRegisterHref(planPath)");
     expect(page).toContain("session ? COPY.memberCta : COPY.registerCta");
     expect(page).toContain("buildCitizenLoginHref(planPath)");
     expect(page).not.toContain("TRIAL_COPY.cta");

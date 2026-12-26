@@ -105,7 +105,6 @@ export default async function ETicaretVitrinePage({
   const plans = vitrine?.commercePlans ?? [];
   const selectedOffer = plans.find((plan) => plan.id === `commerce:${selectedPlan}`);
   const renewalLabel = selectedOffer?.trial?.renewalLabel ?? null;
-  const registerHref = buildCitizenRegisterHref(panelPath) as Route;
   const loginHref = buildCitizenLoginHref(panelPath) as Route;
   /**
    * H7: katalogda canlı fiyatı olan planlar için `Product`/`Offer` şeması.
@@ -165,19 +164,15 @@ export default async function ETicaretVitrinePage({
             </LinkButton>
           ) : (
             <>
-              {selectedPlan ? (
-                <LinkButton href={registerHref} size="lg">{COPY.registerCta}</LinkButton>
-              ) : (
-                <LinkButton href="#eticaret-planlar" size="lg">{COPY.choosePlanCta}</LinkButton>
-              )}
-              <LinkButton href={loginHref} variant="outline" size="lg">
+              <LinkButton href="#eticaret-planlar" size="lg">{COPY.choosePlanCta}</LinkButton>
+              <Link
+                href={loginHref}
+                className="inline-flex min-h-11 items-center rounded-xl px-2 text-sm font-semibold text-[var(--safir-deep)] underline-offset-4 hover:underline"
+              >
                 {COPY.loginCta}
-              </LinkButton>
+              </Link>
             </>
           )}
-          {session || selectedPlan ? (
-            <LinkButton href="#eticaret-planlar" variant="ghost" size="lg">{COPY.choosePlanCta}</LinkButton>
-          ) : null}
         </div>
         <p className="mt-2 text-sm leading-6 text-slate-700">
           Hesap açmak denemeyi başlatmaz. Denemeye uygunsan: {TRIAL_COPY.headline}.
@@ -226,7 +221,7 @@ export default async function ETicaretVitrinePage({
 
       <section aria-labelledby="eticaret-fark" className="space-y-4">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--safir-deep)]">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--safir-deep)]">
             {PUBLIC_SEN.eTicaret.compareKicker}
           </p>
           <h2 id="eticaret-fark" className="mt-1 text-xl font-semibold tracking-tight text-[var(--foreground)]">
@@ -245,7 +240,7 @@ export default async function ETicaretVitrinePage({
 
       <section aria-labelledby="eticaret-bugun" className="space-y-4">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--safir-deep)]">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--safir-deep)]">
             Bugün canlı
           </p>
           <h2 id="eticaret-bugun" className="mt-1 text-xl font-semibold tracking-tight text-[var(--foreground)]">
@@ -292,7 +287,7 @@ export default async function ETicaretVitrinePage({
 
       <section aria-labelledby="eticaret-planlar" className="space-y-4">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--safir-deep)]">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--safir-deep)]">
             Üç plan
           </p>
           <h2 id="eticaret-planlar" className="mt-1 scroll-mt-24 text-xl font-semibold tracking-tight text-[var(--foreground)]">

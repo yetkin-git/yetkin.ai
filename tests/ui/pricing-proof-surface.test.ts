@@ -215,12 +215,12 @@ describe("fiyatlandırma karşılaştırma matrisi", () => {
 
   it("Faz 2: pilot CTA'ları yapılandırılmış iletişim ve WhatsApp başlangıcı taşır", () => {
     expect(PILOT_CONTACT_HREF).toBe("/iletisim?konu=pilot");
-    expect(PILOT_CONTACT_SUBJECT).toBe("PILOT | İlk 5 Satıcı Pilot Başvurusu");
+    expect(PILOT_CONTACT_SUBJECT).toBe("PILOT | Erken Erişim Pilot Başvurusu");
     const whatsapp = new URL(PILOT_WHATSAPP_HREF);
     expect(whatsapp.origin).toBe("https://wa.me");
     expect(whatsapp.pathname).toBe("/905516751674");
     expect(whatsapp.searchParams.get("text")).toBe(PILOT_CONTACT_MESSAGE);
-    expect(PILOT_CONTACT_MESSAGE).toContain("İlk 5 Satıcı Pilot programına başvurmak istiyorum");
+    expect(PILOT_CONTACT_MESSAGE).toContain("erken erişim pilot programına başvurmak istiyorum");
     expect(PILOT_BODY).toContain("Erken erişim dönemi");
     expect(PILOT_BODY).not.toContain("kontenjan");
 

@@ -343,3 +343,61 @@ describe("M-04 / P-01 — env doğrulaması ve iz temizliği", () => {
     expect(config).toContain('"@digabi/noto-sans"');
   });
 });
+
+describe("Ticari huni Faz 2 — H-01…H-11 geri dönüş mühürleri", () => {
+  it("ilk değer sayfalarında yapay jargon ve İlk 5 kalıntısı yok", () => {
+    for (const file of [
+      "app/tezgah/page.tsx",
+      "components/tezgah/workbench.tsx",
+      "app/(public)/pazaryeri-kar-hesaplama/page.tsx",
+      "lib/copy/seo.ts",
+      "lib/copy/guides.ts",
+    ]) {
+      const source = readSrc(file);
+      expect(source, file).not.toContain("ikna ve dönüşüm karnesi");
+      expect(source, file).not.toContain("tahmini katkı kârını ve başabaş fiyatını");
+      expect(source, file).not.toContain("kayıt olmadan alın");
+    }
+    expect(readSrc("lib/copy/seo.ts")).toContain("Web Site Analizi — SEO ve satış performansı");
+    expect(readSrc("lib/copy/guides.ts")).toContain("SEO ve satış performansını kayıt olmadan al.");
+
+    const pilot = readSrc("lib/copy/pilot-program.ts");
+    expect(pilot).toContain("Erken erişim: ücretsiz kurulum ve kârlılık analizi");
+    expect(pilot).toContain("PILOT | Erken Erişim Pilot Başvurusu");
+    expect(pilot).not.toContain("İlk 5");
+  });
+
+  it("hibe ön tarama vaadi tekrarlanmaz; hesap/ücretsiz bilgisi widget girişinde kalır", () => {
+    const widget = readSrc("components/hibe/grant-eligibility-widget.tsx");
+    expect(widget).toContain("Tarama ücretsizdir ve hesap gerektirmez.");
+    expect(widget).not.toContain("Hesap ve e-posta gerekmez; tarama ücretsizdir.");
+
+    const page = readSrc("app/(public)/hibe/page.tsx");
+    expect(page).not.toContain("Ön tarama ücretsizdir");
+    expect(page).not.toContain("Ön uygunluk taraması ücretsizdir");
+    expect(page).toContain("Nihai kararı ilgili kurum verir.");
+  });
+
+  it("e-ticaret oturumsuz hero'sunda tek birincil plan CTA'sı ve metin giriş bağlantısı vardır", () => {
+    const page = readSrc("app/(public)/e-ticaret/page.tsx");
+    expect(page).toContain('<LinkButton href="#eticaret-planlar" size="lg">{COPY.choosePlanCta}</LinkButton>');
+    expect(page).toContain("inline-flex min-h-11 items-center rounded-xl px-2 text-sm font-semibold");
+    expect(page).not.toContain("const registerHref");
+    expect(page).not.toContain('variant="ghost" size="lg">{COPY.choosePlanCta}');
+  });
+
+  it("ticari huni hedef dosyalarında 12 px altı metin kalmadı; ana sayfa bağı 24 px hedefe çıktı", () => {
+    for (const file of [
+      "app/(public)/fiyatlandirma/page.tsx",
+      "app/(public)/e-ticaret/page.tsx",
+      "components/tezgah/workbench.tsx",
+    ]) {
+      const source = readSrc(file);
+      expect(source, file).not.toContain("text-[11px]");
+      expect(source, file).not.toContain("text-[10px]");
+    }
+    expect(readSrc("app/(public)/fiyatlandirma/page.tsx")).toContain(
+      '<Link href="/" className="inline-flex min-h-6 items-center text-[var(--safir-deep)] hover:underline">',
+    );
+  });
+});

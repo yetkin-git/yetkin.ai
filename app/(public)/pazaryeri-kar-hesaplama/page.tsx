@@ -29,7 +29,7 @@ export default function PazaryeriKarHesaplamaPage() {
           <PublicHero
             eyebrow="Ücretsiz araç"
             title="Pazaryeri kârını hemen gör"
-            description="Satış fiyatı, maliyet, kargo ve komisyonu yaz. Kesintiyi, tahmini katkı kârını ve başabaş fiyatını kayıt olmadan gör."
+            description="Satış fiyatı, maliyet, kargo ve komisyonu yaz. Kesintiyi, tahmini net kârını ve zarar etmeden satabileceğin en düşük fiyatı kayıt olmadan gör."
           />
           <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
             <MarketplaceProfitAuditForm

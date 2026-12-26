@@ -330,7 +330,7 @@ function PlanCard({ item, cta }: { item: PublicVitrineItem; cta: string }) {
     >
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">
+          <p className="mb-1 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">
             {item.code}
           </p>
           <h4 className="text-lg font-semibold tracking-tight text-[var(--foreground)]">{item.title}</h4>
@@ -400,7 +400,7 @@ function VitrineCard({ item, cta }: { item: PublicVitrineItem; cta: string }) {
       )}
     >
       <div className="flex items-start justify-between gap-3">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">{item.code}</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">{item.code}</p>
         <Badge tone={planned ? "amber" : "emerald"}>{planned ? "Liste hazırlanıyor" : "Açık"}</Badge>
       </div>
       <h4 className="mt-3 text-lg font-semibold tracking-tight text-[var(--foreground)]">{item.title}</h4>
@@ -470,7 +470,7 @@ function AddOnStripCard({ item, cta }: { item: PublicVitrineItem; cta: string })
       className="flex h-full flex-col rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm"
     >
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">{item.code}</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">{item.code}</p>
         <Badge tone={planned ? "amber" : "emerald"}>{planned ? "Liste hazırlanıyor" : "Açık"}</Badge>
       </div>
       <h4 className="mt-2 text-base font-semibold tracking-tight text-[var(--foreground)]">{item.title}</h4>
@@ -522,7 +522,7 @@ function CreditPackBlock({ item, cta }: { item: PublicVitrineItem; cta: string }
     >
       <div>
         <div className="flex items-center gap-3">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">{item.code}</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">{item.code}</p>
           <Badge tone={planned ? "amber" : "emerald"}>{planned ? "Liste hazırlanıyor" : "Tek seferlik"}</Badge>
         </div>
         <h4 className="mt-2 text-lg font-semibold tracking-tight text-[var(--foreground)]">{item.title}</h4>
@@ -708,7 +708,7 @@ export default async function PricingPage({
           aria-hidden
           className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-[radial-gradient(circle,rgba(37,99,235,0.22),transparent_68%)]"
         />
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--safir-deep)]">Fiyatlar</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--safir-deep)]">Fiyatlar</p>
         <h1 className="mt-2 max-w-3xl text-3xl font-semibold tracking-tight text-[var(--foreground)] sm:text-4xl">
           Ücretsiz başla, seçenekleri karşılaştır.
         </h1>
@@ -730,7 +730,7 @@ export default async function PricingPage({
           ))}
         </ul>
         <p className="mt-4 text-sm font-medium">
-          <Link href="/" className="text-[var(--safir-deep)] hover:underline">
+          <Link href="/" className="inline-flex min-h-6 items-center text-[var(--safir-deep)] hover:underline">
             Ana sayfa
           </Link>
         </p>
@@ -814,7 +814,7 @@ export default async function PricingPage({
               Ücretsiz kâr hesaplama aracıyla dene
             </LinkButton>
           </div>
-          <p className="mt-3 text-[11px] leading-5 text-[var(--muted)]" data-pricing-micro="grid">
+          <p className="mt-3 text-xs leading-5 text-[var(--muted)]" data-pricing-micro="grid">
             {TRIAL_CARD_MICRO}
           </p>
         </div>
@@ -998,7 +998,7 @@ export default async function PricingPage({
 
       <section className="mt-6" aria-labelledby="pricing-pilot-heading" data-pricing-pilot="">
         <div className="rounded-[var(--radius-card)] border border-emerald-200 bg-gradient-to-br from-emerald-50/70 via-white to-white p-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-emerald-800">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-800">
             Pilot programı
           </p>
           <h2
@@ -1024,8 +1024,8 @@ export default async function PricingPage({
       </section>
 
       <section className="mt-12 max-w-3xl rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-5" data-pricing-micro="">
-        <p className="text-[11px] leading-5 text-[var(--muted)]">{TRIAL_CARD_MICRO}</p>
-        <p className="mt-1 text-[11px] leading-5 text-[var(--muted)]">
+        <p className="text-xs leading-5 text-[var(--muted)]">{TRIAL_CARD_MICRO}</p>
+        <p className="mt-1 text-xs leading-5 text-[var(--muted)]">
           Deneme hukuku, cayma istisnası ve iade koşulları{" "}
           <Link href="/legal/mesafeli-satis" className="font-medium text-[var(--safir-deep)] hover:underline">
             Mesafeli Satış Sözleşmesi

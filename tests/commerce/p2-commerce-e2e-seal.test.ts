@@ -18,10 +18,12 @@ function read(relative: string): string {
  * zincirini yüzey + sözleşme mühürüyle kilitler (canlı PayTR/pazaryeri yok).
  */
 describe("P2.3 — commerce e2e happy-path mühürü", () => {
-  it("vitrin kayıt/giriş CTA'sı panele plan taşıyarak gider", () => {
+  it("vitrin hero'su plan seçimine iner; kayıt/giriş CTA'ları plan kartlarından panele plan taşıyarak gider", () => {
     const page = read("app/(public)/e-ticaret/page.tsx");
-    expect(page).toContain("buildCitizenRegisterHref(panelPath)");
+    expect(page).toContain('<LinkButton href="#eticaret-planlar" size="lg">{COPY.choosePlanCta}</LinkButton>');
     expect(page).toContain("buildCitizenLoginHref(panelPath)");
+    expect(page).not.toContain("buildCitizenRegisterHref(panelPath)");
+    expect(page).toContain("buildCitizenRegisterHref(planPath)");
     expect(page).toContain('selectedPlan ? `/panel/e-ticaret?plan=${selectedPlan}` : "/panel/e-ticaret"');
     expect(page).toContain('id="eticaret-planlar"');
   });

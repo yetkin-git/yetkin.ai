@@ -30,7 +30,7 @@ const FAQ = [
   {
     question: "Tam proje dosyasının fiyatı nereden gelir?",
     answer:
-      "Ön uygunluk taraması ücretsizdir. Tam proje dosyası ayrı bir üründür; satış açıksa tutarı bu sayfada görür, panelde tek seferlik ödeme yaparsın.",
+      "Tam proje dosyası ayrı bir üründür; satış açıksa tutarı bu sayfada görür, panelde tek seferlik ödeme yaparsın.",
   },
 ] as const;
 
@@ -100,7 +100,7 @@ export default async function HibeVitrinePage({
       <PageHeader
         eyebrow="YetkinHibe"
         title="İşletmen için açık hibe çağrılarını tara"
-        description={`${PUBLIC_GRANT_PROGRAM_LIST} çağrılarıyla ön uyumunu hesap açmadan kontrol et. Ön tarama ücretsizdir; nihai kararı ilgili kurum verir.`}
+        description={`${PUBLIC_GRANT_PROGRAM_LIST} çağrılarıyla ön uyumunu kontrol et. Nihai kararı ilgili kurum verir.`}
       />
       <GrantEligibilityWidget dossierHref={`#${COPY.dossierSectionId}`} />
       <section id={COPY.dossierSectionId} className="scroll-mt-24 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">

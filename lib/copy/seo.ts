@@ -211,7 +211,7 @@ export const PAGE_SEO = {
     image: DEFAULT_OG_IMAGE,
   },
   tetkik: {
-    title: "Web Site Analizi — SEO, ikna ve dönüşüm karnesi",
+    title: "Web Site Analizi — SEO ve satış performansı",
     description:
       "Site adresini yaz; SEO uyumunu, ikna gücünü ve dönüşüm performansını gör. Eksikler hazır çözümlerle gelir.",
     path: "/tetkik",
@@ -220,7 +220,7 @@ export const PAGE_SEO = {
   pazaryeriKar: {
     title: "Pazaryeri kâr hesaplama, kayıt gerekmez",
     description:
-      "Trendyol, Hepsiburada, Amazon TR ve N11 için komisyon kesintisini, tahmini katkı kârını ve başabaş fiyatını kayıt olmadan hesapla.",
+      "Trendyol, Hepsiburada, Amazon TR ve N11 için komisyon kesintisini, tahmini net kârını ve zarar etmeden satabileceğin en düşük fiyatı kayıt olmadan hesapla.",
     path: "/pazaryeri-kar-hesaplama",
     image: DEFAULT_OG_IMAGE,
     keywords: [

@@ -2474,7 +2474,7 @@ export function TezgahWorkbench({
                           </span>
                           {item.label}
                           {startHere ? (
-                            <span className={selected ? "text-[10px] font-semibold text-white" : "text-[10px] font-semibold text-[var(--safir-deep)]"}>
+                            <span className={selected ? "text-xs font-semibold text-white" : "text-xs font-semibold text-[var(--safir-deep)]"}>
                               Buradan başla
                             </span>
                           ) : null}
@@ -3152,7 +3152,7 @@ export function TezgahWorkbench({
             <div className="print:hidden">
               <Card title="Analiz burada açılır" eyebrow="Web Site Analizi">
                 <p className="text-sm leading-6 text-[var(--muted)]">
-                  Site adresini yaz veya «Örnekle doldur»a bas. Arama, ikna ve dönüşüm karnesi bu kartta görünür.
+                  Site adresini yaz veya «Örnekle doldur»a bas. Arama, SEO ve satış performansı bu kartta görünür.
                 </p>
               </Card>
             </div>

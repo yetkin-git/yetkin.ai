@@ -82,10 +82,9 @@ function panelContinueHref(input: {
   return `/panel/hibe?${params.toString()}` as Route;
 }
 
-/** Vitrin sol paneli: taranan destek kurumları (rozet) ve üç maddelik hızlı özet. */
+/** Vitrin sol paneli: taranan destek kurumları (rozet) ve iki maddelik hızlı özet. */
 const GRANT_INSTITUTION_BADGES = ["KOSGEB", "TÜBİTAK", "TKDK", "İhracat"] as const;
 const GRANT_HIGHLIGHTS = [
-  "Hesap ve e-posta gerekmez; tarama ücretsizdir.",
   "Sonuç, açık çağrıların şartlarını işletme bilgilerinle karşılaştırarak çıkar.",
   "Nihai kararı başvurduğun kurum verir.",
 ] as const;
