@@ -63,7 +63,7 @@ export function PublicTopBar() {
       </Link>
       <nav aria-label="Kamu menüsü" className="flex flex-wrap items-center gap-0.5">
         {PUBLIC_TOP_BAR_PATHS.map((item) => (
-          <Link key={item.href} href={item.href} className={linkClassName}>
+          <Link key={item.href} href={item.href} prefetch={false} className={linkClassName}>
             {item.label}
           </Link>
         ))}

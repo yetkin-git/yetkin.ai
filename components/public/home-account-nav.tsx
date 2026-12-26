@@ -42,15 +42,15 @@ function HomeAccountNavLinks({ session }: { session: boolean | null }) {
       className="ml-auto flex min-h-11 min-w-[12rem] flex-wrap items-center justify-end gap-2"
     >
       {session ? (
-        <LinkButton href="/dashboard" size="sm">
+        <LinkButton href="/dashboard" size="sm" prefetch={false}>
           {copy.cockpitCta}
         </LinkButton>
       ) : (
         <>
-          <LinkButton href={loginHref} variant="outline" size="sm">
+          <LinkButton href={loginHref} variant="outline" size="sm" prefetch={false}>
             {copy.loginCta}
           </LinkButton>
-          <LinkButton href={registerHref} size="sm">
+          <LinkButton href={registerHref} size="sm" prefetch={false}>
             {copy.registerCta}
           </LinkButton>
         </>
