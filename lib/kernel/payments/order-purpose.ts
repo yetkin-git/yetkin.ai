@@ -65,7 +65,7 @@ const LEGACY_PURPOSE: Record<string, PaymentOrderPurpose> = {
 
 /** PayTR akademi kasası öneki — slug dinamiktir; LEGACY_PURPOSE tam eşleşme yetmez. */
 const ACADEMY_LICENSE_PURPOSE_PREFIX = "academy-license:" as const;
-/** PayTR Junior paket öneki — kanonik `junior-license:yearly`; gelecek SKU'lar aynı kovada. */
+/** PayTR Junior paket öneki — kanonik `junior-license:yearly`; gelecek SKU’lar aynı kovada. */
 const JUNIOR_LICENSE_PURPOSE_PREFIX = "junior-license:" as const;
 /** PayTR e-ticaret lisansı. Eski `monthly` ve paket birimleri (`starter|growth|scale`) aynı kovadadır. */
 const COMMERCE_LICENSE_PURPOSE_PREFIX = "commerce-license:" as const;

@@ -134,7 +134,10 @@ export type CommerceLicenseCharge = {
 /**
  * CLEARED siparişin beklenen tutarı.
  * `commerce-license:monthly` yalnız eski katalog satırını okur; satır yoksa `null` (eski 422 kapısı).
- * `starter|growth|scale` her zaman bir tutar döner: katalog ya da açılış tutarı.
+ * `starter|growth|scale` katalog kapalıyken açılış tutarına düşer: bu yeni satış açmaz
+ * (checkout vitrin tarafında kapalıdır) fakat satır açıkken oluşturulmuş pending/CLEARED
+ * siparişin webhook yerleşimi kırılmaz. Canlı katalogda tutar eşleşmesi zorunludur;
+ * katalog kapalıysa siparişin mühürlü tutarı esas alınır.
  */
 export async function resolveCommerceLicenseCharge(
   catalog: Pick<PriceCatalogStore, "findActiveEntry">,

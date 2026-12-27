@@ -20,13 +20,13 @@ import { SEN_VOICE } from "@/lib/copy/sen-voice";
 import { PAGE_SEO, pageMetadata } from "@/lib/copy/seo";
 import { Card } from "@/components/ui/card";
 import { LinkButton } from "@/components/ui/link-button";
-import { JsonLd } from "@/components/seo/json-ld";
 import { LandingFaq } from "@/components/seo/landing-faq";
-import { faqPageJsonLd, jsonLdDocument } from "@/lib/copy/json-ld";
 import { HOME_LANDING_FAQ } from "@/lib/copy/sem-keywords";
 import { HomeSocialProofStrip } from "@/components/public/home-social-proof-strip";
 import { PilotBanner } from "@/components/pricing/pilot-banner";
 import { buildHomeProofLines, loadHomeSocialProof } from "@/lib/pricing/home-social-proof";
+import { loadTalentDirectoryListed } from "@/lib/career/talent-directory-load";
+import { TALENT_DIRECTORY_PATH } from "@/lib/career/talent-directory";
 
 const GrantEligibilityWidget = dynamic(
   () =>
@@ -47,7 +47,7 @@ const GrantEligibilityWidget = dynamic(
 
 /**
  * Marka iniş katmanı — kök adres (`/`).
- * Ticari vitrin: Tezgâh, e-ticaret, hibe ve YetkinCV. Kapalı odalar (Akademi / Junior / Young) basılmaz.
+ * Ticari vitrin: Tezgâh, e-ticaret, hibe ve YetkinCV. Kapalı odalar (Akademi / Junior) basılmaz.
  *
  * M-03: üst menü `app/(public)/layout.tsx` → `PublicTopBar` bileşenindedir.
  * Bu sayfa kendi header öğesini **basmaz**; iki menü üst üste binmez.
@@ -185,15 +185,55 @@ const RESOURCE_CARD_TONE = {
   },
 } as const;
 
+type HomeResource = (typeof SEN_VOICE.public.home.resources)[number];
+
+function HomeResourceCard({ resource }: { resource: HomeResource }) {
+  const resourceTone = RESOURCE_CARD_TONE[resource.kind];
+  const ResourceIcon = RESOURCE_ICON_BY_HREF[resource.href] ?? FileText;
+  return (
+    <li>
+      <Card
+        variant="default"
+        className={`flex h-full flex-col p-5 ${resourceTone.card} ${CLICKABLE_CARD_CLASS}`}
+      >
+        <div className="flex items-start gap-3">
+          <span
+            aria-hidden
+            className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${resourceTone.badge}`}
+          >
+            <ResourceIcon className="size-[18px]" strokeWidth={2} />
+          </span>
+          <h4 className="pt-1.5 text-base font-semibold text-[var(--foreground)]">
+            <Link href={resource.href as Route} className={`inline-flex min-h-6 items-center ${STRETCHED_LINK_CLASS}`}>
+              {resource.title}
+            </Link>
+          </h4>
+        </div>
+        <p className="mt-3 flex-1 text-sm leading-6 text-[var(--muted)]">{resource.body}</p>
+        <span aria-hidden className="mt-4 text-sm font-semibold text-[var(--safir-deep)]">
+          {resource.cta} →
+        </span>
+      </Card>
+    </li>
+  );
+}
+
+async function HomeTalentDirectoryResourceCard() {
+  const resource = SEN_VOICE.public.home.resources.find((row) => row.href === TALENT_DIRECTORY_PATH);
+  if (!resource || !(await loadTalentDirectoryListed())) {
+    return null;
+  }
+  return <HomeResourceCard resource={resource} />;
+}
+
 export default function PublicHomePage() {
   const copy = SEN_VOICE.public.home;
   return (
-    <main className="relative flex min-h-dvh flex-col overflow-x-hidden bg-gradient-to-b from-slate-50 via-blue-50/40 to-white">
+    <div className="relative flex min-h-dvh flex-col overflow-x-hidden bg-gradient-to-b from-slate-50 via-blue-50/40 to-white">
       <div
         aria-hidden
         className="pointer-events-none absolute inset-x-0 top-0 h-[32rem] bg-[radial-gradient(ellipse_at_top,rgba(37,99,235,0.16),transparent_62%)]"
       />
-      <JsonLd data={jsonLdDocument([faqPageJsonLd(HOME_LANDING_FAQ)])} />
       <div className="relative mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col px-6 pb-12 pt-4">
         <div
           className="grid shrink-0 items-start gap-6 lg:grid-cols-[1fr_minmax(340px,420px)] lg:gap-8"
@@ -230,6 +270,10 @@ export default function PublicHomePage() {
                 <LinkButton
                   href={copy.primaryHref} size="lg" variant="wixBlue"
                   className="w-full"
+                  data-sem-kind="commerce"
+                  data-sem-surface="home_hero"
+                  data-sem-item="commerce:plan-picker"
+                  data-sem-intent="review_plans"
                 >
                   {copy.primaryCta}
                 </LinkButton>
@@ -507,41 +551,15 @@ export default function PublicHomePage() {
             <ul className="mt-3 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
               {copy.resources
                 .filter((resource) => resource.kind === "tool")
-                .map((resource) => {
-                  const resourceTone = RESOURCE_CARD_TONE.tool;
-                  const ResourceIcon = RESOURCE_ICON_BY_HREF[resource.href] ?? FileText;
-                  return (
-                    <li key={resource.href}>
-                      <Card
-                        variant="default"
-                        className={`flex h-full flex-col p-5 ${resourceTone.card} ${CLICKABLE_CARD_CLASS}`}
-                      >
-                        <div className="flex items-start gap-3">
-                          <span
-                            aria-hidden
-                            className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${resourceTone.badge}`}
-                          >
-                            <ResourceIcon className="size-[18px]" strokeWidth={2} />
-                          </span>
-                          <h4 className="pt-1.5 text-base font-semibold text-[var(--foreground)]">
-                            <Link href={resource.href as Route} className={`inline-flex min-h-6 items-center ${STRETCHED_LINK_CLASS}`}>
-                              {resource.title}
-                            </Link>
-                          </h4>
-                        </div>
-                        <p className="mt-3 flex-1 text-sm leading-6 text-[var(--muted)]">{resource.body}</p>
-                        <span aria-hidden className="mt-4 text-sm font-semibold text-[var(--safir-deep)]">
-                          {resource.cta} →
-                        </span>
-                      </Card>
-                    </li>
-                  );
-                })}
+                .map((resource) => <HomeResourceCard key={resource.href} resource={resource} />)}
+              <Suspense fallback={null}>
+                <HomeTalentDirectoryResourceCard />
+              </Suspense>
             </ul>
           </div>
         </section>
         <LandingFaq heading={copy.faqHeading} items={HOME_LANDING_FAQ} />
       </div>
-    </main>
+    </div>
   );
 }

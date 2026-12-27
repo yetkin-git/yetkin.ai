@@ -19,10 +19,10 @@ export const BRIDGES_SEN = {
   eyebrow: "Sonraki adım",
   ecommerce: {
     title: "Mağaza operasyonundan sonraki adım",
-    body: "Ürün metnini Tezgâh'ta üret, ihracat desteğini tara veya e-ticaret ekibin için ilan aç.",
+    body: "Ürün metnini Tezgâh’ta üret, ihracat desteğini tara veya e-ticaret ekibin için ilan aç.",
     tezgah: {
       label: "Tezgâh",
-      cta: "Ürün metnini Tezgâh'ta üret",
+      cta: "Ürün metnini Tezgâh’ta üret",
       href: "/tezgah?tool=ecommerce&kaynak=e-ticaret",
     },
     hibe: {
@@ -38,7 +38,7 @@ export const BRIDGES_SEN = {
   },
   hibe: {
     title: "Hibe dosyasından sonraki adım",
-    body: "Proje metnini Tezgâh'ta taslakla, rozetli uzmanı incele veya teşvik uzmanı ilanı aç.",
+    body: "Proje metnini Tezgâh’ta taslakla, rozetli uzmanı incele veya teşvik uzmanı ilanı aç.",
     tezgah: {
       label: "Tezgâh",
       cta: "Proje özeti ve bütçe gerekçesi taslağını 30 saniyede üret",
@@ -112,10 +112,10 @@ export const BRIDGES_SEN = {
     /** `/hibe` kamu vitrini → Tezgâh + E-Ticaret. */
     hibe: {
       title: "Hibe taramasından sonraki adım",
-      body: "Proje metnini Tezgâh'ta taslakla veya ürünlerini satış kanalında yönet.",
+      body: "Proje metnini Tezgâh’ta taslakla veya ürünlerini satış kanalında yönet.",
       tezgah: {
         label: "Tezgâh",
-        cta: "Proje özetini Tezgâh'ta taslakla",
+        cta: "Proje özetini Tezgâh’ta taslakla",
         href: "/tezgah?kaynak=hibe",
       },
       ecommerce: {

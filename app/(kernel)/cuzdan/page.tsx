@@ -21,6 +21,7 @@ import { formatMinor } from "@/lib/kernel/money/format";
 import { SEN_VOICE } from "@/lib/copy/sen-voice";
 import { isPaytrMockCheckoutAllowed, isPaytrSandboxEnabled } from "@/lib/kernel/payments/paytr/checkout";
 import { isWalletTopUpPurpose } from "@/lib/kernel/payments/order-purpose";
+import { purchaseItemIdForPurpose } from "@/lib/kernel/telemetry/purchase-item";
 import { deskForPurpose, loadVerifiedPurchase } from "@/lib/kernel/payments/verified-purchase";
 import { isPaymentsPortConfigured } from "@/lib/kernel/payments/port";
 import Link from "next/link";
@@ -76,6 +77,7 @@ export default async function WalletPage({
         merchantOid: settled.merchantOid,
         // `masa` ürün bağlamıdır; yoksa ödeme emrinin niyetinden türetilir.
         desk: masa ?? deskForPurpose(settled.purpose),
+        itemId: purchaseItemIdForPurpose(settled.purpose, deskForPurpose(settled.purpose)),
         amountMinor: settled.amountMinor,
         currencyCode: settled.currencyCode,
         creditsWallet: isWalletTopUpPurpose(settled.purpose),

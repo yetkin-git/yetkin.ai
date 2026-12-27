@@ -12,6 +12,7 @@ import {
   type TalentDirectoryView,
 } from "@/lib/career/talent-directory";
 import { parseSha256Hex } from "@/lib/kernel/crypto/sha256";
+import { createContentCache } from "@/lib/content/cache";
 import { getPrisma } from "@/lib/kernel/db";
 
 /** Dizin üst sınırı — sınırsız findMany yasak (O2). */
@@ -137,5 +138,33 @@ export async function loadTalentDirectory(query: {
     });
   } catch {
     return emptyTalentDirectory("unavailable");
+  }
+}
+
+/** Dizin yayım durumu kısa süre önbelleklenir; ana sayfa ve sitemap aynı kararı okur. */
+export const TALENT_DIRECTORY_PUBLICATION_CACHE_TTL_SECONDS = 600 as const;
+
+const talentDirectoryPublicationCache = createContentCache<boolean>({
+  ttlSeconds: TALENT_DIRECTORY_PUBLICATION_CACHE_TTL_SECONDS,
+});
+
+/**
+ * Filtresiz dizin `listed` mi? K-eşiği altındaki veya okunamayan dizin için false.
+ * Geçici okuma hatası önbelleğe yazılmaz; bir sonraki istek yeniden dener.
+ */
+export async function loadTalentDirectoryListed(): Promise<boolean> {
+  if (!process.env.DATABASE_URL?.trim()) {
+    return false;
+  }
+  try {
+    return await talentDirectoryPublicationCache.read("listed", async () => {
+      const directory = await loadTalentDirectory({});
+      if (directory.status === "empty" && directory.reason === "unavailable") {
+        throw new Error("talent_directory_unavailable");
+      }
+      return directory.status === "listed";
+    });
+  } catch {
+    return false;
   }
 }

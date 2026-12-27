@@ -190,7 +190,7 @@ async function insertForwardInbox(input: {
 }
 
 /**
- * Fulfillment satırındaki SKU'lardan tedarikçi bağlı ürünleri bulur;
+ * Fulfillment satırındaki SKU’lardan tedarikçi bağlı ürünleri bulur;
  * her tedarikçi için QUEUED forward oluşturur (tekil: fulfillment+supplier).
  * `onlyAuto: true` iken yalnız `AUTO_ON_ORDER` bağlantılar kuyruğa alınır
  * (MANUAL_ONE_CLICK tek tıkla buton yoluna bırakılır).

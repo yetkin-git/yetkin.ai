@@ -196,6 +196,32 @@ describe("public purchase next steps", () => {
     expect(member).not.toContain("Üretim kredisi için hesap aç");
   });
 
+  it("keeps YetkinCV and Kurumsal sales badges honest when catalog rows are absent", async () => {
+    const vitrine = await loadPublicPricingVitrine();
+    expect(vitrine.yetkinCv).toMatchObject({
+      honesty: "planned",
+      amountMinor: null,
+      href: "/career#yetkincv",
+    });
+    expect(vitrine.kurumsal).toMatchObject({
+      honesty: "planned",
+      amountMinor: null,
+      href: "/kurumsal",
+    });
+
+    const html = renderToStaticMarkup(await renderPricing());
+    const cvStart = html.indexOf('<article data-vitrine-item="career:yetkincv-exam"');
+    const cvCard = html.slice(cvStart, html.indexOf("</article>", cvStart));
+    const kurumsalStart = html.indexOf('<article data-vitrine-item="kurumsal"');
+    const kurumsalCard = html.slice(kurumsalStart, html.indexOf("</article>", kurumsalStart));
+    expect(cvCard).toContain("Liste hazırlanıyor");
+    expect(cvCard).toContain("Ücretsiz YetkinCV sınavına git");
+    expect(cvCard).not.toContain(">Açık<");
+    expect(kurumsalCard).toContain("Liste hazırlanıyor");
+    expect(kurumsalCard).toContain("Kurumsal teklife git");
+    expect(kurumsalCard).not.toContain(">Açık<");
+  });
+
   it("renders monthly plans as three aligned columns with one trial note and a separate credit block", async () => {
     const html = renderToStaticMarkup(await renderPricing());
     const cards = [...html.matchAll(/<article data-vitrine-item="commerce:[a-z]+"[\s\S]*?<\/article>/gu)].map(

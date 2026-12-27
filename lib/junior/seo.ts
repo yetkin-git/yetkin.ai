@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import {
-  faqPageJsonLd,
   jsonLdDocument,
   juniorOnlineCourseJsonLd,
   type JsonLdDocument,
@@ -190,11 +189,10 @@ export function juniorLandingJsonLd(): JsonLdDocument {
       isAccessibleForFree: false,
       origin: JUNIOR_CANONICAL_ORIGIN,
     }),
-    faqPageJsonLd(JUNIOR_LANDING_FAQ),
   ]);
 }
 
-/** Yalnız ücretsiz ilk konuda Course + FAQPage basılır. */
+/** Yalnız ücretsiz ilk konuda Course şeması basılır. */
 export function juniorPublicLessonJsonLd(lessonKey: string): JsonLdDocument | null {
   const lesson = juniorLessonByKey(lessonKey);
   const course = juniorCourseByLessonKey(lessonKey);
@@ -211,6 +209,5 @@ export function juniorPublicLessonJsonLd(lessonKey: string): JsonLdDocument | nu
       isAccessibleForFree: true,
       origin: JUNIOR_CANONICAL_ORIGIN,
     }),
-    faqPageJsonLd(juniorFreeLessonFaq(course.subject)),
   ]);
 }

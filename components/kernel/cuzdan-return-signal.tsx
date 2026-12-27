@@ -42,7 +42,7 @@ const RETURN_HREF = {
 } as const satisfies Record<string, Route>;
 
 const RETURN_LABEL = {
-  tezgah: "Tezgâh'a Dön",
+  tezgah: "Tezgâh’a Dön",
   sitelerim: "Sitelerime Dön",
   "e-ticaret": "E-Ticaret Paneline Geç",
   hibe: "Hibe Proje Dosyasına Geç",
@@ -94,6 +94,8 @@ export type CuzdanVerifiedPurchase = {
   desk: string;
   amountMinor: number;
   currencyCode: string;
+  /** GA4 ürün/SKU kimliği; masa adı değil. Sunucu ödeme niyetinden üretir. */
+  itemId: string;
   /**
    * Cüzdan kredisi yüklemesi mi? Lisans/paket satın alımlarında false —
    * başarı metni bakiye vaadi taşımaz.
@@ -131,7 +133,7 @@ export function CuzdanReturnSignal({
       return;
     }
     trackPurchase({
-      itemId: cuzdanReturnDesk(purchase.desk),
+      itemId: purchase.itemId,
       valueMinor: purchase.amountMinor,
       currency: purchase.currencyCode,
       transactionId: purchase.merchantOid,

@@ -27,7 +27,7 @@ import { normalizeTetkikSiteAddress, tetkikHostKey } from "@/lib/tezgah/tetkik/s
  *    `/tezgah?tool=tetkik` ile **aynı** `tetkik` / `lifetime` sayaç satırıdır; iki hat ayrı hak vermez.
  * 2. **Alan adı kilidi:** alan adı başına 1 kez ücretsiz analiz. `tetkik_domain_claims` ortaktır.
  *
- * Kamu hattı model çağırmaz ve kredi harcamaz. Hak biterse çıkış yolu Tezgâh'taki tekil kredidir
+ * Kamu hattı model çağırmaz ve kredi harcamaz. Hak biterse çıkış yolu Tezgâh’taki tekil kredidir
  * (`TEZGAH_TETKIK_PUBLIC_CREDIT_MESSAGE`). Ölçüm veya saklama başarısızsa hak iade edilir ve alan adı
  * kilidi yazılmaz.
  */
@@ -72,7 +72,7 @@ export async function publishGatedPublicTetkik(
       status: preview.status === 400 ? 400 : 429,
     };
   }
-  // Kredi hattı kamu sayfasında çalışmaz: kredi Tezgâh'ta model çağrısıyla birlikte harcanır.
+  // Kredi hattı kamu sayfasında çalışmaz: kredi Tezgâh’ta model çağrısıyla birlikte harcanır.
   if (preview.lane === "credit") {
     return { ok: false, error: TEZGAH_TETKIK_PUBLIC_CREDIT_MESSAGE, status: 402 };
   }

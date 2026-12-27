@@ -76,13 +76,13 @@ export default async function MagazaPage({
   const view = await loadPublicStorefront(slug);
   if (!view) {
     return (
-      <main className="mx-auto max-w-3xl px-6 pb-20 pt-16">
+      <div className="mx-auto max-w-3xl px-6 pb-20 pt-16">
         <h1 className="text-3xl font-semibold tracking-tight">Mağaza</h1>
         <Card className="mt-6">
           <p>Bu adreste açık bir vitrin yok. Vitrin, mağaza yayına alınınca burada durur.</p>
           <StorefrontExit />
         </Card>
-      </main>
+      </div>
     );
   }
 
@@ -103,7 +103,7 @@ export default async function MagazaPage({
   const showPixels = Boolean(pixels?.enabled) && hasAnyActivePixel(active);
 
   return (
-    <main className="mx-auto max-w-3xl px-6 pb-20 pt-16">
+    <div className="mx-auto max-w-3xl px-6 pb-20 pt-16">
       {showPixels ? (
         <StorefrontPixelBootstrap
           ga4MeasurementId={active.ga4MeasurementId}
@@ -164,6 +164,6 @@ export default async function MagazaPage({
           />
         </>
       )}
-    </main>
+    </div>
   );
 }

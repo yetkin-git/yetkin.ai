@@ -22,9 +22,9 @@ export const AUTH_CALLBACK_DEFAULT_NEXT = "/dashboard";
  * B-03 — yeni kullanıcının ilk değer anı.
  *
  * Önce kayıt sonrası kullanıcı `/dashboard`'a düşüyordu: dört boş kartlı kokpit.
- * Ürünün en güçlü anı (Tezgâh'ta 30 saniyede belge üretmek) tam burada kayboluyordu.
+ * Ürünün en güçlü anı (Tezgâh’ta 30 saniyede belge üretmek) tam burada kayboluyordu.
  *
- * Yeni hesap artık doğrudan Tezgâh'a iner. `AUTH_CALLBACK_DEFAULT_NEXT`'ten ayrı
+ * Yeni hesap artık doğrudan Tezgâh’a iner. `AUTH_CALLBACK_DEFAULT_NEXT`'ten ayrı
  * durur: giriş yapan mevcut kullanıcı kokpite döner, **yeni** kullanıcı üretime girer.
  *
  * Neden sorgu dizesi burada yok: `next` ayrıştırıcısı (doğru biçimde) sorguyu

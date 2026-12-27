@@ -16,7 +16,7 @@ describe("oda bayrağı günlüğü", () => {
     const create = vi.fn(async () => undefined);
     const written = await appendRoomFlagAudit(
       { create },
-      { roomId: "young", open: true, note: "Vercel" },
+      { roomId: "freelancer", open: true, note: "Vercel" },
       ENV_ID,
     );
     expect(written).toBe(true);
@@ -24,8 +24,8 @@ describe("oda bayrağı günlüğü", () => {
       expect.objectContaining({
         actorUserId: ENV_ID,
         action: "room_flag",
-        target: "young",
-        detail: expect.stringContaining("DRON_YOUNG_OPEN"),
+        target: "freelancer",
+        detail: expect.stringContaining("DRON_FREELANCER_OPEN"),
       }),
     );
   });

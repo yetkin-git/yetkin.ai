@@ -117,7 +117,7 @@ export type PickLine = {
   quantity: number;
 };
 
-/** Depocunun aynı SKU'yu tek satırda görmesi için toplar. */
+/** Depocunun aynı SKU’yu tek satırda görmesi için toplar. */
 export function buildPickList(orders: readonly { items: readonly FulfillmentItem[] }[]): PickLine[] {
   const map = new Map<string, PickLine>();
   for (const order of orders) {

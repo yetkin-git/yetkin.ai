@@ -639,6 +639,20 @@ export const commerceSubscriptionRenewal = inngest.createFunction(
   },
 );
 
+export const commerceSubscriptionReminders = inngest.createFunction(
+  {
+    id: "commerce-subscription-reminders",
+    name: "Commerce yenileme hatırlatma",
+    triggers: [{ cron: "TZ=Europe/Istanbul 0 9 * * *" }],
+  },
+  async ({ step }) => {
+    return step.run("send-commerce-subscription-reminders", async () => {
+      const { runCommerceSubscriptionReminderScan } = await import("@/lib/commerce/subscription-reminders");
+      return runCommerceSubscriptionReminderScan();
+    });
+  },
+);
+
 /** Her 15 dakika — PENDING pazaryeri ilanlarını fiyat ve stokla eşitler. */
 export const commercePendingListingSync = inngest.createFunction(
   {
@@ -1252,6 +1266,7 @@ export const kernelInngestFunctions = [
   amazonStockPush,
   amazonOrderPull,
   commerceSubscriptionRenewal,
+  commerceSubscriptionReminders,
   commercePendingListingSync,
   commerceRepricerSweep,
   commerceDailyBrief,

@@ -25,7 +25,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: `${YETKIN_BRAND} — akıllı iş araçları`,
     short_name: YETKIN_BRAND,
     description:
-      "Tezgâh, e-ticaret yönetimi, hibe bulucu ve YetkinCV. KOBİ'ler ve profesyoneller için akıllı iş araçları.",
+      "Tezgâh, e-ticaret yönetimi, hibe bulucu ve YetkinCV. KOBİ’ler ve profesyoneller için akıllı iş araçları.",
     lang: "tr",
     dir: "ltr",
     start_url: "/",

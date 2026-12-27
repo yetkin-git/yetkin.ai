@@ -319,7 +319,7 @@ describe("kanal webhook stok köprüsü", () => {
     // Defter notu varyant kimliğini taşır: iade aynı bedene geri yazar.
     expect(bridge.ledgers[0]?.note).toContain("variant=v-xl");
     expect(bridge.ledgers[0]?.quantity).toBe(-1);
-    // Yayın her aktif varyantı kendi SKU'suyla gönderir: S ve XL = 2 satır.
+    // Yayın her aktif varyantı kendi SKU’suyla gönderir: S ve XL = 2 satır.
     expect(urls).toHaveLength(2);
     expect(urls.every((url) => url.includes("hepsiburada.com"))).toBe(true);
     expect(marks.find((row) => row.id === "n11")?.outcome.status).toBe("PENDING_CREDENTIALS");
@@ -327,7 +327,7 @@ describe("kanal webhook stok köprüsü", () => {
     expect(marks.some((row) => row.id === "amz")).toBe(false);
   });
 
-  it("barkod SKU'dan önce gelir; barkod yoksa SKU varyantı çözer", async () => {
+  it("barkod SKU’dan önce gelir; barkod yoksa SKU varyantı çözer", async () => {
     const product = sizeProduct();
     // Barkodu karışık kart: SKU S bedeni gösterir, barkod XL'i işaret eder.
     const bridge = createBridge(product);
@@ -506,7 +506,7 @@ describe("kanal webhook stok köprüsü", () => {
 
   it("satılan beden hiç eşleşmezse stok yazılmaz; 422 döner", async () => {
     const bridge = createBridge(sizeProduct());
-    // Ürün SKU'su çok varyantlı kartta tek başına bedeni belirlemez: dağıtım uydurulmaz.
+    // Ürün SKU’su çok varyantlı kartta tek başına bedeni belirlemez: dağıtım uydurulmaz.
     const result = await bridge.commit({
       storeId: "store-1",
       actorUserId: "user-1",
@@ -554,7 +554,7 @@ describe("kanal webhook stok köprüsü", () => {
     expect(new AmazonAdapter().kind).toBe("AMAZON");
   });
 
-  it("P0.2/A3 — yayın her aktif varyantın kendi SKU'su ve satılabilir stoğuyla gider", async () => {
+  it("P0.2/A3 — yayın her aktif varyantın kendi SKU’su ve satılabilir stoğuyla gider", async () => {
     const bodies: Array<Record<string, unknown>> = [];
     const outcomes = await broadcastStockToChannels("prod-4", null, {
       loadProduct: async () => ({

@@ -60,7 +60,7 @@ describe("resolveNextBestAction", () => {
         openJobsPosted: 2,
       },
     });
-    // Freelancer yüzeyi kilitli; açık ilan "split" işine dönüşmez ve Tezgâh'ın
+    // Freelancer yüzeyi kilitli; açık ilan "split" işine dönüşmez ve Tezgâh’ın
     // önüne geçmez. İlanı olan kullanıcı artık "yeni" değildir → hibe odası.
     expect(action.kind).toBe("default");
     expect(action.room).toBe("academy");
@@ -115,7 +115,7 @@ describe("resolveNextBestAction", () => {
     expect(incomplete).toEqual({ kind: "career_visa", href: "/career", room: "career" });
   });
 
-  it("satın alınmış eğitim kapalı Akademi yerine Tezgâh'a iner", () => {
+  it("satın alınmış eğitim kapalı Akademi yerine Tezgâh’a iner", () => {
     const resume = resolveNextBestAction({
       ...EMPTY_DASHBOARD_PULSE,
       academy: {

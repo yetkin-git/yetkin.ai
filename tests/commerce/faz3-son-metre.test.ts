@@ -99,7 +99,7 @@ describe("P0.6 — günlük kâr özeti bildirimi", () => {
     const mail = read("lib/kernel/notice/mail.ts");
     expect(mail).toContain('case "commerce_daily_brief"');
     expect(mail).toContain("commerceBriefMailBody");
-    expect(mail).toContain('return "/freelancer"');
+    expect(mail).toContain('isFreelancerPublicSurfaceLocked() ? "/dashboard" : "/freelancer"');
     // Sen aksı: "sizin" yok.
     expect(NOTICE_SEN.commerceDailyBrief.subject.length).toBeGreaterThan(3);
     expect(read("lib/copy/sen-voice/notice.ts")).not.toContain("hesabınız");

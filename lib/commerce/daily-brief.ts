@@ -682,7 +682,7 @@ function buildActions(briefId: string, storeId: string, payload: BriefPayload) {
       variantId: payload.lossSkus[0]?.variantId ?? payload.thinSkus[0]?.variantId ?? null,
       paramsJson: JSON.stringify({ suggestPropose: true }),
       expectedGainMinor: Math.max(0, ...payload.lossSkus.slice(0, 2).map((row) => Math.abs(row.netMinor))),
-      rationale: "Zarar/ince marjlı SKU'lar için barem kırıcı paket tara.",
+      rationale: "Zarar/ince marjlı SKU’lar için barem kırıcı paket tara.",
     });
   }
 

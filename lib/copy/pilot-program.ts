@@ -16,9 +16,18 @@ export const PILOT_HEADLINE =
   "Erken erişim: ücretsiz kurulum ve kârlılık analizi" as const;
 
 export const PILOT_BODY =
-  "Erken erişim dönemi: kurulum ve ilk destek doğrudan ekipten. Başvuru formu konu ve mesajı hazır açar; mağaza bağlantını ve pazaryerini yazman yeterli. İkinci kanal olarak WhatsApp'tan da hazır mesajla yazabilirsin." as const;
+  "Erken erişim dönemi: Trendyol, Hepsiburada, Amazon TR veya N11’den bir mağazanın kurulumunu birlikte açarız; ilk 20 ürünün net kâr ve başabaş analizini ücretsiz çıkarırız. Başvuruna genelde 1 iş günü içinde döneriz; uygunsa ilk kurulum görüşmesini 3 iş günü içinde planlamayı hedefleriz. Karşılığında iki kısa geri bildirim görüşmesi ve zorlandığın adımlar hakkında yazılı not bekleriz. Adını veya mağazanı referans olarak yalnız ayrıca izin verirsen kullanırız." as const;
 
 export const PILOT_CONTACT_SUBJECT = "PILOT | Erken Erişim Pilot Başvurusu" as const;
+
+/** Pilot formu konu satırından tanınır; kullanıcı mesajı serbest metin olarak loglanmaz. */
+export function isPilotContactSubject(subject: string): boolean {
+  const normalized = subject.trim().toLocaleLowerCase("tr-TR");
+  return (
+    normalized === PILOT_CONTACT_SUBJECT.toLocaleLowerCase("tr-TR") ||
+    normalized.startsWith("pilot |")
+  );
+}
 
 export const PILOT_CONTACT_MESSAGE =
   "Merhaba, erken erişim pilot programına başvurmak istiyorum. Mağazam: " as const;

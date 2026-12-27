@@ -18,6 +18,7 @@ import {
 import { jsonFail, jsonFromUnknown, jsonOk } from "@/lib/kernel/http/json";
 import { resolveRequestId } from "@/lib/kernel/http/request-id";
 import { getPrisma } from "@/lib/kernel/db";
+import { sendPublicLeadResultMail } from "@/lib/kernel/public-lead-mail";
 
 export const auth = "public" as const;
 
@@ -68,13 +69,16 @@ export async function POST(request: Request): Promise<Response> {
         : {};
 
     if (hasHoneypot(body)) {
+      const honeypotSource = isPublicLeadSource(clip(body.source, 40)) ? clip(body.source, 40) : "newsletter";
       return jsonOk(
         {
           received: true,
           duplicate: false,
+          emailStatus: "not_sent",
           lead: {
             id: fakePublicLeadId(),
             status: "NEW",
+            source: honeypotSource,
           },
         },
         200,
@@ -148,13 +152,26 @@ export async function POST(request: Request): Promise<Response> {
       return { duplicate: false as const, lead: created };
     });
 
+    // Posta gönderimi DB transaction'ının dışında kalır; SMTP/Resend hatası lead
+    // kaydını geri almaz. Durum yanıtta açıkça döner, arayüz vaat üretmez.
+    const emailStatus = result.duplicate
+      ? ("not_sent" as const)
+      : await sendPublicLeadResultMail({
+          to: email,
+          source,
+          context: sanitizedContext.value as Record<string, string | number | boolean | null>,
+          requestId,
+        });
+
     return jsonOk(
       {
         received: true,
         duplicate: result.duplicate,
+        emailStatus,
         lead: {
           id: result.lead.id,
           status: result.lead.status,
+          source,
         },
       },
       200,

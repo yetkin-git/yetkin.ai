@@ -833,7 +833,7 @@ export function ProfitEnginesPanel({ view }: { view: OsCockpitView }) {
             {bundles.map((row) => (
               <li key={row.id} className="rounded-xl border border-[var(--border)] p-3 text-sm">
                 <p className="font-semibold">
-                  {row.type === "THREE" ? "3'lü set" : "2'li set"} · {formatTryMinor(row.suggestedPriceMinor)}
+                  {row.type === "THREE" ? "3’lü set" : "2’li set"} · {formatTryMinor(row.suggestedPriceMinor)}
                 </p>
                 <p className="mt-1 text-xs text-[var(--muted)]">{row.rationale}</p>
                 <p className="mt-1 text-xs">

@@ -28,11 +28,12 @@ export type PublicLeadBoardResult =
       total: number;
       status: PublicLeadStatusFilter;
       source: PublicLeadSourceFilter;
+      query: string;
     };
 
 export async function loadPublicLeadBoard(
   actor: SuperAdminActor,
-  input?: { page?: number; status?: PublicLeadStatusFilter; source?: PublicLeadSourceFilter },
+  input?: { page?: number; status?: PublicLeadStatusFilter; source?: PublicLeadSourceFilter; query?: string },
 ): Promise<PublicLeadBoardResult> {
   if (!isSupabaseUserId(actor.id) || !isSuperAdminActor(actor)) {
     return { access: "forbidden" };
@@ -40,10 +41,12 @@ export async function loadPublicLeadBoard(
   const page = Math.max(1, Math.floor(input?.page ?? 1));
   const status = input?.status ?? "ALL";
   const source = input?.source ?? "ALL";
+  const query = (input?.query ?? "").trim().slice(0, 160);
   try {
     const where = {
       ...(status === "ALL" ? {} : { status }),
       ...(source === "ALL" ? {} : { source }),
+      ...(query ? { email: { contains: query, mode: "insensitive" as const } } : {}),
     };
     const prisma = getPrisma();
     const [total, rows] = await Promise.all([
@@ -71,6 +74,7 @@ export async function loadPublicLeadBoard(
       total,
       status,
       source,
+      query,
       rows: rows.flatMap((row) =>
         isPublicLeadSource(row.source) && isPublicLeadStatus(row.status)
           ? [

@@ -30,7 +30,6 @@ const GUEST_TRIAL_HOOKS = new Set<string>(JUNIOR_GUEST_TRIAL_HOOKS);
 const STORAGE_HEADS = [
   "yetkin.junior.lesson-progress.v1",
   "yetkin.junior.micro.v1",
-  "yetkin.young.micro.v1",
 ] as const;
 
 const REKEY_FLAG = "yetkin.junior.mat-meb-rekey.v1";

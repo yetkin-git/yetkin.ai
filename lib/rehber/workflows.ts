@@ -101,7 +101,13 @@ export const WORKFLOW_CHAIN: readonly WorkflowModuleId[] = [
  * Kayıt istemeden denenebilen açık araçlar.
  * Adım kartında "Ücretsiz Dene (Kayıt Gerekmez)" bağı yalnız bunlar için basılır.
  */
-const OPEN_GUEST_TRY_PATHS = new Set(["/tezgah", "/tetkik", "/pazaryeri-kar-hesaplama"]);
+const OPEN_GUEST_TRY_PATHS = new Set([
+  "/tezgah",
+  "/tetkik",
+  "/pazaryeri-kar-hesaplama",
+  "/sanal-pos-komisyon-hesaplama",
+  "/kargo-desi-hesaplama",
+]);
 
 export function isOpenGuestTryPath(href: string): boolean {
   return OPEN_GUEST_TRY_PATHS.has(href);

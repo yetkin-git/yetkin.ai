@@ -22,7 +22,7 @@ const ABOUT_HERO_DESCRIPTION =
 
 export default function AboutPage() {
   return (
-    <main className="relative mx-auto max-w-3xl px-6 pb-20 pt-16">
+    <div className="relative mx-auto max-w-3xl px-6 pb-20 pt-16">
       <div className="relative space-y-6">
         <PublicHero
           eyebrow={LEGAL_ABOUT_TITLE}
@@ -101,6 +101,6 @@ export default function AboutPage() {
         </div>
         <LegalEntityColophon />
       </div>
-    </main>
+    </div>
   );
 }

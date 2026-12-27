@@ -144,10 +144,10 @@ describe("Auth redirect sicili", () => {
    * B-03 (Tedavi) — kayıt sonrası ilk değer anı.
    *
    * Giriş yapan mevcut kullanıcı kokpite döner; **yeni** kullanıcı (kayıt
-   * doğrulaması) Tezgâh'ta ilk çıktısını üretmeye iner. Özel `next` hedefi
+   * doğrulaması) Tezgâh’ta ilk çıktısını üretmeye iner. Özel `next` hedefi
    * verilmişse ona dokunulmaz ve açık yön allowlist'i değişmez.
    */
-  it("kayıt doğrulaması Tezgâh'a iner; giriş ve özel hedef korunur", () => {
+  it("kayıt doğrulaması Tezgâh’a iner; giriş ve özel hedef korunur", () => {
     expect(AUTH_CALLBACK_DEFAULT_NEXT).toBe("/dashboard");
     expect(AUTH_SIGNUP_FIRST_VALUE_NEXT).toBe("/tezgah");
 

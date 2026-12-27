@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { INPUT_SURFACE_CLASS } from "@/components/ui/input";
 import { PageHeader, RoomFrame } from "@/components/ui/page-header";
-import { pageMetadata } from "@/lib/copy/seo";
+import { DEFAULT_OG_IMAGE, pageMetadata } from "@/lib/copy/seo";
 import { KURUMSAL_JOB_VERTICALS } from "@/lib/sales/kurumsal-screening";
 import { listPublicOpenKurumsalJobs } from "@/lib/sales/kurumsal-screening-load";
 
@@ -15,6 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description:
       "Aktif kurumsal ilanları gör, pozisyon ve uzmanlığa göre filtrele. Puanı uygulamalı test belirler.",
     path: "/ilan",
+    image: DEFAULT_OG_IMAGE,
   } as const;
   try {
     const jobs = await listPublicOpenKurumsalJobs();

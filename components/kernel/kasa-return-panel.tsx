@@ -24,7 +24,7 @@ const KASA_RETURN_HREF = {
 
 /** Dönüş buton metni — satın alınan masaya tek tıkla geçiş. */
 const KASA_RETURN_LABEL = {
-  tezgah: "Tezgâh'a Dön",
+  tezgah: "Tezgâh’a Dön",
   sitelerim: "Sitelerime Dön",
   "e-ticaret": "E-Ticaret Paneline Geç",
   hibe: "Hibe Proje Dosyasına Geç",
@@ -48,6 +48,8 @@ export type KasaReturnPurchase = {
   merchantOid: string;
   valueMinor: number;
   currency: string;
+  /** GA4 ürün/SKU kimliği; masa adı değil. Sunucu ödeme niyetinden üretir. */
+  itemId?: string;
 };
 
 /**
@@ -104,15 +106,24 @@ export const PURCHASE_EMITTED_KEY = "yetkin:ga4:purchase-emitted";
 
 export function markPurchaseEmitted(merchantOid: string): boolean {
   const key = merchantOid.trim();
-  if (!key || typeof sessionStorage === "undefined") {
+  if (!key) {
+    return true;
+  }
+  let storage: Storage | undefined;
+  try {
+    storage = typeof sessionStorage === "undefined" ? undefined : sessionStorage;
+  } catch {
+    return true;
+  }
+  if (!storage) {
     return true;
   }
   try {
     const memoryKey = `${PURCHASE_EMITTED_KEY}:${key}`;
-    if (sessionStorage.getItem(memoryKey)) {
+    if (storage.getItem(memoryKey)) {
       return false;
     }
-    sessionStorage.setItem(memoryKey, "1");
+    storage.setItem(memoryKey, "1");
     return true;
   } catch {
     return true;
@@ -162,7 +173,7 @@ export function KasaReturnPanel({
     // (strict-mode çift çalıştırmada yönlendirme kaybolmasın).
     if (markPurchaseEmitted(purchase.merchantOid)) {
       trackPurchase({
-        itemId: resolved,
+        itemId: purchase.itemId ?? resolved,
         valueMinor: purchase.valueMinor,
         currency: purchase.currency,
         transactionId: purchase.merchantOid,

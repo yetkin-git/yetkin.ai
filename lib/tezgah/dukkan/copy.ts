@@ -19,7 +19,7 @@ export const DUKKAN_SCHEMA_FILENAME = "schema.jsonld" as const;
  * `basit`: tek sayfa iletişim vitrini. `standart`: paket, yorum ve SSS bölümleri.
  * `kurumsal`: çok bölümlü kurumsal yapı, SEO meta ve Schema (JSON-LD) paketi.
  *
- * Ad "Kurumsal"dır; "Pro" değildir. "Pro" Tezgâh'ın 30 günlük erişim paketinin adıdır
+ * Ad "Kurumsal"dır; "Pro" değildir. "Pro" Tezgâh’ın 30 günlük erişim paketinin adıdır
  * ve site seviyesiyle ilgisi yoktur (terim çakışması bilinçli olarak kaldırıldı).
  */
 export const DUKKAN_LEVELS = [

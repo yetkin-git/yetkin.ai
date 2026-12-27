@@ -68,6 +68,7 @@ describe("dashboard kokpit kompozisyonu", () => {
     expect(pulse).toContain("Henüz yüklenemedi");
     expect(pulse).toContain("unavailableHint");
     expect(freelancer).toContain("MARKETPLACE_SPLIT_LIVE");
+    expect(freelancer).toContain("isFreelancerPublicSurfaceLocked");
     expect(freelancer).toContain("freelancerEscrowInactive");
     expect(freelancer).toContain("freelancerOpen");
     expect(freelancer).toContain("freelancerActive");

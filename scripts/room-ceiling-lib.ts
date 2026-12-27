@@ -31,7 +31,6 @@ export const LIB_SHARED_TOP_DIRS = [
  * Akademi kayıt defterinde kartı yoktur. Eski harçlık odası arşivde kalır.
  * YetkinHibe (`yetkinhibe`): kapalı müstakil oda. lib/yetkinhibe hibe motoru çekirdeğidir; kamu vitrini ve nav'da yoktur.
  */
-// Young'un lib/ oturağı yoktur. Kapı kayıt, DRON_YOUNG_OPEN ve app/young/page.tsx kabuğudur.
 export const CLOSED_PILOT_LIB_DIRS = ["junior", "yetkinhibe"] as const;
 
 /**

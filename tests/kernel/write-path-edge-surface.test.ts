@@ -79,7 +79,8 @@ describe("dikey yazma kenar yüzeyi", () => {
     // Akademi oynatıcısı arşivde; oturum kalkanı oradaki kopyada da bağlar.
     expect(readSrc("archived/academy/app/[slug]/oyna/page.tsx")).toContain("requirePageSession");
     const csp = readSrc("lib/kernel/security/edge-guard.ts");
-    expect(csp).toContain("frame-src https://www.paytr.com https://*.paytr.com https://*.bkm.com.tr https:");
+    expect(csp).toContain("edgeCspFrameSrcDirective(pathname)");
+    expect(csp).toContain("EDGE_CSP_FRAME_SRC_BASE");
     expect(csp).toContain("style-src 'self' 'unsafe-inline'");
     expect(csp).not.toContain("style-src 'self' 'nonce-");
   });

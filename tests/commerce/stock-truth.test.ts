@@ -49,7 +49,7 @@ describe("stock-sync yardımcıları", () => {
     expect(sumVariantOnHand([])).toBe(0);
   });
 
-  it("effectiveSku ürün SKU'su boşsa ilk dolu varyant SKU'sunu seçer", () => {
+  it("effectiveSku ürün SKU’su boşsa ilk dolu varyant SKU’sunu seçer", () => {
     expect(effectiveSku(" KUPA ", [{ sku: "X" }])).toBe("KUPA");
     expect(effectiveSku("", [{ sku: " " }, { sku: "KUPA-2" }])).toBe("KUPA-2");
     expect(effectiveSku("", [])).toBe("");

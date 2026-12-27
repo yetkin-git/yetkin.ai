@@ -1,6 +1,14 @@
 import { YETKIN_BRAND } from "@/lib/copy/brand";
 import { ANASAYFA_ENTER_CTA } from "@/lib/copy/platform-discovery";
-import { TRIAL_BADGE, TRIAL_HONESTY_LINE, TRIAL_PLAN_NOTE } from "@/lib/pricing/trial-copy";
+import {
+  TRIAL_BADGE,
+  TRIAL_HONESTY_LINE,
+  TRIAL_PERIOD_DAYS,
+  TRIAL_VERIFY_AMOUNT_LABEL,
+} from "@/lib/pricing/trial-copy";
+import { COMMERCE_PLANS } from "@/lib/commerce/plan-gates";
+import { formatMinorCompact } from "@/lib/kernel/money/format";
+import { SETTLEMENT_CURRENCY } from "@/lib/kernel/money/currency";
 
 /**
  * Ana sayfa ürün vitrini kimlikleri — sayı iddiasının tek kaynağı.
@@ -36,6 +44,19 @@ const HIBE_AGENCY_SECTION_ID = "hibe-ajans-paketi" as const;
 /** Panel ajans masası — `mod=agency` sekme yokken ajans sekmesini açar. */
 const HIBE_AGENCY_PANEL_HREF = "/panel/hibe?mod=agency" as const;
 
+/** Hero mikro-metni fiyatları koddan üretir; üç plan tutarı elle kopyalanmaz. */
+const COMMERCE_RENEWAL_PRICE_SERIES = COMMERCE_PLANS.map((plan) =>
+  formatMinorCompact(plan.listPriceMinor, SETTLEMENT_CURRENCY),
+).join("/");
+
+export const HOME_PRIMARY_TRIAL_NOTE =
+  TRIAL_VERIFY_AMOUNT_LABEL.replace(",00", "") +
+  " kart doğrulama · VKN/TCKN · " +
+  String(TRIAL_PERIOD_DAYS) +
+  " gün sonra " +
+  COMMERCE_RENEWAL_PRICE_SERIES +
+  " · tek tıkla iptal";
+
 /** Rail SEN aksı — kamu yüzeyi (iniş, hata, 404). Müze sen-voice kopyalanmaz. */
 export const PUBLIC_SEN = {
   home: {
@@ -70,7 +91,7 @@ export const PUBLIC_SEN = {
     /** Hero sağ vitrin kartı: rozet + her aksiyon için tek satırlık açıklama. */
     showcaseBadge: "Yetkin Commerce",
     showcaseKicker: TRIAL_BADGE,
-    primaryTrialNote: TRIAL_PLAN_NOTE,
+    primaryTrialNote: HOME_PRIMARY_TRIAL_NOTE,
     primaryHint: "Fiyatı ve koşulları planlar bölümünde görürsün.",
     buildHint: "Adım adım kurulum ve kullanım akışı.",
     tezgahHubHref: TEZGAH_HUB_HREF,
@@ -168,7 +189,7 @@ export const PUBLIC_SEN = {
         note: "Kayıtsız dene",
         body: "Ürün açıklaması ve reklam metni tek formdan çıkar.",
         href: TEZGAH_HUB_HREF,
-        cta: "Tezgâh'ı aç",
+        cta: "Tezgâh’ı aç",
       },
       {
         title: "Hibe Uygunluğumu Kontrol Et",

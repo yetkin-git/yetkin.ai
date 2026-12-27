@@ -165,6 +165,20 @@ describe("Commerce checkout confirmed offer", () => {
     expect(mocks.reserveTrial).not.toHaveBeenCalled();
   });
 
+  it("blocks a new checkout when the catalog row is closed", async () => {
+    mocks.findTrial.mockResolvedValue(CONSUMED);
+    mocks.findActiveEntry.mockResolvedValue(null);
+    const response = await request(PAID_REQUEST);
+    expect(response.status).toBe(409);
+    expect(readRefreshedCommerceOffer(response.headers)).toMatchObject({
+      trial: false,
+      initialAmountMinor: PRICE,
+      renewalAmountMinor: PRICE,
+      blockedReason: "catalog_closed",
+    });
+    assertNoPayment();
+  });
+
   it("rejects a stale initial paid price", async () => {
     mocks.findTrial.mockResolvedValue(CONSUMED);
     const stale = await request({ ...PAID_REQUEST, expectedInitialAmountMinor: PRICE - 100 });

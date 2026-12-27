@@ -4,7 +4,7 @@ import { HibeVitrineContextualBridges } from "@/components/kernel/contextual-bri
 import { JsonLd } from "@/components/seo/json-ld";
 import { LinkButton } from "@/components/ui/link-button";
 import { PageHeader } from "@/components/ui/page-header";
-import { faqPageJsonLd, jsonLdDocument, pricingProductJsonLd } from "@/lib/copy/json-ld";
+import { jsonLdDocument, pricingProductJsonLd } from "@/lib/copy/json-ld";
 import { PUBLIC_GRANT_PROGRAM_LIST } from "@/lib/copy/grant-programs";
 import { PAGE_SEO, pageMetadata } from "@/lib/copy/seo";
 import { PUBLIC_SEN } from "@/lib/copy/sen-voice/public";
@@ -59,8 +59,7 @@ export default async function HibeVitrinePage({
   if (vitrine?.grantDossier.honesty === "live") {
     priceLabel = vitrine.grantDossier.priceLabel;
     /**
-     * H7: katalogda canlı fiyat varsa `Product`/`Offer` şeması basılır. Tek
-     * seferlik dijital teslim olduğu için `monthly` **false** (B5 ile aynı kural).
+     * H7: katalogda canlı fiyat varsa `Product`/`Offer` şeması basılır.
      * Tutar yoksa şema basılmaz — Google'a "fiyatı var" demek dürüstlük ilkesini bozar.
      */
     const dossierNode = pricingProductJsonLd({
@@ -69,7 +68,6 @@ export default async function HibeVitrinePage({
       description: vitrine.grantDossier.summary,
       priceMajor: priceMajorOf(vitrine.grantDossier.amountMinor),
       path: PAGE_SEO.hibe.path,
-      monthly: false,
     });
     if (dossierNode) {
       productNodes.push(dossierNode);
@@ -87,7 +85,6 @@ export default async function HibeVitrinePage({
       description: vitrine.grantAgency.summary,
       priceMajor: priceMajorOf(vitrine.grantAgency.amountMinor),
       path: PAGE_SEO.hibe.path,
-      monthly: false,
     });
     if (agencyNode) {
       productNodes.push(agencyNode);
@@ -96,7 +93,7 @@ export default async function HibeVitrinePage({
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-8 px-4 py-8 sm:px-6">
-      <JsonLd data={jsonLdDocument([...productNodes, faqPageJsonLd(FAQ)])} />
+      <JsonLd data={jsonLdDocument(productNodes)} />
       <PageHeader
         eyebrow="YetkinHibe"
         title="İşletmen için açık hibe çağrılarını tara"

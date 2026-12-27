@@ -12,7 +12,7 @@ export type BroadcastChannel = {
   apiKey: string | null;
 };
 
-/** Yayın için varyant görünümü. Her varyant kendi SKU'su ve stoğuyla gider. */
+/** Yayın için varyant görünümü. Her varyant kendi SKU’su ve stoğuyla gider. */
 export type BroadcastVariant = {
   id?: string;
   sku: string;
@@ -40,7 +40,7 @@ export type BroadcastDeps = {
   loadRemoteBarcode?: (storeId: string, channel: OsChannelKind, variantId: string) => Promise<string | null>;
 };
 
-/** Kanala gidecek satır: varyant SKU'su + **o varyantın** satılabilir adedi. */
+/** Kanala gidecek satır: varyant SKU’su + **o varyantın** satılabilir adedi. */
 export type BroadcastLine = {
   sku: string;
   quantity: number;
@@ -71,9 +71,9 @@ export function resolveMarketplaceCode(input: {
 /**
  * Yayın satırları.
  *
- * Her aktif varyant kendi SKU'su ve kendi satılabilir adediyle gider (`onHand − güvenlik payı`).
- * Tek bir SKU'ya ürün toplamını yazmak, çok bedenli üründe pazaryerinde yanlış bedeni
- * şişirir. SKU'su boş varyant atlanır; hiç aktif varyant yoksa ürün alanlarına düşülür.
+ * Her aktif varyant kendi SKU’su ve kendi satılabilir adediyle gider (`onHand − güvenlik payı`).
+ * Tek bir SKU’ya ürün toplamını yazmak, çok bedenli üründe pazaryerinde yanlış bedeni
+ * şişirir. SKU’su boş varyant atlanır; hiç aktif varyant yoksa ürün alanlarına düşülür.
  */
 export function broadcastLines(product: BroadcastProduct): BroadcastLine[] {
   const variants = product.variants ?? [];

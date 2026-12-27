@@ -8,6 +8,7 @@ import { IconCheck, IconShield } from "@/components/ui/icons";
 import { cn } from "@/components/ui/cn";
 import { JsonLd } from "@/components/seo/json-ld";
 import { GuestCheckoutReturnSignal } from "@/components/tezgah/guest-return-signal";
+import { CommercePanelPreviewStrip } from "@/components/commerce/panel-preview-strip";
 import { buttonClassName } from "@/components/ui/button";
 import { breadcrumbListJsonLd, jsonLdDocument, productsJsonLd } from "@/lib/copy/json-ld";
 import { PAGE_SEO, pageMetadata } from "@/lib/copy/seo";
@@ -70,10 +71,10 @@ const PRICING_DECISION_LINKS = [
 ] as const;
 
 const COMMERCE_PLAN_BOUNDARY_NOTE =
-  "Başlangıç 1 pazaryeri içindir. Trendyol, Hepsiburada, Amazon TR ve N11'in tamamı Büyüme ve üzerindedir.";
+  "Başlangıç 1 pazaryeri içindir. Trendyol, Hepsiburada, Amazon TR ve N11’in tamamı Büyüme ve üzerindedir.";
 
 /** Katalog satırı henüz canlı değilken soğuk "Yakında" yerine sıcak dönüş yolu (K2). */
-const PLANNED_SOFT_CTA = "Ücretsiz hesabı aç, Tezgâh'ı hemen dene" as const;
+const PLANNED_SOFT_CTA = "Ücretsiz hesabı aç, Tezgâh’ı hemen dene" as const;
 const PLANNED_SOFT_HREF = "/register?next=%2Ftezgah" as const;
 const PLANNED_CALLBACK_CTA = "Öncelikli aktivasyon için yaz" as const;
 const PLANNED_CALLBACK_HREF = "/iletisim" as const;
@@ -105,12 +106,18 @@ function plannedFallbackHref(item: PublicVitrineItem): Route {
   if (item.id === "kurumsal") {
     return "/kurumsal" as Route;
   }
+  if (item.id === "career:yetkincv-exam") {
+    return "/career#yetkincv" as Route;
+  }
   return PLANNED_SOFT_HREF as Route;
 }
 
 function plannedCtaLabel(item: PublicVitrineItem): string {
   if (item.id === "kurumsal") {
     return "Kurumsal teklife git";
+  }
+  if (item.id === "career:yetkincv-exam") {
+    return "Ücretsiz YetkinCV sınavına git";
   }
   return PLANNED_SOFT_CTA;
 }
@@ -597,6 +604,7 @@ export default async function PricingPage({
   const guestFailed = sonuc === "fail" || odeme === "misafir-fail";
   const guestVerified =
     !guestFailed && merchantOid ? await loadVerifiedGuestPurchase({ merchantOid }) : null;
+  const guestClaimMailSent = guestVerified?.claimMailSent === true;
   const guestPending =
     !guestFailed && !guestVerified && merchantOid ? merchantOid : null;
   const tezgahPro = (session || !vitrine.tezgahPro.href)
@@ -626,8 +634,6 @@ export default async function PricingPage({
         description: vitrine.tezgahPro.summary,
         priceMajor: priceMajorOf(vitrine.tezgahPro),
         path: PAGE_SEO.pricing.path,
-        // B5: Tezgâh Pro 30 günlük tek seferlik erişim — "aylık abonelik" değil.
-        monthly: false,
       },
       {
         id: creditPack.id,
@@ -635,7 +641,6 @@ export default async function PricingPage({
         description: creditPack.summary,
         priceMajor: priceMajorOf(creditPack),
         path: PAGE_SEO.pricing.path,
-        monthly: false,
       },
       ...hostedPlans.map((plan) => ({
         id: plan.id,
@@ -643,7 +648,6 @@ export default async function PricingPage({
         description: plan.summary,
         priceMajor: priceMajorOf(plan),
         path: PAGE_SEO.pricing.path,
-        monthly: false,
       })),
       ...vitrine.commercePlans.map((plan) => ({
         id: plan.id,
@@ -651,7 +655,6 @@ export default async function PricingPage({
         description: plan.summary,
         priceMajor: priceMajorOf(plan),
         path: PAGE_SEO.pricing.path,
-        monthly: true,
       })),
       {
         id: vitrine.grantDossier.id,
@@ -663,7 +666,7 @@ export default async function PricingPage({
     ],
   });
   return (
-    <main className="mx-auto w-full max-w-6xl px-6 pb-16 pt-10">
+    <div className="mx-auto w-full max-w-6xl px-6 pb-16 pt-10">
       <JsonLd
         data={jsonLdDocument([
           ...productNodes,
@@ -676,13 +679,34 @@ export default async function PricingPage({
       <PricingCheckoutTracker />
       {guestVerified ? (
         <div
-          className="mb-6 rounded-[var(--radius-card)] border border-emerald-300 bg-emerald-50/80 p-4"
+          className={cn(
+            "mb-6 rounded-[var(--radius-card)] border p-4",
+            guestClaimMailSent
+              ? "border-emerald-300 bg-emerald-50/80"
+              : "border-amber-300 bg-amber-50/80",
+          )}
           data-pricing-guest-ok=""
+          data-claim-mail-sent={guestClaimMailSent ? "1" : "0"}
           role="status"
         >
-          <p className="text-sm font-semibold leading-6 text-emerald-950">
-            Ödemen alındı! 30 günlük Tezgâh Pro aktivasyon bağlantısı e-posta adresine gönderildi.
-          </p>
+          {guestClaimMailSent ? (
+            <p className="text-sm font-semibold leading-6 text-emerald-950">
+              Ödemen alındı! 30 günlük Tezgâh Pro aktivasyon bağlantısı e-posta adresine gönderildi.
+            </p>
+          ) : (
+            <div className="text-sm leading-6 text-amber-950">
+              <p className="font-semibold">
+                Ödemen alındı; aktivasyon e-postası henüz doğrulanamadı.
+              </p>
+              <p className="mt-1">
+                Birkaç dakika içinde gelmezse spam klasörünü kontrol et veya{" "}
+                <Link href="/iletisim" className="font-semibold underline underline-offset-2">
+                  destekle iletişime geç
+                </Link>
+                .
+              </p>
+            </div>
+          )}
         </div>
       ) : null}
       {guestFailed ? (
@@ -701,6 +725,7 @@ export default async function PricingPage({
         <GuestCheckoutReturnSignal
           state={guestVerified ? "verified" : guestFailed ? "failed" : "pending"}
           merchantOid={merchantOid}
+          purchase={guestVerified ? { amountMinor: guestVerified.amountMinor, currencyCode: guestVerified.currencyCode } : null}
         />
       ) : null}
       <section className="relative overflow-hidden rounded-[var(--radius-card)] bg-gradient-to-br from-slate-50 via-blue-50/80 to-white px-6 py-8 ring-1 ring-blue-100">
@@ -794,16 +819,9 @@ export default async function PricingPage({
           >
             {COMMERCE_PLAN_BOUNDARY_NOTE}
           </p>
-          <ul
-            className="mt-4 grid items-stretch gap-x-6 gap-y-6 md:grid-cols-3"
-            data-pricing-commerce-plans=""
-          >
-            {vitrine.commercePlans.map((plan) => (
-              <li key={plan.id} className="contents">
-                <PlanCard item={plan} cta="Seçili e-ticaret planını incele" />
-              </li>
-            ))}
-          </ul>
+          <div className="mt-4">
+            <CommercePanelPreviewStrip compact />
+          </div>
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <LinkButton
               href={PUBLIC_SEN.eTicaret.profitAuditHref}
@@ -814,6 +832,16 @@ export default async function PricingPage({
               Ücretsiz kâr hesaplama aracıyla dene
             </LinkButton>
           </div>
+          <ul
+            className="mt-4 grid items-stretch gap-x-6 gap-y-6 md:grid-cols-3"
+            data-pricing-commerce-plans=""
+          >
+            {vitrine.commercePlans.map((plan) => (
+              <li key={plan.id} className="contents">
+                <PlanCard item={plan} cta="Seçili e-ticaret planını incele" />
+              </li>
+            ))}
+          </ul>
           <p className="mt-3 text-xs leading-5 text-[var(--muted)]" data-pricing-micro="grid">
             {TRIAL_CARD_MICRO}
           </p>
@@ -1009,13 +1037,22 @@ export default async function PricingPage({
           </h2>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">{PILOT_BODY}</p>
           <div className="mt-4 flex flex-wrap gap-2">
-            <a href={PILOT_CONTACT_HREF} className={buttonClassName("primary", "sm")}>
+            <a
+              href={PILOT_CONTACT_HREF}
+              className={buttonClassName("primary", "sm")}
+              data-sem-kind="pilot"
+              data-sem-surface="pricing_pilot"
+              data-sem-target="contact_form"
+            >
               {PILOT_CONTACT_CTA}
             </a>
             <a
               href={PILOT_WHATSAPP_HREF}
               className={buttonClassName("outline", "sm")}
               rel="noopener noreferrer"
+              data-sem-kind="whatsapp"
+              data-sem-surface="pricing_pilot"
+              data-sem-target="pilot_whatsapp"
             >
               {PILOT_WHATSAPP_CTA}
             </a>
@@ -1027,12 +1064,15 @@ export default async function PricingPage({
         <p className="text-xs leading-5 text-[var(--muted)]">{TRIAL_CARD_MICRO}</p>
         <p className="mt-1 text-xs leading-5 text-[var(--muted)]">
           Deneme hukuku, cayma istisnası ve iade koşulları{" "}
-          <Link href="/legal/mesafeli-satis" className="font-medium text-[var(--safir-deep)] hover:underline">
+          <Link
+              href="/legal/mesafeli-satis"
+              className="inline-flex min-h-11 items-center font-medium text-[var(--safir-deep)] hover:underline"
+            >
             Mesafeli Satış Sözleşmesi
           </Link>
           ’nde yazılıdır.
         </p>
       </section>
-    </main>
+    </div>
   );
 }

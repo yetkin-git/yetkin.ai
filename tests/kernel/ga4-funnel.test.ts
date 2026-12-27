@@ -12,6 +12,11 @@ import { COOKIE_CONSENT_COPY } from "@/lib/copy/legal-launch";
 import { markPurchaseEmitted } from "@/components/kernel/kasa-return-panel";
 import { buildPaytrMerchantBrowserReturnUrl } from "@/lib/kernel/payments/paytr/checkout";
 import { deskForPurpose } from "@/lib/kernel/payments/verified-purchase";
+import { emitGuestTezgahProPurchaseOnce } from "@/components/tezgah/guest-return-signal";
+import {
+  purchaseItemIdForPurpose,
+  TEZGAH_PRO_GA_ITEM_ID,
+} from "@/lib/kernel/telemetry/purchase-item";
 
 const ROOT = process.cwd();
 
@@ -148,9 +153,9 @@ describe("GA4 purchase — /cuzdan dönüşü davranış testi", () => {
     const { gtag } = fakeWindow();
     expect(markPurchaseEmitted("TZP0123456789AB")).toBe(true);
     expect(markPurchaseEmitted("TZP0123456789AB")).toBe(false);
-    trackPurchase({ itemId: "tezgah", transactionId: "TZP0123456789AB" });
+    trackPurchase({ itemId: TEZGAH_PRO_GA_ITEM_ID, transactionId: "TZP0123456789AB" });
     // Aynı transaction_id GA4 tarafında da tekilleşir (DEDUPE_MS içinde).
-    trackPurchase({ itemId: "tezgah", transactionId: "TZP0123456789AB" });
+    trackPurchase({ itemId: TEZGAH_PRO_GA_ITEM_ID, transactionId: "TZP0123456789AB" });
     expect(gtag).toHaveBeenCalledTimes(1);
     expect(gtag.mock.calls[0]?.[1]).toBe("purchase");
     const params = gtag.mock.calls[0]?.[2] as {
@@ -158,21 +163,21 @@ describe("GA4 purchase — /cuzdan dönüşü davranış testi", () => {
       transaction_id?: string;
       items?: Array<{ item_id?: string }>;
     };
-    expect(params.item_id).toBe("tezgah");
+    expect(params.item_id).toBe(TEZGAH_PRO_GA_ITEM_ID);
     expect(params.transaction_id).toBe("TZP0123456789AB");
-    expect(params.items?.[0]?.item_id).toBe("tezgah");
+    expect(params.items?.[0]?.item_id).toBe(TEZGAH_PRO_GA_ITEM_ID);
   });
 
   it("masa başına farklı merchant_oid ayrı dönüşüm üretir", () => {
     vi.stubEnv("NEXT_PUBLIC_GA_ID", "G-ABCDE123");
     const { gtag } = fakeWindow();
     expect(markPurchaseEmitted("TZC0000000000001")).toBe(true);
-    trackPurchase({ itemId: "e-ticaret", valueMinor: 149_000, transactionId: "TZC0000000000001" });
+    trackPurchase({ itemId: "commerce:growth", valueMinor: 149_000, transactionId: "TZC0000000000001" });
     expect(markPurchaseEmitted("TZC0000000000002")).toBe(true);
-    trackPurchase({ itemId: "tezgah", valueMinor: 59_000, transactionId: "TZC0000000000002" });
+    trackPurchase({ itemId: TEZGAH_PRO_GA_ITEM_ID, valueMinor: 59_000, transactionId: "TZC0000000000002" });
     expect(gtag).toHaveBeenCalledTimes(2);
     const rows = gtag.mock.calls.map((call) => call[2] as { item_id?: string; value?: number });
-    expect(rows.map((row) => row.item_id)).toEqual(["e-ticaret", "tezgah"]);
+    expect(rows.map((row) => row.item_id)).toEqual(["commerce:growth", TEZGAH_PRO_GA_ITEM_ID]);
     expect(rows.map((row) => row.value)).toEqual([1490, 590]);
   });
 
@@ -181,11 +186,33 @@ describe("GA4 purchase — /cuzdan dönüşü davranış testi", () => {
     expect(markPurchaseEmitted("TZP0123456789AB")).toBe(true);
   });
 
+  it("depolama erişimi hata fırlattığında purchase akışını kırmaz", () => {
+    const globalWithStorage = globalThis as { sessionStorage?: unknown };
+    const previous = Object.getOwnPropertyDescriptor(globalThis, "sessionStorage");
+    Object.defineProperty(globalThis, "sessionStorage", {
+      configurable: true,
+      get() {
+        throw new Error("storage denied");
+      },
+    });
+    try {
+      expect(markPurchaseEmitted("TZP0123456789AB")).toBe(true);
+    } finally {
+      if (previous) {
+        Object.defineProperty(globalThis, "sessionStorage", previous);
+      } else {
+        delete globalWithStorage.sessionStorage;
+      }
+    }
+  });
+
   it("/cuzdan sayfası doğrulanmış ödemeyi purchase'a bağlar; ham `sonuc=ok` yetmez", () => {
     const page = readSrc("app/(kernel)/cuzdan/page.tsx");
     expect(page).toContain("CuzdanReturnSignal");
     expect(page).toContain("loadVerifiedPurchase");
     expect(page).toContain("deskForPurpose");
+    expect(page).toContain("purchaseItemIdForPurpose");
+    expect(page).toContain("itemId: purchaseItemIdForPurpose");
     expect(page).toContain("pendingMerchantOid");
     const signal = readSrc("components/kernel/cuzdan-return-signal.tsx");
     expect(signal).toContain("trackPurchase");
@@ -203,7 +230,7 @@ describe("GA4 purchase — /cuzdan dönüşü davranış testi", () => {
     }
     expect(signal).toContain('career: "/career"');
     expect(signal).toContain("YetkinCV Kartıma Dön");
-    expect(signal).toContain("Tezgâh'a Dön");
+    expect(signal).toContain("Tezgâh’a Dön");
     expect(signal).toContain("Sitelerime Dön");
     expect(signal).toContain("creditsWallet");
     expect(signal).toContain("Satın aldığın paket hesabına tanımlandı.");
@@ -213,6 +240,24 @@ describe("GA4 purchase — /cuzdan dönüşü davranış testi", () => {
     expect(readSrc("app/(kernel)/cuzdan/page.tsx")).toContain("PROFILE_BILLING_SURFACE_HREF");
     expect(readSrc("app/(kernel)/cuzdan/page.tsx")).toContain("loadWalletRecentOrders");
     expect(readSrc("app/(kernel)/cuzdan/page.tsx")).toContain("isWalletTopUpPurpose");
+  });
+
+  it("ürün ve niyet eşlemesi: purchase item_id masa adı değil SKU/ürün kimliğidir", () => {
+    expect(purchaseItemIdForPurpose("commerce-license:starter", "e-ticaret")).toBe("commerce:starter");
+    expect(purchaseItemIdForPurpose("commerce-license:growth", "e-ticaret")).toBe("commerce:growth");
+    expect(purchaseItemIdForPurpose("commerce-license:scale", "e-ticaret")).toBe("commerce:scale");
+    expect(purchaseItemIdForPurpose("commerce-license:monthly", "e-ticaret")).toBe("commerce:monthly");
+    expect(purchaseItemIdForPurpose("tezgah-license:pro", "tezgah")).toBe("tezgah:pro");
+    expect(purchaseItemIdForPurpose("TEZGAH_PRO", "tezgah")).toBe("tezgah:pro");
+    expect(purchaseItemIdForPurpose("tezgah-credit:pack", "tezgah")).toBe("tezgah:credit-pack");
+    expect(purchaseItemIdForPurpose("grant-dossier", "hibe")).toBe("tezgah:grant-dossier");
+    expect(purchaseItemIdForPurpose("hibe-agency", "hibe")).toBe("tezgah:hibe-agency");
+    expect(purchaseItemIdForPurpose("kurumsal-license:job-screening-pack", "kurumsal")).toBe("kurumsal:job-screening-pack");
+    expect(purchaseItemIdForPurpose("career-license:yetkincv-publication:" + "a".repeat(64), "career")).toBe("career:yetkincv-exam");
+    expect(purchaseItemIdForPurpose("hosted-site:standart:cksiteid1234567890abcd", "sitelerim")).toBe("tezgah:hosted-standart");
+    expect(purchaseItemIdForPurpose("junior-license:yearly", "junior")).toBe(JUNIOR_YEARLY_GA_ITEM_ID);
+    expect(purchaseItemIdForPurpose("wallet-top-up", "cuzdan")).toBe("wallet-top-up");
+    expect(purchaseItemIdForPurpose("WALLET_TOPUP", "cuzdan")).toBe("wallet-top-up");
   });
 
   it("masa ve niyet eşlemesi: ödeme emri niyeti → GA4 masa kimliği", () => {
@@ -232,6 +277,56 @@ describe("GA4 purchase — /cuzdan dönüşü davranış testi", () => {
     expect(deskForPurpose("career-license:yetkincv-publication")).toBe("career");
     expect(deskForPurpose("CAREER_PUBLICATION")).toBe("career");
     expect(deskForPurpose(null)).toBe("cuzdan");
+  });
+
+  it("misafir Tezgâh Pro purchase doğrulanmış dönüşte ürün kimliği ve transaction_id ile bir kez basılır", () => {
+    vi.stubEnv("NEXT_PUBLIC_GA_ID", "G-ABCDE123");
+    const { gtag } = fakeWindow();
+    expect(emitGuestTezgahProPurchaseOnce({
+      merchantOid: "TZGUEST0123456789",
+      amountMinor: 59_000,
+      currencyCode: "TRY",
+    })).toBe(true);
+    expect(emitGuestTezgahProPurchaseOnce({
+      merchantOid: "TZGUEST0123456789",
+      amountMinor: 59_000,
+      currencyCode: "TRY",
+    })).toBe(false);
+    expect(gtag).toHaveBeenCalledTimes(1);
+    expect(gtag.mock.calls[0]?.[1]).toBe("purchase");
+    const params = gtag.mock.calls[0]?.[2] as {
+      item_id?: string;
+      value?: number;
+      currency?: string;
+      transaction_id?: string;
+      items?: Array<{ item_id?: string; item_name?: string; price?: number }>;
+    };
+    expect(params.item_id).toBe(TEZGAH_PRO_GA_ITEM_ID);
+    expect(params.transaction_id).toBe("TZGUEST0123456789");
+    expect(params.value).toBe(590);
+    expect(params.currency).toBe("TRY");
+    expect(params.items?.[0]).toMatchObject({
+      item_id: TEZGAH_PRO_GA_ITEM_ID,
+      item_name: "Tezgâh Pro",
+      price: 590,
+    });
+  });
+
+  it("misafir purchase yüzeyi sunucu doğrulamasına bağlıdır; pending veya failed ölçülmez", () => {
+    const page = readSrc("app/(public)/fiyatlandirma/page.tsx");
+    expect(page).toContain("loadVerifiedGuestPurchase");
+    expect(page).toContain("purchase={guestVerified ?");
+    expect(page).toContain("amountMinor: guestVerified.amountMinor");
+    const verifier = readSrc("lib/kernel/payments/verified-purchase.ts");
+    expect(verifier).toContain("purpose: true");
+    expect(verifier).toContain("orderPurpose: true");
+    expect(verifier).toContain("PAYMENT_ORDER_PURPOSE.TEZGAH_PRO");
+    const signal = readSrc("components/tezgah/guest-return-signal.tsx");
+    expect(signal).toContain("TEZGAH_PRO_GA_ITEM_ID");
+    expect(signal).toContain("trackPurchase");
+    expect(signal).toContain("transactionId: input.merchantOid");
+    expect(signal).toContain('if (state !== "verified" || !merchantOid || purchaseAmountMinor == null || !purchaseCurrencyCode)');
+    expect(signal).toContain("markPurchaseEmitted");
   });
 
   it("açık yön / enjeksiyon: bozuk merchant_oid dönüş adresine yazılmaz", () => {

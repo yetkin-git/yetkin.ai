@@ -35,7 +35,9 @@ export type TezgahGenerateResult =
       tool: TezgahGenerateRequest["tool"];
       markdown: string;
       outputId: string | null;
-      /** 4.4: oturumlu kullanıcının ilk kalıcı çıktısı. Misafirde her zaman false. */
+      /** 4.4: oturumlu kullanıcının ilk kalıcı çıktısı. Misafirde her zaman false;
+       * misafir ilk üretimi kişiye bağlanamadığı için workbench'te istemci-içi
+       * `tezgah_guest_first_output` ile ölçülür. */
       firstOutput: boolean;
       remaining: number;
       limit: number;
@@ -224,7 +226,8 @@ export async function generateTezgahOutput(
     /**
      * 4.4 — aktivasyon sinyali. `true` yalnız oturumlu kullanıcının **ilk**
      * kalıcı Tezgâh çıktısında döner; istemci bunu `tezgah_first_output`
-     * olayına çevirir (`components/tezgah/workbench.tsx`).
+     * olayına çevirir. Misafir çıktısı kişiye bağlanamaz; misafir ilk üretimi
+     * aynı workbench'te `tezgah_guest_first_output` istemci olayıyla ölçülür.
      */
     firstOutput: recorded.firstForUser,
     remaining: slot.remaining,

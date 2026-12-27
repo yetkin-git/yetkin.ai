@@ -108,7 +108,7 @@ const EMPTY_MODULES: readonly EmptyModule[] = [
     category:
       "KATMAN 1.4 — Dijital Asistanlık ve Müşteri İletişim Otomasyonu (Pazarın En Çok Talep Ettiği Gelir Kapısı)",
     audience: [
-      "KOBİ'ye kurulum satacak freelancer adayları",
+      "KOBİ’ye kurulum satacak freelancer adayları",
       "Yeni mezunlar",
       "Ajans çalışanları",
       "Teknik meraklı işletme personeli",

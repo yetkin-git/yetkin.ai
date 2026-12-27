@@ -21,6 +21,8 @@ import {
   DEFENSE_PATTERNS,
   FAQ_REFUSAL_PREFIX,
   MAX_SENTENCE_WORDS,
+  TYPOGRAPHY_SPLIT_SUFFIXES,
+  TYPOGRAPHY_SUFFIX_TERMS,
   isToneAllowedPath,
 } from "../lib/copy/tone-contract";
 
@@ -29,6 +31,8 @@ const FILE_RE = /\.(ts|tsx)$/;
 const SCAN_DIRS = [
   "app/(public)",
   "app/(kernel)",
+  "app/layout.tsx",
+  "app/manifest.ts",
   "app/llms.txt",
   "components/tezgah",
   "components/hibe",
@@ -51,6 +55,19 @@ const TR = "A-Za-zÇĞİÖŞÜçğıöşü";
 
 const DEFENSE_RE = new RegExp(DEFENSE_PATTERNS.join("|"), "u");
 const FAQ_RE = new RegExp(`^\\s*${FAQ_REFUSAL_PREFIX.replace(".", "\\.")}`);
+
+const STRAIGHT_SUFFIX_TYPOGRAPHY_RE = new RegExp(
+  "(?:" + TYPOGRAPHY_SUFFIX_TERMS.map(escapeRegExp).join("|") + ")'[" + TR + "0-9]+|(?<![A-Za-z0-9])(?:2|3)'(?:li|lı|lu|lü)(?![" + TR + "0-9])",
+  "gu",
+);
+const SPLIT_SUFFIX_TYPOGRAPHY_RE = new RegExp(
+  "(?:" + TYPOGRAPHY_SPLIT_SUFFIXES.map(escapeRegExp).join("|") + ")(?![" + TR + "0-9])",
+  "gu",
+);
+
+function correctTypography(bad: string): string {
+  return bad.includes("'") ? bad.replace("'", "’") : bad.replace(" ", "’");
+}
 
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -163,11 +180,15 @@ function rel(file: string): string {
   return relative(ROOT, file).replace(/\\/g, "/");
 }
 
-function walk(dir: string): string[] {
-  if (!existsSync(dir)) return [];
+function walk(target: string): string[] {
+  if (!existsSync(target)) return [];
+  const targetStat = statSync(target);
+  if (targetStat.isFile()) {
+    return FILE_RE.test(target) && !target.endsWith(".d.ts") ? [target] : [];
+  }
   const files: string[] = [];
-  for (const entry of readdirSync(dir)) {
-    const fullPath = join(dir, entry);
+  for (const entry of readdirSync(target)) {
+    const fullPath = join(target, entry);
     const stat = statSync(fullPath);
     if (stat.isDirectory()) {
       if (entry === "node_modules" || entry === "yetkin_muze") continue;
@@ -205,16 +226,24 @@ function longSentences(text: string): string[] {
 const issues: string[] = [];
 const warnings: string[] = [];
 
-const files = SCAN_DIRS.flatMap((dir) => walk(join(ROOT, dir))).filter(
-  (file) => !isToneAllowedPath(rel(file)),
-);
+const files = SCAN_DIRS.flatMap((dir) => walk(join(ROOT, dir)));
 
 for (const file of files) {
   const path = rel(file);
   const source = readFileSync(file, "utf8");
+  const toneAllowed = isToneAllowedPath(path);
   for (const hit of extractTexts(source)) {
     if (hit.text.includes("</") || hit.text.includes("{/*") || hit.text.includes("className=")) continue;
     if (isMachineToken(hit.text)) continue;
+    if (path !== "lib/copy/tone-contract.ts") {
+      for (const found of hit.text.matchAll(STRAIGHT_SUFFIX_TYPOGRAPHY_RE)) {
+        issues.push(path + ":" + hit.line + " tipografi — `" + found[0] + "` yerine `" + correctTypography(found[0]) + "`");
+      }
+      for (const found of hit.text.matchAll(SPLIT_SUFFIX_TYPOGRAPHY_RE)) {
+        issues.push(path + ":" + hit.line + " tipografi — `" + found[0] + "` yerine `" + correctTypography(found[0]) + "`");
+      }
+    }
+    if (toneAllowed) continue;
     const routeSlug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(hit.text);
     const defense = DEFENSE_RE.exec(hit.text);
     DEFENSE_RE.lastIndex = 0;

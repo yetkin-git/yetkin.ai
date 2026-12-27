@@ -41,7 +41,7 @@ export function academySlugVerdict(rawSlug: string): AcademySlugVerdict {
   if (!slug) {
     return "missing";
   }
-  // Emekli vitrin SKU'ları 301 ile /academy'ye iner; 404 basmak yönlendirmeyi gölgeler.
+  // Emekli vitrin SKU’ları 301 ile /academy'ye iner; 404 basmak yönlendirmeyi gölgeler.
   if (isAcademyRetiredStorefrontSlug(slug)) {
     return "retired";
   }

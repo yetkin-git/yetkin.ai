@@ -22,7 +22,6 @@ import {
 import {
   breadcrumbListJsonLd,
   buildTalentDirectoryJsonLd,
-  faqPageJsonLd,
   jsonLdDocument,
 } from "@/lib/copy/json-ld";
 import { PAGE_SEO, pageMetadata } from "@/lib/copy/seo";
@@ -86,10 +85,9 @@ export default async function CareerVitrinPage({
         ]
       : [];
   return (
-    <main className="mx-auto w-full max-w-6xl px-6 pb-16 pt-10">
+    <div className="mx-auto w-full max-w-6xl px-6 pb-16 pt-10">
       <JsonLd
         data={jsonLdDocument([
-          faqPageJsonLd(DIRECTORY_FAQ),
           breadcrumbListJsonLd([
             { name: "Ana sayfa", path: "/" },
             { name: "Kariyer", path: "/career" },
@@ -233,6 +231,6 @@ export default async function CareerVitrinPage({
           </div>
         ))}
       </section>
-    </main>
+    </div>
   );
 }

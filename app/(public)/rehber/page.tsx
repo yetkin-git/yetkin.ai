@@ -11,7 +11,7 @@ import { getSession } from "@/lib/kernel/auth/session";
 import { PUBLIC_GUIDES, guidePath } from "@/lib/copy/guides";
 import { REHBER_NAV_LABEL } from "@/lib/copy/platform-discovery";
 import { PUBLIC_SEN } from "@/lib/copy/sen-voice/public";
-import { breadcrumbListJsonLd, faqPageJsonLd, jsonLdDocument } from "@/lib/copy/json-ld";
+import { breadcrumbListJsonLd, jsonLdDocument } from "@/lib/copy/json-ld";
 import { GUIDE_FAQ, PAGE_SEO, pageMetadata } from "@/lib/copy/seo";
 import { readWorkflowProgress } from "@/lib/rehber/progress";
 import {
@@ -56,10 +56,9 @@ export default async function GuidePage({
   const activeProgress = progress[active.id] ?? { completed: [], note: null };
 
   return (
-    <main className="relative mx-auto flex min-h-dvh w-full max-w-6xl flex-col bg-[radial-gradient(ellipse_at_top,rgba(37,99,235,0.08),transparent_46%)] px-6 pb-8 pt-12">
+    <div className="relative mx-auto flex min-h-dvh w-full max-w-6xl flex-col bg-[radial-gradient(ellipse_at_top,rgba(37,99,235,0.08),transparent_46%)] px-6 pb-8 pt-12">
       <JsonLd
         data={jsonLdDocument([
-          faqPageJsonLd(GUIDE_FAQ),
           breadcrumbListJsonLd([
             { name: "Ana sayfa", path: "/" },
             { name: "Rehber", path: PAGE_SEO.guide.path },
@@ -131,7 +130,7 @@ export default async function GuidePage({
           Dürüstlük notu
         </h2>
         <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
-          Bu sayfa kurulum sırasını ve gerçek ekranları gösterir; tutar veya sonuç vaat etmez.
+          Bu sayfa kurulum sırasını ve örnek ekran akışlarını gösterir; tutar veya sonuç vaat etmez.
         </p>
         <p className="mt-2 text-sm leading-6 text-[var(--muted)]" data-guide-faq-note="">
           <strong className="font-semibold text-[var(--foreground)]">Rehber ne işe yarar?</strong>{" "}
@@ -145,6 +144,6 @@ export default async function GuidePage({
       </section>
 
       <LandingFaq heading="Sık sorulanlar" items={GUIDE_FAQ} />
-    </main>
+    </div>
   );
 }

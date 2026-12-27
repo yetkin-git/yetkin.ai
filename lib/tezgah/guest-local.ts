@@ -7,6 +7,8 @@ import { clipFormSnapshot, readFormSnapshot } from "@/lib/tezgah/form-snapshot";
 
 const DRAFT_PREFIX = "tezgah:draft:";
 const OUTPUTS_KEY = "tezgah:guest-outputs";
+const GUEST_FIRST_OUTPUT_EVENT_KEY = "tezgah:guest-first-output-emitted";
+let memoryFirstOutputEmitted = false;
 export const MAX_GUEST_OUTPUTS = 6;
 const MAX_OUTPUTS = MAX_GUEST_OUTPUTS;
 const CONTENT_CAP = 80_000;
@@ -158,6 +160,37 @@ export function rememberGuestOutput(input: {
     // Temizlenemezse okuma localStorage'dan geldiği için zararsız.
   }
   return row;
+}
+
+/**
+ * Misafir ilk üretim ölçümü için tarayıcı-içi tekilleştirme. Sunucu misafir
+ * çıktısını kişiye bağlamadan arşivlemediği için "ilk" bilgisi ancak istemcide
+ * dürüst ölçülebilir; anahtar PII taşımaz.
+ */
+export function markGuestFirstOutputForMeasurement(): boolean {
+  if (memoryFirstOutputEmitted) {
+    return false;
+  }
+  for (const box of outputsBoxes()) {
+    try {
+      if (box.getItem(GUEST_FIRST_OUTPUT_EVENT_KEY)) {
+        memoryFirstOutputEmitted = true;
+        return false;
+      }
+    } catch {
+      // erişilemez depo atlanır
+    }
+  }
+  memoryFirstOutputEmitted = true;
+  for (const box of outputsBoxes()) {
+    try {
+      box.setItem(GUEST_FIRST_OUTPUT_EVENT_KEY, "1");
+      return true;
+    } catch {
+      // Kota doluysa sonraki depo denenir.
+    }
+  }
+  return true;
 }
 
 export function clearGuestOutputs(): void {

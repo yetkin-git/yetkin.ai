@@ -6,10 +6,21 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   requireSuperAdmin: vi.fn(),
   patchPublicLeadStatus: vi.fn(),
+  leadCount: vi.fn(),
+  leadFindMany: vi.fn(),
 }));
 
 vi.mock("@/lib/kernel/auth/session", () => ({
   requireSuperAdmin: mocks.requireSuperAdmin,
+}));
+
+vi.mock("@/lib/kernel/db", () => ({
+  getPrisma: () => ({
+    publicLead: {
+      count: mocks.leadCount,
+      findMany: mocks.leadFindMany,
+    },
+  }),
 }));
 
 vi.mock("@/lib/kernel/admin/public-lead-write", async () => {
@@ -23,6 +34,7 @@ vi.mock("@/lib/kernel/admin/public-lead-write", async () => {
 });
 
 import { PATCH } from "@/app/api/(kernel)/admin/leads/[id]/route";
+import { loadPublicLeadBoard } from "@/lib/kernel/admin/public-lead-load";
 import {
   parsePublicLeadPatchBody,
   parsePublicLeadSourceFilter,
@@ -84,6 +96,50 @@ describe("Faz 4 public lead admin parse", () => {
     expect(summary).toContainEqual({ key: "grossMinor", value: "10000" });
     expect(summary.some((row) => row.key === "nested" || row.key === "list")).toBe(false);
     expect(summary).toHaveLength(8);
+  });
+});
+
+describe("Faz 4 public lead admin e-posta araması", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.leadCount.mockResolvedValue(1);
+    mocks.leadFindMany.mockResolvedValue([
+      {
+        id: "cleadtest12345678901234",
+        email: "owner@example.com",
+        source: "pos-audit",
+        status: "NEW",
+        marketingConsent: true,
+        contextJson: { provider: "paytr" },
+        createdAt: new Date("2026-12-25T10:00:00.000Z"),
+      },
+    ]);
+  });
+
+  it("admin sorgusunu trimleyip insensitive contains where filtresine ve sayfalamaya bağlar", async () => {
+    const result = await loadPublicLeadBoard(
+      {
+        id: "11111111-1111-4111-8111-111111111111",
+        email: "yapinet360@gmail.com",
+        emailConfirmedAt: "2026-01-01T00:00:00.000Z",
+      },
+      { page: 2, query: "  Owner@Example.COM  " },
+    );
+
+    const where = { email: { contains: "Owner@Example.COM", mode: "insensitive" } };
+    expect(mocks.leadCount).toHaveBeenCalledWith({ where });
+    expect(mocks.leadFindMany).toHaveBeenCalledWith(expect.objectContaining({
+      where,
+      skip: 50,
+      take: 50,
+    }));
+    expect(result).toMatchObject({
+      access: "ok",
+      page: 2,
+      total: 1,
+      query: "Owner@Example.COM",
+      rows: [{ email: "owner@example.com", source: "pos-audit" }],
+    });
   });
 });
 

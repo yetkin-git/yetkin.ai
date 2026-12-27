@@ -1,6 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { LEGAL_SUPPORT_EMAIL } from "@/lib/copy/legal-launch";
+import { isPilotContactSubject } from "@/lib/copy/pilot-program";
 import { jsonFail, jsonFromUnknown, jsonOk } from "@/lib/kernel/http/json";
+import { logEvent } from "@/lib/kernel/observability/log";
 import { resolveRequestId } from "@/lib/kernel/http/request-id";
 import {
   applyHttpRateLimit,
@@ -97,12 +99,25 @@ export async function POST(request: Request) {
       return jsonFail("Mesaj en az 10 karakter olmalı.", 400, requestId, request);
     }
 
+    const pilot = isPilotContactSubject(subject);
     const created = await createWebSupportContact({
       name,
       email,
       subject: subject || "Web destek talebi",
       message,
     });
+
+    if (pilot) {
+      logEvent({
+        level: "info",
+        event: "support.contact.pilot",
+        requestId,
+        route: "/api/support/contact",
+        action: created.duplicate ? "duplicate" : "received",
+        reason: created.status,
+        status: 200,
+      });
+    }
 
     if (!created.duplicate && created.status !== "IGNORED") {
       await queueSupportReplyRequested({
@@ -118,6 +133,7 @@ export async function POST(request: Request) {
         thread: {
           id: created.threadId,
           status: created.status,
+          intent: pilot ? "pilot" : "support",
           supportEmail: LEGAL_SUPPORT_EMAIL,
         },
       },

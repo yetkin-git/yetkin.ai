@@ -12,7 +12,6 @@ import {
   holdMicroStep,
   mergeWatchedScenes,
   microCompletionPercent,
-  microProgressStorageKey,
   readMicroProgress,
   resumeCursor,
   writeMicroProgress,
@@ -143,7 +142,6 @@ describe("mikro-ders ve sert durak", () => {
         memory.set(key, value);
       },
     };
-    expect(microProgressStorageKey("young", "profil", "yks-1")).toContain("yetkin.young.micro.v1");
     const held = holdMicroStep({ completed: [0], holding: null }, 1);
     writeMicroProgress("junior", "profil", "jr_06_mat-1", held, storage);
     const read = readMicroProgress("junior", "profil", "jr_06_mat-1", storage);

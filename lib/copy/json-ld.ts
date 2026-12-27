@@ -7,7 +7,7 @@
  * `academyCourseTeachesForSlug`, `academyOccupationalCategory`, `OFFICE_AI_*_COURSE_TEACHES`)
  * KALDIRILDI. Bu 450+ satırın hiçbir üretim ithalatçısı yoktu: `/academy/[slug]`
  * sayfası arşivde ve `/academy` kenarda 410. Kalan canlı şema: Organization,
- * WebSite, FAQPage, ItemList, BreadcrumbList, Article ve Junior Course.
+ * WebSite, ItemList, BreadcrumbList, Article ve Junior Course.
  */
 
 import { YETKIN_BRAND } from "@/lib/copy/brand";
@@ -17,7 +17,14 @@ import {
   LEGAL_PAGE_TITLE,
   LEGAL_WHATSAPP_HREF,
 } from "@/lib/copy/legal-launch";
-import { CANONICAL_SITE_ORIGIN, DEFAULT_OG_IMAGE, PAGE_SEO, canonicalUrl, canonicalUrlOnOrigin } from "@/lib/copy/seo";
+import {
+  CANONICAL_SITE_ORIGIN,
+  DEFAULT_OG_IMAGE,
+  PAGE_SEO,
+  canonicalUrl,
+  canonicalUrlOnOrigin,
+} from "@/lib/copy/seo";
+import { readPublicArticleCopyLastModified } from "@/lib/copy/sitemap-lastmod";
 
 export const ORGANIZATION_ID = `${CANONICAL_SITE_ORIGIN}/#organization` as const;
 export const WEBSITE_ID = `${CANONICAL_SITE_ORIGIN}/#website` as const;
@@ -192,7 +199,9 @@ export function guideArticleJsonLd(input: {
   headline: string;
   description: string;
   path: string;
+  copySource: "guides" | "glossary";
 }): JsonLdObject {
+  const revisedAt = readPublicArticleCopyLastModified(input.copySource).toISOString().slice(0, 10);
   return {
     "@type": "Article",
     "@id": `${canonicalUrl(input.path)}#article`,
@@ -201,8 +210,8 @@ export function guideArticleJsonLd(input: {
     inLanguage: "tr-TR",
     mainEntityOfPage: canonicalUrl(input.path),
     url: canonicalUrl(input.path),
-    datePublished: "2026-11-04",
-    dateModified: "2026-11-04",
+    datePublished: revisedAt,
+    dateModified: revisedAt,
     author: { "@id": ORGANIZATION_ID },
     publisher: { "@id": ORGANIZATION_ID },
     isAccessibleForFree: true,
@@ -243,11 +252,8 @@ export function legalSectionBreadcrumbs(input: {
  * `ItemList` sarmalayıcı, zengin sonuç tarayıcısına ürün kümesini tek nesne
  * olarak verir; her `Product` kendi `@id`'siyle durur.
  *
- * B5: `Tezgâh Pro` 30 günlük **tek seferlik** erişim paketidir (yasal metin:
- * `LEGAL_TEZGAH_PRO_ACCESS_BODY`). Structured data'da tekrarlayan
- * `priceSpecification.billingDuration` alanı yasal metinle çelişiyordu ve
- * kaldırıldı; `monthly` yalnız gerçekten yenilenen ürünlerde (E-Ticaret lisansı)
- * `unitText: "AY"` basar.
+ * Google, `offers.price` yanında basılan `priceSpecification` alanını yok sayar;
+ * ölü tekrar bu grafta taşınmaz.
  */
 export type PricingProductInput = {
   /** Vitrin kimliği (`tezgah:pro` gibi). `@id` çapası buradan türetilir. */
@@ -257,12 +263,6 @@ export type PricingProductInput = {
   /** Tam lira tutarı metin olarak (`"590.00"`). `null` → şemaya girmez. */
   priceMajor: string | null;
   path: string;
-  /**
-   * Aylık yenilenen ürün mü. `false`/boş ise fiyat `UnitPriceSpecification`
-   * **yazılmaz**: ürün tek seferlik 30 günlük erişimdir (B5). Tekrarlayan
-   * `billingDuration` alanı yasal metinle çelişiyordu, kaldırıldı.
-   */
-  monthly?: boolean;
   /** Vitrin görseli (yol veya mutlak URL). Boşsa kök OG plakası (`DEFAULT_OG_IMAGE`). */
   imagePath?: string | null;
 };
@@ -321,7 +321,7 @@ export function pricingProductJsonLd(input: PricingProductInput): JsonLdObject |
   const url = `${canonicalUrl(input.path)}#${productAnchor(input.id)}`;
   return {
     "@type": "Product",
-    "@id": `${url}#product`,
+    "@id": url,
     name: input.name,
     description: input.description,
     url,
@@ -336,17 +336,6 @@ export function pricingProductJsonLd(input: PricingProductInput): JsonLdObject |
       seller: { "@id": ORGANIZATION_ID },
       shippingDetails: digitalShippingDetailsJsonLd(),
       hasMerchantReturnPolicy: digitalMerchantReturnPolicyJsonLd(),
-      ...(input.monthly
-        ? {
-            priceSpecification: {
-              "@type": "UnitPriceSpecification",
-              price: input.priceMajor,
-              priceCurrency: "TRY",
-              unitText: "AY",
-              billingIncrement: 1,
-            },
-          }
-        : {}),
     },
   };
 }

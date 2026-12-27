@@ -171,7 +171,7 @@ export function GoogleContinueButton({ nextPath }: { nextPath?: string }) {
           href="/legal/kullanim"
           target="_blank"
           rel="noopener noreferrer"
-          className="text-[var(--safir)] underline hover:opacity-80"
+          className="inline-flex min-h-11 items-center text-[var(--safir)] underline hover:opacity-80"
         >
           {copy.termsLink}
         </Link>
@@ -180,7 +180,7 @@ export function GoogleContinueButton({ nextPath }: { nextPath?: string }) {
           href="/legal/gizlilik"
           target="_blank"
           rel="noopener noreferrer"
-          className="text-[var(--safir)] underline hover:opacity-80"
+          className="inline-flex min-h-11 items-center text-[var(--safir)] underline hover:opacity-80"
         >
           {copy.kvkkLink}
         </Link>

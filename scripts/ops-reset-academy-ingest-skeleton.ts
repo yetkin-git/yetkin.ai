@@ -313,7 +313,7 @@ const COURSES: readonly SkeletonCourse[] = [
     category:
       "KATMAN 1.4 — Dijital Asistanlık ve Müşteri İletişim Otomasyonu (Pazarın En Çok Talep Ettiği Gelir Kapısı)",
     audience: [
-      "KOBİ'ye kurulum satacak freelancer adayları",
+      "KOBİ’ye kurulum satacak freelancer adayları",
       "Yeni mezunlar",
       "Ajans çalışanları",
       "Teknik meraklı işletme personeli",
@@ -368,7 +368,7 @@ const COURSES: readonly SkeletonCourse[] = [
         minutesHigh: 12,
         screen: "1 sayfalık keşif formu + teklif şablonu + 15 maddelik canlıya-alım listesi.",
         punchcards: ["Keşif Yap", "Teklif Ver", "Teslim Et"],
-        siraSende: "1 hayali KOBİ'ye keşif + teklif doldur.",
+        siraSende: "1 hayali KOBİ’ye keşif + teklif doldur.",
         objective: "Keşif, teklif ve teslim checklist'ini doldurulabilir sete çevirmek.",
       },
       {

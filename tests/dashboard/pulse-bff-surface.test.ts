@@ -25,7 +25,6 @@ function readSrc(relative: string): string {
 
 const COCKPIT_WIDGETS = [
   "components/dashboard/freelancer-pulse-widget.tsx",
-  "components/dashboard/academy-pulse-widget.tsx",
   "components/dashboard/career-pulse-widget.tsx",
 ];
 

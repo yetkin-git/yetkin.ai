@@ -53,7 +53,7 @@ export default async function TetkikReportPage({
   const tone = scoreTone(report.score);
   const passedCheckCount = report.checks.filter((check) => check.earned >= check.weight).length;
   return (
-    <main className="mx-auto w-full max-w-3xl px-6 pb-16 pt-10">
+    <div className="mx-auto w-full max-w-3xl px-6 pb-16 pt-10">
       <FreeToolResultBeacon tool="tetkik" />
       <PublicHero
         eyebrow="Paylaşılabilir Web Site Analizi"
@@ -138,6 +138,6 @@ export default async function TetkikReportPage({
           Kendi Siteni Ücretsiz Analiz Et
         </LinkButton>
       </div>
-    </main>
+    </div>
   );
 }

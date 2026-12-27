@@ -53,7 +53,7 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
       "Ürünün ölçüsünü, malzemesini ve kime hitap ettiğini üç satır yaz.",
       "Tezgâh pazaryeri aracında Trendyol metnini üret.",
       "Başlığı 60 karakter civarında kırp, ilk cümleyi kendin oku.",
-      "Metni Tezgâh'ta yeniden üretip kendi sesinle düzelt.",
+      "Metni Tezgâh’ta yeniden üretip kendi sesinle düzelt.",
     ],
     faqs: [
       {
@@ -66,9 +66,9 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
       },
     ],
     toolHref: "/tezgah?tool=pazaryeri",
-    toolLabel: "Ürün açıklamasını Tezgâh'ta yaz",
+    toolLabel: "Ürün açıklamasını Tezgâh’ta yaz",
     examHref: "/tezgah",
-    examLabel: "Tezgâh'ta devam et",
+    examLabel: "Tezgâh’ta devam et",
   },
   {
     slug: "kosgeb-is-plani",
@@ -113,7 +113,7 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
   },
   {
     slug: "kobi-whatsapp-chatbot",
-    title: "KOBİ'ler için WhatsApp chatbot kurulumu",
+    title: "KOBİ’ler için WhatsApp chatbot kurulumu",
     description:
       "WhatsApp karşılama, randevu ve yanlış anlama. Akışı önce yaz, sonra kodsuz araca taşı. Tezgâh metni üretir.",
     h1: "KOBİ WhatsApp botunu altı cümleyle kur",
@@ -130,8 +130,8 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
     steps: [
       "En sık üç müşteri cümlesini yaz.",
       "Her cümleye bot cevabı ve devretme kuralı ekle.",
-      "Tezgâh'ta karşılama metnini üret, kendi sesinle düzelt.",
-      "Aynı akışı Tezgâh'ta metne döküp kendi sesinle düzelt.",
+      "Tezgâh’ta karşılama metnini üret, kendi sesinle düzelt.",
+      "Aynı akışı Tezgâh’ta metne döküp kendi sesinle düzelt.",
     ],
     faqs: [
       {
@@ -146,7 +146,7 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
     toolHref: "/tezgah",
     toolLabel: "Karşılama metnini yaz",
     examHref: "/tezgah",
-    examLabel: "Tezgâh'ta devam et",
+    examLabel: "Tezgâh’ta devam et",
   },
   {
     slug: "freelancer-teklif",
@@ -168,7 +168,7 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
       "Müşterinin cümlesini olduğu gibi alta yaz.",
       "Teklif aracında kapsam, süre ve teslimi üret.",
       "Fiyatı sen koyarsın. Araç tutarı senden alır.",
-      "Metni Tezgâh'ta yeniden üretip müşteriye gönder.",
+      "Metni Tezgâh’ta yeniden üretip müşteriye gönder.",
     ],
     faqs: [
       {
@@ -187,13 +187,13 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
     toolHref: "/tezgah?tool=proposal",
     toolLabel: "Teklif metnini üret",
     examHref: "/tezgah",
-    examLabel: "Tezgâh'ta devam et",
+    examLabel: "Tezgâh’ta devam et",
   },
   {
     slug: "hepsiburada-urun-karti",
     title: "Hepsiburada ürün kartı rehberi",
     description:
-      "Hepsiburada kartında başlık, özellik ve iade cümlesi. Metin Tezgâh'tan gelir; yayın pazaryeri panelindedir.",
+      "Hepsiburada kartında başlık, özellik ve iade cümlesi. Metin Tezgâh’tan gelir; yayın pazaryeri panelindedir.",
     h1: "Hepsiburada kartında özelliği öne al",
     lead: "Alıcı başlıkta ürünü tanımazsa açıklamayı açmaz. Özellik, sloganın önündedir.",
     sections: [
@@ -223,7 +223,7 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
     toolHref: "/tezgah?tool=pazaryeri",
     toolLabel: "Kart metnini yaz",
     examHref: "/tezgah",
-    examLabel: "Tezgâh'ta devam et",
+    examLabel: "Tezgâh’ta devam et",
   },
   {
     slug: "instagram-reklam-metni",
@@ -259,7 +259,7 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
     toolHref: "/tezgah?tool=reklam",
     toolLabel: "Reklam kancasını üret",
     examHref: "/tezgah",
-    examLabel: "Tezgâh'ta devam et",
+    examLabel: "Tezgâh’ta devam et",
   },
   {
     slug: "google-reklam-metni",
@@ -295,7 +295,7 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
     toolHref: "/tezgah?tool=reklam",
     toolLabel: "Arama metnini üret",
     examHref: "/tezgah",
-    examLabel: "Tezgâh'ta devam et",
+    examLabel: "Tezgâh’ta devam et",
   },
   {
     slug: "e-ticaret-seo",
@@ -331,7 +331,7 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
     toolHref: "/tetkik",
     toolLabel: "Sayfayı analiz et",
     examHref: "/tezgah",
-    examLabel: "Tezgâh'ta devam et",
+    examLabel: "Tezgâh’ta devam et",
   },
   {
     slug: "web-sitesi-tetkik",
@@ -353,7 +353,7 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
       "https adresini /tetkik sayfasına yaz.",
       "Skoru ve düşen maddeleri oku.",
       "Paylaşılabilir bağlantıyı ekibine gönder.",
-      "Eksiği Tezgâh'ta kendin kapat veya uzman dizinine bak.",
+      "Eksiği Tezgâh’ta kendin kapat veya uzman dizinine bak.",
     ],
     faqs: [
       {
@@ -372,7 +372,7 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
     toolHref: "/tetkik",
     toolLabel: "Analizi başlat",
     examHref: "/tezgah",
-    examLabel: "Tezgâh'ta devam et",
+    examLabel: "Tezgâh’ta devam et",
   },
   {
     slug: "prompt-yazma",
@@ -393,8 +393,8 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
     steps: [
       "İşi tek cümle yaz.",
       "Dört parçayı alta ekle.",
-      "Tezgâh'ta aynı iskeletle bir çıktı al.",
-      "Aynı iskeleti Tezgâh'ta bir kez daha dene.",
+      "Tezgâh’ta aynı iskeletle bir çıktı al.",
+      "Aynı iskeleti Tezgâh’ta bir kez daha dene.",
     ],
     faqs: [
       {
@@ -409,13 +409,13 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
     toolHref: "/tezgah",
     toolLabel: "Talimatı tezgâhta dene",
     examHref: "/tezgah",
-    examLabel: "Tezgâh'ta devam et",
+    examLabel: "Tezgâh’ta devam et",
   },
   {
     slug: "excel-yapay-zeka",
     title: "Excel'de yapay zekâ rehberi",
     description:
-      "Dağınık tabloyu temizle, yönetim özetine indir, sayıyı kaynakla kilitle. Üretimi Tezgâh'ta dene.",
+      "Dağınık tabloyu temizle, yönetim özetine indir, sayıyı kaynakla kilitle. Üretimi Tezgâh’ta dene.",
     h1: "Excel tablosunu önce temizle, sonra özetle",
     lead: "Kirli sütun, güzel özet üretmez. Önce başlık satırı ve tek tip hücre, sonra üç maddelik yönetim özeti.",
     sections: [
@@ -429,7 +429,7 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
     ],
     steps: [
       "Başlık satırını tek satıra indir.",
-      "Tezgâh'ta üç maddelik yönetim özeti üret.",
+      "Tezgâh’ta üç maddelik yönetim özeti üret.",
       "Bir sayıyı kaynakla doğrula.",
       "Maskelenmiş kendi dosyanla aynı adımı tekrarla.",
     ],
@@ -450,7 +450,7 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
     toolHref: "/tezgah",
     toolLabel: "Özeti tezgâhta dene",
     examHref: "/tezgah",
-    examLabel: "Tezgâh'ta devam et",
+    examLabel: "Tezgâh’ta devam et",
   },
   {
     slug: "hibe-proje-dosyasi",
@@ -496,7 +496,7 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
     slug: "dijital-dukkan",
     title: "Dijital dükkân sayfası rehberi",
     description:
-      "Tek sayfalık dükkân: ad, hizmet, WhatsApp. Şablon Tezgâh'tan iner. Tahsilat bu sayfada yoktur.",
+      "Tek sayfalık dükkân: ad, hizmet, WhatsApp. Şablon Tezgâh’tan iner. Tahsilat bu sayfada yoktur.",
     h1: "Tek sayfalık dijital dükkân kur",
     lead: "Ziyaretçi üç şeyi arar: kimsin, ne iş yaparsın, nasıl yazar. Gerisi kaydırılmadan okunmaz.",
     sections: [
@@ -527,7 +527,7 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
     toolHref: "/tezgah?tool=dukkan",
     toolLabel: "Dükkân sayfasını üret",
     examHref: "/tezgah",
-    examLabel: "Tezgâh'ta devam et",
+    examLabel: "Tezgâh’ta devam et",
   },
   {
     slug: "musteri-hizmetleri-botu",
@@ -548,8 +548,8 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
     steps: [
       "Son yirmi konuşmadan üç soruyu seç.",
       "Her soruya kısa cevap ve devretme cümlesi yaz.",
-      "Tezgâh'ta karşılama metnini düzelt.",
-      "Aynı metni Tezgâh'ta yeniden üretip düzelt.",
+      "Tezgâh’ta karşılama metnini düzelt.",
+      "Aynı metni Tezgâh’ta yeniden üretip düzelt.",
     ],
     faqs: [
       {
@@ -564,7 +564,7 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
     toolHref: "/tezgah",
     toolLabel: "Bot metnini yaz",
     examHref: "/tezgah",
-    examLabel: "Tezgâh'ta devam et",
+    examLabel: "Tezgâh’ta devam et",
   },
   {
     slug: "sosyal-medya-icerik-plani",
@@ -586,7 +586,7 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
       "Haftanın tek mesajını yaz.",
       "Üç kanca üret, birini seç.",
       "Yayından önce ölçü ve fiyat var mı diye bak.",
-      "Seçtiğin kancayı Tezgâh'ta yeniden üret.",
+      "Seçtiğin kancayı Tezgâh’ta yeniden üret.",
     ],
     faqs: [
       {
@@ -601,7 +601,7 @@ export const PUBLIC_GUIDES: readonly PublicGuide[] = [
     toolHref: "/tezgah?tool=reklam",
     toolLabel: "Haftalık kancayı üret",
     examHref: "/tezgah",
-    examLabel: "Tezgâh'ta devam et",
+    examLabel: "Tezgâh’ta devam et",
   },
 ] as const;
 
@@ -626,6 +626,14 @@ const GUIDE_RELATED_PRODUCT: Readonly<Record<string, { href: string; label: stri
   "hibe-proje-dosyasi": { href: "/hibe", label: "Hibe dosyası paketini incele" },
   "web-sitesi-tetkik": { href: "/tetkik", label: "Site analizini ücretsiz dene" },
   "dijital-dukkan": { href: "/fiyatlandirma", label: "Yayın paketlerini incele" },
+  "kobi-whatsapp-chatbot": { href: "/tezgah", label: "Chatbot metnini Tezgâh’ta üret" },
+  "freelancer-teklif": { href: "/tezgah", label: "Teklif metnini Tezgâh’ta üret" },
+  "instagram-reklam-metni": { href: "/tezgah", label: "Reklam metnini Tezgâh’ta üret" },
+  "google-reklam-metni": { href: "/tezgah", label: "Reklam metnini Tezgâh’ta üret" },
+  "prompt-yazma": { href: "/tezgah", label: "Tezgâh üretim araçlarını aç" },
+  "excel-yapay-zeka": { href: "/tezgah", label: "Özet üretimini Tezgâh’ta dene" },
+  "musteri-hizmetleri-botu": { href: "/tezgah", label: "Bot metnini Tezgâh’ta üret" },
+  "sosyal-medya-icerik-plani": { href: "/tezgah", label: "İçerik kancasını Tezgâh’ta üret" },
 };
 
 export function guideRelatedProduct(slug: string): { href: string; label: string } {

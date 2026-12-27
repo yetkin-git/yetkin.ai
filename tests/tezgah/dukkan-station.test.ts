@@ -214,7 +214,7 @@ describe("Web Site Oluşturucu — Basit / Standart / Kurumsal", () => {
       ["standart", "Standart", "Paket/fiyat kartları, müşteri yorumları & SSS"],
       ["kurumsal", "Kurumsal", "Çok bölümlü kurumsal yapı, SEO meta & Schema hazır paket"],
     ]);
-    // "Pro" yalnız Tezgâh'ın 30 günlük paketidir; site seviyesi etiketinde geçmez.
+    // "Pro" yalnız Tezgâh’ın 30 günlük paketidir; site seviyesi etiketinde geçmez.
     expect(DUKKAN_LEVELS.some((level) => /\bpro\b/i.test(`${level.id} ${level.label}`))).toBe(false);
     expect(DUKKAN_DEFAULT_LEVEL).toBe("basit");
     const { level: _level, ...legacy } = BASE;

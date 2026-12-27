@@ -34,6 +34,7 @@ function firstQueryValue(value: string | string[] | undefined): string {
 function contactPrefill(query: ContactSearchParams): {
   defaultSubject: string;
   defaultMessage: string;
+  pilot: boolean;
 } {
   const rawSubject = firstQueryValue(query.konu).trim();
   const rawMessage = firstQueryValue(query.mesaj);
@@ -42,6 +43,7 @@ function contactPrefill(query: ContactSearchParams): {
   return {
     defaultSubject: (pilot ? PILOT_CONTACT_SUBJECT : rawSubject).slice(0, 300),
     defaultMessage: (rawMessage.trim().length > 0 ? rawMessage : fallbackMessage).slice(0, 20000),
+    pilot,
   };
 }
 
@@ -51,13 +53,13 @@ export default async function ContactPage({
   searchParams: Promise<ContactSearchParams>;
 }) {
   const [session, query] = await Promise.all([getSession().catch(() => null), searchParams]);
-  const { defaultSubject, defaultMessage } = contactPrefill(query);
+  const { defaultSubject, defaultMessage, pilot } = contactPrefill(query);
   const board = session ? await loadIdentityBoard(session.id).catch(() => null) : null;
   const defaultName = (board?.user?.displayName ?? "").trim().slice(0, 120);
   const defaultEmail = (board?.user?.email ?? session?.email ?? "").trim().slice(0, 320);
 
   return (
-    <main className="relative mx-auto max-w-3xl px-6 pb-20 pt-8">
+    <div className="relative mx-auto max-w-3xl px-6 pb-20 pt-8">
       <div className="relative space-y-6">
         <PublicHero eyebrow="İletişim" title="İletişim" description={CONTACT_HERO_DESCRIPTION} />
         <SupportContactForm
@@ -65,6 +67,7 @@ export default async function ContactPage({
           defaultEmail={defaultEmail}
           defaultSubject={defaultSubject}
           defaultMessage={defaultMessage}
+          showPilotFields={pilot}
         />
         <Card title="Hızlı destek kanalları">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
@@ -73,7 +76,10 @@ export default async function ContactPage({
               WhatsApp destek:{" "}
               <a
                 href={LEGAL_WHATSAPP_HREF}
-                className="font-semibold text-[var(--safir-deep)] hover:underline"
+                className="inline-flex min-h-11 items-center font-semibold text-[var(--safir-deep)] hover:underline"
+                data-sem-kind="whatsapp"
+                data-sem-surface="contact_page"
+                data-sem-target="support_whatsapp"
               >
                 {LEGAL_ENTITY.whatsappDisplay}
               </a>
@@ -153,6 +159,6 @@ export default async function ContactPage({
         </div>
         <LegalEntityColophon />
       </div>
-    </main>
+    </div>
   );
 }

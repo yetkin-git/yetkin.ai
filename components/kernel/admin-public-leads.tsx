@@ -32,6 +32,7 @@ export function AdminPublicLeads({
   total,
   status,
   source,
+  query,
 }: {
   rows: readonly PublicLeadAdminRow[];
   page: number;
@@ -39,6 +40,7 @@ export function AdminPublicLeads({
   total: number;
   status: PublicLeadStatusFilter;
   source: PublicLeadSourceFilter;
+  query: string;
 }) {
   const router = useRouter();
   const [pendingId, setPendingId] = useState<string | null>(null);
@@ -47,11 +49,16 @@ export function AdminPublicLeads({
   const [statuses, setStatuses] = useState<Record<string, PublicLeadStatus>>(() =>
     Object.fromEntries(rows.map((row) => [row.id, row.status])),
   );
+  const [queryInput, setQueryInput] = useState(query);
   const signature = rowsSignature(rows);
 
   useEffect(() => {
     setStatuses(Object.fromEntries(rows.map((row) => [row.id, row.status])));
   }, [signature, rows]);
+
+  useEffect(() => {
+    setQueryInput(query);
+  }, [query]);
 
   const pageCount = useMemo(() => Math.max(1, Math.ceil(total / pageSize)), [total, pageSize]);
 
@@ -59,6 +66,7 @@ export function AdminPublicLeads({
     nextPage: number,
     nextStatus: PublicLeadStatusFilter,
     nextSource: PublicLeadSourceFilter,
+    nextQuery = queryInput,
   ): string {
     const params = new URLSearchParams();
     if (nextStatus !== "ALL") {
@@ -66,6 +74,10 @@ export function AdminPublicLeads({
     }
     if (nextSource !== "ALL") {
       params.set("source", nextSource);
+    }
+    const cleanQuery = nextQuery.trim().slice(0, 160);
+    if (cleanQuery) {
+      params.set("q", cleanQuery);
     }
     if (nextPage > 1) {
       params.set("page", String(nextPage));
@@ -138,6 +150,41 @@ export function AdminPublicLeads({
             ))}
           </select>
         </label>
+        <form
+          className="flex flex-wrap items-end gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            router.push(hrefFor(1, status, source, queryInput));
+          }}
+        >
+          <label className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
+            E-posta ara
+            <input
+              className={INPUT_SURFACE_CLASS}
+              type="search"
+              value={queryInput}
+              maxLength={160}
+              placeholder="ornek@firma.com"
+              onChange={(event) => setQueryInput(event.target.value)}
+            />
+          </label>
+          <Button type="submit" size="sm" variant="outline">
+            Ara
+          </Button>
+          {query ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                setQueryInput("");
+                router.push(hrefFor(1, status, source, ""));
+              }}
+            >
+              Temizle
+            </Button>
+          ) : null}
+        </form>
         <p className="pb-2 text-xs text-[var(--muted)]">{copy.pageLabel(page, pageCount, total)}</p>
       </div>
       {error ? <p className="text-sm text-[var(--rose)]">{error}</p> : null}

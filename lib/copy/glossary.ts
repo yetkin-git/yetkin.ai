@@ -24,7 +24,7 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
     definition:
       "Bir dersin, sınavın veya çıktının kayıtta onaylandığını gösteren kalıcı kayıt işareti. Satın alma bu işareti oluşturmaz; barajı geçen sınav oluşturur.",
     tezgahExample:
-      "Tezgâh'ta ürettiğin ürün kartını portföye eklersin. Belge, aynı işi sınavda gösterdiğinde Kariyer Kartına işlenir.",
+      "Tezgâh’ta ürettiğin ürün kartını portföye eklersin. Belge, aynı işi sınavda gösterdiğinde Kariyer Kartına işlenir.",
     toolHref: "/tezgah",
     toolLabel: "Tezgâhı aç",
     examHref: "/career",
@@ -107,11 +107,11 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
     term: "Durak",
     definition: "Kanıt yolundaki tek ders. Durağı bitirmek o dersin kaydını düşer; sertifika ayrı sınavdadır.",
     tezgahExample:
-      "Durakta gördüğün tabloyu veya e-postayı Tezgâh'ta kendi cümlenle yeniden üretirsin.",
+      "Durakta gördüğün tabloyu veya e-postayı Tezgâh’ta kendi cümlenle yeniden üretirsin.",
     toolHref: "/tezgah",
     toolLabel: "Dersi tezgâhta dene",
     examHref: "/tezgah",
-    examLabel: "Tezgâh'ta devam et",
+    examLabel: "Tezgâh’ta devam et",
   },
   {
     slug: "baraj",
@@ -134,7 +134,7 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
     toolHref: "/tezgah",
     toolLabel: "Tezgâhı aç",
     examHref: "/tezgah",
-    examLabel: "Tezgâh'ta devam et",
+    examLabel: "Tezgâh’ta devam et",
   },
   {
     slug: "vitrin",
@@ -158,7 +158,7 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
     toolHref: "/hibe",
     toolLabel: "Uygun çağrıları tara",
     examHref: "/tezgah",
-    examLabel: "Tezgâh'ta devam et",
+    examLabel: "Tezgâh’ta devam et",
   },
   {
     slug: "tubitak",
@@ -170,18 +170,18 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
     toolHref: "/hibe",
     toolLabel: "Uygun çağrıları tara",
     examHref: "/tezgah",
-    examLabel: "Tezgâh'ta devam et",
+    examLabel: "Tezgâh’ta devam et",
   },
   {
     slug: "teydeb",
     term: "TEYDEB",
     definition: "TÜBİTAK'ın sanayi Ar-Ge projelerini değerlendiren birimi. Başvuru, kurumun kendi çağrı takvimine bağlıdır.",
     tezgahExample:
-      "İş paketini ve adam-ay gerekçesini Tezgâh'ta düzgün cümleye dökersin. Hakem puanı burada hesaplanmaz.",
+      "İş paketini ve adam-ay gerekçesini Tezgâh’ta düzgün cümleye dökersin. Hakem puanı burada hesaplanmaz.",
     toolHref: "/hibe",
     toolLabel: "Uygun çağrıları tara",
     examHref: "/tezgah",
-    examLabel: "Tezgâh'ta devam et",
+    examLabel: "Tezgâh’ta devam et",
   },
   {
     slug: "kobigel",
@@ -192,7 +192,7 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
     toolHref: "/hibe",
     toolLabel: "Uygun çağrıları tara",
     examHref: "/tezgah",
-    examLabel: "Tezgâh'ta devam et",
+    examLabel: "Tezgâh’ta devam et",
   },
   {
     slug: "turquality",
@@ -204,7 +204,7 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
     toolHref: "/hibe",
     toolLabel: "Uygun çağrıları tara",
     examHref: "/tezgah",
-    examLabel: "Tezgâh'ta devam et",
+    examLabel: "Tezgâh’ta devam et",
   },
   {
     slug: "adam-ay",
@@ -216,7 +216,7 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
     toolHref: "/hibe",
     toolLabel: "Hibe ön taramasını aç",
     examHref: "/tezgah",
-    examLabel: "Tezgâh'ta devam et",
+    examLabel: "Tezgâh’ta devam et",
   },
   {
     slug: "api-anahtarlari",
@@ -228,7 +228,7 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
     toolHref: "/tezgah?tool=saas-builder",
     toolLabel: "İskelet taslağı üret",
     examHref: "/tezgah",
-    examLabel: "Tezgâh'ta devam et",
+    examLabel: "Tezgâh’ta devam et",
   },
   {
     slug: "deneme-tezgahi",
@@ -240,7 +240,7 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
     toolHref: "/tezgah",
     toolLabel: "Denemeyi başlat",
     examHref: "/tezgah",
-    examLabel: "Tezgâh'ta devam et",
+    examLabel: "Tezgâh’ta devam et",
   },
   {
     slug: "iki-adimli-dogrulama",
@@ -252,7 +252,7 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
     toolHref: "/tezgah",
     toolLabel: "Çıktıyı üret",
     examHref: "/tezgah",
-    examLabel: "Tezgâh'ta devam et",
+    examLabel: "Tezgâh’ta devam et",
   },
   {
     slug: "kimlik-dogrulama",
@@ -264,7 +264,7 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
     toolHref: "/tezgah",
     toolLabel: "Tezgâhı aç",
     examHref: "/tezgah",
-    examLabel: "Tezgâh'ta devam et",
+    examLabel: "Tezgâh’ta devam et",
   },
   {
     slug: "yetenek-radari",
@@ -311,7 +311,7 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
     toolHref: "/tezgah?tool=reklam",
     toolLabel: "Reklam metni yaz",
     examHref: "/tezgah",
-    examLabel: "Tezgâh'ta devam et",
+    examLabel: "Tezgâh’ta devam et",
   },
   {
     slug: "telif",
@@ -323,7 +323,7 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
     toolHref: "/tezgah?tool=pazaryeri",
     toolLabel: "Kendi ürün metnini yaz",
     examHref: "/tezgah",
-    examLabel: "Tezgâh'ta devam et",
+    examLabel: "Tezgâh’ta devam et",
   },
   {
     slug: "yayinlama-hakki",
@@ -335,7 +335,7 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
     toolHref: "/tezgah?tool=dukkan",
     toolLabel: "Yayınlanacak sayfayı üret",
     examHref: "/tezgah",
-    examLabel: "Tezgâh'ta devam et",
+    examLabel: "Tezgâh’ta devam et",
   },
   {
     slug: "guvenlik-siginagi",
@@ -346,7 +346,7 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
     toolHref: "/tetkik",
     toolLabel: "Açık sayfayı analiz et",
     examHref: "/tezgah",
-    examLabel: "Tezgâh'ta devam et",
+    examLabel: "Tezgâh’ta devam et",
   },
   {
     slug: "cirak-karnesi",
@@ -370,7 +370,7 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
     toolHref: "/tezgah",
     toolLabel: "Yetişkin üretim yap",
     examHref: "/tezgah",
-    examLabel: "Tezgâh'ta devam et",
+    examLabel: "Tezgâh’ta devam et",
   },
 ] as const;
 

@@ -14,25 +14,63 @@
  */
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { emitPaytrIframeReturnIfEmbedded } from "@/lib/kernel/payments/paytr/iframe-embed";
+import { markPurchaseEmitted } from "@/components/kernel/kasa-return-panel";
+import { trackPurchase } from "@/lib/kernel/telemetry/funnel";
+import { TEZGAH_PRO_GA_ITEM_ID } from "@/lib/kernel/telemetry/purchase-item";
 
 const POLL_MS = 2_500;
 const POLL_MAX_MS = 90_000;
 
+/** Misafir Tezgâh Pro purchase ölçümü; tarayıcı oturumunda merchant_oid ile tekilleşir. */
+export function emitGuestTezgahProPurchaseOnce(input: {
+  merchantOid: string;
+  amountMinor: number;
+  currencyCode: string;
+}): boolean {
+  if (!markPurchaseEmitted(input.merchantOid)) {
+    return false;
+  }
+  trackPurchase({
+    itemId: TEZGAH_PRO_GA_ITEM_ID,
+    itemName: "Tezgâh Pro",
+    valueMinor: input.amountMinor,
+    currency: input.currencyCode,
+    transactionId: input.merchantOid,
+  });
+  return true;
+}
+
 export function GuestCheckoutReturnSignal({
   state,
   merchantOid,
+  purchase = null,
 }: {
   state: "pending" | "verified" | "failed";
   merchantOid: string | null;
+  purchase?: { amountMinor: number; currencyCode: string } | null;
 }) {
   const router = useRouter();
   const [timedOut, setTimedOut] = useState(false);
+  const purchaseAmountMinor = purchase?.amountMinor;
+  const purchaseCurrencyCode = purchase?.currencyCode;
 
   useEffect(() => {
     emitPaytrIframeReturnIfEmbedded(state !== "failed");
   }, [state]);
+
+  useEffect(() => {
+    if (state !== "verified" || !merchantOid || purchaseAmountMinor == null || !purchaseCurrencyCode) {
+      return;
+    }
+    emitGuestTezgahProPurchaseOnce({
+      merchantOid,
+      amountMinor: purchaseAmountMinor,
+      currencyCode: purchaseCurrencyCode,
+    });
+  }, [state, merchantOid, purchaseAmountMinor, purchaseCurrencyCode]);
 
   useEffect(() => {
     if (state !== "pending") {
@@ -73,9 +111,18 @@ export function GuestCheckoutReturnSignal({
           : "Ödeme sonucu doğrulanıyor…"}
       </p>
       <p className="mt-1 text-sm leading-6 text-amber-950/80">
-        {timedOut
-          ? "Banka onayı gecikebilir. Ödemen tamamlandıysa aktivasyon bağlantısı e-postana gönderilir; birazdan tekrar bakabilir veya sayfayı yenileyebilirsin."
-          : "Banka onayı birkaç saniye sürebilir. Ödeme tamamlanırsa 30 günlük Tezgâh Pro aktivasyon bağlantısı e-postana gönderilir."}
+        {timedOut ? (
+          <>
+            Banka onayı gecikebilir. Ödemen tamamlandıysa birazdan tekrar bakabilir veya sayfayı
+            yenileyebilirsin; aktivasyon e-postası ulaşmazsa spam klasörünü kontrol et ya da{" "}
+            <Link href="/iletisim" className="font-semibold underline underline-offset-2">
+              destekle iletişime geç
+            </Link>
+            .
+          </>
+        ) : (
+          "Banka onayı birkaç saniye sürebilir. Ödeme tamamlanırsa 30 günlük Tezgâh Pro aktivasyon bağlantısı e-postana gönderilir."
+        )}
       </p>
     </div>
   );

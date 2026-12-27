@@ -207,6 +207,8 @@ describe("/rehber — Görsel İş Akış ve Kurulum Merkezi", () => {
     expect(isOpenGuestTryPath("/career")).toBe(false);
     expect(isOpenGuestTryPath("/tetkik")).toBe(true);
     expect(isOpenGuestTryPath("/pazaryeri-kar-hesaplama")).toBe(true);
+    expect(isOpenGuestTryPath("/sanal-pos-komisyon-hesaplama")).toBe(true);
+    expect(isOpenGuestTryPath("/kargo-desi-hesaplama")).toBe(true);
     expect(isOpenGuestTryPath("/e-ticaret")).toBe(false);
     expect(isOpenGuestTryPath("/hibe")).toBe(false);
     expect(isOpenGuestTryPath("/pasaport")).toBe(false);

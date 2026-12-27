@@ -220,8 +220,25 @@ export async function fulfillCommerceLicenseFromClearedOrder(
   if (existing?.trialPending && order.amountMinor === COMMERCE_TRIAL_VERIFY_MINOR) {
     return fulfillCommerceTrial(commerce, subscriptions, order, ledger, existing, already, planCode, now);
   }
-  if (charge == null || charge.amountMinor !== order.amountMinor) {
-    return { applied: false, expiresAt: null, reason: charge == null ? "catalog" : "amount" };
+  if (charge == null) {
+    return { applied: false, expiresAt: null, reason: "catalog" };
+  }
+  // Katalog sonradan kapandıysa charge tutarı yalnız plan açılış tutarıdır; ödeme
+  // ise sipariş kurulurken sunucuda doğrulanmış order.amountMinor alanıdır. Yeni
+  // satış checkout'ta catalog_closed ile kapalı kalır, fakat daha önce açılmış
+  // pending/CLEARED emir sırf katalog kapandı diye mutabakatsız düşmez.
+  const amountMatches = charge.honesty === "planned" || charge.amountMinor === order.amountMinor;
+  if (!amountMatches) {
+    return { applied: false, expiresAt: null, reason: "amount" };
+  }
+  if (charge.honesty === "planned") {
+    logEvent({
+      level: "warn",
+      event: "commerce.license.catalog_fallback",
+      action: "settle_existing_order",
+      reason: "catalog_closed",
+      merchantOid: order.merchantOid,
+    });
   }
   if (existing && existing.status !== "ACTIVE" && existing.listPriceMinor !== order.amountMinor) {
     return { applied: false, expiresAt: null, reason: "amount" };
@@ -289,7 +306,7 @@ export async function fulfillCommerceLicenseFromClearedOrder(
     merchantOid: order.merchantOid,
     orderId: order.id,
     amountMinor: order.amountMinor,
-    purpose: COMMERCE_LICENSE_ORDER_PURPOSE,
+    purpose: order.purpose,
     applied: true,
   });
   return {

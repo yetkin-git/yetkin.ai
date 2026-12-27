@@ -4,11 +4,10 @@ import { migrateJuniorLessonStores } from "@/lib/junior/lesson-key-alias";
  * Mikro-adım izi.
  * JuniorProgress kazanım satırıdır; defter ve ses oraya yazılmaz.
  * Tamamlanan adım bu yerel izde yeşil onay olarak durur. Ertesi gün aynı adımdan açılır.
- * Young bandı aynı biçimi `yetkin.young.micro.v1` anahtarında tutar.
  * `% Kaç Bitirdim?` yüzdesi aynı kayıttan `microCompletionPercent` ile okunur.
  */
 
-export type MicroLessonBand = "junior" | "young";
+export type MicroLessonBand = "junior";
 
 export type MicroProgressRecord = {
   completed: number[];

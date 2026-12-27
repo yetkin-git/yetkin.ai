@@ -118,6 +118,7 @@ describe("Inngest imza fail-closed", () => {
       "trendyol-order-pull",
       "hepsiburada-order-pull",
       "commerce-subscription-renewal",
+      "commerce-subscription-reminders",
       "tezgah-credit-rollover",
       "grant-catalog-verify",
       "grant-reservation-ttl",

@@ -50,8 +50,11 @@ describe("Faz 2 SEO — yetim sayfa kapanışı ve sitemap kapsamı", () => {
 
     // Tam kart tıklanabilirliği: kart sınıfı + stretched link; ayrı alt buton yok.
     const section = page.slice(page.indexOf("data-home-resources="), page.indexOf("<LandingFaq"));
-    expect(section).toContain("CLICKABLE_CARD_CLASS");
-    expect(section).toContain("STRETCHED_LINK_CLASS");
+    expect(section).toContain("<HomeResourceCard");
+    expect(section).toContain("<HomeTalentDirectoryResourceCard />");
+    const card = page.slice(page.indexOf("function HomeResourceCard"), page.indexOf("async function HomeTalentDirectoryResourceCard"));
+    expect(card).toContain("CLICKABLE_CARD_CLASS");
+    expect(card).toContain("STRETCHED_LINK_CLASS");
     expect(section).not.toContain("<LinkButton");
     expect(section).not.toContain("hover:underline");
 
@@ -100,6 +103,28 @@ describe("Faz 2 SEO — yetim sayfa kapanışı ve sitemap kapsamı", () => {
     for (const href of hrefs) {
       expect(isRobotsDisallowedPath(href), href).toBe(false);
     }
+  });
+
+  it("Yetenek Vitrini kartı ve sitemap kaydı dizin listed olmadan yayımlanmaz", () => {
+    const page = readSrc("app/(public)/page.tsx");
+    expect(page).toContain("TALENT_DIRECTORY_PATH");
+    expect(page).toContain("loadTalentDirectoryListed");
+    expect(page).toContain("!(await loadTalentDirectoryListed())");
+    expect(page).toContain("<HomeTalentDirectoryResourceCard />");
+
+    const loader = readSrc("lib/career/talent-directory-load.ts");
+    expect(loader).toContain("talentDirectoryPublicationCache");
+    expect(loader).toContain('directory.status === "listed"');
+    expect(loader).toContain('directory.reason === "unavailable"');
+
+    const sitemap = readSrc("app/sitemap.ts");
+    expect(sitemap).toContain("talentDirectorySitemapEntries");
+    expect(sitemap).toContain("loadTalentDirectoryListed");
+    expect(sitemap).toContain("sitemapEntry(TALENT_DIRECTORY_PATH, lastModified)");
+    expect(sitemapRoutePolicy("/career/vitrin")).toEqual({
+      changeFrequency: "weekly",
+      priority: 0.8,
+    });
   });
 
   it("Kaynaklar bölümü çözüm yollarından sonra, SSS'ten önce durur (semantik sıra)", () => {

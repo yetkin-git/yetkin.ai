@@ -46,6 +46,16 @@ export const PLATFORM_DISCOVERY_LINKS = [
     title: "Ücretsiz site tetkiki",
   },
   {
+    href: "/sanal-pos-komisyon-hesaplama",
+    label: "Sanal POS komisyon hesaplama",
+    title: "Sanal POS komisyon hesaplama",
+  },
+  {
+    href: "/kargo-desi-hesaplama",
+    label: "Kargo desi hesaplama",
+    title: "Kargo desi hesaplama",
+  },
+  {
     href: "/sozluk",
     label: "Sözlük",
     title: "Sözlük",

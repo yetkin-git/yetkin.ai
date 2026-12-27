@@ -131,7 +131,7 @@ export function overlaySeedCatalogPrice(course: AcademyCourseWithPrice): Academy
 
 /**
  * Vitrin: mühürlü büyüme tohumları. DB satırı varsa üzerine biner;
- * tohumda olmayan yayındaki hayalet SKU'lar vitrine girmez.
+ * tohumda olmayan yayındaki hayalet SKU’lar vitrine girmez.
  */
 export function mergePublishedAcademyCatalog(
   live: readonly AcademyCourseWithPrice[],

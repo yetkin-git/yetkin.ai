@@ -84,7 +84,7 @@ export function buildHomeProofLines(counts: HomeSocialProof): HomeProofLine[] {
       id: "documents",
       count: counts.documents,
       label: `${trCount(counts.documents)} üretilmiş iş belgesi`,
-      hint: "Tezgâh'ta üretilen teklif, ürün kartı ve proje dosyaları.",
+      hint: "Tezgâh’ta üretilen teklif, ürün kartı ve proje dosyaları.",
     });
   }
   // Uzman sayacı k-anonimlik eşiği (5) ile ürün tabanının (10) büyüğünü arar.

@@ -19,7 +19,7 @@ import {
   TEZGAH_NAV_LABEL,
 } from "@/lib/copy/platform-discovery";
 import { resolveTezgahDeskTool } from "@/lib/tezgah/catalog";
-import { TRIAL_PLAN_NOTE } from "@/lib/pricing/trial-copy";
+import { HOME_PRIMARY_TRIAL_NOTE } from "@/lib/copy/sen-voice/public";
 
 const ROOT = process.cwd();
 
@@ -35,7 +35,10 @@ describe("ana sayfa Hero CTA oturum yüzeyi", () => {
     // "ücretsiz dene" yerine inceleme niyeti ve kart doğrulama şeffaflığı birlikte basılır.
     expect(copy.primaryCta).toBe("30 gün denemeyi incele");
     expect(copy.primaryHref).toBe("/e-ticaret#eticaret-planlar");
-    expect(copy.primaryTrialNote).toBe(TRIAL_PLAN_NOTE);
+    expect(copy.primaryTrialNote).toBe(HOME_PRIMARY_TRIAL_NOTE);
+    expect(copy.primaryTrialNote).toBe(
+      "₺1 kart doğrulama · VKN/TCKN · 30 gün sonra ₺1.990/₺3.990/₺7.990 · tek tıkla iptal",
+    );
     expect(page).toContain("data-home-hero-trial-note");
     expect(page).toContain("{copy.primaryTrialNote}");
     expect(copy.buildCta).toBe("Nasıl çalışır?");
@@ -127,15 +130,16 @@ describe("ana sayfa Hero CTA oturum yüzeyi", () => {
     expect(page).not.toContain("{copy.secondaryCta}");
     expect(page).toContain("track.href");
     expect(page).toContain("track.cta");
+    expect(page).toContain('data-sem-kind="commerce"');
     expect(page).not.toContain("E-Ticaret İşletim Sistemi");
     expect(page).not.toContain("copy.freeLessonCta");
     expect(page).not.toContain("/academy");
     expect(page).not.toContain("/junior");
     expect(page).not.toContain("/young");
-    // P0-2: çıplak /login|/register yok — ilk-değer Tezgâh niyeti taşınır.
+    // P0-2: çıplak /login|/register yok — ticari öncelikli Commerce panel niyeti taşınır.
     expect(nav).toContain("buildCitizenLoginHref");
     expect(nav).toContain("buildCitizenRegisterHref");
-    expect(nav).toContain("/tezgah?tool=tetkik");
+    expect(nav).toContain("/panel/e-ticaret");
     expect(nav).not.toContain('href="/login"');
     expect(nav).not.toContain('href="/register"');
     expect(nav).toContain('href="/dashboard"');

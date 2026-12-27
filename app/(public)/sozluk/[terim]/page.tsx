@@ -55,13 +55,14 @@ export default async function SozlukTermPage({
   }
   const path = glossaryEntryPath(term.slug);
   return (
-    <main className="mx-auto w-full max-w-3xl px-6 pb-16 pt-10">
+    <div className="mx-auto w-full max-w-3xl px-6 pb-16 pt-10">
       <JsonLd
         data={jsonLdDocument([
           guideArticleJsonLd({
             headline: term.term,
             description: term.definition,
             path,
+            copySource: "glossary",
           }),
           breadcrumbListJsonLd([
             { name: "Ana sayfa", path: "/" },
@@ -90,6 +91,6 @@ export default async function SozlukTermPage({
           <IconArrow className="h-3.5 w-3.5" />
         </LinkButton>
       </div>
-    </main>
+    </div>
   );
 }

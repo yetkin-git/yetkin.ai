@@ -18,6 +18,7 @@ export const INNGEST_KERNEL_CRON_FUNCTION_IDS = [
   "trendyol-order-pull",
   "hepsiburada-order-pull",
   "commerce-subscription-renewal",
+  "commerce-subscription-reminders",
   "tezgah-credit-rollover",
   "grant-catalog-verify",
   "grant-reservation-ttl",

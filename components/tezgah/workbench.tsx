@@ -78,6 +78,7 @@ import { clipFormSnapshot } from "@/lib/tezgah/form-snapshot";
 import {
   MAX_GUEST_OUTPUTS,
   clearGuestOutputs,
+  markGuestFirstOutputForMeasurement,
   readGuestOutputs,
   readTezgahDraft,
   rememberGuestOutput,
@@ -1693,6 +1694,9 @@ export function TezgahWorkbench({
   function keepGuestOutput(title: string, outputContent: string) {
     if (signedIn) {
       return;
+    }
+    if (markGuestFirstOutputForMeasurement()) {
+      emitSemConversion("tezgahGuestFirstOutput", { tool: active.id });
     }
     const saved = rememberGuestOutput({
       toolKey: active.id,

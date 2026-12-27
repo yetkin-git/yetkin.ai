@@ -10,17 +10,33 @@ import {
   type PublicLeadContextJson,
   type PublicLeadSource,
 } from "@/lib/kernel/public-lead";
+import { rememberPublicLeadAttribution } from "@/lib/kernel/public-lead-attribution";
 import { emitSemConversion } from "@/lib/kernel/sem/conversion";
 import { parseRailClientJson } from "@/lib/ui/parse-rail-json";
 import { withRailApiVersion } from "@/lib/ui/rail-client-fetch";
 
 const PUBLIC_LEAD_PATH = "/api/public-lead";
 
+type LeadEmailStatus = "sent" | "unconfigured" | "failed" | "not_sent";
+
 type LeadCaptureState =
   | { kind: "idle" }
   | { kind: "pending" }
-  | { kind: "ok"; duplicate: boolean }
+  | { kind: "ok"; duplicate: boolean; emailStatus: LeadEmailStatus }
   | { kind: "error"; message: string };
+
+function leadOkMessage(input: { duplicate: boolean; emailStatus: LeadEmailStatus }): string {
+  if (input.duplicate) {
+    return "Bu sonucu daha önce kaydetmiştin; yeni satır açılmadı.";
+  }
+  if (input.emailStatus === "sent") {
+    return "Kaydedildi. Sonuç özeti e-postana gönderildi.";
+  }
+  if (input.emailStatus === "unconfigured") {
+    return "Kaydedildi. E-posta gönderimi şu an kapalı; kaydın ekibin lead listesinde görünüyor.";
+  }
+  return "Kaydedildi. E-posta gönderimi tamamlanamadı; kaydın ekibin lead listesinde görünüyor.";
+}
 
 export function LeadCaptureInline({
   source,
@@ -64,14 +80,26 @@ export function LeadCaptureInline({
       const parsed = parseRailClientJson<{
         received?: boolean;
         duplicate?: boolean;
+        emailStatus?: LeadEmailStatus;
+        lead?: { id?: string; source?: string };
       }>(await response.json().catch(() => null));
       if (!parsed.ok) {
         setState({ kind: "error", message: parsed.error });
         return;
       }
       const duplicate = Boolean(parsed.data.duplicate);
-      emitSemConversion("leadSubmit", { source, duplicate });
-      setState({ kind: "ok", duplicate });
+      const emailStatus: LeadEmailStatus = parsed.data.emailStatus ?? "not_sent";
+      const leadId = typeof parsed.data.lead?.id === "string" ? parsed.data.lead.id : "";
+      if (leadId) {
+        rememberPublicLeadAttribution({ leadId, source });
+      }
+      emitSemConversion("leadSubmit", {
+        source,
+        duplicate,
+        ...(leadId ? { lead_id: leadId } : {}),
+        email_status: emailStatus,
+      });
+      setState({ kind: "ok", duplicate, emailStatus });
     } catch {
       setState({ kind: "error", message: "Gönderim tamamlanamadı. Biraz sonra yeniden dene." });
     }
@@ -135,13 +163,11 @@ export function LeadCaptureInline({
         </label>
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" disabled={state.kind === "pending"}>
-            {state.kind === "pending" ? "Gönderiliyor…" : "Sonucu e-postama gönder"}
+            {state.kind === "pending" ? "Gönderiliyor…" : "Sonucu kaydet ve e-postama gönder"}
           </Button>
           {state.kind === "ok" ? (
             <p className="text-sm font-medium text-emerald-700" role="status">
-              {state.duplicate
-                ? "Bu sonucu daha önce kaydetmiştin; yeni satır açılmadı."
-                : "Kaydedildi. Sonuç e-posta hazırlığına alındı."}
+              {leadOkMessage(state)}
             </p>
           ) : null}
           {state.kind === "error" ? (

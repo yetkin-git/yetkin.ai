@@ -25,7 +25,9 @@ describe("E-Ticaret kamu vitrini (/e-ticaret) ve kokpit ayrımı", () => {
 
   it("hero plan seçimine iner; plan kartlarındaki kayıt ve giriş CTA'ları kokpite seçilen planla gider", () => {
     expect(page).toContain('selectedPlan ? `/panel/e-ticaret?plan=${selectedPlan}` : "/panel/e-ticaret"');
-    expect(page).toContain('<LinkButton href="#eticaret-planlar" size="lg">{COPY.choosePlanCta}</LinkButton>');
+    expect(page).toContain('href="#eticaret-planlar"');
+    expect(page).toContain('data-sem-surface="ecommerce_hero"');
+    expect(page).toContain('{COPY.choosePlanCta}');
     expect(page).toContain("buildCitizenLoginHref(panelPath)");
     expect(page).not.toContain("buildCitizenRegisterHref(panelPath)");
     expect(page).toContain("buildCitizenRegisterHref(planPath)");

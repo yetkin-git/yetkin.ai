@@ -32,7 +32,7 @@ import {
 } from "@/lib/tezgah/paid-lane";
 
 /**
- * Faz 3 / §4.1 — **misafir ödeme** (Tezgâh Pro, 590 TL/ay).
+ * Faz 3 / §4.1 — **misafir ödeme** — Tezgâh Pro, 590 TL / 30 gün (tek seferlik, otomatik yenileme yok).
  *
  * Neden: ücretsiz Tezgâh zaten kayıtsız üretim yapıyor; kota duvarında "kayıt ol"
  * adımı zorunluydu. Ödeme niyeti en yüksek noktada 4 adım (kayıt → doğrulama →

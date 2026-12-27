@@ -20,7 +20,9 @@ function read(relative: string): string {
 describe("P2.3 — commerce e2e happy-path mühürü", () => {
   it("vitrin hero'su plan seçimine iner; kayıt/giriş CTA'ları plan kartlarından panele plan taşıyarak gider", () => {
     const page = read("app/(public)/e-ticaret/page.tsx");
-    expect(page).toContain('<LinkButton href="#eticaret-planlar" size="lg">{COPY.choosePlanCta}</LinkButton>');
+    expect(page).toContain('href="#eticaret-planlar"');
+    expect(page).toContain('data-sem-surface="ecommerce_hero"');
+    expect(page).toContain('{COPY.choosePlanCta}');
     expect(page).toContain("buildCitizenLoginHref(panelPath)");
     expect(page).not.toContain("buildCitizenRegisterHref(panelPath)");
     expect(page).toContain("buildCitizenRegisterHref(planPath)");

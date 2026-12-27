@@ -204,7 +204,7 @@ describe("P1.1/P1.2 — kâr aksiyonu uygulama", () => {
     };
   }
 
-  it("REPRICE zarar eden SKU'yu hedef marjın üstüne çıkarır ve ilanları PENDING'e çeker", async () => {
+  it("REPRICE zarar eden SKU’yu hedef marjın üstüne çıkarır ve ilanları PENDING'e çeker", async () => {
     const { applyProfitAction } = await import("@/lib/commerce/daily-brief");
     mocks.storeFindFirst.mockResolvedValue({ id: STORE });
     mocks.actionFindFirst.mockResolvedValue({

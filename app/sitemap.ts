@@ -8,6 +8,8 @@ import {
   sitemapRoutePolicy,
 } from "@/lib/copy/seo";
 import { readSitemapLastModified } from "@/lib/copy/sitemap-lastmod";
+import { loadTalentDirectoryListed } from "@/lib/career/talent-directory-load";
+import { TALENT_DIRECTORY_PATH } from "@/lib/career/talent-directory";
 import { listPublicStorefrontSlugs } from "@/lib/commerce/storefront-sitemap";
 import { listSitemapKurumsalJobSlugs } from "@/lib/sales/kurumsal-screening-load";
 
@@ -70,6 +72,11 @@ async function kurumsalJobSitemapEntries(
   ];
 }
 
+/** Yetenek dizini k-eşiğini aşmadıkça noindex kalır ve site haritasına yazılmaz. */
+async function talentDirectorySitemapEntries(lastModified: Date): Promise<MetadataRoute.Sitemap> {
+  return (await loadTalentDirectoryListed()) ? [sitemapEntry(TALENT_DIRECTORY_PATH, lastModified)] : [];
+}
+
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -80,6 +87,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const courseEntries: MetadataRoute.Sitemap = [];
     const storefrontEntries = await storefrontSitemapEntries(lastModified);
     const kurumsalEntries = await kurumsalJobSitemapEntries(lastModified);
+    const talentEntries = await talentDirectorySitemapEntries(lastModified);
     const editorialEntries = [
       ...GLOSSARY_TERMS.map((term) => sitemapEntry(glossaryPath(term.slug), lastModified)),
       ...PUBLIC_GUIDES.map((guide) => sitemapEntry(guidePath(guide.slug), lastModified)),
@@ -89,6 +97,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     for (const entry of [
       ...staticEntries,
       ...courseEntries,
+      ...talentEntries,
       ...editorialEntries,
       ...storefrontEntries,
       ...kurumsalEntries,

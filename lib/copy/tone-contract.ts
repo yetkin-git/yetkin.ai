@@ -71,6 +71,26 @@ export const ASSISTANT_BANNED_TERMS = [
 /** Uzun cümle eşiği. İlk turda uyarı, hata değil. */
 export const MAX_SENTENCE_WORDS = 25;
 
+/** Türkçe ek kesmesi tipografik apostrof (`’`) ister; düz kesme ve boşluklu ek yasak. */
+export const TYPOGRAPHY_SUFFIX_TERMS = ["KOBİ", "N11", "SKU", "Tezgâh"] as const;
+
+/** Kesme işareti hiç yazılmamış canlı ek biçimleri. Uzun biçimler önce denenir. */
+export const TYPOGRAPHY_SPLIT_SUFFIXES = [
+  "Tezgâh ta",
+  "SKU larında",
+  "SKU ları",
+  "SKU lardan",
+  "SKU lar",
+  "2 li",
+  "2 lı",
+  "2 lu",
+  "2 lü",
+  "3 li",
+  "3 lı",
+  "3 lu",
+  "3 lü",
+] as const;
+
 /**
  * Dokunulmaz yollar. Sözleşme gövdesi, mühürlü KVKK, model promptu
  * ve üretilen belgenin yasal notu bu kapının dışında kalır.

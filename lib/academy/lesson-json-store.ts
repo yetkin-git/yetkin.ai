@@ -1,6 +1,6 @@
 /**
  * Ders cue / timings önbelleği.
- * JSON dosyaları bu modülde statik import edilmez. İstemci paketi tüm SKU'ları taşımaz.
+ * JSON dosyaları bu modülde statik import edilmez. İstemci paketi tüm SKU’ları taşımaz.
  * Sunucu ve test disk okuyucusunu kaydeder. Oynatıcı, sunucunun verdiği prop ile önbelleği doldurur.
  */
 

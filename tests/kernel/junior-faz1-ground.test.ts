@@ -47,7 +47,6 @@ describe("Junior faz 1 zemin — kayıt defteri", () => {
     expect(INDEPENDENT_ROOMS.map((room) => room.id)).toEqual([
       "tezgah",
       "junior",
-      "young",
       "yetkinhibe",
     ]);
     expect(JUNIOR_PILOT_COURSES.map((course) => course.slug)).toEqual([...JUNIOR_PILOT_SLUGS]);

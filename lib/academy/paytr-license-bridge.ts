@@ -19,7 +19,7 @@ export const ACADEMY_LICENSE_ORDER_PURPOSE_PREFIX = "academy-license:" as const;
  */
 export function academyLicenseOrderPurpose(slug: string): string {
   if (!isAcademyLicenseSaleSlug(slug)) {
-    throw new Error("Akademi lisans SKU'su geçersiz.");
+    throw new Error("Akademi lisans SKU’su geçersiz.");
   }
   ensureAcademyProductionDiskProbe();
   if (!academyCourseSaleOpen(slug)) {

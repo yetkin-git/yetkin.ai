@@ -11,7 +11,7 @@ export const metadata: Metadata = pageMetadata({
 
 export default function TetkikPage() {
   return (
-    <main className="mx-auto w-full max-w-6xl bg-[radial-gradient(ellipse_at_top,rgba(37,99,235,0.08),transparent_46%)] px-6 pb-16 pt-10">
+    <div className="mx-auto w-full max-w-6xl bg-[radial-gradient(ellipse_at_top,rgba(37,99,235,0.08),transparent_46%)] px-6 pb-16 pt-10">
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(16rem,0.7fr)]">
         <div className="space-y-4">
           <PublicHero
@@ -37,6 +37,6 @@ export default function TetkikPage() {
           </ul>
         </TipPanel>
       </div>
-    </main>
+    </div>
   );
 }

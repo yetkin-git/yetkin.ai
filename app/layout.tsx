@@ -10,7 +10,6 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { NavigationProgressBar } from "@/components/shell/navigation-progress-bar";
 import { YETKIN_BRAND } from "@/lib/copy/brand";
 import { siteGraphJsonLd } from "@/lib/copy/json-ld";
-import { SEM_LANDING_KEYWORDS } from "@/lib/copy/sem-keywords";
 import { readGoogleSiteVerification } from "@/lib/copy/site-verification";
 import { CANONICAL_SITE_ORIGIN, OG_LOCALE, TITLE_TEMPLATE } from "@/lib/copy/seo";
 import "./globals.css";
@@ -29,20 +28,19 @@ function rootMetadata(): Metadata {
       default: YETKIN_BRAND,
       template: TITLE_TEMPLATE,
     },
-    description: `${YETKIN_BRAND} — KOBİ'ler, e-ticaret satıcıları ve profesyoneller için akıllı iş araçları.`,
-    keywords: [...SEM_LANDING_KEYWORDS],
+    description: `${YETKIN_BRAND} — KOBİ’ler, e-ticaret satıcıları ve profesyoneller için akıllı iş araçları.`,
     ...(google ? { verification: { google } } : {}),
     openGraph: {
       type: "website",
       locale: OG_LOCALE,
       siteName: YETKIN_BRAND,
       title: YETKIN_BRAND,
-      description: `${YETKIN_BRAND} — KOBİ'ler, e-ticaret satıcıları ve profesyoneller için akıllı iş araçları.`,
+      description: `${YETKIN_BRAND} — KOBİ’ler, e-ticaret satıcıları ve profesyoneller için akıllı iş araçları.`,
     },
     twitter: {
       card: "summary_large_image",
       title: YETKIN_BRAND,
-      description: `${YETKIN_BRAND} — KOBİ'ler, e-ticaret satıcıları ve profesyoneller için akıllı iş araçları.`,
+      description: `${YETKIN_BRAND} — KOBİ’ler, e-ticaret satıcıları ve profesyoneller için akıllı iş araçları.`,
     },
   };
 }

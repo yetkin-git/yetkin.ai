@@ -253,6 +253,30 @@ describe("support sicil ve göç kapıları", () => {
     expect(matchEdgeRateLimit("/api/admin/support", "GET")).toBeNull();
   });
 
+  it("pilot başvurusu ayırt edilebilir loglanır ve form/CTA ölçümü bağlıdır", () => {
+    const route = readFileSync(join(ROOT, "app/api/support/contact/route.ts"), "utf8");
+    expect(route).toContain("isPilotContactSubject");
+    expect(route).toContain('event: "support.contact.pilot"');
+    expect(route).toContain('intent: pilot ? "pilot" : "support"');
+    expect(route).not.toContain("reason: message");
+
+    const form = readFileSync(join(ROOT, "components/public/support-contact-form.tsx"), "utf8");
+    expect(form).toContain('emitSemConversion("form"');
+    expect(form).toContain('intent: pilot ? "pilot" : "support"');
+    expect(form).toContain('name="storeUrl"');
+    expect(form).toContain('name="marketplace"');
+    expect(form).toContain('name="skuBand"');
+    expect(form).toContain('name="orderVolumeBand"');
+    expect(form).toContain("message: outboundMessage");
+    expect(form).not.toContain('name="companyWebsite"');
+
+    const tracker = readFileSync(join(ROOT, "components/public/public-sem-click-tracker.tsx"), "utf8");
+    expect(tracker).toContain('emitSemConversion("pilotCtaClick"');
+    expect(tracker).toContain('emitSemConversion("whatsappClick"');
+    expect(readFileSync(join(ROOT, "components/pricing/pilot-banner.tsx"), "utf8")).toContain('data-sem-kind="whatsapp"');
+    expect(readFileSync(join(ROOT, "app/(public)/iletisim/page.tsx"), "utf8")).toContain('data-sem-kind="whatsapp"');
+  });
+
   it("route-auth-map destek uçlarını taşır (üretilmiş)", () => {
     // Harita `npm run verify:api-auth` ile yenilenir; test üretim sonrası yeşildir.
     expect(ROUTE_AUTH_MAP["/api/support/contact"]).toBe("public");

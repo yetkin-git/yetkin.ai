@@ -14,6 +14,8 @@ import { buildCitizenLoginHref, buildCitizenRegisterHref } from "@/lib/kernel/au
 import { getSession } from "@/lib/kernel/auth/session";
 import { parseCommercePlanUnit } from "@/lib/commerce/plan-offer";
 import { EcommerceContextualBridges } from "@/components/kernel/contextual-bridge-presets";
+import { CommerceAlternativeComparisonTable } from "@/components/commerce/alternative-comparison-table";
+import { CommercePanelPreviewStrip } from "@/components/commerce/panel-preview-strip";
 import { PilotBanner } from "@/components/pricing/pilot-banner";
 import { COMMERCE_TRUST_LINES } from "@/lib/copy/pilot-program";
 import { parseBridgeKaynak } from "@/lib/kernel/contextual-bridge-params";
@@ -64,11 +66,11 @@ const PROFIT_ENGINES = [
   },
   {
     title: "Barem kırıcı paketler",
-    body: "2'li ve 3'lü setlerle aynı kargo bandında kargo tasarrufu ve net kâr artışı önerir.",
+    body: "2’li ve 3’lü setlerle aynı kargo bandında kargo tasarrufu ve net kâr artışı önerir.",
   },
   {
     title: "Günlük kâr özeti",
-    body: "Zarar eden SKU'ları ve kritik stoğu sabah özetler; tek tıkla fiyat veya paket aksiyonu sunar.",
+    body: "Zarar eden SKU’ları ve kritik stoğu sabah özetler; tek tıkla fiyat veya paket aksiyonu sunar.",
   },
   {
     title: "Ne satılır? radarı",
@@ -109,7 +111,6 @@ export default async function ETicaretVitrinePage({
   /**
    * H7: katalogda canlı fiyatı olan planlar için `Product`/`Offer` şeması.
    * Tutar yoksa satır şemaya girmez (`productsJsonLd` null'ları sessizce düşürür).
-   * E-Ticaret lisansı gerçekten yenilenir → `monthly: true` (B5'teki Tezgâh Pro'nun aksine).
    */
   const productNodes = productsJsonLd({
     name: "E-Ticaret İşletme Lisansı",
@@ -120,7 +121,6 @@ export default async function ETicaretVitrinePage({
       description: plan.summary,
       priceMajor: priceMajorOf(plan),
       path: PAGE_SEO.eTicaret.path,
-      monthly: true,
     })),
   });
 
@@ -164,7 +164,16 @@ export default async function ETicaretVitrinePage({
             </LinkButton>
           ) : (
             <>
-              <LinkButton href="#eticaret-planlar" size="lg">{COPY.choosePlanCta}</LinkButton>
+              <LinkButton
+                href="#eticaret-planlar"
+                size="lg"
+                data-sem-kind="commerce"
+                data-sem-surface="ecommerce_hero"
+                data-sem-item="commerce:plan-picker"
+                data-sem-intent="choose_plan"
+              >
+                {COPY.choosePlanCta}
+              </LinkButton>
               <Link
                 href={loginHref}
                 className="inline-flex min-h-11 items-center rounded-xl px-2 text-sm font-semibold text-[var(--safir-deep)] underline-offset-4 hover:underline"
@@ -257,6 +266,8 @@ export default async function ETicaretVitrinePage({
         </div>
       </section>
 
+      <CommercePanelPreviewStrip />
+
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(16rem,0.7fr)]">
         <Card variant="featured" eyebrow="Kart doğrulamalı deneme" title={TRIAL_COPY.title}>
           <p className="text-base leading-7 text-[var(--foreground)]">
@@ -304,7 +315,13 @@ export default async function ETicaretVitrinePage({
             const planHref = (session ? planPath : buildCitizenRegisterHref(planPath)) as Route;
             const live = plan.honesty === "live" && unit != null;
             return (
-              <Card key={plan.id} eyebrow={plan.code} title={plan.title} variant={plan.id === "commerce:growth" ? "featured" : "default"}>
+              <Card
+                key={plan.id}
+                id={unit ? `commerce-${unit}` : undefined}
+                eyebrow={plan.code}
+                title={plan.title}
+                variant={plan.id === "commerce:growth" ? "featured" : "default"}
+              >
                 <p className="text-lg font-semibold">{live ? plan.priceLabel : plan.statusLabel}</p>
                 <ul className="mt-3 grid gap-1.5">
                   {(plan.lines ?? []).map((line) => (
@@ -316,11 +333,25 @@ export default async function ETicaretVitrinePage({
                 </ul>
                 {live ? (
                   <div className="mt-4 flex flex-wrap gap-2">
-                    <LinkButton href={planHref} data-commerce-plan={unit}>
+                    <LinkButton
+                      href={planHref}
+                      data-commerce-plan={unit}
+                      data-sem-kind="commerce"
+                      data-sem-surface="ecommerce_plan_card"
+                      data-sem-item={"commerce:" + unit}
+                      data-sem-intent={session ? "member_continue" : "register_start"}
+                    >
                       {session ? COPY.memberCta : COPY.registerCta}
                     </LinkButton>
                     {session ? null : (
-                      <LinkButton href={buildCitizenLoginHref(planPath) as Route} variant="outline">
+                      <LinkButton
+                        href={buildCitizenLoginHref(planPath) as Route}
+                        variant="outline"
+                        data-sem-kind="commerce"
+                        data-sem-surface="ecommerce_plan_card"
+                        data-sem-item={"commerce:" + unit}
+                        data-sem-intent="login_continue"
+                      >
                         {COPY.loginCta}
                       </LinkButton>
                     )}
@@ -350,6 +381,8 @@ export default async function ETicaretVitrinePage({
           ))}
         </div>
       </section>
+
+      <CommerceAlternativeComparisonTable />
 
       {/* P1-2: kamu vitrini → Tezgâh / Hibe / Kurumsal. Hibe ve Kurumsal
           hedefleri oturumsuz ziyaretçiyi kokpit yerine kamu vitrinine indirir. */}

@@ -57,13 +57,6 @@ const nextConfig: NextConfig = {
       "yetkin_muze/**",
       "apps/**",
       "archived/**",
-      "lib/studio/**",
-      "lib/devlabs/**",
-      "lib/kurumsal/**",
-      "lib/hibe/**",
-      "lib/arena/**",
-      "lib/pazaryeri/**",
-      "lib/social/**",
       ...MEDIA_FUNCTION_TRACE_EXCLUDES,
     ],
     "/_middleware": [...MEDIA_FUNCTION_TRACE_EXCLUDES],
@@ -73,11 +66,8 @@ const nextConfig: NextConfig = {
       "./node_modules/@prisma/client/runtime/**",
       "./node_modules/@prisma/adapter-pg/**",
       "./generated/prisma/**",
-      // P-01: `@digabi/noto-sans` WOFF trace'ten ÇIKARILDI. Hiçbir canlı kod
-      // bu fontu yüklemiyordu (yalnız `archived/lib/academy-studio/pdf-unicode-font.ts`
-      // okuyordu); font yığını sistem fontlarına dayanıyor (`app/globals.css`).
-      // Paket `serverExternalPackages` içinde kalır: arşiv kodu geri alınırsa
-      // modül çözümü kırılmaz, ama her fonksiyonun soğuk başlangıcına 200 KB+ girmez.
+      // P-01: kullanılmayan `@digabi/noto-sans` paketi ve WOFF izi çıkarıldı;
+      // font yığını sistem fontlarına dayanır (`app/globals.css`).
       "./lib/academy/production-seal-manifest.ts",
       "./packages/junior-content/topics/**",
       "./packages/junior-content/quiz/**",
@@ -95,7 +85,6 @@ const nextConfig: NextConfig = {
     "@prisma/adapter-pg",
     "@prisma/client-runtime-utils",
     "pg",
-    "@digabi/noto-sans",
     "@google-analytics/data",
     "google-gax",
   ],

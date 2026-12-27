@@ -34,13 +34,22 @@ export function PilotBanner({ className = "" }: { className?: string }) {
       </p>
       <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">{PILOT_BODY}</p>
       <div className="mt-4 flex flex-wrap gap-2">
-        <a href={PILOT_CONTACT_HREF} className={buttonClassName("primary", "sm")}>
+        <a
+          href={PILOT_CONTACT_HREF}
+          className={buttonClassName("primary", "sm")}
+          data-sem-kind="pilot"
+          data-sem-surface="pilot_banner"
+          data-sem-target="contact_form"
+        >
           {PILOT_CONTACT_CTA}
         </a>
         <a
           href={PILOT_WHATSAPP_HREF}
           className={buttonClassName("outline", "sm")}
           rel="noopener noreferrer"
+          data-sem-kind="whatsapp"
+          data-sem-surface="pilot_banner"
+          data-sem-target="pilot_whatsapp"
         >
           {PILOT_WHATSAPP_CTA}
         </a>

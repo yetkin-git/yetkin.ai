@@ -25,6 +25,7 @@ import {
   EDGE_HSTS_VALUE,
   edgeFrameAncestorsDirective,
   edgeSecurityHeaderEntriesForPath,
+  isPaytrFrameSrcWidePath,
 } from "./edge-security-headers";
 
 export {
@@ -96,15 +97,19 @@ export const PROTECTED_WRITE_PATHS = [
 /**
  * PayTR iFrame + 3D Secure ACS.
  * SMS sonrası iFrame src bankanın sanal POS kökenine (ör. sanalpos.kuveytturk.com.tr)
- * döner; karttan karta host değişir. Tek tek banka listesi yerine `https:` şeması.
+ * döner; karttan karta host değişir. `https:` yalnız ödeme iFrame'i taşıyan ve
+ * dönüş köprüsü olan yollarda açılır.
  */
-export const EDGE_CSP_PAYTR_FRAME_SRC =
-  "https://www.paytr.com https://*.paytr.com https://*.bkm.com.tr https:";
+export const EDGE_CSP_PAYTR_FRAME_HOST_SRC =
+  "https://www.paytr.com https://*.paytr.com https://*.bkm.com.tr";
+export const EDGE_CSP_PAYTR_FRAME_SRC = `${EDGE_CSP_PAYTR_FRAME_HOST_SRC} https:`;
 /** iframeResizer.min.js?v2 — CSP2 allowlist; CSP3 `strict-dynamic` child script. */
 export const EDGE_CSP_PAYTR_SCRIPT_SRC = "https://www.paytr.com";
 export const EDGE_CSP_SUPABASE_CONNECT_SRC = "https://*.supabase.co wss://*.supabase.co";
-export const EDGE_CSP_FRAME_SRC_DIRECTIVE =
-  "frame-src https://www.paytr.com https://*.paytr.com https://*.bkm.com.tr https:";
+export const EDGE_CSP_FRAME_SRC_BASE = `'self' ${EDGE_CSP_PAYTR_FRAME_HOST_SRC}`;
+export function edgeCspFrameSrcDirective(pathname?: string | null): string {
+  return `frame-src ${EDGE_CSP_FRAME_SRC_BASE}${isPaytrFrameSrcWidePath(pathname) ? " https:" : ""}`;
+}
 export const EDGE_CSP_CONNECT_SRC_DIRECTIVE =
   "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.paytr.com https://*.paytr.com";
 /** Ders blob URL, aynı köken, Supabase, R2 imzalı okuma ve (tanımlıysa) kamu medya CDN kökü. */
@@ -164,6 +169,7 @@ export type EdgeDecision =
   | { kind: "frozen-410" }
   | { kind: "auth-307"; to: typeof CITIZEN_LOGIN_PATH; next?: string }
   | { kind: "alias-307"; to: string }
+  | { kind: "alias-308"; to: string }
   | { kind: "next" };
 
 const RETIRED_ACADEMY_VERIFY = /^\/academy\/dogrula\/([a-f0-9]{64})$/;
@@ -338,6 +344,9 @@ export function decideEdgeAction(pathname: string, sessionVerified: boolean): Ed
     if (!sessionVerified && isProtectedCitizenPath(aliasTarget)) {
       return { kind: "auth-307", to: CITIZEN_LOGIN_PATH, next: aliasTarget };
     }
+    if (normalizePathname(pathname) === "/kariyer") {
+      return { kind: "alias-308", to: aliasTarget };
+    }
     return { kind: "alias-307", to: aliasTarget };
   }
   if (isProtectedCitizenPath(pathname) && !sessionVerified) {
@@ -390,7 +399,7 @@ export function buildEdgeCsp(
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${scriptEval} ${EDGE_CSP_PAYTR_SCRIPT_SRC}${gaScript}${storeScript}; ` +
     `${EDGE_CSP_CONNECT_SRC_DIRECTIVE}${gaConnect}${storeConnect}; ` +
     `${mediaSrc}; ` +
-    EDGE_CSP_FRAME_SRC_DIRECTIVE +
+    edgeCspFrameSrcDirective(pathname) +
     upgrade
   );
 }

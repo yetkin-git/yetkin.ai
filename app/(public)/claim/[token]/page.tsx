@@ -30,12 +30,12 @@ export const metadata: Metadata = {
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <main className="relative mx-auto max-w-xl px-6 pb-20 pt-16">
+    <div className="relative mx-auto max-w-xl px-6 pb-20 pt-16">
       <div className="relative space-y-6">
         <LegalBackToHome />
         {children}
       </div>
-    </main>
+    </div>
   );
 }
 

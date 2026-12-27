@@ -23,6 +23,7 @@ export function Card({
   snug = false,
   className = "",
   bodyClassName = "",
+  id,
 }: {
   title?: ReactNode;
   eyebrow?: ReactNode;
@@ -34,9 +35,11 @@ export function Card({
   snug?: boolean;
   className?: string;
   bodyClassName?: string;
+  id?: string;
 }) {
   return (
     <section
+      id={id}
       className={cn(
         "room-card rounded-[var(--radius-card)] shadow-sm transition-all duration-200 hover:shadow-md",
         snug ? "p-3" : dense ? "p-4" : "p-6",

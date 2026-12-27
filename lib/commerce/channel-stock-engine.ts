@@ -121,7 +121,7 @@ export type ChannelCommitInput = {
   quantity: number;
   externalOrderId: string;
   customerLabel: string;
-  /** Pazaryeri barkodu. Verilirse SKU'dan önce denenir: barkod varyantı belirler. */
+  /** Pazaryeri barkodu. Verilirse SKU’dan önce denenir: barkod varyantı belirler. */
   barcode?: string | null;
 };
 

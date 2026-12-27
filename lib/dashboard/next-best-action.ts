@@ -28,7 +28,7 @@ export type NextBestAction = {
  *
  * Önce fallback hibe odasına düşüyordu — **korumalı** bir oda. Yeni kullanıcı orada
  * ikinci bir kayıt/onay duvarına çarpıyordu ve ürünün en güçlü anını hiç görmüyordu.
- * Artık hiçbir üretimi olmayan kullanıcı doğrudan Tezgâh'a iner.
+ * Artık hiçbir üretimi olmayan kullanıcı doğrudan Tezgâh’a iner.
  */
 const TEZGAH_FIRST_ACTION: NextBestAction = {
   kind: "tezgah_first",
@@ -51,7 +51,7 @@ const CAREER_VISA_ACTION: NextBestAction = { kind: "career_visa", href: "/career
  *
  * `wallet.amountMinor === 0` tek başına yetmez (kredi yükleyip harcamamış olabilir);
  * asıl ölçü `tezgahOutputCount`'tur. O sinyal nabızda yoksa Akademi/Kariyer
- * sayımları sıfırken Tezgâh'a inmek güvenli varsayımdır — yanlış hedef kokpit
+ * sayımları sıfırken Tezgâh’a inmek güvenli varsayımdır — yanlış hedef kokpit
  * kartından daha az zarar verir.
  */
 function isFreshUser(pulse: DashboardPulse): boolean {
@@ -73,7 +73,7 @@ function academyOrVisaOrDefault(pulse: DashboardPulse): NextBestAction {
   if (career.live && career.visaCount > 0) {
     return CAREER_VISA_ACTION;
   }
-  // Kapalı Akademi dersi sıradaki adım değildir. Yeni kullanıcı ve eski satın alma Tezgâh'a iner.
+  // Kapalı Akademi dersi sıradaki adım değildir. Yeni kullanıcı ve eski satın alma Tezgâh’a iner.
   if (isFreshUser(pulse) || (academy.live && academy.purchasesCount > 0)) {
     return TEZGAH_FIRST_ACTION;
   }
@@ -82,7 +82,7 @@ function academyOrVisaOrDefault(pulse: DashboardPulse): NextBestAction {
 
 /**
  * Kişiselleştirilmiş sıradaki eylem.
- * Kapalı Akademi `/academy` açılmaz; satın alma ve ilk değer Tezgâh'a iner.
+ * Kapalı Akademi `/academy` açılmaz; satın alma ve ilk değer Tezgâh’a iner.
  * Doğrulanmış rozet varsa `/career`. Cüzdanı olan kullanıcı hibe kurulumuna gider.
  * PayTR Split kapalıyken freelancer NBA'sı «işini güvenceye al» vaadi taşımaz.
  * Split açılınca kilitli iş → açık ilan önce gelir. Salt okuma; yazma yok.

@@ -4,6 +4,13 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { LEGAL_SUPPORT_EMAIL } from "@/lib/copy/legal-launch";
+import { isPilotContactSubject } from "@/lib/copy/pilot-program";
+import {
+  buildPilotQualifiedMessage,
+  PILOT_MARKETPLACE_OPTIONS,
+  PILOT_ORDER_VOLUME_BAND_OPTIONS,
+  PILOT_SKU_BAND_OPTIONS,
+} from "@/lib/kernel/support/pilot-qualification";
 import { parseRailClientJson } from "@/lib/ui/parse-rail-json";
 import { emitSemConversion } from "@/lib/kernel/sem/conversion";
 import { withRailApiVersion } from "@/lib/ui/rail-client-fetch";
@@ -21,14 +28,20 @@ export function SupportContactForm({
   defaultEmail = "",
   defaultSubject = "",
   defaultMessage = "",
+  showPilotFields = false,
 }: {
   defaultName?: string;
   defaultEmail?: string;
   defaultSubject?: string;
   defaultMessage?: string;
+  showPilotFields?: boolean;
 }) {
   const [subject, setSubject] = useState(defaultSubject.slice(0, 300));
   const [message, setMessage] = useState(defaultMessage.slice(0, 20000));
+  const [storeUrl, setStoreUrl] = useState("");
+  const [marketplace, setMarketplace] = useState("");
+  const [skuBand, setSkuBand] = useState("");
+  const [orderVolumeBand, setOrderVolumeBand] = useState("");
   const [website, setWebsite] = useState("");
   const [state, setState] = useState<FormState>({ kind: "idle" });
 
@@ -42,6 +55,9 @@ export function SupportContactForm({
     const data = new FormData(event.currentTarget);
     const name = String(data.get("name") ?? "");
     const email = String(data.get("email") ?? "");
+    const outboundMessage = showPilotFields
+      ? buildPilotQualifiedMessage({ message, storeUrl, marketplace, skuBand, orderVolumeBand })
+      : message;
     setState({ kind: "pending" });
     try {
       const response = await fetch(
@@ -53,7 +69,7 @@ export function SupportContactForm({
             name,
             email,
             subject,
-            message,
+            message: outboundMessage,
             website,
           }),
         }),
@@ -61,6 +77,7 @@ export function SupportContactForm({
       const parsed = parseRailClientJson<{
         received?: boolean;
         duplicate?: boolean;
+        thread?: { intent?: string };
       }>(await response.json());
       if (!parsed.ok) {
         setState({ kind: "error", message: parsed.error });
@@ -68,11 +85,19 @@ export function SupportContactForm({
       }
       const duplicate = Boolean(parsed.data.duplicate);
       if (!duplicate) {
-        emitSemConversion("form", { form: "support" });
+        const pilot = parsed.data.thread?.intent === "pilot" || isPilotContactSubject(subject);
+        emitSemConversion("form", {
+          form: "support",
+          intent: pilot ? "pilot" : "support",
+        });
       }
       setState({ kind: "ok", duplicate });
       setMessage("");
       setSubject("");
+      setStoreUrl("");
+      setMarketplace("");
+      setSkuBand("");
+      setOrderVolumeBand("");
     } catch {
       setState({ kind: "error", message: "Gönderim tamamlanamadı. Biraz sonra yeniden dene." });
     }
@@ -89,7 +114,6 @@ export function SupportContactForm({
         key={`${defaultEmail}\0${defaultName}\0${defaultSubject}\0${defaultMessage}`}
         className="scroll-mt-24 space-y-4"
         onSubmit={onSubmit}
-        noValidate
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block text-sm">
@@ -127,6 +151,86 @@ export function SupportContactForm({
             onChange={(e) => setSubject(e.target.value)}
           />
         </label>
+        {showPilotFields ? (
+          <section
+            className="rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)]/50 p-4"
+            data-pilot-qualification-fields=""
+            aria-label="Pilot başvurusu nitelendirme alanları"
+          >
+            <p className="text-xs leading-5 text-[var(--muted)]">
+              Bu alanlar isteğe bağlıdır. API anahtarı veya şifre yazma; yalnız herkese açık mağaza
+              bağlantısı ve hacim bandı yeterli.
+            </p>
+            <div className="mt-3 grid gap-4 sm:grid-cols-2">
+              <label className="block text-sm sm:col-span-2">
+                <span className="mb-1 block font-medium">Mağaza bağlantısı (isteğe bağlı)</span>
+                <input
+                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2"
+                  name="storeUrl"
+                  type="url"
+                  inputMode="url"
+                  autoComplete="url"
+                  maxLength={500}
+                  placeholder="https://..."
+                  value={storeUrl}
+                  onChange={(e) => setStoreUrl(e.target.value)}
+                  data-pilot-field="storeUrl"
+                />
+              </label>
+              <label className="block text-sm">
+                <span className="mb-1 block font-medium">Ana pazaryerin (isteğe bağlı)</span>
+                <select
+                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2"
+                  name="marketplace"
+                  value={marketplace}
+                  onChange={(e) => setMarketplace(e.target.value)}
+                  data-pilot-field="marketplace"
+                >
+                  <option value="">Seç</option>
+                  {PILOT_MARKETPLACE_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block text-sm">
+                <span className="mb-1 block font-medium">SKU sayısı bandı (isteğe bağlı)</span>
+                <select
+                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2"
+                  name="skuBand"
+                  value={skuBand}
+                  onChange={(e) => setSkuBand(e.target.value)}
+                  data-pilot-field="skuBand"
+                >
+                  <option value="">Seç</option>
+                  {PILOT_SKU_BAND_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block text-sm">
+                <span className="mb-1 block font-medium">Aylık sipariş bandı (isteğe bağlı)</span>
+                <select
+                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2"
+                  name="orderVolumeBand"
+                  value={orderVolumeBand}
+                  onChange={(e) => setOrderVolumeBand(e.target.value)}
+                  data-pilot-field="orderVolumeBand"
+                >
+                  <option value="">Seç</option>
+                  {PILOT_ORDER_VOLUME_BAND_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          </section>
+        ) : null}
         <label className="block text-sm">
           <span className="mb-1 block font-medium">Mesaj</span>
           <textarea

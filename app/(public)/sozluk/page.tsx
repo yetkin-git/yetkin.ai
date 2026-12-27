@@ -18,7 +18,7 @@ export default async function SozlukPage() {
   // Faz 2: 30 terimin çözümü istek başına yeniden yapılmıyor (`lib/content/*`).
   const terms = await loadGlossaryTerms();
   return (
-    <main className="mx-auto w-full max-w-6xl bg-[radial-gradient(ellipse_at_top,rgba(37,99,235,0.08),transparent_46%)] px-6 pb-16 pt-10">
+    <div className="mx-auto w-full max-w-6xl bg-[radial-gradient(ellipse_at_top,rgba(37,99,235,0.08),transparent_46%)] px-6 pb-16 pt-10">
       <JsonLd
         data={jsonLdDocument([
           itemListJsonLd({
@@ -58,6 +58,6 @@ export default async function SozlukPage() {
           </li>
         ))}
       </ul>
-    </main>
+    </div>
   );
 }

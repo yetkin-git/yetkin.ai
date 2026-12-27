@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { PublicTopBar } from "@/components/public/public-top-bar";
 import { LegalSiteFooter } from "@/components/legal/legal-site-footer";
+import { PublicSemClickTracker } from "@/components/public/public-sem-click-tracker";
 
 /**
  * Kamu kabuğu (M-03).
@@ -17,8 +18,9 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
   return (
     <>
       <PublicTopBar />
+      <PublicSemClickTracker />
       {/* P1-04: alt bilgi akış düzeninde (sabit değil); içerik altına boşluk gerekmez. */}
-      <div>{children}</div>
+      <main>{children}</main>
       <LegalSiteFooter />
     </>
   );

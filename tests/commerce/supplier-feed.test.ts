@@ -73,7 +73,7 @@ describe("tedarik feed parse", () => {
     expect(supplierContentHash(base)).toBe(supplierContentHash(base));
   });
 
-  it("feed dışı ACTIVE SKU'ları STALE kümesine alır", () => {
+  it("feed dışı ACTIVE SKU’ları STALE kümesine alır", () => {
     expect(computeStaleSkus(["A", "B", "C"], ["A", "C"])).toEqual(["B"]);
     expect(computeStaleSkus(["A"], ["A", "B"])).toEqual([]);
   });

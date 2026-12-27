@@ -297,7 +297,7 @@ describe("N11 ve Amazon istemcisi fiyat uydurmaz", () => {
     expect(body).not.toContain("purchasable_offer");
   });
 
-  it("SKU'su olmayan Amazon kalemi düşer", () => {
+  it("SKU’su olmayan Amazon kalemi düşer", () => {
     const page = readAmazonOrderItems({
       payload: {
         OrderItems: [

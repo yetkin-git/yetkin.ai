@@ -64,7 +64,7 @@ function AcademySealOnVize({
 }) {
   const seal = academySealFace(resolution);
   return (
-    <main className="relative mx-auto max-w-3xl px-6 pb-20 pt-16">
+    <div className="relative mx-auto max-w-3xl px-6 pb-20 pt-16">
       <div className="relative space-y-6">
         <LegalBackToHome />
         <Badge tone={seal.tone}>{seal.badge}</Badge>
@@ -81,7 +81,7 @@ function AcademySealOnVize({
           Kariyer kartı
         </LinkButton>
       </div>
-    </main>
+    </div>
   );
 }
 
@@ -169,7 +169,7 @@ export default async function PublicTalentPage({
         seal.hmacSignature,
       );
       return (
-        <main className="relative mx-auto max-w-3xl px-6 pb-20 pt-16">
+        <div className="relative mx-auto max-w-3xl px-6 pb-20 pt-16">
           <JsonLd
             data={jsonLdDocument([
               buildCredentialJsonLd({
@@ -236,7 +236,7 @@ export default async function PublicTalentPage({
               </>
             )}
           </div>
-        </main>
+        </div>
       );
     }
     const academy = await loadPublicAcademyVerifyByHash(id).catch(() => null);
@@ -248,7 +248,7 @@ export default async function PublicTalentPage({
 
   if (resolution == null) {
     return (
-      <main className="relative mx-auto max-w-3xl px-6 pb-20 pt-16">
+      <div className="relative mx-auto max-w-3xl px-6 pb-20 pt-16">
         <div className="relative space-y-6">
           <LegalBackToHome />
           <h1 className="text-3xl font-semibold tracking-tight">{copy.title}</h1>
@@ -256,13 +256,13 @@ export default async function PublicTalentPage({
             <p>{CAREER_SEN.loadSoft}</p>
           </Card>
         </div>
-      </main>
+      </div>
     );
   }
 
   if (resolution.status === "invalid-format") {
     return (
-      <main className="relative mx-auto max-w-3xl px-6 pb-20 pt-16">
+      <div className="relative mx-auto max-w-3xl px-6 pb-20 pt-16">
         <div className="relative space-y-6">
           <LegalBackToHome />
           <h1 className="text-3xl font-semibold tracking-tight">{copy.title}</h1>
@@ -275,7 +275,7 @@ export default async function PublicTalentPage({
             </div>
           </Card>
         </div>
-      </main>
+      </div>
     );
   }
 
@@ -288,7 +288,7 @@ export default async function PublicTalentPage({
   await recordPublicTalentCardHit();
 
   return (
-    <main className="relative mx-auto max-w-3xl px-6 pb-20 pt-16">
+    <div className="relative mx-auto max-w-3xl px-6 pb-20 pt-16">
       <div className="relative space-y-6">
         <LegalBackToHome />
         <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--safir-deep)]">
@@ -316,6 +316,6 @@ export default async function PublicTalentPage({
           </LinkButton>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

@@ -12,7 +12,7 @@ import { withRailApiVersion } from "@/lib/ui/rail-client-fetch";
 /**
  * Faz 3 / §4.1 — `/claim/[token]` şifre belirleme formu.
  *
- * Tezgâh'a yalnız sipariş teslimi sunucuda doğrulanınca geçilir.
+ * Tezgâh’a yalnız sipariş teslimi sunucuda doğrulanınca geçilir.
  */
 export function ClaimOrderForm({ token, email }: { token: string; email: string }) {
   const router = useRouter();
@@ -103,7 +103,7 @@ export function ClaimOrderForm({ token, email }: { token: string; email: string 
       ) : null}
       {error ? <p role="alert" className="text-sm text-[var(--rose)]">{error}</p> : null}
       <Button type="submit" disabled={!ready}>
-        {pending ? "Sipariş bağlanıyor" : "Siparişimi bağla ve Tezgâh'a geç"}
+        {pending ? "Sipariş bağlanıyor" : "Siparişimi bağla ve Tezgâh’a geç"}
       </Button>
       <Link href={PASSWORD_RESET_PATH} className="block text-xs underline">
         Mevcut hesabımın şifresini unuttum

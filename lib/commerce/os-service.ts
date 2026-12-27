@@ -948,7 +948,7 @@ export async function simulateTrendyolUnitSale(
   if (!product) {
     return commerceFail(404, MISSING);
   }
-  // Simülasyon **gerçek bir varyantı** hedefler: çok bedenli üründe ürün SKU'su
+  // Simülasyon **gerçek bir varyantı** hedefler: çok bedenli üründe ürün SKU’su
   // tek başına bedeni belirlemez ve stok köprüsü 422 döner.
   const target = product.variants.find((row) => row.sku.trim() !== "") ?? null;
   const sku = target?.sku.trim() || effectiveSku(product.sku, product.variants);

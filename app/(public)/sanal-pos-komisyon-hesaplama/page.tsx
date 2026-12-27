@@ -14,7 +14,7 @@ export const metadata: Metadata = pageMetadata({
 
 export default function SanalPosKomisyonHesaplamaPage() {
   return (
-    <main className="mx-auto w-full max-w-6xl bg-[radial-gradient(ellipse_at_top,rgba(37,99,235,0.08),transparent_46%)] px-6 pb-16 pt-10">
+    <div className="mx-auto w-full max-w-6xl bg-[radial-gradient(ellipse_at_top,rgba(37,99,235,0.08),transparent_46%)] px-6 pb-16 pt-10">
       <JsonLd
         data={jsonLdDocument([
           breadcrumbListJsonLd([
@@ -28,7 +28,7 @@ export default function SanalPosKomisyonHesaplamaPage() {
         <div className="space-y-4">
           <PublicHero
             eyebrow="Ücretsiz araç"
-            title="Sanal POS komisyonunu hemen gör"
+            title="Sanal POS komisyon hesaplama"
             description="Satış tutarı, komisyon oranı, sabit ücret ve taksiti yaz. Net tahsilatı ve efektif maliyeti kayıt olmadan gör."
           />
           <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
@@ -52,6 +52,6 @@ export default function SanalPosKomisyonHesaplamaPage() {
           </ul>
         </TipPanel>
       </div>
-    </main>
+    </div>
   );
 }

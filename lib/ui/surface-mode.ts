@@ -2,7 +2,7 @@
  * Yüzey kipi — `/tezgah` (ve misafir `/career`) iki kabukta açılabilir.
  *
  * - `vitrin`: dış vitrin üst menüsü (`PublicTopBar`). Misafir her zaman burada kalır;
- *   oturumlu kullanıcı da dış menüden Tezgâh'a geldiyse sol Sidebar'a atılmaz.
+ *   oturumlu kullanıcı da dış menüden Tezgâh’a geldiyse sol Sidebar'a atılmaz.
  * - `panel`: koyu sol Sidebar'lı iç platform kabuğu (`ShellChrome`). Yalnız oturumlu
  *   çalışma modunda — "Çalışma alanına geç" (`/dashboard`) veya sidebar modül rotaları.
  *

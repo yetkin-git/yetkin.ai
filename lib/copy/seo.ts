@@ -300,12 +300,12 @@ export const GUIDE_FAQ = [
   {
     question: "Rehberi okumak için kayıt gerekir mi?",
     answer:
-      "Rehber herkese açıktır. Tezgâh'ta denemek için misafir kotası yeter.",
+      "Rehber herkese açıktır. Tezgâh’ta denemek için misafir kotası yeter.",
   },
   {
     question: "Rehberi bitirmek belge veya kurs satar mı?",
     answer:
-      "Rehber uygulama adımlarını anlatır. Aynı işi saniyeler içinde üretmek için Tezgâh'ı ücretsiz dene.",
+      "Rehber uygulama adımlarını anlatır. Aynı işi saniyeler içinde üretmek için Tezgâh’ı ücretsiz dene.",
   },
   {
     question: "Bu sayfa ödeme veya yönetici ekranı mıdır?",
@@ -331,7 +331,7 @@ type PageSeoInput = {
   origin?: string;
 };
 
-/** İndekslenen ürün odaları. Kapalı kayıt (`/academy`, `/freelancer`, `/young`) yazılmaz. */
+/** İndekslenen ürün odaları. Kapalı kayıt (`/academy`, `/freelancer`) yazılmaz. */
 export const PRODUCT_ROOM_PATHS = ["/career"] as const;
 
 /**
@@ -366,33 +366,36 @@ export const SITEMAP_STATIC_PATHS = [
 ] as const;
 
 /**
- * Kenar tek hop (`AUTH_PATH_ALIASES`): `/kariyer` `/career`, `/genel-bakis` `/dashboard` sayfasına 307 iner.
- * Ara 308 kalkmıştır; ikinci hop yoktur.
- * Bot bu kaynakları tararsa yine yönlendirme görür; crawl edilmez.
+ * Kenar tek hop (`AUTH_PATH_ALIASES`): `/genel-bakis` `/dashboard` sayfasına 307,
+ * `/kariyer` `/career` sayfasına kalıcı 308 iner; ikinci hop yoktur.
+ * Hedefi zaten robots'ta kapalı olan oturum alias'ları burada kalır; crawl edilmez.
+ * `/kariyer` listede yoktur: `/career` kamu sayfasına inen kalıcı 308'i Google görebilmelidir.
  * Tek hop ile 200 kamu sayfasına inen alias’lar (`/verify`, `/p`, yasal kısa adlar) listede yoktur: Google 301’i görüp kanoniğe birleştirir.
  * `/ogren` ölü yüzeydir: donmuş oda sicilinde (`FROZEN_SHELL_PAGE_ALIASES`) kenar 410 basar; robots listesine girmez.
  */
 export const ROBOTS_DISALLOW_AUTH_REDIRECTS = [
-  "/kariyer",
   "/genel-bakis",
   "/profile",
   "/passport",
   "/giris",
   "/kayit",
-  "/academy/certificates",
   "/auth/",
   "/sifremi-unuttum",
   "/sifre-yenile",
 ] as const;
 
-/** Oturum / sığınak / kilitli oda — sitemap’te yok; crawl edilmez. */
+/**
+ * Oturum / sığınak / kilitli oda — sitemap’te yok; crawl edilmez.
+ * `/academy` ve `/freelancer` burada bilinçli yoktur: ikisi de kenarda 410 basar.
+ * Robots ile kapatılan URL taranamadığı için Google bu 410'u ve
+ * `/academy/dogrula/[hash]` → `/vize/[hash]` 301'ini göremez; silme/konsolidasyon
+ * sinyalinin görünür kalması gerekir.
+ */
 export const ROBOTS_DISALLOW_PATHS = [
   "/dashboard",
-  "/freelancer",
   "/admin",
   "/junior",
   "/junior/checkout",
-  "/young",
   "/login",
   "/register",
   "/cuzdan",
@@ -406,10 +409,6 @@ export const ROBOTS_DISALLOW_PATHS = [
   // Kurumsal İK kokpiti oturum duvarının arkasında; kamu vitrini `/kurumsal` kapalı değildir.
   "/kurumsal/ilanlar",
   "/api/",
-  // SEO Tedavi (P1) — satın alma duvarı arkası oynatıcı; auth duvarı + sayfa noindex ile üç katmanlı kilit.
-  "/academy",
-  "/academy/*/oyna",
-  "/academy/*/cikis-paketi",
   ...ROBOTS_DISALLOW_AUTH_REDIRECTS,
 ] as const;
 

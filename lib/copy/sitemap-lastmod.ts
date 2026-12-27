@@ -14,7 +14,7 @@ import { SITE_CONTENT_REVISED_AT } from "@/lib/copy/seo";
  * döngü değişkeni veya fonksiyon parametresi `@vercel/nft` izini tüm projeye yayar
  * («Dynamic filesystem access causes tracing of the whole project»).
  */
-const CONTENT_CLOCK_IDS = ["seo", "legal", "json-ld", "limits", "pilot", "sitemap"] as const;
+const CONTENT_CLOCK_IDS = ["seo", "legal", "json-ld", "limits", "pilot", "sitemap", "guides", "glossary"] as const;
 
 type ContentClockId = (typeof CONTENT_CLOCK_IDS)[number];
 
@@ -33,6 +33,10 @@ function contentClockMtimeMs(id: ContentClockId): number | null {
         return statSync(join(process.cwd(), "lib/academy/pilot-sku.ts")).mtimeMs;
       case "sitemap":
         return statSync(join(process.cwd(), "app/sitemap.ts")).mtimeMs;
+      case "guides":
+        return statSync(join(process.cwd(), "lib/copy/guides.ts")).mtimeMs;
+      case "glossary":
+        return statSync(join(process.cwd(), "lib/copy/glossary.ts")).mtimeMs;
       default: {
         const unreachable: never = id;
         return unreachable;
@@ -92,6 +96,19 @@ export function resolveSitemapLastModified(input: {
     return nowDay;
   }
   return new Date(newest);
+}
+
+export function readPublicArticleCopyLastModified(
+  id: "guides" | "glossary",
+  env: NodeJS.ProcessEnv = process.env,
+): Date {
+  const mtimeMs = contentClockMtimeMs(id);
+  return resolveSitemapLastModified({
+    floor: SITE_CONTENT_REVISED_AT,
+    envStamp: env.SITE_CONTENT_REVISED_AT ?? null,
+    fileMtimesMs: mtimeMs === null ? [] : [mtimeMs],
+    nowMs: Date.now(),
+  });
 }
 
 export function readSitemapLastModified(env: NodeJS.ProcessEnv = process.env): Date {

@@ -416,6 +416,27 @@ describe("Yetkin Commerce Aşama 3", () => {
     expect((await subscriptions.findByStoreId(storeId))?.status).toBe("PENDING");
     expect(storeIdFromCommerceMerchantOid(order(storeId).merchantOid)).toBe(storeId);
 
+    // Katalog kapandıktan sonra gelen CLEARED webhook: eski paket siparişi
+    // fallback açılış tutarına eşit olmasa bile siparişte mühürlü tutarla yerleşir.
+    const closedCatalog: PriceCatalogStore = {
+      findActiveEntry: async () => null,
+      listActiveEntries: async () => [],
+    };
+    const closedOrderAmount = PRICE + 10_000;
+    const closedSettled = await fulfillCommerceLicenseFromClearedOrder(
+      repo,
+      createMemoryCommerceSubscriptionStore(),
+      closedCatalog,
+      order(storeId, {
+        purpose: "commerce-license:growth",
+        amountMinor: closedOrderAmount,
+        merchantOid: commerceLicenseMerchantOid(storeId, "closed-catalog-order")!,
+      }),
+      createMemoryLedgerStore([{ userId: OWNER, amountMinor: closedOrderAmount }]),
+      NOW,
+    );
+    expect(closedSettled.applied).toBe(true);
+
     const gap = evaluateClearedLicenseGaps({
       orders: [
         {

@@ -85,7 +85,7 @@ export const LEGAL_HONESTY_PRINCIPLES = {
  * edilir. /iletisim kartı ve yasal metinler tek kaynaktan okur.
  */
 export const LEGAL_ACTIVITY_SCOPE_BODY =
-  `${LEGAL_ENTITY.brandName}, ${LEGAL_ENTITY.tradeName} bünyesinde KOBİ'ler, girişimciler, danışmanlar ve kurumsal şirketler için yürütülen AI tabanlı iş ve operasyon işletim platformudur. Sunulan hizmetler E-Ticaret OS, YetkinHibe OS, Tezgâh, YetkinCV ve kurumsal ilan ile eleme modülleridir.`;
+  `${LEGAL_ENTITY.brandName}, ${LEGAL_ENTITY.tradeName} bünyesinde KOBİ’ler, girişimciler, danışmanlar ve kurumsal şirketler için yürütülen AI tabanlı iş ve operasyon işletim platformudur. Sunulan hizmetler E-Ticaret OS, YetkinHibe OS, Tezgâh, YetkinCV ve kurumsal ilan ile eleme modülleridir.`;
 
 /**
  * Cüzdan bakiyesi platform içi ön ödemeli dijital üretim kredisidir.
@@ -461,10 +461,10 @@ export const LEGAL_ABOUT_HREF = "/hakkimizda" as const;
 export const LEGAL_ABOUT_TITLE = "Hakkımızda" as const;
 
 export const LEGAL_ABOUT_LEAD =
-  `${LEGAL_ENTITY.tradeName} (${LEGAL_ENTITY_IDS}) bünyesinde yürütülen ${LEGAL_ENTITY.brandName}, KOBİ'ler, girişimciler, danışmanlar ve kurumsal şirketler için geliştirilmiş AI tabanlı iş ve operasyon işletim platformudur.`;
+  `${LEGAL_ENTITY.tradeName} (${LEGAL_ENTITY_IDS}) bünyesinde yürütülen ${LEGAL_ENTITY.brandName}, KOBİ’ler, girişimciler, danışmanlar ve kurumsal şirketler için geliştirilmiş AI tabanlı iş ve operasyon işletim platformudur.`;
 
 export const LEGAL_ABOUT_STORY = [
-  "Şirket sicil unvanı gayrimenkul ve e-ticaret faaliyetlerini taşır. yetkin.ai üzerindeki faaliyet, KOBİ'ler, girişimciler, danışmanlar ve kurumsal şirketler için AI tabanlı iş ve operasyon işletimidir: E-Ticaret OS, YetkinHibe OS, Tezgâh, YetkinCV ve kurumsal ilan ile eleme. Sicildeki unvan ile platformdaki faaliyet bu sayfada açıkça yazılır.",
+  "Şirket sicil unvanı gayrimenkul ve e-ticaret faaliyetlerini taşır. yetkin.ai üzerindeki faaliyet, KOBİ’ler, girişimciler, danışmanlar ve kurumsal şirketler için AI tabanlı iş ve operasyon işletimidir: E-Ticaret OS, YetkinHibe OS, Tezgâh, YetkinCV ve kurumsal ilan ile eleme. Sicildeki unvan ile platformdaki faaliyet bu sayfada açıkça yazılır.",
   "Kayıt olan kişi tek hesapla modülleri kullanır. E-Ticaret OS stok, kanal ve siparişi toplar. YetkinHibe OS firma uygunluğunu ve proje dosyasını hazırlar. Tezgâh üretim kotasıyla dijital çıktı üretir. YetkinCV SHA-256 doğrulama özeti sunar. Kurumsal ilan, başvuru bilgisini yalnız ilanı açan yetkili şirketle paylaşır. Platform, işe yerleşmeyi, hibe alınmasını veya ticari geliri garanti etmez.",
   `Platform bir ödeme veya finans kuruluşu değildir. Kart tahsilatı Yetkili Ödeme Kuruluşu altyapısı üzerinden yürür; kart numarası platform sunucularında tutulmaz. Platform bakiyesi banka hesabına çekilmez. ${LEGAL_AGE_POLICY_ADULT_BODY}`,
 ] as const;

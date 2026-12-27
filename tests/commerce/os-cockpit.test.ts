@@ -13,6 +13,8 @@ import {
   parseOsTab,
   pickPoolStore,
 } from "@/lib/commerce/os-rules";
+import { resolveCommerceLicenseCharge } from "@/lib/commerce/plan-offer";
+import type { PriceCatalogEntrySnapshot } from "@/lib/kernel/pricing/catalog";
 
 const ROOT = process.cwd();
 
@@ -78,6 +80,40 @@ describe("e-ticaret kokpit kuralları", () => {
     expect(studio).toContain('tool: "ecommerce"');
     expect(studio).toContain('action: "pool"');
     expect(studio).toContain("Havuza kaydet");
+  });
+
+  it("katalog kapalıyken plan ücreti yalnız mevcut sipariş mutabakatı için açılış tutarına düşer", async () => {
+    const closedCatalog = { findActiveEntry: async () => null };
+    await expect(resolveCommerceLicenseCharge(closedCatalog, "commerce-license:growth")).resolves.toMatchObject({
+      amountMinor: 399_000,
+      unit: "growth",
+      honesty: "planned",
+      legacyMonthly: false,
+    });
+    // Eski monthly niyeti fallback üretmez: satır yoksa eski 422/catalog kapısı korunur.
+    await expect(resolveCommerceLicenseCharge(closedCatalog, "commerce-license:monthly")).resolves.toBeNull();
+
+    const liveCatalog = {
+      findActiveEntry: async () => ({
+        id: "catalog_test_growth",
+        moduleKey: "commerce-license",
+        unitKey: "growth",
+        isActive: true,
+        unitType: "MINOR",
+        currencyCode: "TRY",
+        amountMinor: 450_000,
+        minMinor: null,
+        maxMinor: null,
+      } as PriceCatalogEntrySnapshot),
+    };
+    await expect(resolveCommerceLicenseCharge(liveCatalog, "commerce-license:growth")).resolves.toMatchObject({
+      amountMinor: 450_000,
+      honesty: "live",
+    });
+
+    const bridge = readFileSync(join(ROOT, "lib/commerce/paytr-license-bridge.ts"), "utf8");
+    expect(bridge).toContain("commerce.license.catalog_fallback");
+    expect(bridge).toContain('reason: "catalog_closed"');
   });
 
   it("lisans şeridi üç kademeli güncel fiyatı basar; eski ₺1.490 / monthly yok", () => {

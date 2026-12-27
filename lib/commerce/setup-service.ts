@@ -354,7 +354,7 @@ export async function activateChannelSetup(
     marketplaceId: credentials.marketplaceId,
   };
   // connectChannel sözleşmesi: apiKey + supplierId + apiSecret ayrı alanlar;
-  // N11'de supplierId mağaza kimliği (boşsa "-" yerine null gider, servis "-" yazar).
+  // N11’de supplierId mağaza kimliği (boşsa "-" yerine null gider, servis "-" yazar).
   const supplierId =
     channel === "N11" ? credentials.n11StoreId : credentials.supplierId;
   const result = await connect(

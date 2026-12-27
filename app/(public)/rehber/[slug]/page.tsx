@@ -12,7 +12,7 @@ import {
   PUBLIC_GUIDES,
   guideRelatedProduct,
 } from "@/lib/copy/guides";
-import { breadcrumbListJsonLd, faqPageJsonLd, guideArticleJsonLd, jsonLdDocument } from "@/lib/copy/json-ld";
+import { breadcrumbListJsonLd, guideArticleJsonLd, jsonLdDocument } from "@/lib/copy/json-ld";
 import { DEFAULT_OG_IMAGE, pageMetadata } from "@/lib/copy/seo";
 import { guideEntryPath, loadPublicGuide } from "@/lib/content/public-content";
 
@@ -60,15 +60,15 @@ export default async function GuideArticlePage({
   const path = guideEntryPath(guide.slug);
   const related = guideRelatedProduct(guide.slug);
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col px-6 pb-16 pt-12">
+    <div className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col px-6 pb-16 pt-12">
       <JsonLd
         data={jsonLdDocument([
           guideArticleJsonLd({
             headline: guide.title,
             description: guide.description,
             path,
+            copySource: "guides",
           }),
-          faqPageJsonLd(guide.faqs),
           breadcrumbListJsonLd([
             { name: "Ana sayfa", path: "/" },
             { name: "Rehber", path: GUIDE_HUB_PATH },
@@ -115,6 +115,6 @@ export default async function GuideArticlePage({
         </Link>
       </p>
       <LandingFaq heading="Sık sorulanlar" items={guide.faqs} />
-    </main>
+    </div>
   );
 }

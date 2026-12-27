@@ -204,7 +204,7 @@ export function isJuniorPilotTrialLesson(lessonKey: string): boolean {
   return (JUNIOR_PILOT_TRIAL_LESSON_KEYS as readonly string[]).includes(key);
 }
 
-/** Ortaokul bandı. 9–12 ve YKS `YOUNG_SCHOOL_SEGMENT` içindedir. */
+/** Ortaokul bandı. */
 export const JUNIOR_GRADE_MIN = JUNIOR_SCHOOL_SEGMENT.gradeMin;
 export const JUNIOR_GRADE_MAX = JUNIOR_SCHOOL_SEGMENT.gradeMax;
 export const JUNIOR_PROFILE_CAP = 4;

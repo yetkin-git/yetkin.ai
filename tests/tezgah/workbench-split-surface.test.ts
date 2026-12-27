@@ -120,9 +120,8 @@ describe("Faz 2 performans — globals.css modülerleştirme", () => {
       expect(animations, name).toContain(`@keyframes ${name}`);
     }
     // M-02 (Tedavi): `@keyframes academy-*` blokları canlı katmandan çıkarıldı;
-    // hiçbir bileşen onları kullanmıyordu. Arşivde durur, import edilmez.
+    // hiçbir bileşen onları kullanmıyordu.
     expect(animations).not.toContain("academy");
-    expect(readSrc("app/styles/archived-academy.css")).toContain("@keyframes academy-intro-bloom");
     // Adlar korunur: hiçbir tüketici sınıfı kırılmaz.
     expect(globals).toContain("animation: room-led 2.4s ease-in-out infinite");
     expect(globals).toContain("animation: nav-progress-indeterminate 1.05s ease-in-out infinite");
@@ -149,7 +148,7 @@ describe("Faz 2 performans — globals.css modülerleştirme", () => {
 
   /**
    * M-02 (Tedavi): `academy-*` ve `[data-room="academy"]` blokları canlı CSS'ten
-   * çıkarıldı ve `app/styles/archived-academy.css` dosyasına taşındı. Canlı dosya
+   * çıkarıldı. Canlı dosya
    * 151 KB → ~18 KB'ye indi. Bu test artık **üst sınır** doğrular, alt sınır değil:
    * alt sınır "dosya yine şişsin" demek olurdu.
    */
@@ -161,8 +160,7 @@ describe("Faz 2 performans — globals.css modülerleştirme", () => {
     expect(lineCount).toBeGreaterThan(200);
     // Canlı katmanda tek bir `academy` kuralı kalmaz.
     expect(globals).not.toContain("academy");
-    // Arşiv dosyası diskte durur ama canlı ağaca import edilmez.
-    expect(existsSync(join(ROOT, "app/styles/archived-academy.css"))).toBe(true);
+    expect(existsSync(join(ROOT, "app/styles/archived-academy.css"))).toBe(false);
     expect(globals).not.toContain("archived-academy");
   });
 });

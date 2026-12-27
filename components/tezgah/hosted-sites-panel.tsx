@@ -845,7 +845,7 @@ function PublishForm({ board }: { board: OwnerBoard }) {
 }
 
 /**
- * DB arşivi boş olsa bile Tezgâh'ta üretilen son vitrini gösterir;
+ * DB arşivi boş olsa bile Tezgâh’ta üretilen son vitrini gösterir;
  * arşive yazıp `publish` ile site kaydına ekler.
  */
 function LatestDraftCard({ board, onPublished }: { board: OwnerBoard; onPublished: () => void }) {
@@ -880,11 +880,11 @@ function LatestDraftCard({ board, onPublished }: { board: OwnerBoard; onPublishe
     }
     const html = dukkanDraftPublishableHtml(draft!.shop);
     if (!html) {
-      setError("Taslak HTML bulunamadı. Tezgâh'ta yeniden üret.");
+      setError("Taslak HTML bulunamadı. Tezgâh’ta yeniden üret.");
       return null;
     }
     if (html.length > CLAIM_OUTPUT_MAX) {
-      setError("Taslak çok büyük. Tezgâh'ta tam indirme al; arşivden «Siteyi ekle» ile yayınla.");
+      setError("Taslak çok büyük. Tezgâh’ta tam indirme al; arşivden «Siteyi ekle» ile yayınla.");
       return null;
     }
     const claimed = await postJson<{ claimed: number; outputIds: string[] }>("/api/tezgah/claim-guest", {

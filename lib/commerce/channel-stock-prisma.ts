@@ -42,8 +42,8 @@ async function syncApprovedTotal(tx: Prisma.TransactionClient, productId: string
 
 /**
  * SKU / barkod ile **spesifik varyantı** çözer.
- * Barkod en güçlü sinyaldir (pazaryeri barkodu); sonra varyant SKU'su; en son
- * ürünün kendi SKU'su tek varyantlı kartlarda işe yarar.
+ * Barkod en güçlü sinyaldir (pazaryeri barkodu); sonra varyant SKU’su; en son
+ * ürünün kendi SKU’su tek varyantlı kartlarda işe yarar.
  */
 function pickVariant(
   variants: readonly (StockVariantLock & { sku: string })[],
@@ -64,7 +64,7 @@ function pickVariant(
   if (productSku && variants.length === 1 && variants[0]!.sku === productSku) {
     return variants[0]!;
   }
-  // Ürün SKU'su tek varyanta denk geliyorsa (kart SKU'su = varyant SKU'su).
+  // Ürün SKU’su tek varyanta denk geliyorsa (kart SKU’su = varyant SKU’su).
   const byProductSku = variants.find((row) => row.sku === productSku);
   return byProductSku ?? null;
 }

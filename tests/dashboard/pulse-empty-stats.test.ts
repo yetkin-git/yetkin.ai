@@ -24,15 +24,8 @@ describe("shownPulseStat", () => {
     expect(shownPulseStat("Sertifika", 0, false)).toEqual({ label: "Sertifika", value: "—" });
   });
 
-  it("akademi ve kariyer kartı sıfırı shownPulseStat ile eler, davet cümlesini basar", () => {
-    const academy = readSrc("components/dashboard/academy-pulse-widget.tsx");
+  it("kariyer kartı sıfırı shownPulseStat ile eler, davet cümlesini basar", () => {
     const career = readSrc("components/dashboard/career-pulse-widget.tsx");
-    expect(academy).toContain('href="/tezgah"');
-    expect(academy).toContain("academyTitle");
-    expect(academy).toContain("academyEmptyCta");
-    expect(academy).not.toContain("Akademi odası");
-    expect(academy).not.toContain("certificatesHeld");
-    expect(academy).not.toContain('value: pulse.live ? pulse.purchasesCount : "—"');
     expect(career).toContain("shownPulseStat");
     expect(career).toContain("careerEmptyCta");
     expect(career).toContain("portfolioEmpty");

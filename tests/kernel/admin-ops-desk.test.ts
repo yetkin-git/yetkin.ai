@@ -153,7 +153,7 @@ describe("operasyon masası", () => {
     // `/rehber` makale değil: Görsel İş Akış Merkezi. FAQ + breadcrumb şeması kalır,
     // makale (`Article`) şeması basmaz; akış bileşeni ve veri SSOT'u sayfayı kurar.
     const rehber = read("app/(public)/rehber/page.tsx");
-    expect(rehber).toContain("faqPageJsonLd");
+    expect(rehber).not.toContain("faqPageJsonLd");
     expect(rehber).toContain("breadcrumbListJsonLd");
     expect(rehber).toContain("WorkflowStepper");
     expect(rehber).not.toContain("guideArticleJsonLd");

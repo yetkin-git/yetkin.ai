@@ -71,7 +71,7 @@ describe("Faz 2 tamamlama — T3 yeşil halka yüzeyi", () => {
     expect(MARKETPLACE_SPLIT_LIVE).toBe(false);
   });
 
-  it("Closed Testing Tezgâh'ı gizler; EAS profili CI eas basmadan durur", () => {
+  it("Closed Testing Tezgâh’ı gizler; EAS profili CI eas basmadan durur", () => {
     expect(DRON_TEZGAH_STORE_ISOLATED).toBe(true);
     expect(existsSync(join(ROOT, "apps/rail-is/src/screens/Phase2LockScreen.tsx"))).toBe(true);
     expect(existsSync(join(ROOT, "apps/rail-is/eas.json"))).toBe(true);

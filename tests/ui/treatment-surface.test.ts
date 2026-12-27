@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { productsJsonLd, serializeJsonLd } from "@/lib/copy/json-ld";
@@ -11,6 +11,18 @@ const ROOT = process.cwd();
 
 function readSrc(relative: string): string {
   return readFileSync(join(ROOT, relative), "utf8");
+}
+
+function publicPageFiles(dir = join(ROOT, "app/(public)"), out: string[] = []): string[] {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      publicPageFiles(full, out);
+    } else if (entry.name === "page.tsx" || entry.name === "loading.tsx") {
+      out.push(full);
+    }
+  }
+  return out;
 }
 
 /**
@@ -133,7 +145,7 @@ describe("B-01 / §4.3 — YetkinCV ücretsiz sınav + ücretli yayın", () => {
 });
 
 describe("B-03 — kayıt sonrası ilk değer anı", () => {
-  it("yeni kullanıcı Tezgâh'a iner; giriş yapan kokpite döner", () => {
+  it("yeni kullanıcı Tezgâh’a iner; giriş yapan kokpite döner", () => {
     const redirects = readSrc("lib/kernel/auth/redirects.ts");
     expect(redirects).toContain("AUTH_SIGNUP_FIRST_VALUE_NEXT");
     expect(redirects).toContain("markSignupFirstValueLanding");
@@ -156,7 +168,7 @@ describe("B-03 — kayıt sonrası ilk değer anı", () => {
 });
 
 describe("4.4 — dönüşüm hunisi olayları bağlı", () => {
-  it("dört yeni olay tanımlı ve tetikleme noktalarına bağlı", () => {
+  it("huni olayları tanımlı ve tetikleme noktalarına bağlı", () => {
     const conversion = readSrc("lib/kernel/sem/conversion.ts");
     for (const event of [
       "tezgah_first_output",
@@ -166,13 +178,25 @@ describe("4.4 — dönüşüm hunisi olayları bağlı", () => {
     ]) {
       expect(conversion, event).toContain(event);
     }
-    // Aktivasyon: sunucu bayrağı → istemci olayı.
+    // Aktivasyon: üye sunucu bayrağı + misafir istemci-idempotent ilk üretim.
     expect(readSrc("lib/tezgah/engine.ts")).toContain("firstOutput");
     expect(readSrc("components/tezgah/workbench.tsx")).toContain('emitSemConversion("tezgahFirstOutput"');
+    expect(readSrc("components/tezgah/workbench.tsx")).toContain('emitSemConversion("tezgahGuestFirstOutput"');
     expect(readSrc("components/tezgah/workbench.tsx")).toContain('emitSemConversion("tezgahQuotaWall"');
     expect(readSrc("components/pricing/pricing-checkout-tracker.tsx")).toContain('emitSemConversion("pricingCtaClick"');
     expect(readSrc("components/pricing/pricing-checkout-tracker.tsx")).toContain('emitSemConversion("pricingView"');
     expect(readSrc("app/(public)/fiyatlandirma/page.tsx")).toContain("data-pricing-intent");
+    // Ticari CTA ve pilot/WhatsApp ölçümü ortak kamu tracker'a bağlıdır.
+    expect(readSrc("components/public/public-sem-click-tracker.tsx")).toContain('emitSemConversion("commerceCtaClick"');
+    expect(readSrc("components/public/public-sem-click-tracker.tsx")).toContain('emitSemConversion("pilotCtaClick"');
+    expect(readSrc("components/public/public-sem-click-tracker.tsx")).toContain('emitSemConversion("whatsappClick"');
+    expect(readSrc("app/(public)/layout.tsx")).toContain("PublicSemClickTracker");
+    expect(readSrc("app/(public)/page.tsx")).toContain('data-sem-kind="commerce"');
+    expect(readSrc("app/(public)/e-ticaret/page.tsx")).toContain('data-sem-kind="commerce"');
+    expect(readSrc("components/pricing/pilot-banner.tsx")).toContain('data-sem-kind="pilot"');
+    expect(readSrc("components/pricing/pilot-banner.tsx")).toContain('data-sem-kind="whatsapp"');
+    // Doğrulama bekleyen kayıt sign_up_pending olarak kaybolmaz.
+    expect(readSrc("components/auth/register-form.tsx")).toContain('emitSemConversion("signUpPending"');
   });
 });
 
@@ -188,7 +212,6 @@ describe("SEO — Product/Offer, llms.txt, sitemap önceliği", () => {
           description: "test",
           priceMajor: "590.00",
           path: "/fiyatlandirma",
-          monthly: true,
         },
         {
           id: "career:yetkincv-exam",
@@ -206,10 +229,15 @@ describe("SEO — Product/Offer, llms.txt, sitemap önceliği", () => {
     expect(list.numberOfItems).toBe(1);
     const product = nodes[1]!;
     expect(product["@type"]).toBe("Product");
+    expect(product["@id"]).toBe("https://yetkin.ai/fiyatlandirma#tezgah-pro");
+    expect((product["@id"] as string).match(/#/gu)).toHaveLength(1);
+    const listItems = list.itemListElement as Array<{ item: { "@id": string } }>;
+    expect(listItems[0]?.item["@id"]).toBe(product["@id"]);
     const offer = product.offers as Record<string, unknown>;
     expect(offer.price).toBe("590.00");
     expect(offer.priceCurrency).toBe("TRY");
     expect(offer.availability).toBe("https://schema.org/InStock");
+    expect(offer).not.toHaveProperty("priceSpecification");
   });
 
   it("Product şeması image, shippingDetails ve hasMerchantReturnPolicy taşır; sahte puan yok", () => {
@@ -301,6 +329,38 @@ describe("M-03 — kamu üst menüsü ortak bileşende", () => {
     }
     // K1: Fiyatlandırma üst menüde görünür.
     expect(topBar).toContain('"/fiyatlandirma"');
+    expect(topBar).toContain("PublicMobileNav");
+    expect(topBar).toContain("hidden min-w-0 flex-1 flex-nowrap");
+    expect(topBar).not.toContain("flex-wrap");
+    const mobileNav = readSrc("components/public/public-mobile-nav.tsx");
+    expect(mobileNav).toContain("aria-expanded");
+    expect(mobileNav).toContain("min-h-11 min-w-11");
+    expect(mobileNav).toContain("top-16");
+  });
+});
+
+describe("WCAG 2.2 — satır içi bağlantı dokunma hedefleri", () => {
+  it("destek, auth ve fiyatlandırma bağlantıları 44 px hedef taşır", () => {
+    for (const file of [
+      "components/legal/legal-section-articles.tsx",
+      "app/(public)/iletisim/page.tsx",
+      "components/auth/login-form.tsx",
+      "components/auth/google-continue-button.tsx",
+      "components/auth/register-form.tsx",
+      "app/(public)/fiyatlandirma/page.tsx",
+    ]) {
+      expect(readSrc(file), file).toContain("inline-flex min-h-11 items-center");
+    }
+    expect(readSrc("components/public/support-contact-form.tsx")).not.toContain("noValidate");
+  });
+});
+
+describe("Semantik HTML — tek main landmark", () => {
+  it("kamu kabuğu main basar; sayfalar iç içe main üretmez", () => {
+    expect(readSrc("app/(public)/layout.tsx")).toContain("<main>{children}</main>");
+    for (const file of publicPageFiles()) {
+      expect(readFileSync(file, "utf8"), file).not.toMatch(/<main(?=[s>])/u);
+    }
   });
 });
 
@@ -339,8 +399,7 @@ describe("M-04 / P-01 — env doğrulaması ve iz temizliği", () => {
   it("kullanılmayan font izden çıkarıldı", () => {
     const config = readSrc("next.config.ts");
     expect(config).not.toContain("NotoSans-Regular.woff");
-    // Çalışma zamanı modül çözümü korunur.
-    expect(config).toContain('"@digabi/noto-sans"');
+    expect(config).not.toContain('"@digabi/noto-sans"');
   });
 });
 
@@ -380,7 +439,10 @@ describe("Ticari huni Faz 2 — H-01…H-11 geri dönüş mühürleri", () => {
 
   it("e-ticaret oturumsuz hero'sunda tek birincil plan CTA'sı ve metin giriş bağlantısı vardır", () => {
     const page = readSrc("app/(public)/e-ticaret/page.tsx");
-    expect(page).toContain('<LinkButton href="#eticaret-planlar" size="lg">{COPY.choosePlanCta}</LinkButton>');
+    expect(page).toContain('href="#eticaret-planlar"');
+    expect(page).toContain('data-sem-surface="ecommerce_hero"');
+    expect(page).toContain('data-sem-intent="choose_plan"');
+    expect(page).toContain('{COPY.choosePlanCta}');
     expect(page).toContain("inline-flex min-h-11 items-center rounded-xl px-2 text-sm font-semibold");
     expect(page).not.toContain("const registerHref");
     expect(page).not.toContain('variant="ghost" size="lg">{COPY.choosePlanCta}');

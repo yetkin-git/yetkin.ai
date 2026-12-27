@@ -93,7 +93,7 @@ export const DASHBOARD_SEN = {
     },
     /** B-03: yeni kullanıcının ilk değer anı. Kilitli odaya değil, üretime indirir. */
     firstValue: {
-      body: "Henüz Tezgâh'ta çıktı üretmedin. Tek bir ihtiyaç yaz, 30 saniyede taslağını al — ücretsiz.",
+      body: "Henüz Tezgâh’ta çıktı üretmedin. Tek bir ihtiyaç yaz, 30 saniyede taslağını al — ücretsiz.",
       cta: "İlk çıktını üret",
     },
     freelancerWork: {

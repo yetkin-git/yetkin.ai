@@ -437,12 +437,16 @@ describe("lansman hukuk yüzeyi (O13)", () => {
       "/rehber",
       "/fiyatlandirma",
       "/tetkik",
+      "/sanal-pos-komisyon-hesaplama",
+      "/kargo-desi-hesaplama",
       "/sozluk",
     ]);
     expect(PLATFORM_DISCOVERY_LINKS.map((link) => link.label)).toEqual([
       "Rehber",
       "Fiyatlandırma",
       "Ücretsiz Site Tetkiki",
+      "Sanal POS komisyon hesaplama",
+      "Kargo desi hesaplama",
       "Sözlük",
     ]);
   });
@@ -558,8 +562,13 @@ describe("lansman hukuk yüzeyi (O13)", () => {
     expect(robots().sitemap).toBe("https://yetkin.ai/sitemap.xml");
     expect(robots().rules).toMatchObject({
       allow: expect.arrayContaining(["/career", "/vize", "/legal", "/fiyatlandirma"]),
-      disallow: expect.arrayContaining(["/dashboard", "/freelancer", "/kariyer", "/academy"]),
+      disallow: expect.arrayContaining(["/dashboard", "/login", "/api/"]),
     });
+    const rules = robots().rules;
+    const rule = Array.isArray(rules) ? rules[0] : rules;
+    expect(rule?.disallow ?? []).not.toContain("/freelancer");
+    expect(rule?.disallow ?? []).not.toContain("/kariyer");
+    expect(rule?.disallow ?? []).not.toContain("/academy");
     vi.unstubAllEnvs();
   });
 

@@ -9,9 +9,13 @@ const mocks = vi.hoisted(() => ({
   executeRaw: vi.fn(),
   findFirst: vi.fn(),
   create: vi.fn(),
+  sendPublicLeadResultMail: vi.fn(),
 }));
 
 vi.mock("@/lib/kernel/db", () => ({ getPrisma: mocks.getPrisma }));
+vi.mock("@/lib/kernel/public-lead-mail", () => ({
+  sendPublicLeadResultMail: mocks.sendPublicLeadResultMail,
+}));
 
 import { POST } from "@/app/api/public-lead/route";
 import {
@@ -23,6 +27,10 @@ import {
   PUBLIC_LEAD_CONSENT_VERSION,
   PUBLIC_LEAD_SOURCES,
 } from "@/lib/kernel/public-lead";
+import {
+  readPublicLeadAttribution,
+  rememberPublicLeadAttribution,
+} from "@/lib/kernel/public-lead-attribution";
 import {
   HTTP_RATE_LIMITS,
   matchEdgeRateLimit,
@@ -171,6 +179,7 @@ describe("Faz 3 public lead API", () => {
       id: "cleadtest12345678901234",
       status: data.status,
     }));
+    mocks.sendPublicLeadResultMail.mockResolvedValue("sent");
   });
 
   afterEach(() => {
@@ -184,8 +193,10 @@ describe("Faz 3 public lead API", () => {
     const body = await response.json();
     expect(body.ok).toBe(true);
     expect(body.data.received).toBe(true);
+    expect(body.data.emailStatus).toBe("not_sent");
     expect(body.data.lead.id).toMatch(/^c[a-z0-9]{24}$/);
     expect(mocks.transaction).not.toHaveBeenCalled();
+    expect(mocks.sendPublicLeadResultMail).not.toHaveBeenCalled();
   });
 
   it("geçerli izinli kaydı transaction + advisory lock ile yazar ve context'i minimize eder", async () => {
@@ -195,6 +206,24 @@ describe("Faz 3 public lead API", () => {
     const body = await response.json();
     expect(body.ok).toBe(true);
     expect(body.data.duplicate).toBe(false);
+    expect(body.data.emailStatus).toBe("sent");
+    expect(body.data.lead).toEqual({
+      id: "cleadtest12345678901234",
+      status: "NEW",
+      source: "profit-audit",
+    });
+    expect(mocks.sendPublicLeadResultMail).toHaveBeenCalledTimes(1);
+    expect(mocks.sendPublicLeadResultMail).toHaveBeenCalledWith(expect.objectContaining({
+      to: "owner@example.com",
+      source: "profit-audit",
+      context: {
+        marketplace: "trendyol",
+        commissionMinor: 1_250,
+        netMinor: 4_300,
+        marginBps: 1_800,
+        breakEvenMinor: 5_000,
+      },
+    }));
     expect(mocks.executeRaw).toHaveBeenCalledTimes(1);
     expect(mocks.create).toHaveBeenCalledTimes(1);
 
@@ -224,8 +253,22 @@ describe("Faz 3 public lead API", () => {
     expect(response.status).toBe(200);
     const body = await response.json();
     expect(body.data.duplicate).toBe(true);
+    expect(body.data.emailStatus).toBe("not_sent");
     expect(body.data.lead.id).toBe("cdup12345678901234567890");
     expect(mocks.create).not.toHaveBeenCalled();
+    expect(mocks.sendPublicLeadResultMail).not.toHaveBeenCalled();
+  });
+
+  it.each(["unconfigured", "failed"] as const)("posta durumu %s yanıtta gizlenmez", async (emailStatus) => {
+    mocks.sendPublicLeadResultMail.mockResolvedValue(emailStatus);
+
+    const response = await POST(leadRequest(validBody()));
+
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.data.received).toBe(true);
+    expect(body.data.emailStatus).toBe(emailStatus);
+    expect(body.data.lead.id).toBe("cleadtest12345678901234");
   });
 
   it("açık rıza veya güncel izin sürümü yoksa 400 döner", async () => {
@@ -343,6 +386,51 @@ describe("Faz 3 public lead — sicil ve yüzey mühürleri", () => {
     expect(hibe).toContain("eligibleCount: result.eligibleCount ?? null");
     expect(hibe).not.toContain("companyName: result");
     expect(hibe).not.toContain("idea: result");
+  });
+
+  it("başarı metni e-posta durumuna göre dürüsttür; lead attribution yalnız kimlik/kaynak taşır", () => {
+    const component = readSrc("components/public/lead-capture-inline.tsx");
+    expect(component).toContain('input.emailStatus === "sent"');
+    expect(component).toContain("Sonuç özeti e-postana gönderildi.");
+    expect(component).toContain("E-posta gönderimi şu an kapalı");
+    expect(component).toContain("E-posta gönderimi tamamlanamadı");
+    expect(component).not.toContain("Sonuç e-posta hazırlığına alındı");
+    expect(component).toContain("rememberPublicLeadAttribution");
+    expect(component).toContain("lead_id: leadId");
+
+    const attribution = readSrc("lib/kernel/public-lead-attribution.ts");
+    expect(attribution).toContain("yetkin:public-lead-attribution");
+    expect(attribution).toContain("leadId");
+    expect(attribution).toContain("source");
+    expect(attribution).not.toContain("email");
+    expect(attribution).not.toContain("message");
+  });
+
+  it("attribution localStorage erişimi kapalıyken sessionStorage yedeğine düşer ve akışı kırmaz", () => {
+    const backing = new Map<string, string>();
+    const sessionStorageLike = {
+      get length() { return backing.size; },
+      clear: () => backing.clear(),
+      getItem: (key: string) => backing.get(key) ?? null,
+      key: (index: number) => Array.from(backing.keys())[index] ?? null,
+      removeItem: (key: string) => { backing.delete(key); },
+      setItem: (key: string, value: string) => { backing.set(key, value); },
+    } as Storage;
+    const fakeWindow = {} as Window;
+    Object.defineProperty(fakeWindow, "localStorage", {
+      configurable: true,
+      get() { throw new Error("storage denied"); },
+    });
+    Object.defineProperty(fakeWindow, "sessionStorage", {
+      configurable: true,
+      value: sessionStorageLike,
+    });
+    vi.stubGlobal("window", fakeWindow);
+
+    expect(() => rememberPublicLeadAttribution({ leadId: "cabc123def456", source: "tetkik" })).not.toThrow();
+    expect(readPublicLeadAttribution()).toMatchObject({ leadId: "cabc123def456", source: "tetkik" });
+    vi.unstubAllGlobals();
+    expect(readPublicLeadAttribution()).toBeNull();
   });
 
   it("izin copy'si unchecked checkbox taşır ve hukuk metni açık rıza modeliyle uyumludur", () => {

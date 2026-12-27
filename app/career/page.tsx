@@ -56,9 +56,7 @@ import {
   FREELANCER_STAMP_SURFACE_PATH,
   PASSPORT_SURFACE_PATH,
 } from "@/lib/kernel/passport/types";
-import { JsonLd } from "@/components/seo/json-ld";
 import { LandingFaq } from "@/components/seo/landing-faq";
-import { faqPageJsonLd, jsonLdDocument } from "@/lib/copy/json-ld";
 import { CAREER_LANDING_FAQ } from "@/lib/copy/sem-keywords";
 
 export const metadata: Metadata = pageMetadata(PAGE_SEO.career);
@@ -211,7 +209,6 @@ async function SignedInCareerPage({
 
   return (
     <RoomFrame>
-      <JsonLd data={jsonLdDocument([faqPageJsonLd(CAREER_LANDING_FAQ)])} />
       <PageHeader
         eyebrow={copy.eyebrow}
         title={copy.title}
@@ -269,7 +266,7 @@ async function SignedInCareerPage({
       </section>
       <CareerCvEditor initialCv={careerCv} />
       {tezgahProofs.length > 0 ? (
-        <Card title="Tezgâh'ta ürettiklerin">
+        <Card title="Tezgâh’ta ürettiklerin">
           <TezgahProofList items={tezgahProofs} />
         </Card>
       ) : null}

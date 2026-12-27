@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { KasaReturnPanel, type KasaReturnState } from "@/components/kernel/kasa-return-panel";
+import { purchaseItemIdForPurpose } from "@/lib/kernel/telemetry/purchase-item";
 import { pageMetadata } from "@/lib/copy/seo";
 import { CUZDAN_SEN } from "@/lib/copy/sen-voice/cuzdan";
 import { getSession } from "@/lib/kernel/auth/session";
@@ -47,7 +48,7 @@ export default async function DronKasaReturnPage({
     state === "verified" ? "Ödeme" : state === "pending" ? CUZDAN_SEN.kasaReturnPending : CUZDAN_SEN.kasaTitle;
 
   return (
-    <main className="mx-auto max-w-xl px-4 py-10">
+    <div className="mx-auto max-w-xl px-4 py-10">
       <p className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
         {CUZDAN_SEN.kasaTitle}
       </p>
@@ -63,10 +64,11 @@ export default async function DronKasaReturnPage({
                 merchantOid: verified.merchantOid,
                 valueMinor: verified.amountMinor,
                 currency: verified.currencyCode,
+                itemId: purchaseItemIdForPurpose(verified.purpose, desk ?? "cuzdan"),
               }
             : null
         }
       />
-    </main>
+    </div>
   );
 }

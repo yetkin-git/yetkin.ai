@@ -145,7 +145,7 @@ export const GRANT_SPECIFICATION_SEEDS_2027: Readonly<Record<string, GrantSpecif
       "Her iş paketi için ölçülebilir başarı ölçütü yazılır; ölçüt proje çıktısıyla doğrudan ilişkili olur.",
       "Sayfa 8",
       "Madde 3.5 KOBİ Ar-Ge Kapasitesi",
-      "KOBİ'nin mevcut Ar-Ge kapasitesi, personel yetkinliği ve kullanılacak altyapı yazılır.",
+      "KOBİ’nin mevcut Ar-Ge kapasitesi, personel yetkinliği ve kullanılacak altyapı yazılır.",
       "Sayfa 9",
       "Madde 4.2 Başvuru belgeleri",
       "Kuruluş bazlı ön kayıt ve proje önerisi zorunludur; eksik dosya değerlendirmeye alınmaz.",

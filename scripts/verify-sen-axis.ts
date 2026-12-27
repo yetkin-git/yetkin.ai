@@ -128,7 +128,7 @@ const SIZ_LEAK_WORDS = [
 
 /**
  * Ş9 / B-07 — çok kelimeli kalıplar. `Freelancer` tek başına yasaklanmaz: oda ve
- * meslek adıdır. Yasak olan, bireysel KOBİ'ye "freelancer" diyen **alan etiketi**dir.
+ * meslek adıdır. Yasak olan, bireysel KOBİ’ye "freelancer" diyen **alan etiketi**dir.
  */
 const SIZ_LEAK_PHRASES = ["Freelancer adı", "Freelancer adınız"] as const;
 

@@ -448,6 +448,13 @@ export async function proxy(request: NextRequest) {
     return seal(railEdgeFailResponse(request, apiDecision.error, apiDecision.status));
   }
 
+  if (decision.kind === "alias-308") {
+    const url = request.nextUrl.clone();
+    url.pathname = decision.to;
+    url.search = "";
+    return seal(NextResponse.redirect(url, 308));
+  }
+
   if (decision.kind === "alias-307") {
     const url = request.nextUrl.clone();
     url.pathname = decision.to;

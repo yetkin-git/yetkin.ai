@@ -23,7 +23,7 @@ export const SEM_CONVERSION_NAMES = {
   purchase: "purchase",
   register: "sign_up",
   form: "generate_lead",
-  /** Aktivasyon: kullanıcının Tezgâh'taki ilk kalıcı çıktısı. */
+  /** Aktivasyon: kullanıcının Tezgâh’taki ilk kalıcı çıktısı. */
   tezgahFirstOutput: "tezgah_first_output",
   /** Kota duvarı gösterildi (Pro'ya ya da krediye dönüşüm hunisinin başı). */
   tezgahQuotaWall: "tezgah_quota_wall",
@@ -35,6 +35,16 @@ export const SEM_CONVERSION_NAMES = {
   freeToolResult: "free_tool_result",
   /** İzinli lead formu başarıyla gönderildi; `source` detayı aracı taşır. */
   leadSubmit: "lead_submit",
+  /** E-posta doğrulaması bekleyen kayıt; `sign_up` kaybını ölçülebilir kılar. */
+  signUpPending: "sign_up_pending",
+  /** Misafir tarayıcısında ilk Tezgâh çıktısı üretildi (istemci-idempotent). */
+  tezgahGuestFirstOutput: "tezgah_guest_first_output",
+  /** Ana sayfa/e-ticaret ticari plan CTA tıklaması. */
+  commerceCtaClick: "commerce_cta_click",
+  /** Pilot başvuru formu CTA tıklaması. */
+  pilotCtaClick: "pilot_cta_click",
+  /** WhatsApp destek/pilot bağlantısı tıklaması. */
+  whatsappClick: "whatsapp_click",
 } as const;
 
 export type SemConversionName = keyof typeof SEM_CONVERSION_NAMES;

@@ -50,7 +50,8 @@ describe("vatandaş /kayit alias yüzeyi", () => {
     expect(guard).toContain('"/profil"');
     expect(guard).toContain('"/pasaport"');
     expect(guard).toContain('"/admin"');
-    expect(guard).toContain("frame-src https://www.paytr.com https://*.paytr.com https://*.bkm.com.tr https:");
+    expect(guard).toContain("edgeCspFrameSrcDirective(pathname)");
+    expect(guard).toContain("EDGE_CSP_FRAME_SRC_BASE");
     expect(readSrc("app/layout.tsx")).toContain("connection()");
   });
 });

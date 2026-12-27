@@ -3,6 +3,7 @@ import "server-only";
 import { isSupabaseUserId } from "@/lib/kernel/auth/ids";
 import { getPrisma } from "@/lib/kernel/db";
 import { logEvent } from "@/lib/kernel/observability/log";
+import { classifyPaymentOrderPurpose, PAYMENT_ORDER_PURPOSE } from "@/lib/kernel/payments/order-purpose";
 
 /**
  * Ödeme dönüşü doğrulaması — `/cuzdan?merchant_oid=…` (ve `masa`).
@@ -94,9 +95,20 @@ export async function loadVerifiedPurchase(input: {
  * misafir checkout'unda yazılır. Başka hiçbir yüzey bu üçlüyle band basamaz.
  * Fail-safe: emir yoksa, sahipseiz değilse, CLEARED değilse `null` döner.
  */
+export type VerifiedGuestPurchase = {
+  merchantOid: string;
+  amountMinor: number;
+  currencyCode: string;
+  /**
+   * SMTP claim bağlantısı gerçekten kabul edildiyse true. `claimMailSentAt` yoksa
+   * ödeme doğrulanmış olsa bile e-posta gönderildi iddiası basılmaz.
+   */
+  claimMailSent: boolean;
+};
+
 export async function loadVerifiedGuestPurchase(input: {
   merchantOid: string | null | undefined;
-}): Promise<{ merchantOid: string; amountMinor: number; currencyCode: string } | null> {
+}): Promise<VerifiedGuestPurchase | null> {
   const merchantOid = input.merchantOid?.trim() ?? "";
   if (!isWellFormedMerchantOid(merchantOid)) {
     return null;
@@ -111,12 +123,24 @@ export async function loadVerifiedGuestPurchase(input: {
         merchantOid: true,
         guestEmail: true,
         userId: true,
+        purpose: true,
+        orderPurpose: true,
         status: true,
         amountMinor: true,
         currencyCode: true,
+        claimMailSentAt: true,
       },
     });
     if (!order || order.userId !== null || !order.guestEmail) {
+      return null;
+    }
+    // Bağ yalnız misafir Tezgâh Pro siparişidir. İleride başka bir misafir ürünü
+    // aynı "userId null + guestEmail" şemasını kullanırsa fiyatlandırma bandı ve
+    // GA4 purchase'ı yanlış ürüne yazılmaz.
+    const tezgahProPurpose =
+      order.orderPurpose === PAYMENT_ORDER_PURPOSE.TEZGAH_PRO ||
+      classifyPaymentOrderPurpose(order.purpose) === PAYMENT_ORDER_PURPOSE.TEZGAH_PRO;
+    if (!tezgahProPurpose) {
       return null;
     }
     if (order.status !== "CLEARED") {
@@ -126,6 +150,7 @@ export async function loadVerifiedGuestPurchase(input: {
       merchantOid: order.merchantOid,
       amountMinor: order.amountMinor,
       currencyCode: order.currencyCode,
+      claimMailSent: order.claimMailSentAt != null,
     };
   } catch (error) {
     logEvent({

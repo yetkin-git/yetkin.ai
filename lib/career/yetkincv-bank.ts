@@ -337,7 +337,7 @@ export const YETKINCV_QUESTION_BANK: Record<
       skillId: "fit",
       skillLabel: "Uygunluk",
       prompt:
-        "Çağrı yalnız KOBİ'ye açık. Başvuran holding iştiraki KOBİ tanımına girmiyor. İlk adım?",
+        "Çağrı yalnız KOBİ’ye açık. Başvuran holding iştiraki KOBİ tanımına girmiyor. İlk adım?",
       choices: [
         "Şirket unvanını değiştirip KOBİ yazmak",
         "Uygunluk dışı diye dosyayı durdurmak veya uygun tüzel kişiyi seçmek",

@@ -217,7 +217,7 @@ async function loadPublicPricingVitrineUncached(): Promise<PublicPricingVitrine>
         periodLabel: `${HOSTED_SITE_PERIOD_DAYS} gün`,
       }),
       facts: [
-        "Önce Tezgâh'ta site taslağını üretirsin; yayın paketi bu taslağa bağlanır.",
+        "Önce Tezgâh’ta site taslağını üretirsin; yayın paketi bu taslağa bağlanır.",
         "yetkin.ai/v/adres canlı yayını bu pakettedir; ZIP indirme ayrı üründür.",
         "Web Site Analizi (tetkik) bu paketten hak almaz.",
         entry
@@ -238,6 +238,11 @@ async function loadPublicPricingVitrineUncached(): Promise<PublicPricingVitrine>
     jobScreening.honesty === "live" &&
     jobScreening.amountMinor != null &&
     jobScreening.amountMinor > 0;
+  const yetkinCvPublicationAmountMinor =
+    yetkinCvPublicationEntry?.isActive && yetkinCvPublicationEntry.amountMinor > 0
+      ? yetkinCvPublicationEntry.amountMinor
+      : null;
+  const yetkinCvPublicationLive = yetkinCvPublicationAmountMinor != null;
   const creditPackEntry = creditPackAmount == null
     ? null
     : { amountMinor: toAmountMinor(creditPackAmount), isActive: true };
@@ -284,12 +289,12 @@ async function loadPublicPricingVitrineUncached(): Promise<PublicPricingVitrine>
       },
     };
   });
-  const yetkinCvPublicationLine = yetkinCvPublicationEntry?.isActive
-    ? `Kamuya açık kariyer kartı + uzman dizini görünürlüğü — tek seferlik ${formatMinorCompact(
-        yetkinCvPublicationEntry.amountMinor,
+  const yetkinCvPublicationLine = yetkinCvPublicationAmountMinor == null
+    ? "Kamuya açık yayın henüz satışa kapalı; sınav şimdilik tamamen ücretsiz"
+    : `Kamuya açık kariyer kartı + uzman dizini görünürlüğü — tek seferlik ${formatMinorCompact(
+        yetkinCvPublicationAmountMinor,
         SETTLEMENT_CURRENCY,
-      )}`
-    : "Kamuya açık yayın henüz satışa kapalı; sınav şimdilik tamamen ücretsiz";
+      )}`;
 
   return {
     freeStart: {
@@ -401,7 +406,7 @@ async function loadPublicPricingVitrineUncached(): Promise<PublicPricingVitrine>
       facts: [
         "Kapsam: uygulamalı test, puan, SWOT ve 30/60/90 planı.",
         "Sınava girmek için hesabınla devam et. Puanın sınav bitince açılır.",
-        yetkinCvPublicationEntry?.isActive
+        yetkinCvPublicationLive
           ? "Tutar yalnız isteğe bağlı kamu kartı yayını içindir."
           : "Kamu yayını şu an satışa kapalı. Sınav ücretsiz açık.",
       ],
@@ -412,16 +417,14 @@ async function loadPublicPricingVitrineUncached(): Promise<PublicPricingVitrine>
         yetkinCvPublicationLine,
       ],
       href: "/career#yetkincv",
-      // Faz 3 / §4.3: kart **canlıdır** ama tutarı değerlendirme değil **yayın** satırıdır.
-      // Para puanı değil kamuya açık kartı satın alır; dürüstlük ilkesi korunur.
-      honesty: "live",
-      amountMinor: yetkinCvPublicationEntry?.isActive
-        ? yetkinCvPublicationEntry.amountMinor
-        : null,
-      priceLabel: yetkinCvPublicationEntry?.isActive
-        ? formatMinorCompact(yetkinCvPublicationEntry.amountMinor, SETTLEMENT_CURRENCY)
-        : PUBLIC_FREE_EVALUATION_LABEL,
-      statusLabel: yetkinCvPublicationEntry?.isActive
+      // Faz 3 / §4.3: sınav canlı ve ücretsizdir; fakat kartın fiyat dürüstlüğü
+      // **yayın satışı** içindir. Yayın katalog satırı yoksa "Açık" rozeti basılmaz.
+      honesty: yetkinCvPublicationLive ? "live" : "planned",
+      amountMinor: yetkinCvPublicationAmountMinor,
+      priceLabel: yetkinCvPublicationAmountMinor == null
+        ? PUBLIC_FREE_EVALUATION_LABEL
+        : formatMinorCompact(yetkinCvPublicationAmountMinor, SETTLEMENT_CURRENCY),
+      statusLabel: yetkinCvPublicationLive
         ? "Sınav ücretsiz · yayın tek seferlik"
         : PUBLIC_FREE_EVALUATION_LABEL,
     },
@@ -478,7 +481,7 @@ async function loadPublicPricingVitrineUncached(): Promise<PublicPricingVitrine>
       ],
       // Canlı eleme paketi → satın alma alanı; aksi hâlde teklif formu.
       href: jobScreeningLive ? "/kurumsal#kurumsal-paketler" : "/kurumsal",
-      honesty: "live",
+      honesty: jobScreeningLive ? "live" : "planned",
       amountMinor: jobScreeningLive ? toAmountMinor(jobScreening.amountMinor!) : null,
       priceLabel: jobScreeningLive ? jobScreening.label : PUBLIC_KURUMSAL_QUOTE_LABEL,
       statusLabel: jobScreeningLive ? "Tek seferlik" : PUBLIC_KURUMSAL_QUOTE_LABEL,

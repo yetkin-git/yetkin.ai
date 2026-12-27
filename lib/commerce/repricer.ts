@@ -28,7 +28,7 @@ export type RepriceDecisionKind = (typeof REPRICE_DECISIONS)[number];
 
 /** Rakip tabanın altındayken satıcıya giden cümle. Fiyat tabanda kalır. */
 export const BELOW_FLOOR_ALERT =
-  "Rakip tabanının altına indi, tekli üründe zarar etme; 2'li paket önerisini değerlendir";
+  "Rakip tabanının altına indi, tekli üründe zarar etme; 2’li paket önerisini değerlendir";
 
 export const PRICE_CHANNEL_LABELS: Record<PriceChannel, string> = {
   TRENDYOL: "Trendyol",

@@ -489,7 +489,7 @@ export function fallbackCareerDialogue(
     body = `${role} için ilandaki görev cümlelerini deneyim özetime eşle. ${badgeLine} İlanda geçen ama kayıtta olmayan sertifikayı doğrulanmış yazma.`;
   } else if (folded.includes("zayif") || folded.includes("zayıf") || folded.includes("gelisim") || folded.includes("gelişim")) {
     const gaps = dossier?.swot.weaknesses.join(" ") || "Belgesiz iddiayı kapat.";
-    body = `Gelişim alanların: ${gaps} Kapatmak için Tezgâh'ta bir örnek teslim üret; rozet için YetkinCV sınavında 70 ve üzeri puan al. ${badgeLine}`;
+    body = `Gelişim alanların: ${gaps} Kapatmak için Tezgâh’ta bir örnek teslim üret; rozet için YetkinCV sınavında 70 ve üzeri puan al. ${badgeLine}`;
   } else if (folded.includes("teklif")) {
     body = `İlk freelancer teklifinde ihtiyacı, kapsamı, teslimi ve süreyi yaz. Fiyatı sen koyarsın. Tezgâh Müşteri Teklif Yazıcı taslak üretir. ${badgeLine}`;
   } else {

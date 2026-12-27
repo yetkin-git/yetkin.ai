@@ -53,7 +53,7 @@ export async function GET() {
   const body = [
     "# yetkin.ai",
     "",
-    "> KOBİ'ler, e-ticaret satıcıları ve profesyoneller için akıllı iş araçları.",
+    "> KOBİ’ler, e-ticaret satıcıları ve profesyoneller için akıllı iş araçları.",
     "> Teklif, ürün kartı, hibe dosyası, e-ticaret yönetimi ve doğrulanabilir yetkinlik — pratik iş sonucu.",
     "",
     "## Ne yapar",

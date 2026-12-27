@@ -7,6 +7,7 @@ import {
   createEdgeNonce,
   decideEdgeAction,
   isAdminShelterPath,
+  EDGE_CSP_FRAME_SRC_BASE,
   EDGE_CSP_PAYTR_FRAME_SRC,
   EDGE_CSP_PAYTR_SCRIPT_SRC,
   EDGE_CSP_STYLE_SRC_ATTR_DIRECTIVE,
@@ -206,9 +207,9 @@ describe("kenar kararları", () => {
     expect(decideEdgeAction("/freelancer", true).kind).toBe("frozen-410");
   });
 
-  it("oturum alias'ı tek hop: ara odaya 308 yok", () => {
-    expect(decideEdgeAction("/kariyer", false)).toEqual({ kind: "alias-307", to: "/career" });
-    expect(decideEdgeAction("/kariyer", true)).toEqual({ kind: "alias-307", to: "/career" });
+  it("oturum alias'ı tek hop: /kariyer kalıcı 308, oda alias'ları 307", () => {
+    expect(decideEdgeAction("/kariyer", false)).toEqual({ kind: "alias-308", to: "/career" });
+    expect(decideEdgeAction("/kariyer", true)).toEqual({ kind: "alias-308", to: "/career" });
     expect(decideEdgeAction("/profile", false)).toEqual({
       kind: "auth-307",
       to: CITIZEN_LOGIN_PATH,
@@ -257,7 +258,8 @@ describe("kenar güvenlik başlıkları", () => {
     expect(csp).toContain("default-src 'self'");
     expect(csp).toContain("media-src 'self' blob: https://*.supabase.co");
     expect(csp).toContain(`'nonce-${nonce}'`);
-    expect(csp).toContain(`frame-src ${EDGE_CSP_PAYTR_FRAME_SRC}`);
+    expect(csp).toContain(`frame-src ${EDGE_CSP_FRAME_SRC_BASE}`);
+    expect(csp).not.toContain(`${EDGE_CSP_FRAME_SRC_BASE} https:`);
     expect(EDGE_CSP_PAYTR_FRAME_SRC).toContain("https://*.bkm.com.tr");
     expect(EDGE_CSP_PAYTR_FRAME_SRC.split(/\s+/)).toContain("https:");
     expect(csp).toContain(`connect-src 'self' ${EDGE_CSP_SUPABASE_CONNECT_SRC}`);
@@ -276,6 +278,29 @@ describe("kenar güvenlik başlıkları", () => {
     expect(EDGE_PERMISSIONS_POLICY_VALUE).toContain("https://www.paytr.com");
     expect(EDGE_PERMISSIONS_POLICY_VALUE).not.toContain("payment=()");
     expect(headers.has("Strict-Transport-Security")).toBe(false);
+  });
+
+  it("frame-src https jokeri yalnız ödeme yüzeylerinde açılır", () => {
+    const strict = buildEdgeCsp("frame-csp", { NODE_ENV: "test" }, "/hakkimizda");
+    expect(strict).toContain(`frame-src ${EDGE_CSP_FRAME_SRC_BASE}`);
+    expect(strict).not.toContain(`${EDGE_CSP_FRAME_SRC_BASE} https:`);
+    for (const path of [
+      "/kasa",
+      "/kasa/donus",
+      "/fiyatlandirma",
+      "/tezgah",
+      "/tezgah/sitelerim",
+      "/career",
+      "/panel/hibe",
+      "/kurumsal/ilanlar",
+      "/junior/checkout",
+      "/magaza/ornek-magaza",
+      "/magazam/store-1/lisans",
+      "/vize/hash-1",
+    ]) {
+      const csp = buildEdgeCsp("frame-csp", { NODE_ENV: "test" }, path);
+      expect(csp, path).toContain(`${EDGE_CSP_FRAME_SRC_BASE} https:`);
+    }
   });
 
   it("ödeme dönüş köprüsü kendi kökende çerçevelenir; diğer yollar kapanır", () => {

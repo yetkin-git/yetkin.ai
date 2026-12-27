@@ -14,7 +14,7 @@ describe("günlük brief yardımcısı", () => {
     expect(key).toBe("2026-11-22");
   });
 
-  it("zarar SKU'su LOSS verdict üretir (brief tarama formülü)", () => {
+  it("zarar SKU’su LOSS verdict üretir (brief tarama formülü)", () => {
     const sim = simulateCampaign({
       priceMinor: 8_000,
       discountBps: 0,

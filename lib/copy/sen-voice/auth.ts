@@ -73,11 +73,11 @@ export const AUTH_SEN = {
       "E-postanı doğrulamak için gelen kutunu ve spam klasörünü kontrol et. Bağlantı gelmezse birkaç dakika sonra tekrar gönder. Bağlantı hâlâ gelmiyorsa kayıt isteğini yeniden gönder. Daha önce doğruladıysan giriş yap.",
     /**
      * K3 — satın alma niyetiyle kayıt: doğrulama zorunlu kalır, ama huni kırılmaz.
-     * Kullanıcı Tezgâh'ı ücretsiz deneyebilir; doğrulama sonrası `next` ile ödemeye döner.
+     * Kullanıcı Tezgâh’ı ücretsiz deneyebilir; doğrulama sonrası `next` ile ödemeye döner.
      */
     pendingVerificationPurchase:
-      "Doğrulama bağlantısını e-postana gönderdik. Ödeme için bağlantıyı açman gerekir; bu sırada Tezgâh'ı ücretsiz deneyebilirsin. Doğruladıktan sonra giriş yapınca paket/ödeme adımına dönersin.",
-    purchaseContinueFreeCta: "Tezgâh'ı ücretsiz dene",
+      "Doğrulama bağlantısını e-postana gönderdik. Ödeme için bağlantıyı açman gerekir; bu sırada Tezgâh’ı ücretsiz deneyebilirsin. Doğruladıktan sonra giriş yapınca paket/ödeme adımına dönersin.",
+    purchaseContinueFreeCta: "Tezgâh’ı ücretsiz dene",
     purchaseContinueFreeHref: "/tezgah",
     purchaseReturnAfterVerifyCta: "Doğruladıktan sonra ödemeye dön",
     purchaseGuestCheckoutCta: "Kayıt olmadan Pro öde",

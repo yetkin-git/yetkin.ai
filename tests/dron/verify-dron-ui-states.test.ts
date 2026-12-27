@@ -708,7 +708,7 @@ describe("UI tanığı — Native Dron mutlu yol zarf durumları", () => {
     expect(readSrc("apps/rail-is/src/runtime/use-dron-app.ts")).not.toContain("lane: \"released\"");
   });
 
-  it("Teklifi kabul et yalnız işveren dalında; 503 pazaryeri sahte yeşil basmaz; 2xx Tezgâh'a geçer", () => {
+  it("Teklifi kabul et yalnız işveren dalında; 503 pazaryeri sahte yeşil basmaz; 2xx Tezgâh’a geçer", () => {
     const ownerJob: RailV1Job = { ...JOB, clientId: USER.id };
     const ownerBid: ClientJobBidView = {
       bidId: BID.id,

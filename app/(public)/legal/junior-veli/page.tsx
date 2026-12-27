@@ -23,7 +23,7 @@ export const metadata: Metadata = pageMetadata({
 export default function JuniorGuardianNoticePage() {
   const paragraphs = juniorGuardianNoticeParagraphs();
   return (
-    <main className="relative mx-auto max-w-3xl px-6 pb-20 pt-16">
+    <div className="relative mx-auto max-w-3xl px-6 pb-20 pt-16">
       <div className="space-y-6">
         <LegalBackToHome />
         <div className="space-y-3">
@@ -37,6 +37,6 @@ export default function JuniorGuardianNoticePage() {
           ))}
         </Card>
       </div>
-    </main>
+    </div>
   );
 }

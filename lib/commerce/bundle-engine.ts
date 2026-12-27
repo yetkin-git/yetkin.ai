@@ -336,7 +336,7 @@ export async function acceptBundle(
         description: salesCopy.slice(0, 4_000) || proposal.rationale,
         category: members[0]?.product.category ?? "Set",
         attributes: [
-          { column: BUNDLE_TYPE_COLUMN, value: proposal.type === "TWO" ? "2'li set" : "3'lü set" },
+          { column: BUNDLE_TYPE_COLUMN, value: proposal.type === "TWO" ? "2’li set" : "3’lü set" },
           { column: BUNDLE_CARGO_SAVED_COLUMN, value: formatTryFromMinor(proposal.cargoSavedMinor) },
           bundleMembersAttribute(memberIds),
         ],

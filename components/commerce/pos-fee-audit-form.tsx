@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import type { Route } from "next";
+import { CalculatorCrossLinks } from "@/components/commerce/calculator-cross-links";
 import { LeadCaptureInline } from "@/components/public/lead-capture-inline";
 import { Button } from "@/components/ui/button";
 import { INPUT_SURFACE_CLASS } from "@/components/ui/input";
@@ -175,6 +176,7 @@ export function PosFeeAuditForm({
             </div>
           </dl>
           <p className="text-sm leading-6 text-slate-600">{POS_FEE_FORMULA_LINE}</p>
+          <CalculatorCrossLinks current="pos" />
           <LeadCaptureInline
             source="pos-audit"
             context={{

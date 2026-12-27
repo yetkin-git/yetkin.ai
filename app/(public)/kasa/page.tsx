@@ -29,7 +29,7 @@ export default async function DronKasaPage({
   const iframe = payload ? tryGetPaytrIframeUrl(payload.tok) : null;
 
   return (
-    <main className="mx-auto max-w-xl px-4 py-10">
+    <div className="mx-auto max-w-xl px-4 py-10">
       <p className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
         {CUZDAN_SEN.kasaTitle}
       </p>
@@ -47,6 +47,6 @@ export default async function DronKasaPage({
           </LinkButton>
         </div>
       )}
-    </main>
+    </div>
   );
 }

@@ -36,6 +36,8 @@ describe("vatandaş bildirim asgarisi yüzeyi", () => {
     expect(mail).not.toContain("RESEND_API_KEY");
     expect(mail).not.toMatch(/from ["']resend["']/i);
     expect(mail).not.toContain("nodemailer");
+    expect(mail).toContain("isFreelancerPublicSurfaceLocked");
+    expect(mail).toContain('? "/dashboard" : "/freelancer"');
     expect(readSrc("lib/copy/sen-voice/notice.ts")).toContain("LEGAL_SUPPORT_LINE");
 
     const schema = readSrc("prisma/schema/kernel.prisma");

@@ -58,7 +58,7 @@ function expectNonceCsp(response: { headers: Headers }) {
   const nonce = readCspNonce(csp);
   expect(nonce, csp).toBeTruthy();
   expect(csp).toContain(`'nonce-${nonce}'`);
-    expect(csp).toContain("frame-src https://www.paytr.com https://*.paytr.com https://*.bkm.com.tr https:");
+    expect(csp).toContain("frame-src 'self' https://www.paytr.com https://*.paytr.com https://*.bkm.com.tr");
     expect(csp).toContain("connect-src 'self' https://*.supabase.co wss://*.supabase.co");
     expect(csp).toContain("https://www.paytr.com");
     expect(csp).not.toContain("unsafe-eval");
@@ -104,7 +104,7 @@ describe("proxy.ts kenar mühürleri", () => {
       expectNonceCsp(response);
     }
     const kariyer = await proxy(request("/kariyer"));
-    expect(kariyer.status).toBe(307);
+    expect(kariyer.status).toBe(308);
     expect(kariyer.headers.get("location")).toBe("http://localhost:3000/career");
     const genelBakis = await proxy(request("/genel-bakis"));
     expect(genelBakis.status).toBe(307);

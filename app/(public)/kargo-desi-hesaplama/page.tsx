@@ -14,7 +14,7 @@ export const metadata: Metadata = pageMetadata({
 
 export default function KargoDesiHesaplamaPage() {
   return (
-    <main className="mx-auto w-full max-w-6xl bg-[radial-gradient(ellipse_at_top,rgba(37,99,235,0.08),transparent_46%)] px-6 pb-16 pt-10">
+    <div className="mx-auto w-full max-w-6xl bg-[radial-gradient(ellipse_at_top,rgba(37,99,235,0.08),transparent_46%)] px-6 pb-16 pt-10">
       <JsonLd
         data={jsonLdDocument([
           breadcrumbListJsonLd([
@@ -28,7 +28,7 @@ export default function KargoDesiHesaplamaPage() {
         <div className="space-y-4">
           <PublicHero
             eyebrow="Ücretsiz araç"
-            title="Desi ve tahmini kargoyu hemen gör"
+            title="Kargo desi hesaplama"
             description="En, boy ve yüksekliği yaz. Desiyi ve sektör baremine göre tahmini kargo maliyetini kayıt olmadan gör."
           />
           <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
@@ -52,6 +52,6 @@ export default function KargoDesiHesaplamaPage() {
           </ul>
         </TipPanel>
       </div>
-    </main>
+    </div>
   );
 }

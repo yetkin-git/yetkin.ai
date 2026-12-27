@@ -60,12 +60,8 @@ function coversClosedRoom(path: string): boolean {
 }
 
 describe("kapalı oda sızıntı koruması", () => {
-  it("kayıt kapalı odaları Akademi, Freelancer ve Young olarak tutar", () => {
-    expect(CLOSED_ROOMS.map((room) => room.path).sort()).toEqual([
-      "/academy",
-      "/freelancer",
-      "/young",
-    ]);
+  it("kayıt kapalı odaları Akademi ve Freelancer olarak tutar", () => {
+    expect(CLOSED_ROOMS.map((room) => room.path).sort()).toEqual(["/academy", "/freelancer"]);
   });
 
   it("kamu vitrini, yasal metin ve indeks kapalı odayı satılan ürün diye basmaz", () => {
@@ -75,7 +71,7 @@ describe("kapalı oda sızıntı koruması", () => {
       expect(vitrine, room.path).not.toContain(`"${room.path}"`);
       expect(legal, room.path).not.toContain(room.path);
       expect(legal, room.label).not.toContain(room.label);
-      expect(isRobotsDisallowedPath(room.path), room.path).toBe(true);
+      expect(isRobotsDisallowedPath(room.path), room.path).toBe(false);
       const sitemapPaths: readonly string[] = SITEMAP_STATIC_PATHS;
       const productPaths: readonly string[] = PRODUCT_ROOM_PATHS;
       expect(
@@ -132,7 +128,7 @@ describe("kapalı oda sızıntı koruması", () => {
       expect(removed in jsonLdModule, removed).toBe(false);
     }
     for (const coursePath of COURSE_PATHS) {
-      expect(isRobotsDisallowedPath(coursePath), coursePath).toBe(true);
+      expect(isRobotsDisallowedPath(coursePath), coursePath).toBe(false);
       expect(SITEMAP_STATIC_PATHS).not.toContain(coursePath);
     }
   });

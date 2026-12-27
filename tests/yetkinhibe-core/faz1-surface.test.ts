@@ -29,7 +29,7 @@ describe("YetkinHibe Faz 1 vitrin ve ölü kod", () => {
 
     const vitrine = readFileSync(join(ROOT, "app", "(public)", "hibe", "page.tsx"), "utf8");
     expect(vitrine).toContain("index: true");
-    expect(vitrine).toContain("faqPageJsonLd");
+    expect(vitrine).not.toContain("faqPageJsonLd");
     const cockpit = readFileSync(join(ROOT, "app", "(kernel)", "panel", "hibe", "page.tsx"), "utf8");
     expect(cockpit).toContain("requirePageSession");
     expect(cockpit).not.toContain("saveHibeCompanyProfile");

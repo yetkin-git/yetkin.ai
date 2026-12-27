@@ -1,6 +1,7 @@
 import "server-only";
 
 import { NOTICE_SEN } from "@/lib/copy/sen-voice/notice";
+import { isFreelancerPublicSurfaceLocked } from "@/lib/kernel/compliance/circuit-breakers";
 import { lookupCitizenEmail } from "@/lib/kernel/notice/contact";
 import { sendNoticeSmtp } from "@/lib/kernel/notice/smtp";
 import type { CitizenNotice } from "@/lib/kernel/notice/types";
@@ -67,13 +68,13 @@ function appOrigin(): string {
   return (process.env.NEXT_PUBLIC_APP_URL?.trim() || "http://localhost:3000").replace(/\/$/, "");
 }
 
-/** Bildirimin gideceği panel yolu. Diğer türler freelancer tezgâhına döner. */
+/** Bildirimin gideceği panel yolu. Freelancer kapalıyken canlı kokpit, açıkken oda tezgâhı döner. */
 function panelPathOf(notice: CitizenNotice): string {
   if (notice.kind === "commerce_daily_brief") {
     const path = notice.commerceBrief?.panelPath?.trim();
     return path && path.startsWith("/") ? path : "/panel/e-ticaret";
   }
-  return "/freelancer";
+  return isFreelancerPublicSurfaceLocked() ? "/dashboard" : "/freelancer";
 }
 
 /**

@@ -96,7 +96,6 @@ const envSchema = z.object({
   CANONICAL_SUPER_ADMIN_EMAIL: z.string().optional(),
   DRON_JUNIOR_OPEN: z.string().optional(),
   DRON_JUNIOR_ROOM_OPEN: z.string().optional(),
-  DRON_YOUNG_OPEN: z.string().optional(),
   DRON_YETKINHIBE_OPEN: z.string().optional(),
   JUNIOR_BETA_ALLOWLIST: z.string().optional(),
   JUNIOR_ALLOWED_EMAILS: z.string().optional(),

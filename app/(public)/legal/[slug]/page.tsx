@@ -63,7 +63,7 @@ export default async function LegalSectionPage({
   }
 
   return (
-    <main className="relative mx-auto max-w-3xl px-6 pb-20 pt-16">
+    <div className="relative mx-auto max-w-3xl px-6 pb-20 pt-16">
       <JsonLd
         data={jsonLdDocument([
           breadcrumbListJsonLd(
@@ -98,6 +98,6 @@ export default async function LegalSectionPage({
         </div>
         <LegalEntityColophon />
       </div>
-    </main>
+    </div>
   );
 }

@@ -22,7 +22,7 @@ export function sumVariantOnHand(variants: readonly { onHandQty: number }[]): nu
   return total;
 }
 
-/** Ürün SKU'su boşsa ilk dolu varyant SKU'su. Hiçbiri yoksa boş metin. */
+/** Ürün SKU’su boşsa ilk dolu varyant SKU’su. Hiçbiri yoksa boş metin. */
 export function effectiveSku(productSku: string, variants: readonly { sku: string }[]): string {
   const own = productSku.trim();
   if (own) {

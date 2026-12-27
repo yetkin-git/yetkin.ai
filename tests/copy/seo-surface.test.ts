@@ -11,6 +11,7 @@ import {
   WEBSITE_ID,
   breadcrumbListJsonLd,
   faqPageJsonLd,
+  guideArticleJsonLd,
   itemListJsonLd,
   jsonLdDocument,
   juniorOnlineCourseJsonLd,
@@ -68,6 +69,7 @@ import {
   VIZE_LANDING_FAQ,
 } from "@/lib/copy/sem-keywords";
 import { SEM_CONVERSION_EVENT, SEM_CONVERSION_NAMES } from "@/lib/kernel/sem/conversion";
+import { PUBLIC_GUIDES, guideRelatedProduct } from "@/lib/copy/guides";
 import * as jsonLdExports from "@/lib/copy/json-ld";
 
 const ROOT = process.cwd();
@@ -362,16 +364,20 @@ describe("Aşama 2 SEO — ürün odaları ve dinamik sitemap", () => {
       "/iletisim",
     ]);
     expect(SITEMAP_STATIC_PATHS).toContain("/");
-    expect(rule?.userAgent).toEqual(["*", "Googlebot"]);
+    expect(rule?.userAgent).toEqual(["*"]);
     expect(rule?.allow).toEqual(expect.arrayContaining([...SITEMAP_STATIC_PATHS, "/legal"]));
     expect(rule?.allow).toEqual(expect.arrayContaining(["/career", "/vize"]));
-    expect(rule?.disallow).toEqual(expect.arrayContaining(["/academy"]));
+    expect(rule?.allow).toEqual(Array.from(new Set(rule?.allow ?? [])));
+    expect(rule?.allow ?? []).not.toContain("/legal/gizlilik");
+    expect(rule?.disallow).not.toContain("/academy");
     expect(rule?.disallow).toEqual(expect.arrayContaining([...ROBOTS_DISALLOW_PATHS]));
     expect(rule?.disallow).toEqual(expect.arrayContaining([...ROBOTS_DISALLOW_AUTH_REDIRECTS]));
     expect(isRobotsDisallowedPath("/career")).toBe(false);
-    expect(isRobotsDisallowedPath("/kariyer")).toBe(true);
-    expect(isRobotsDisallowedPath("/academy/01_office_ai/oyna")).toBe(true);
-    expect(isRobotsDisallowedPath("/academy/01_office_ai")).toBe(true);
+    expect(isRobotsDisallowedPath("/kariyer")).toBe(false);
+    expect(isRobotsDisallowedPath("/academy/01_office_ai/oyna")).toBe(false);
+    expect(isRobotsDisallowedPath("/academy/01_office_ai")).toBe(false);
+    expect(isRobotsDisallowedPath("/academy/dogrula/hash")).toBe(false);
+    expect(isRobotsDisallowedPath("/freelancer")).toBe(false);
     expect(isRobotsDisallowedPath("/profil")).toBe(true);
     expect(isRobotsDisallowedPath("/profile")).toBe(true);
     // E-ticaret kokpiti robots'ta kapalı; kamu vitrini `/e-ticaret` açık kalır.
@@ -382,13 +388,16 @@ describe("Aşama 2 SEO — ürün odaları ve dinamik sitemap", () => {
     expect(isRobotsDisallowedPath("/kurumsal/ilanlar")).toBe(true);
     expect(isRobotsDisallowedPath("/kurumsal")).toBe(false);
     expect(rule?.disallow).toEqual(
-      expect.arrayContaining(["/dashboard", "/freelancer", "/login", "/api/"]),
+      expect.arrayContaining(["/dashboard", "/login", "/api/"]),
     );
-    // SEO Tedavi (P1) — duvar arkası oynatıcı crawl edilmez.
-    expect(ROBOTS_DISALLOW_PATHS).toContain("/academy/*/oyna");
-    expect(ROBOTS_DISALLOW_PATHS).toContain("/academy/*/cikis-paketi");
-    expect(rule?.disallow).toEqual(expect.arrayContaining(["/academy/*/oyna"]));
-    expect(rule?.disallow).toEqual(expect.arrayContaining(["/academy/*/cikis-paketi"]));
+    expect(ROBOTS_DISALLOW_PATHS).not.toContain("/academy");
+    expect(ROBOTS_DISALLOW_PATHS).not.toContain("/academy/*/oyna");
+    expect(ROBOTS_DISALLOW_PATHS).not.toContain("/academy/*/cikis-paketi");
+    expect(ROBOTS_DISALLOW_PATHS).not.toContain("/academy/certificates");
+    expect(ROBOTS_DISALLOW_PATHS).not.toContain("/freelancer");
+    expect(ROBOTS_DISALLOW_AUTH_REDIRECTS).not.toContain("/kariyer");
+    expect(rule?.disallow ?? []).not.toContain("/academy/*/oyna");
+    expect(rule?.disallow ?? []).not.toContain("/academy/*/cikis-paketi");
     expect(ROBOTS_ALLOW_COURSE_PATHS).toEqual([]);
     for (const coursePath of [
       "/academy/01_office_ai",
@@ -400,9 +409,9 @@ describe("Aşama 2 SEO — ürün odaları ve dinamik sitemap", () => {
     ]) {
       expect(rule?.allow ?? []).not.toContain(coursePath);
     }
-    expect(isRobotsDisallowedPath("/academy/02_ecommerce_ai")).toBe(true);
-    expect(isRobotsDisallowedPath("/academy/01_office_ai_ileri")).toBe(true);
-    expect(isRobotsDisallowedPath("/academy/01_office_ai_ileri/oyna")).toBe(true);
+    expect(isRobotsDisallowedPath("/academy/02_ecommerce_ai")).toBe(false);
+    expect(isRobotsDisallowedPath("/academy/01_office_ai_ileri")).toBe(false);
+    expect(isRobotsDisallowedPath("/academy/01_office_ai_ileri/oyna")).toBe(false);
     expect(isRobotsDisallowedPath("/junior")).toBe(true);
     expect(isRobotsDisallowedPath("/junior/ders/jr_06_mat-1")).toBe(true);
     expect(isRobotsDisallowedPath("/junior/checkout")).toBe(true);
@@ -465,10 +474,10 @@ describe("Junior SEO — 6. sınıf başlık, schema ve kapak", () => {
     expect(locked.robots).toEqual({ index: false, follow: false });
     expect(locked).not.toHaveProperty("alternates");
     const lessonLd = juniorPublicLessonJsonLd(JUNIOR_FREE_LESSON_KEY);
-    expect(lessonLd?.["@graph"].map((node) => node["@type"])).toEqual(["Course", "FAQPage"]);
+    expect(lessonLd?.["@graph"].map((node) => node["@type"])).toEqual(["Course"]);
     expect(juniorPublicLessonJsonLd("jr_06_mat-2")).toBeNull();
     const landing = juniorLandingJsonLd();
-    expect(landing["@graph"].map((node) => node["@type"])).toEqual(["Course", "FAQPage"]);
+    expect(landing["@graph"].map((node) => node["@type"])).toEqual(["Course"]);
     const course = juniorOnlineCourseJsonLd({
       name: "Üslü ifadede taban ve üs",
       description: "Üslü ifade, aynı doğal sayının üst üste çarpımıdır.",
@@ -491,7 +500,7 @@ describe("Junior SEO — 6. sınıf başlık, schema ve kapak", () => {
     expect(readSrc("app/junior/page.tsx")).toContain("juniorLandingJsonLd");
     expect(readSrc("app/junior/ders/[lessonKey]/page.tsx")).toContain("generateMetadata");
     expect(readSrc("app/junior/checkout/page.tsx")).toContain("index: false");
-    expect(readSrc("app/layout.tsx")).toContain("keywords");
+    expect(readSrc("app/layout.tsx")).not.toContain("keywords");
     expect(readSrc("components/junior/lesson-covers.tsx")).toContain("juniorCoverAlt");
     expect(readSrc("components/junior/lesson-covers.tsx")).toContain("juniorCoverSrc");
     expect(readSrc("components/junior/lesson-covers.tsx")).not.toContain('alt=""');
@@ -613,18 +622,26 @@ describe("Aşama 3 SEO — JSON-LD yapısal veri", () => {
     expect(document["@graph"][0]?.["@type"]).toBe("BreadcrumbList");
   });
 
-  it("FAQPage ve ItemList JSON-LD basar; görünür FAQ ile aynı soruları taşır", () => {
+  it("FAQPage kamu JSON-LD yükünden çıkar; görünür SSS metinleri korunur", () => {
     const home = readSrc("app/(public)/page.tsx");
-    const academy = readSrc("archived/academy/app/page.tsx");
     const career = readSrc("app/career/page.tsx");
+    const publicCareer = readSrc("components/career/public-career-panel.tsx");
     const vize = readSrc("app/(public)/vize/page.tsx");
-    expect(home).toContain("faqPageJsonLd");
+    const rehber = readSrc("app/(public)/rehber/page.tsx");
+    const rehberArticle = readSrc("app/(public)/rehber/[slug]/page.tsx");
+    const hibe = readSrc("app/(public)/hibe/page.tsx");
+    const vitrin = readSrc("app/(public)/career/vitrin/page.tsx");
+    for (const source of [home, career, publicCareer, vize, rehber, rehberArticle, hibe, vitrin]) {
+      expect(source).not.toContain("faqPageJsonLd");
+    }
     expect(home).toContain("HOME_LANDING_FAQ");
     expect(home).toContain("LandingFaq");
-    expect(academy).toContain("faqPageJsonLd");
-    expect(academy).not.toContain("itemListJsonLd");
     expect(career).toContain("CAREER_LANDING_FAQ");
+    expect(publicCareer).toContain("CAREER_LANDING_FAQ");
     expect(vize).toContain("VIZE_LANDING_FAQ");
+    expect(rehber).toContain("GUIDE_FAQ");
+    expect(hibe).toContain("FAQ.map");
+    expect(vitrin).toContain("DIRECTORY_FAQ.map");
     const faq = faqPageJsonLd(HOME_LANDING_FAQ);
     expect(faq["@type"]).toBe("FAQPage");
     expect(faq.mainEntity).toHaveLength(HOME_LANDING_FAQ.length);
@@ -702,7 +719,7 @@ describe("Aşama 4 SEM — Kalite Puanı anahtar kelime ve dönüşüm kancası"
       "teklif ve ürün metni",
       "aday değerlendirme testi",
     ]);
-    expect(readSrc("app/layout.tsx")).toContain("SEM_LANDING_KEYWORDS");
+    expect(readSrc("app/layout.tsx")).not.toContain("SEM_LANDING_KEYWORDS");
     expect(readSrc("app/layout.tsx")).not.toContain("OFFICE_AI_SEM_KEYWORDS");
     expect(homeText).toContain("akıllı iş araçları");
     expect(homeText).toContain("tezgâh");
@@ -738,6 +755,11 @@ describe("Aşama 4 SEM — Kalite Puanı anahtar kelime ve dönüşüm kancası"
       pricingCtaClick: "pricing_cta_click",
       freeToolResult: "free_tool_result",
       leadSubmit: "lead_submit",
+      signUpPending: "sign_up_pending",
+      tezgahGuestFirstOutput: "tezgah_guest_first_output",
+      commerceCtaClick: "commerce_cta_click",
+      pilotCtaClick: "pilot_cta_click",
+      whatsappClick: "whatsapp_click",
     });
     expect(SEM_CONVERSION_EVENT).toBe("yetkin:conversion");
     expect(readSrc("archived/academy/components/purchase-button.tsx")).toContain("trackPurchase(");
@@ -784,12 +806,11 @@ describe("SEO Tedavi (P0) — ölü kurs yüzeyi kapandı", () => {
     expect("academyVerify" in PAGE_SEO).toBe(false);
   });
 
-  it("kalan canlı şema: Organization, FAQ, ItemList, Article, Junior Course", () => {
+  it("kalan canlı şema: Organization, ItemList, Article, Junior Course", () => {
     // Doğrudan çağrılabilirlik (metin arama değil, canlı export).
     for (const live of [
       organizationJsonLd,
       itemListJsonLd,
-      faqPageJsonLd,
       breadcrumbListJsonLd,
       legalSectionBreadcrumbs,
       jsonLdDocument,
@@ -835,5 +856,74 @@ describe("SEO Tedavi (P0) — ölü kurs yüzeyi kapandı", () => {
     expect(vize).toContain("follow: true");
     // Bulunan kart dalı robots taşımaz; indeks açık kalır.
     expect(vize).toContain("robots: MISSING_CARD_ROBOTS");
+  });
+});
+
+describe("SEO-04 tedavi yüzeyi", () => {
+  it("Article şeması sabit tarih yerine içerik saatinden gün üretir", () => {
+    const article = guideArticleJsonLd({
+      headline: "Test rehberi",
+      description: "Test açıklaması.",
+      path: "/rehber/prompt-yazma",
+      copySource: "guides",
+    });
+    expect(article.datePublished).toMatch(/^\d{4}-\d{2}-\d{2}$/u);
+    expect(article.datePublished).not.toBe("2026-11-04");
+    expect(article.dateModified).toBe(article.datePublished);
+    expect(readSrc("app/(public)/rehber/[slug]/page.tsx")).toContain('copySource: "guides"');
+    expect(readSrc("app/(public)/sozluk/[terim]/page.tsx")).toContain('copySource: "glossary"');
+  });
+
+  it("Product kimliği tek fragmenttir; ölü priceSpecification basılmaz", () => {
+    const source = readSrc("lib/copy/json-ld.ts");
+    expect(source).toContain('"@id": url');
+    expect(source).not.toContain("#product");
+    expect(source).not.toContain("priceSpecification:");
+    expect(readSrc("app/(public)/e-ticaret/page.tsx")).toContain("commerce-${unit}");
+  });
+
+  it("hesaplayıcı H1 başlıkları arama niyetini taşır ve sonuçlar çapraz bağlanır", () => {
+    expect(readSrc("app/(public)/pazaryeri-kar-hesaplama/page.tsx")).toContain(
+      'title="Pazaryeri kâr hesaplama"',
+    );
+    expect(readSrc("app/(public)/sanal-pos-komisyon-hesaplama/page.tsx")).toContain(
+      'title="Sanal POS komisyon hesaplama"',
+    );
+    expect(readSrc("app/(public)/kargo-desi-hesaplama/page.tsx")).toContain(
+      'title="Kargo desi hesaplama"',
+    );
+    for (const file of [
+      "components/commerce/marketplace-profit-audit-form.tsx",
+      "components/commerce/pos-fee-audit-form.tsx",
+      "components/commerce/desi-shipping-audit-form.tsx",
+    ]) {
+      expect(readSrc(file)).toContain("CalculatorCrossLinks");
+    }
+    const links = readSrc("components/commerce/calculator-cross-links.tsx");
+    expect(links).toContain("/pazaryeri-kar-hesaplama");
+    expect(links).toContain("/sanal-pos-komisyon-hesaplama");
+    expect(links).toContain("/kargo-desi-hesaplama");
+  });
+
+  it("özel ürün köprüsü olmayan sekiz rehber doğal Tezgâh hedefine bağlanır", () => {
+    const expected = {
+      "kobi-whatsapp-chatbot": "Chatbot metnini Tezgâh’ta üret",
+      "freelancer-teklif": "Teklif metnini Tezgâh’ta üret",
+      "instagram-reklam-metni": "Reklam metnini Tezgâh’ta üret",
+      "google-reklam-metni": "Reklam metnini Tezgâh’ta üret",
+      "prompt-yazma": "Tezgâh üretim araçlarını aç",
+      "excel-yapay-zeka": "Özet üretimini Tezgâh’ta dene",
+      "musteri-hizmetleri-botu": "Bot metnini Tezgâh’ta üret",
+      "sosyal-medya-icerik-plani": "İçerik kancasını Tezgâh’ta üret",
+    } as const;
+    for (const [slug, label] of Object.entries(expected)) {
+      expect(PUBLIC_GUIDES.some((guide) => guide.slug === slug), slug).toBe(true);
+      expect(guideRelatedProduct(slug), slug).toEqual({ href: "/tezgah", label });
+    }
+  });
+
+  it("ilan liste ve detay metadata'sı kök OG görselini taşır", () => {
+    expect(readSrc("app/(public)/ilan/page.tsx")).toContain("image: DEFAULT_OG_IMAGE");
+    expect(readSrc("app/(public)/ilan/[slug]/page.tsx")).toContain("image: DEFAULT_OG_IMAGE");
   });
 });

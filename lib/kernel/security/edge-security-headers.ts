@@ -20,17 +20,21 @@ export const EDGE_PERMISSIONS_POLICY_VALUE = `camera=(), microphone=(), geolocat
 /** Yalnız `/junior` ve alt yollar. Mikrofon bu kökenle sınırlıdır. */
 export const EDGE_JUNIOR_PERMISSIONS_POLICY_VALUE = `camera=(), microphone=(self), geolocation=(), ${EDGE_PERMISSIONS_POLICY_PAYMENT}`;
 
+function normalizedEdgePath(pathname?: string | null): string | null {
+  const bare = (pathname ?? "").split("#")[0]?.split("?")[0] ?? "";
+  if (!bare.startsWith("/")) {
+    return null;
+  }
+  return bare.length > 1 && bare.endsWith("/") ? bare.slice(0, -1) : bare;
+}
+
 /**
  * Junior kanal yolu. `/junior` ve `/junior/...` evet.
  * `/juniorism` ve `/academy/junior` hayır.
  */
 export function isJuniorMicrophonePath(pathname: string): boolean {
-  const bare = (pathname.split("#")[0] ?? "").split("?")[0] ?? "";
-  if (!bare.startsWith("/")) {
-    return false;
-  }
-  const path = bare.length > 1 && bare.endsWith("/") ? bare.slice(0, -1) : bare;
-  return path === "/junior" || path.startsWith("/junior/");
+  const path = normalizedEdgePath(pathname);
+  return path === "/junior" || (path != null && path.startsWith("/junior/"));
 }
 
 export function edgePermissionsPolicyForPath(pathname?: string | null): string {
@@ -46,12 +50,36 @@ export function edgePermissionsPolicyForPath(pathname?: string | null): string {
  * `/fiyatlandirma` misafir PayTR dönüşünün indiği sayfadır (P0-1).
  */
 export function isPaytrReturnBridgePath(pathname?: string | null): boolean {
-  const bare = (pathname ?? "").split("#")[0]?.split("?")[0] ?? "";
-  if (!bare.startsWith("/")) {
+  const path = normalizedEdgePath(pathname);
+  return path === "/cuzdan" || path === "/kasa/donus" || path === "/fiyatlandirma";
+}
+
+const PAYTR_FRAME_WIDE_STATIC_PATHS = new Set([
+  "/career",
+  "/junior/checkout",
+  "/kasa",
+  "/kurumsal/ilanlar",
+  "/panel/hibe",
+  "/tezgah",
+  "/tezgah/sitelerim",
+]);
+
+const PAYTR_FRAME_WIDE_DYNAMIC_PATTERNS = [
+  new RegExp("^/magaza/[^/]+$"),
+  new RegExp("^/magazam/[^/]+/lisans$"),
+  new RegExp("^/vize/[^/]+$"),
+];
+
+export function isPaytrFrameSrcWidePath(pathname?: string | null): boolean {
+  const path = normalizedEdgePath(pathname);
+  if (!path) {
     return false;
   }
-  const path = bare.length > 1 && bare.endsWith("/") ? bare.slice(0, -1) : bare;
-  return path === "/cuzdan" || path === "/kasa/donus" || path === "/fiyatlandirma";
+  return (
+    isPaytrReturnBridgePath(path) ||
+    PAYTR_FRAME_WIDE_STATIC_PATHS.has(path) ||
+    PAYTR_FRAME_WIDE_DYNAMIC_PATTERNS.some((pattern) => pattern.test(path))
+  );
 }
 
 /** CSP `frame-ancestors`. Dönüş köprüsü kendi kökende çerçevelenir. */

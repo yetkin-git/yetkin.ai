@@ -7,7 +7,7 @@ import { PageHeader, RoomFrame } from "@/components/ui/page-header";
 import { buildCitizenLoginHref } from "@/lib/kernel/auth/redirects";
 import { getSession } from "@/lib/kernel/auth/session";
 import { buildJobPostingJsonLd, jsonLdDocument } from "@/lib/copy/json-ld";
-import { pageMetadata } from "@/lib/copy/seo";
+import { DEFAULT_OG_IMAGE, pageMetadata } from "@/lib/copy/seo";
 import { isKurumsalJobSlug, type PublicKurumsalJobView } from "@/lib/sales/kurumsal-screening";
 import { loadPublicKurumsalJob } from "@/lib/sales/kurumsal-screening-load";
 
@@ -28,6 +28,7 @@ export async function generateMetadata({
       title: "İlan okunamadı",
       description: "Başvuru kaydı şu an yüklenemedi.",
       path,
+      image: DEFAULT_OG_IMAGE,
       robots: { index: false, follow: false },
     });
   }
@@ -36,6 +37,7 @@ export async function generateMetadata({
       title: "İlan bulunamadı",
       description: "Bu adres kapanmış veya süresi dolmuş bir ilana ait.",
       path,
+      image: DEFAULT_OG_IMAGE,
       robots: { index: false, follow: false },
     });
   }
@@ -43,6 +45,7 @@ export async function generateMetadata({
     title: `${job.title} — ${job.companyName}`,
     description: job.description.slice(0, 160),
     path: `/ilan/${job.slug}`,
+    image: DEFAULT_OG_IMAGE,
     // Y1: doğrulanmamış işveren — noindex.
     robots: job.employerVerified
       ? { index: true, follow: true }

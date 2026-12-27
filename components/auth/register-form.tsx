@@ -59,7 +59,7 @@ export function RegisterForm({ nextPath }: { nextPath?: string }) {
 
   /**
    * Formdaki güvenli `next` (yalnız olay işleyicilerinde — `window` ister).
-   * Varsayılan kokpit (`/dashboard`) e-posta callback'inde ilk-değer Tezgâh'ına
+   * Varsayılan kokpit (`/dashboard`) e-posta callback'inde ilk-değer Tezgâh’ına
    * çevrilir. Google OAuth'ta `type=signup` olmadığı için aynı durumda OAuth
    * `next` doğrudan ilk-değer hedefine bağlanır (render'da prop üzerinden).
    */
@@ -141,6 +141,10 @@ export function RegisterForm({ nextPath }: { nextPath?: string }) {
       }
       if (response.ok && data?.pendingVerification === true) {
         const purchaseIntent = isPurchaseIntentNext(resolvedNext);
+        emitSemConversion("signUpPending", {
+          verification: "email",
+          purchase_intent: purchaseIntent,
+        });
         setPurchaseSoftPath(purchaseIntent);
         setPurchaseReturnHref(buildCitizenLoginHref(resolvedNext));
         setMessage(purchaseIntent ? copy.pendingVerificationPurchase : copy.pendingVerification);
@@ -271,7 +275,7 @@ export function RegisterForm({ nextPath }: { nextPath?: string }) {
             href="/legal/kullanim"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[var(--safir)] underline hover:opacity-80"
+            className="inline-flex min-h-11 items-center text-[var(--safir)] underline hover:opacity-80"
           >
             {copy.termsTermsLink}
           </Link>
@@ -280,7 +284,7 @@ export function RegisterForm({ nextPath }: { nextPath?: string }) {
             href="/legal/gizlilik"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[var(--safir)] underline hover:opacity-80"
+            className="inline-flex min-h-11 items-center text-[var(--safir)] underline hover:opacity-80"
           >
             {copy.termsKvkkLink}
           </Link>

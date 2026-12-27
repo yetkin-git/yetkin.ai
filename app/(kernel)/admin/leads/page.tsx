@@ -37,8 +37,9 @@ export default async function AdminLeadsPage({
   const source = parsePublicLeadSourceFilter(
     typeof params.source === "string" ? params.source : "ALL",
   );
+  const query = typeof params.q === "string" ? params.q.trim().slice(0, 160) : "";
   const board =
-    access.kind === "ok" ? await loadPublicLeadBoard(access.user, { page, status, source }) : null;
+    access.kind === "ok" ? await loadPublicLeadBoard(access.user, { page, status, source, query }) : null;
 
   return (
     <RoomFrame>
@@ -67,6 +68,7 @@ export default async function AdminLeadsPage({
             total={board.total}
             status={board.status}
             source={board.source}
+            query={board.query}
           />
         </Card>
       )}

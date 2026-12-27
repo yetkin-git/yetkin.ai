@@ -5,7 +5,7 @@ import { classifyPaymentOrderPurpose, PAYMENT_ORDER_PURPOSE } from "@/lib/kernel
 import { tezgahGuestMerchantOid } from "@/lib/tezgah/guest-checkout";
 
 export const CLAIM_TOKEN_ALREADY_USED =
-  "Bu bağlantı kullanıldı. Giriş yapıp Tezgâh'a geç." as const;
+  "Bu bağlantı kullanıldı. Giriş yapıp Tezgâh’a geç." as const;
 export const CLAIM_TOKEN_EXPIRED =
   "Bu bağlantının süresi doldu. Yeni bir bağlantı için destekle iletişime geç." as const;
 export const CLAIM_TOKEN_UNKNOWN = "Bu bağlantı eksik veya bozuk." as const;

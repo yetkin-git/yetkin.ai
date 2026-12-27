@@ -3,12 +3,10 @@ import type { Route } from "next";
 import { CareerPathBar } from "@/components/career/career-path-bar";
 import { SampleCertificate } from "@/components/career/sample-certificate";
 import { YetkinCvStation } from "@/components/career/yetkincv-station";
-import { JsonLd } from "@/components/seo/json-ld";
 import { LandingFaq } from "@/components/seo/landing-faq";
 import { Card } from "@/components/ui/card";
 import { LinkButton } from "@/components/ui/link-button";
 import { PageHeader, RoomFrame } from "@/components/ui/page-header";
-import { faqPageJsonLd, jsonLdDocument } from "@/lib/copy/json-ld";
 import { CAREER_LANDING_FAQ } from "@/lib/copy/sem-keywords";
 import { SEN_VOICE } from "@/lib/copy/sen-voice";
 
@@ -18,7 +16,6 @@ export function PublicCareerPanel({ plan }: { plan?: ReactNode }) {
 
   return (
     <RoomFrame data-public-view="career">
-      <JsonLd data={jsonLdDocument([faqPageJsonLd(CAREER_LANDING_FAQ)])} />
       <PageHeader
         eyebrow={copy.eyebrow}
         title={copy.title}

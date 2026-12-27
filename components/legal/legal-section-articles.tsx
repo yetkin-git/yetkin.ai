@@ -42,7 +42,7 @@ export function LegalSupportEmailLine() {
       {LEGAL_SUPPORT_LINE_LABEL}{" "}
       <a
         href={LEGAL_SUPPORT_MAILTO.replace("@", "%40")}
-        className="font-semibold text-[var(--safir-deep)] hover:underline"
+        className="inline-flex min-h-11 items-center font-semibold text-[var(--safir-deep)] hover:underline"
         suppressHydrationWarning
       >
         <ObfuscatedEmailText email={LEGAL_SUPPORT_EMAIL} />

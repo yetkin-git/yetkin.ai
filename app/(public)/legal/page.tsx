@@ -24,7 +24,7 @@ export const metadata: Metadata = pageMetadata({
 
 export default function LegalPage() {
   return (
-    <main className="relative mx-auto max-w-3xl px-6 pb-20 pt-16">
+    <div className="relative mx-auto max-w-3xl px-6 pb-20 pt-16">
       <div className="relative space-y-6">
         <div className="space-y-3">
           <LegalBackToHome />
@@ -65,6 +65,6 @@ export default function LegalPage() {
         </LinkButton>
         <LegalEntityColophon />
       </div>
-    </main>
+    </div>
   );
 }

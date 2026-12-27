@@ -141,7 +141,7 @@ export function LoginForm({ nextPath }: { nextPath?: string }) {
       <div className="flex justify-end">
         <Link
           href={PASSWORD_RESET_PATH}
-          className="text-sm font-medium text-[var(--muted)] underline-offset-2 hover:text-[var(--safir-deep)] hover:underline"
+          className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--muted)] underline-offset-2 hover:text-[var(--safir-deep)] hover:underline"
           suppressHydrationWarning={true}
         >
           {copy.forgotCta}

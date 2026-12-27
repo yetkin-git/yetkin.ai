@@ -264,7 +264,7 @@ export const CHATBOT_NOCODE_EXAM_QUESTIONS: AcademyExamQuestion[] = [
     "Chatbot as a Service (CaaS) ticari modeli nedir?",
     [
       "Botu ücretsiz GitHub'a koymak",
-      "KOBİ'ye kurulum ücreti + aylık bakım/SLA paketi satmak",
+      "KOBİ’ye kurulum ücreti + aylık bakım/SLA paketi satmak",
       "Yalnızca kendi kliniğinde kullanmak",
       "WhatsApp'tan rastgele spam atmak",
     ],

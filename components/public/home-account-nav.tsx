@@ -10,10 +10,10 @@ import {
 
 /**
  * Kamu üst menü hesap CTA'ları için varsayılan ilk-değer niyeti.
- * Çıplak `/login` / `/register` boş kokpite düşürüyordu; Tezgâh Web Site
- * Analizi (ana sayfa birincil CTA ile aynı vaat) taşınır.
+ * Ana sayfanın ticari önceliği Yetkin Commerce'dir; çıplak login/register
+ * boş kokpite düşürmez. Kayıt/giriş dönüşü mağaza panelinin plan seçimine iner.
  */
-const PUBLIC_AUTH_FIRST_VALUE_NEXT = "/tezgah?tool=tetkik" as const;
+const PUBLIC_AUTH_FIRST_VALUE_NEXT = "/panel/e-ticaret" as const;
 
 /**
  * Ana sayfa hesap nav’ı — `getSession` HTML kabuğunu (LCP AVIF) bloklamasın.
@@ -39,7 +39,7 @@ function HomeAccountNavLinks({ session }: { session: boolean | null }) {
   return (
     <nav
       aria-label="Hesap"
-      className="ml-auto flex min-h-11 min-w-[12rem] flex-wrap items-center justify-end gap-2"
+      className="ml-auto flex min-h-11 min-w-0 flex-nowrap items-center justify-end gap-2"
     >
       {session ? (
         <LinkButton href="/dashboard" size="sm" prefetch={false}>

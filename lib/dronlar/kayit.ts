@@ -28,12 +28,6 @@ export type FrozenDiskRoomId = (typeof FROZEN_DISK_ROOMS)[number];
  */
 export const DRON_JUNIOR_ROOM_OPEN_ENV = "DRON_JUNIOR_ROOM_OPEN" as const;
 
-/**
- * Young oda kapısı. Boşken satır `kapali: true` kalır ve `/young` 410 döner.
- * `1|true|open` lise rafını açar. Profil masası bu ada bakmaz.
- */
-export const DRON_YOUNG_OPEN_ENV = "DRON_YOUNG_OPEN" as const;
-
 export const DRON_KAYIT = [
   {
     id: "dashboard",
@@ -123,17 +117,6 @@ export const DRON_KAYIT = [
     bayrakEnv: DRON_JUNIOR_ROOM_OPEN_ENV,
   },
   {
-    id: "young",
-    path: "/young",
-    label: "Young",
-    blurb: "9–12. Sınıf ve YKS",
-    hops: [],
-    sahipEkip: "gövde",
-    kapali: true,
-    vitrin: false,
-    bayrakEnv: DRON_YOUNG_OPEN_ENV,
-  },
-  {
     id: "yetkinhibe",
     path: "/panel/hibe",
     label: "YetkinHibe",
@@ -163,9 +146,6 @@ export type VerticalRoomId = Extract<DronKayitRow, { vitrin: true }>["id"];
 export type IndependentRoomId = Extract<DronKayitRow, { vitrin: false }>["id"];
 
 function readDronEnv(name: string): string | undefined {
-  if (name === DRON_YOUNG_OPEN_ENV) {
-    return process.env.DRON_YOUNG_OPEN;
-  }
   return process.env[name];
 }
 

@@ -2,7 +2,7 @@
  * Barem kırıcı **set** ürününün kimliği ve bileşen bağı. Saf; DB yok.
  *
  * Paket kabul edildiğinde doğan kart, tekil ürünlerden farklı üç şeye muhtaç:
- * 1. Kendi SKU'su (`SET-XXXXXXXX`).
+ * 1. Kendi SKU’su (`SET-XXXXXXXX`).
  * 2. Pazaryerine gidebilen **sayısal** barkod — `barcode` kolonu 8/12/13/14 hane
  *    rakam ister, `SET-` metni oraya yazılamaz. Bu yüzden EAN-13 türetilir.
  * 3. Üye varyant bağı — set satıldığında hangi varyantlardan düşüleceği.

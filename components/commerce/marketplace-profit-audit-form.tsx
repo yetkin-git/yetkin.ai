@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import type { Route } from "next";
+import { CalculatorCrossLinks } from "@/components/commerce/calculator-cross-links";
 import { LeadCaptureInline } from "@/components/public/lead-capture-inline";
 import { Button } from "@/components/ui/button";
 import { INPUT_SURFACE_CLASS } from "@/components/ui/input";
@@ -259,6 +260,8 @@ export function MarketplaceProfitAuditForm({
               </LinkButton>
             </div>
           </section>
+
+          <CalculatorCrossLinks current="profit" />
 
           <LeadCaptureInline
             source="profit-audit"

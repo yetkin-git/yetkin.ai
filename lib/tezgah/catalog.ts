@@ -118,9 +118,9 @@ export const TEZGAH_TETKIK_MEMBER_PAID_MESSAGE =
 export const TEZGAH_TETKIK_DOMAIN_CLAIMED_MESSAGE =
   "Bu alan adı için ücretsiz analiz hakkı daha önce kullanıldı (alan adı başına 1 kez). Yeni analiz için hesabınla tekil üretim kredisiyle devam edebilirsin.";
 
-/** `/tetkik` kamu hattı kredi kullanmaz; hak bittiyse analiz Tezgâh'ta tekil krediyle sürer. */
+/** `/tetkik` kamu hattı kredi kullanmaz; hak bittiyse analiz Tezgâh’ta tekil krediyle sürer. */
 export const TEZGAH_TETKIK_PUBLIC_CREDIT_MESSAGE =
-  "Ücretsiz web site analizi hakkın bitti. Tekil üretim kredisiyle analize Tezgâh'ta devam edebilirsin.";
+  "Ücretsiz web site analizi hakkın bitti. Tekil üretim kredisiyle analize Tezgâh’ta devam edebilirsin.";
 
 /**
  * Şablon araçları (Web Site Oluşturucu `dukkan`, Mobil Vitrin `mobil`) ticari kuralı:

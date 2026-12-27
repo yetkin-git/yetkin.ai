@@ -5,8 +5,8 @@
  * Açık (`kapali: false`): Panel (`dashboard`), Kariyer (`career`; içinde YetkinCV), Tezgâh
  * (`tezgah`, müstakil), Junior (`junior`, müstakil; satış `JUNIOR_CHECKOUT_OPEN`
  * ile ayrı kilit — oda 410 değildir), YetkinHibe (`yetkinhibe`, yol `/panel/hibe`).
- * Kapalı / askıda (`kapali: true`, kenar 410): Akademi (`academy`), Freelancer
- * (`freelancer`), Young (`young`).
+ * Kapalı / askıda (`kapali: true`, kenar 410): Akademi (`academy`) ve Freelancer
+ * (`freelancer`).
  *
  * Kayıt dışı: E-Ticaret kokpiti (`/panel/e-ticaret`) `COMMERCE_NAV` satırıdır, dron kaydı
  * değildir. Kurumsal (`/kurumsal`, `/kurumsal/ilanlar`, `/api/kurumsal/*`) canlı B2B
