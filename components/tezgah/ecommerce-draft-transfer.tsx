@@ -13,7 +13,8 @@ import { tezgahToolAnchorPath } from "@/lib/tezgah/catalog";
 
 const POOL_HREF = "/panel/e-ticaret?sekme=havuz" as Route;
 const GUEST_HREF = buildCitizenRegisterHref(tezgahToolAnchorPath("ecommerce")) as Route;
-const LABEL = "E-Ticaret Havuzuma Aktar →";
+const TRANSFER_LABEL = "E-Ticaret Havuzuma Aktar →";
+const GUEST_LABEL = "Hesap aç, kartı aktar";
 
 function readOnHand(raw: string): number | null {
   const text = raw.trim();
@@ -92,7 +93,7 @@ export function EcommerceDraftTransfer({
   if (!signedIn) {
     return (
       <LinkButton href={GUEST_HREF} variant="primary" data-ecommerce-draft-transfer="">
-        {LABEL}
+        {GUEST_LABEL}
       </LinkButton>
     );
   }
@@ -120,7 +121,7 @@ export function EcommerceDraftTransfer({
         />
       </label>
       <Button type="button" variant="primary" onClick={() => void transfer()} disabled={pending}>
-        {pending ? "Aktarılıyor" : LABEL}
+        {pending ? "Aktarılıyor" : TRANSFER_LABEL}
       </Button>
       {error ? <p className="basis-full text-sm text-[var(--rose)]">{error}</p> : null}
     </div>

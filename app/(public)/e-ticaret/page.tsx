@@ -16,6 +16,7 @@ import { parseCommercePlanUnit } from "@/lib/commerce/plan-offer";
 import { EcommerceContextualBridges } from "@/components/kernel/contextual-bridge-presets";
 import { CommerceAlternativeComparisonTable } from "@/components/commerce/alternative-comparison-table";
 import { CommercePanelPreviewStrip } from "@/components/commerce/panel-preview-strip";
+import { CommercePlanAnchorScroll } from "@/components/commerce/plan-anchor-scroll";
 import { PilotBanner } from "@/components/pricing/pilot-banner";
 import { COMMERCE_TRUST_LINES } from "@/lib/copy/pilot-program";
 import { parseBridgeKaynak } from "@/lib/kernel/contextual-bridge-params";
@@ -100,6 +101,7 @@ export default async function ETicaretVitrinePage({
   const query = await searchParams;
   const rawPlan = Array.isArray(query.plan) ? query.plan[0] : query.plan;
   const selectedPlan = parseCommercePlanUnit(rawPlan);
+  const highlightedPlan = selectedPlan ?? "growth";
   // P1-2: `?kaynak=` ile gelen kullanıcıya geri dönüş köprüsü basılmaz.
   const bridgeCameFrom = parseBridgeKaynak(query.kaynak);
   const panelPath = selectedPlan ? `/panel/e-ticaret?plan=${selectedPlan}` : "/panel/e-ticaret";
@@ -126,6 +128,7 @@ export default async function ETicaretVitrinePage({
 
   return (
     <RoomFrame className="px-6 pb-16 pt-10">
+      <CommercePlanAnchorScroll />
       <JsonLd
         data={jsonLdDocument([
           ...productNodes,
@@ -314,13 +317,16 @@ export default async function ETicaretVitrinePage({
             const planPath = unit ? `/panel/e-ticaret?plan=${unit}` : panelPath;
             const planHref = (session ? planPath : buildCitizenRegisterHref(planPath)) as Route;
             const live = plan.honesty === "live" && unit != null;
+            const highlighted = unit === highlightedPlan;
             return (
               <Card
                 key={plan.id}
                 id={unit ? `commerce-${unit}` : undefined}
                 eyebrow={plan.code}
                 title={plan.title}
-                variant={plan.id === "commerce:growth" ? "featured" : "default"}
+                action={highlighted ? <Badge tone="emerald">Seçili plan</Badge> : undefined}
+                variant={highlighted ? "featured" : "default"}
+                className={highlighted ? "ring-2 ring-[var(--safir)] ring-offset-2 ring-offset-white" : ""}
               >
                 <p className="text-lg font-semibold">{live ? plan.priceLabel : plan.statusLabel}</p>
                 <ul className="mt-3 grid gap-1.5">
@@ -341,7 +347,7 @@ export default async function ETicaretVitrinePage({
                       data-sem-item={"commerce:" + unit}
                       data-sem-intent={session ? "member_continue" : "register_start"}
                     >
-                      {session ? COPY.memberCta : COPY.registerCta}
+                      {session ? `${plan.title} ile panele geç` : `${plan.title} ile hesap aç ve devam et`}
                     </LinkButton>
                     {session ? null : (
                       <LinkButton

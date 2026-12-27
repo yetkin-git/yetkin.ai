@@ -4,6 +4,8 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { JsRequiredFormNotice } from "@/components/ui/js-required-form-notice";
+import { useJsReady } from "@/components/ui/use-js-ready";
 import { AUTH_RESET_PASSWORD_API_PATH } from "@/lib/kernel/auth/redirects";
 import { AUTH_SEN } from "@/lib/copy/sen-voice/auth";
 import { LEGAL_SUPPORT_EMAIL, LEGAL_SUPPORT_MAILTO } from "@/lib/copy/legal-launch";
@@ -16,6 +18,7 @@ export function ForgotPasswordForm() {
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const jsReady = useJsReady();
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -55,7 +58,7 @@ export function ForgotPasswordForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-3">
+    <form method="post" onSubmit={onSubmit} className="space-y-3">
       <label className="block text-sm font-medium" htmlFor="reset-email">
         {copy.email}
         <Input
@@ -78,7 +81,8 @@ export function ForgotPasswordForm() {
           {message}
         </p>
       ) : null}
-      <Button type="submit" disabled={pending}>
+      {!jsReady ? <JsRequiredFormNotice /> : null}
+      <Button type="submit" disabled={!jsReady || pending}>
         {pending ? copy.pending : copy.submit}
       </Button>
       <p className="text-sm text-[var(--muted)]">

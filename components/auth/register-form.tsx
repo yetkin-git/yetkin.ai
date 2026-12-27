@@ -4,6 +4,8 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { JsRequiredFormNotice } from "@/components/ui/js-required-form-notice";
+import { useJsReady } from "@/components/ui/use-js-ready";
 import { LinkButton } from "@/components/ui/link-button";
 import { IconCopy, IconKey } from "@/components/ui/icons";
 import { GoogleContinueButton } from "@/components/auth/google-continue-button";
@@ -56,6 +58,7 @@ export function RegisterForm({ nextPath }: { nextPath?: string }) {
    * gönderiyordu; sunucu doğrulasa da kanıt değeri yoktu (TESPIT_RAPORU §3.4/S2).
    */
   const [termsConfirmed, setTermsConfirmed] = useState(false);
+  const jsReady = useJsReady();
 
   /**
    * Formdaki güvenli `next` (yalnız olay işleyicilerinde — `window` ister).
@@ -188,7 +191,7 @@ export function RegisterForm({ nextPath }: { nextPath?: string }) {
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col">
+    <form method="post" onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 space-y-2 overflow-y-auto">
       <GoogleContinueButton nextPath={googleNextPath} />
       <label className="block text-sm font-medium" htmlFor="register-email">
@@ -345,7 +348,8 @@ export function RegisterForm({ nextPath }: { nextPath?: string }) {
             </LinkButton>
           </div>
         ) : null}
-        <Button type="submit" className="w-full" disabled={pending || resendPending}>
+        {!jsReady ? <JsRequiredFormNotice /> : null}
+        <Button type="submit" className="w-full" disabled={!jsReady || pending || resendPending}>
           {pending ? copy.pending : canResend ? copy.retrySignup : copy.submit}
         </Button>
         {canResend ? (

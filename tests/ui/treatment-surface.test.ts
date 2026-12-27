@@ -463,3 +463,44 @@ describe("Ticari huni Faz 2 — H-01…H-11 geri dönüş mühürleri", () => {
     );
   });
 });
+
+describe("Faz 1 genel tedavi — P0/P1 geri dönüş mühürleri", () => {
+  it("hassas formlar POST taşır ve hidrasyon öncesi gönderimi pasiftir", () => {
+    for (const file of [
+      "components/auth/login-form.tsx",
+      "components/auth/register-form.tsx",
+      "components/public/support-contact-form.tsx",
+      "components/auth/reset-password-form.tsx",
+      "components/auth/forgot-password-form.tsx",
+    ]) {
+      const source = readSrc(file);
+      expect(source, file).toContain('method="post"');
+      expect(source, file).toContain("useJsReady");
+      expect(source, file).toContain("JsRequiredFormNotice");
+      expect(source, file).toContain("disabled={!jsReady");
+    }
+    expect(readSrc("components/ui/js-required-form-notice.tsx")).toContain("LEGAL_SUPPORT_MAILTO");
+    expect(readSrc("app/(auth)/loading.tsx")).toContain("<noscript>");
+    expect(readSrc("app/loading.tsx")).toContain("<noscript>");
+  });
+
+  it("çerez şeridi yapışkan akışta kendi yükseklik payını basar", () => {
+    const banner = readSrc("components/legal/cookie-consent-banner.tsx");
+    expect(banner).toContain('className="sticky bottom-0 z-50');
+    expect(banner).not.toContain("fixed inset-x-0");
+  });
+
+  it("ürün açıklaması niyeti ecommerce aracına bağlıdır", () => {
+    const copy = readSrc("lib/copy/sen-voice/public.ts");
+    expect(copy).toContain('const PRODUCT_DESCRIPTION_HREF = "/tezgah?tool=ecommerce"');
+    expect(copy).toMatch(/title: "Ürünümü Satışa Hazırla"[\s\S]*?href: PRODUCT_DESCRIPTION_HREF/);
+    expect(readSrc("lib/pricing/public-vitrine.ts")).toContain("PUBLIC_SEN.home.productDescriptionHref");
+  });
+
+  it("misafir Pro çapası scroll payı ve net CTA metni taşır", () => {
+    const page = readSrc("app/(public)/fiyatlandirma/page.tsx");
+    expect(page).toContain('id="guest-checkout-heading" className="scroll-mt-24');
+    expect(page).toContain("Kayıt olmadan Pro ödeme adımına geç");
+    expect(page).not.toContain("Misafir Pro ödeme formunu gör");
+  });
+});

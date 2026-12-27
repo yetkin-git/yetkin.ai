@@ -25,7 +25,20 @@ const CALCULATOR_LINKS: readonly {
   },
 ];
 
-export function CalculatorCrossLinks({ current }: { current: CalculatorCrossLinkId }) {
+export function profitCalculatorHref(cargoMinor?: number): Route {
+  if (cargoMinor == null || !Number.isInteger(cargoMinor) || cargoMinor <= 0) {
+    return "/pazaryeri-kar-hesaplama" as Route;
+  }
+  return `/pazaryeri-kar-hesaplama?cargo=${(cargoMinor / 100).toFixed(2)}` as Route;
+}
+
+export function CalculatorCrossLinks({
+  current,
+  profitHref,
+}: {
+  current: CalculatorCrossLinkId;
+  profitHref?: Route;
+}) {
   const links = CALCULATOR_LINKS.filter((item) => item.id !== current);
   return (
     <nav
@@ -38,7 +51,7 @@ export function CalculatorCrossLinks({ current }: { current: CalculatorCrossLink
         {links.map((item) => (
           <li key={item.id}>
             <Link
-              href={item.href}
+              href={item.id === "profit" && profitHref ? profitHref : item.href}
               className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--safir-deep)] underline-offset-4 hover:underline"
             >
               {item.label}

@@ -48,10 +48,10 @@ describe("Tezgâh kamu yüzeyi", () => {
     // Faz 5: birincil eylem Commerce deneme koşullarını gösteren plan anchor'ına iner;
     // ikincil eylem Rehber'i (`/rehber`) açar; genel Tezgâh girişi `tezgahHubHref`'te durur.
     expect(SEN_VOICE.public.home.primaryHref).toBe("/e-ticaret#eticaret-planlar");
-    expect(SEN_VOICE.public.home.buildHref).toBe("#nasil-calisir");
+    expect(SEN_VOICE.public.home.buildHref).toBe("/pazaryeri-kar-hesaplama");
     expect(SEN_VOICE.public.home.tezgahHubHref).toBe("/tezgah");
-    // V2 Halka 6 — Tezgâh hızlı giriş kapısı `/tezgah` ham adresine iner.
-    const tezgahGate = SEN_VOICE.public.home.tracks.find((track) => track.href === "/tezgah");
+    // V2 Halka 6 — ürün hazırlama kapısı doğrudan e-ticaret aracına iner.
+    const tezgahGate = SEN_VOICE.public.home.tracks.find((track) => track.href === "/tezgah?tool=ecommerce");
     expect(tezgahGate).toBeDefined();
     expect(tezgahGate?.href).not.toBe(SEN_VOICE.public.home.primaryHref);
     expect(SEN_VOICE.public.home.chain[0].href).toMatch(/^\/tezgah(\?|$)/);
@@ -417,7 +417,7 @@ describe("Tezgâh kamu yüzeyi", () => {
 
   it("mobil vitrin (PWA) katalogda ve masada kendi kimliğiyle durur", () => {
     const mobil = TEZGAH_TOOLS.find((tool) => tool.id === "mobil");
-    expect(mobil?.label).toBe("Mobil Vitrin (PWA) Oluşturucu");
+    expect(mobil?.label).toBe("Telefona Eklenebilen Vitrin");
     expect(mobil?.cta).toBeNull();
     expect(readSrc("components/tezgah/workbench.tsx")).toContain("/api/tezgah/mobil/generate");
     expect(readSrc("components/tezgah/mobil-preview.tsx")).toContain("data-mobil-phone");

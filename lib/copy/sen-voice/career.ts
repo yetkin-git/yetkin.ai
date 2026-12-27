@@ -6,7 +6,7 @@ export const CAREER_ACTION_PLAN_DISCLAIMER =
 export const CAREER_SEN = {
   eyebrow: "Kariyer",
   title: "Kariyer",
-  description: "YetkinCV, rozet ve açık ilanlar",
+  description: "YetkinCV testi, doğrulanmış rozet, Kariyer Kartı ve açık ilanlar",
   faqHeading: "Sık sorulanlar",
   auth: "Kariyer sayfasını görmek için giriş yap.",
   /** Sicil okunamadığında vatandaşa dürüst, gürültüsüz mesaj — geliştirici rozeti yok. */
@@ -38,7 +38,7 @@ export const CAREER_SEN = {
   footnote:
     `YetkinCV puanı uygulamalı vaka testinden türer. Doğrulama bağı herkese açıktır. ${CAREER_ACTION_PLAN_DISCLAIMER}`,
   footnotePassportCta: "Uzmanlık Portföyünü aç",
-  footnoteVerifyCta: "Sertifika doğrula",
+  footnoteVerifyCta: "Kariyer Kartı doğrulamasını aç",
   footnoteAcademyCta: "Tezgâh",
   ledger: {
     eyebrow: "YetkinCV Onaylı Yetenek Rozeti",
@@ -76,7 +76,7 @@ export const CAREER_SEN = {
   publicRoom: {
     eyebrow: "Kariyer",
     title: "YetkinCV — Yapay Zekâ CV Stüdyosu ve Doğrulanmış Yetkinlik Kartı",
-    lead: "YetkinCV, rozet ve açık ilanlar. Uygulamalı vaka testini çöz, doğrulanabilir puanını CV'ne ekle. Bu sayfa herkese açıktır; giriş yapınca kendi puanın açılır.",
+    lead: "YetkinCV uygulamalı vaka testidir; puan doğrulanmış rozet olur, Kariyer Kartı bu rozeti herkese açık doğrulama bağıyla gösterir. Açık ilanlar aynı sayfada durur.",
     examCta: "Ücretsiz Yetkinlik Testini Başlat",
     examHref: "/login?next=%2Fcareer%23yetkincv",
     sampleEyebrow: "Örnek kart",
@@ -90,13 +90,13 @@ export const CAREER_SEN = {
     sampleScore: "82",
     sampleStatus: "Örnek",
     stepsTitle: "Nasıl çalışır?",
-    stepsLead: "Paylaşılabilir bağ ve QR kod birincil yoldur.",
+    stepsLead: "YetkinCV testi rozeti üretir; Kariyer Kartı bu rozeti herkese açık doğrulama adresinde gösterir.",
     steps: [
       "Hedef pozisyonu ve uzmanlığı seç, CV özetini yapıştır.",
       "Vaka testini çöz. Puan 0–100 bu oturumda hesaplanır.",
       "Doğrulama kodu ve /vize bağı oluşur. Kayıt yoksa sayfa bunu açıkça söyler.",
     ],
-    verifyCta: "Sertifika Doğrula",
+    verifyCta: "Kariyer Kartı doğrulamasını aç",
     academyCta: "YetkinCV testini aç",
     loginCta: "Giriş yap",
     coachNote:
@@ -148,7 +148,7 @@ export const CAREER_SEN = {
       "Doğrulama bağları ve proje kanıtları. Oturum istenmez; vatandaş kimliği ve e-posta gösterilmez.",
     landingTitle: "Kariyer Kartı",
     landingLead:
-      "Doğrulanmış kartı bu adresten paylaş. Kart, Kariyer sayfandaki kayıttan okunur.",
+      "YetkinCV testinden doğan doğrulanmış kartı bu adresten paylaş. Bu adres, Kariyer Kartının herkese açık doğrulama yüzüdür.",
     missing: "Kart bulunamadı",
     missingBody: "Bu bağlantıya ait canlı kayıt yok. İptal edilmiş belge burada görünmez.",
     invalidFormat: "Kart anahtarı geçersiz.",
@@ -172,8 +172,8 @@ export const CAREER_SEN = {
     landingStepsTitle: "Nasıl çalışır?",
     landingStepsLead: "Doğrulama bağı herkese açıktır; oturum istemez.",
     landingSteps: [
-      "Kariyer sayfasındaki ücretsiz vaka testini çöz; puanın 0–100 hesaplanır.",
-      "Doğrulanmış kartının herkese açık bağlantısı oluşur.",
+      "Kariyer sayfasındaki ücretsiz YetkinCV vaka testini çöz; puanın 0–100 hesaplanır.",
+      "Puanın doğrulanmış rozet olur; Kariyer Kartının herkese açık bağlantısı oluşur.",
       "Bağlantıyı paylaş; doğrulayan oturum açmadan kartı ve rozetleri görür.",
     ],
     landingPrimaryCta: "Ücretsiz testi başlat",

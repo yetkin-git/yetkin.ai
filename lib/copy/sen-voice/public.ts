@@ -6,9 +6,6 @@ import {
   TRIAL_PERIOD_DAYS,
   TRIAL_VERIFY_AMOUNT_LABEL,
 } from "@/lib/pricing/trial-copy";
-import { COMMERCE_PLANS } from "@/lib/commerce/plan-gates";
-import { formatMinorCompact } from "@/lib/kernel/money/format";
-import { SETTLEMENT_CURRENCY } from "@/lib/kernel/money/currency";
 
 /**
  * Ana sayfa ürün vitrini kimlikleri — sayı iddiasının tek kaynağı.
@@ -44,18 +41,13 @@ const HIBE_AGENCY_SECTION_ID = "hibe-ajans-paketi" as const;
 /** Panel ajans masası — `mod=agency` sekme yokken ajans sekmesini açar. */
 const HIBE_AGENCY_PANEL_HREF = "/panel/hibe?mod=agency" as const;
 
-/** Hero mikro-metni fiyatları koddan üretir; üç plan tutarı elle kopyalanmaz. */
-const COMMERCE_RENEWAL_PRICE_SERIES = COMMERCE_PLANS.map((plan) =>
-  formatMinorCompact(plan.listPriceMinor, SETTLEMENT_CURRENCY),
-).join("/");
-
+/** Hero mikro-metni plan fiyatlarını sıkıştırmaz; kesin koşulları tek satırda okunur kılar. */
 export const HOME_PRIMARY_TRIAL_NOTE =
+  "Bugün " +
   TRIAL_VERIFY_AMOUNT_LABEL.replace(",00", "") +
-  " kart doğrulama · VKN/TCKN · " +
+  " kart doğrulama · VKN/TCKN (vergi kimliği) · " +
   String(TRIAL_PERIOD_DAYS) +
-  " gün sonra " +
-  COMMERCE_RENEWAL_PRICE_SERIES +
-  " · tek tıkla iptal";
+  " gün sonra planına göre aylık yenileme, dönem sonu iptal";
 
 /** Rail SEN aksı — kamu yüzeyi (iniş, hata, 404). Müze sen-voice kopyalanmaz. */
 export const PUBLIC_SEN = {
@@ -86,14 +78,14 @@ export const PUBLIC_SEN = {
      */
     primaryHref: "/e-ticaret#eticaret-planlar",
     primaryCta: "30 gün denemeyi incele",
-    buildHref: "#nasil-calisir",
-    buildCta: "Nasıl çalışır?",
+    buildHref: PROFIT_AUDIT_HREF,
+    buildCta: "Kartsız kâr hesapla",
     /** Hero sağ vitrin kartı: rozet + her aksiyon için tek satırlık açıklama. */
     showcaseBadge: "Yetkin Commerce",
     showcaseKicker: TRIAL_BADGE,
     primaryTrialNote: HOME_PRIMARY_TRIAL_NOTE,
     primaryHint: "Fiyatı ve koşulları planlar bölümünde görürsün.",
-    buildHint: "Adım adım kurulum ve kullanım akışı.",
+    buildHint: "Kayıt ve kart istemez; sonucu hemen görürsün.",
     tezgahHubHref: TEZGAH_HUB_HREF,
     /** Ürün vitrini ilk kartına basılan öne çıkan rozeti. */
     productsFeaturedLabel: "Öne Çıkan",
@@ -136,7 +128,7 @@ export const PUBLIC_SEN = {
       {
         id: "yetkincv",
         title: "YetkinCV",
-        body: "CV özetini yapıştır, uygulamalı vaka testini çöz; 0–100 puanın doğrulanabilir rozet ve kamu kanıt sayfasına dönüşür.",
+        body: "CV özetini yapıştır, uygulamalı YetkinCV vaka testini çöz; 0–100 puanın doğrulanabilir rozete ve paylaşılabilir Kariyer Kartına dönüşür.",
         href: YETKINCV_EXAM_HREF,
       },
     ],
@@ -188,7 +180,7 @@ export const PUBLIC_SEN = {
         title: "Ürünümü Satışa Hazırla",
         note: "Kayıtsız dene",
         body: "Ürün açıklaması ve reklam metni tek formdan çıkar.",
-        href: TEZGAH_HUB_HREF,
+        href: PRODUCT_DESCRIPTION_HREF,
         cta: "Tezgâh’ı aç",
       },
       {

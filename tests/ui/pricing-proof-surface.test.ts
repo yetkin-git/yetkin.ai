@@ -44,7 +44,7 @@ describe("ana sayfa sosyal kanıt — sahte veri yasağı", () => {
   });
 
   it("eşik altı yedek şerit kurucu pilot mesajı taşır; kıtlık ve genel ürün tekrarı yok", () => {
-    expect(HOME_PROOF_FALLBACK_LINES.map((line) => line.id)).toEqual(["trial", "founder", "cancel", "contact"]);
+    expect(HOME_PROOF_FALLBACK_LINES.map((line) => line.id)).toEqual(["founder", "contact"]);
     expect(HOME_PROOF_FALLBACK_LINES.map((line) => `${line.label} ${line.hint}`).join("\n")).not.toMatch(
       /Trendyol|Hepsiburada|PayTR|Yerli|kontenjan/,
     );

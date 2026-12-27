@@ -1,11 +1,11 @@
 /**
- * 8. istasyon — Mobil Vitrin (PWA) Oluşturucu (`tool=mobil`).
+ * 8. istasyon — Telefona Eklenebilen Vitrin (`tool=mobil`).
  * Şablon basar; AI maliyeti yoktur. Önizleme ücretsizdir; HTML/manifest/ZIP indirmesi sunucuda
  * hak/kredi kapısından geçer (Web Site Oluşturucu Basit seviyesiyle aynı kural).
  * Renk ve cümle kullanıcı metninden gelmez.
  */
 
-export const MOBIL_TOOL_LABEL = "Mobil Vitrin (PWA) Oluşturucu" as const;
+export const MOBIL_TOOL_LABEL = "Telefona Eklenebilen Vitrin" as const;
 export const MOBIL_FILENAME = "mobil-vitrin.html" as const;
 export const MOBIL_ZIP_FILENAME = "mobil-vitrin.zip" as const;
 export const MOBIL_MANIFEST_FILENAME = "manifest.json" as const;
@@ -27,4 +27,4 @@ export const MOBIL_STRUCTURAL_SEALS = [
 export type MobilSealId = (typeof MOBIL_STRUCTURAL_SEALS)[number]["id"];
 
 export const MOBIL_DESCRIPTION =
-  "Tek tıkla WhatsApp ve arama aksiyonları, alt navigasyon çubuğu ve ana ekrana eklenebilir mobil vitrin." as const;
+  "Tek tıkla WhatsApp ve arama aksiyonları, alt navigasyon çubuğu ve ana ekrana eklenebilir mobil vitrin. Teknik PWA paketi manifest.json ile hazırlanır." as const;

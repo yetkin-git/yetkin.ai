@@ -857,7 +857,7 @@ export default async function PricingPage({
               <VitrineCard item={vitrine.freeStart} cta="Ürün açıklaması oluştur" />
             </li>
             <li>
-              <VitrineCard item={tezgahPro} cta={session ? "Tezgâh’a git" : "Misafir Pro ödeme formunu gör"} />
+              <VitrineCard item={tezgahPro} cta={session ? "Tezgâh’a git" : "Kayıt olmadan Pro ödeme adımına geç"} />
             </li>
           </ul>
           {/*
@@ -867,7 +867,7 @@ export default async function PricingPage({
           */}
           {session ? null : (
             <section className="mt-4" aria-labelledby="guest-checkout-heading" data-pricing-guest="">
-              <h3 id="guest-checkout-heading" className="text-base font-semibold tracking-tight">
+              <h3 id="guest-checkout-heading" className="scroll-mt-24 text-base font-semibold tracking-tight">
                 Kayıt olmadan Pro&apos;ya geç
               </h3>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">

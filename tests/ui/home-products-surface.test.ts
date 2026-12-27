@@ -138,7 +138,7 @@ describe("ana sayfa dört ürün vitrini", () => {
     expect(text).not.toMatch(/\b\d+\s*TL\b/u);
     expect(home.products.map((item) => item.href).join("\n")).not.toContain("/freelancer");
     expect(page).not.toContain("/freelancer");
-    expect(home.tracks.map((track) => track.href)).toEqual(["/e-ticaret", "/tezgah", "/hibe#home-grant"]);
+    expect(home.tracks.map((track) => track.href)).toEqual(["/e-ticaret", "/tezgah?tool=ecommerce", "/hibe#home-grant"]);
     expect(home.chain.some((step) => step.href === "/fiyatlandirma")).toBe(true);
     expect(home.tracks.some((track) => track.href === "/kurumsal")).toBe(false);
     const lower = text.toLocaleLowerCase("tr");

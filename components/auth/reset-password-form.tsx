@@ -3,6 +3,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { JsRequiredFormNotice } from "@/components/ui/js-required-form-notice";
+import { useJsReady } from "@/components/ui/use-js-ready";
 import { PasswordInput } from "@/components/auth/password-input";
 import {
   CITIZEN_PASSWORD_MIN_LENGTH,
@@ -31,6 +33,7 @@ export function ResetPasswordForm() {
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [sessionReady, setSessionReady] = useState<boolean | null>(null);
+  const jsReady = useJsReady();
 
   useEffect(() => {
     let cancelled = false;
@@ -123,7 +126,7 @@ export function ResetPasswordForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-3">
+    <form method="post" onSubmit={onSubmit} className="space-y-3">
       <div>
         <label className="block text-sm font-medium" htmlFor="new-password">
           {copy.newPassword}
@@ -162,7 +165,8 @@ export function ResetPasswordForm() {
           {message}
         </p>
       ) : null}
-      <Button type="submit" disabled={pending}>
+      {!jsReady ? <JsRequiredFormNotice /> : null}
+      <Button type="submit" disabled={!jsReady || pending}>
         {pending ? copy.pending : copy.submit}
       </Button>
     </form>

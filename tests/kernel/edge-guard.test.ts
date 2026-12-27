@@ -6,6 +6,7 @@ import {
   CITIZEN_LOGIN_PATH,
   createEdgeNonce,
   decideEdgeAction,
+  edgeSecurityHeaderEntriesForPath,
   isAdminShelterPath,
   EDGE_CSP_FRAME_SRC_BASE,
   EDGE_CSP_PAYTR_FRAME_SRC,
@@ -118,6 +119,8 @@ describe("korumalı yazma yolları", () => {
     expect(isPublicKernelVitrinePath("/dashboard")).toBe(true);
     expect(isPublicKernelVitrinePath("/career")).toBe(true);
     expect(isPublicKernelVitrinePath("/career/vitrin")).toBe(true);
+    expect(isPublicKernelVitrinePath("/career/opengraph-image")).toBe(true);
+    expect(isPublicKernelVitrinePath("/career/twitter-image")).toBe(true);
     expect(isPublicKernelVitrinePath("/dashboard/ek")).toBe(false);
     expect(isProtectedCitizenPath("/dashboard")).toBe(false);
     expect(isProtectedCitizenPath("/dashboard/ek")).toBe(true);
@@ -193,6 +196,8 @@ describe("kenar kararları", () => {
     });
     expect(decideEdgeAction("/career", false)).toEqual({ kind: "next" });
     expect(decideEdgeAction("/career/vitrin", false)).toEqual({ kind: "next" });
+    expect(decideEdgeAction("/career/opengraph-image", false)).toEqual({ kind: "next" });
+    expect(decideEdgeAction("/career/twitter-image", false)).toEqual({ kind: "next" });
     expect(decideEdgeAction("/career/ek", false)).toEqual({
       kind: "auth-307",
       to: CITIZEN_LOGIN_PATH,
@@ -278,6 +283,15 @@ describe("kenar güvenlik başlıkları", () => {
     expect(EDGE_PERMISSIONS_POLICY_VALUE).toContain("https://www.paytr.com");
     expect(EDGE_PERMISSIONS_POLICY_VALUE).not.toContain("payment=()");
     expect(headers.has("Strict-Transport-Security")).toBe(false);
+  });
+
+  it("/dashboard ve alt yolları X-Robots-Tag noindex/nofollow taşır", () => {
+    for (const path of ["/dashboard", "/dashboard/", "/dashboard/ek"]) {
+      const entries = new Map(edgeSecurityHeaderEntriesForPath(path));
+      expect(entries.get("X-Robots-Tag"), path).toBe("noindex, nofollow");
+    }
+    expect(new Map(edgeSecurityHeaderEntriesForPath("/")).has("X-Robots-Tag")).toBe(false);
+    expect(new Map(edgeSecurityHeaderEntriesForPath(null)).has("X-Robots-Tag")).toBe(false);
   });
 
   it("frame-src https jokeri yalnız ödeme yüzeylerinde açılır", () => {

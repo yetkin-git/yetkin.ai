@@ -114,9 +114,9 @@ export const PAGE_SEO = {
   career: {
     title: "YetkinCV — kariyer, doğrulanmış rozet, ilanlar",
     description:
-      "YetkinCV vaka testi, doğrulanabilir puan, doğrulanmış rozet ve açık ilanlar. Doğrulama bağı herkese açıktır.",
+      "YetkinCV vaka testi doğrulanabilir puan üretir; rozet Kariyer Kartında görünür. Doğrulama bağı herkese açıktır; açık ilanlar da buradadır.",
     path: "/career",
-    image: DEFAULT_OG_IMAGE,
+    image: "/career/opengraph-image",
   },
   tezgah: {
     title: "Tezgâh — ürün kartı, teklif ve proje dosyası",
@@ -133,9 +133,9 @@ export const PAGE_SEO = {
     ],
   },
   publicTalent: {
-    title: "Kariyer Kartı — YetkinCV Onaylı Yetenek Rozeti",
+    title: "Kariyer Kartı — YetkinCV doğrulamalı rozet",
     description:
-      "Kamuya açık Kariyer Kartı: doğrulanabilir yetkinlik puanı, doğrulama bağı ve proje kanıtı. Oturum istenmez; vatandaş kimliği gösterilmez.",
+      "Kariyer Kartı, YetkinCV testinden doğan doğrulanabilir yetkinlik kanıtıdır. Puan, doğrulama bağı ve proje kanıtı oturum istemeden görünür.",
     path: "/vize",
     image: DEFAULT_OG_IMAGE,
   },
@@ -156,7 +156,7 @@ export const PAGE_SEO = {
     description:
       "Ücretsiz başla, yalnız kullandığın ürünü öde. Rehberler ve YetkinCV sınavı ücretsiz; Tezgâh Pro, hibe dosyası ve e-ticaret lisansı ücretli.",
     path: "/fiyatlandirma",
-    image: DEFAULT_OG_IMAGE,
+    image: "/fiyatlandirma/opengraph-image",
   },
   // E-Ticaret kamu vitrini (satış sayfası). Kokpit `/panel/e-ticaret` altındadır ve robots'ta kapalıdır.
   hibe: {
@@ -164,7 +164,7 @@ export const PAGE_SEO = {
     description:
       `${PUBLIC_GRANT_PROGRAM_LIST} çağrılarını firma profiline göre eşleştir. Ücretsiz uygunluk kontrolü ve tam proje dosyası.`,
     path: "/hibe",
-    image: DEFAULT_OG_IMAGE,
+    image: "/hibe/opengraph-image",
     keywords: [
       "kosgeb hibe başvuru adımları",
       "tübitak kobi desteği",
@@ -173,12 +173,12 @@ export const PAGE_SEO = {
     ],
   },
   eTicaret: {
-    title: "E-Ticaret — stok, kanal ve kâr beyni",
+    title: "E-Ticaret — sipariş, stok ve kâr yönetimi",
     // SERP açıklaması ≤155. Dört canlı kanal: Trendyol, Hepsiburada, Amazon TR, N11.
     description:
       "Trendyol, Hepsiburada, Amazon TR ve N11 stok ve siparişi tek panelde. Tezgâh ürün metnini yazar; YetkinHibe desteği tarar.",
     path: "/e-ticaret",
-    image: DEFAULT_OG_IMAGE,
+    image: "/e-ticaret/opengraph-image",
     keywords: [
       "e-ticaret yönetimi",
       "trendyol stok senkronu",
@@ -368,13 +368,13 @@ export const SITEMAP_STATIC_PATHS = [
 /**
  * Kenar tek hop (`AUTH_PATH_ALIASES`): `/genel-bakis` `/dashboard` sayfasına 307,
  * `/kariyer` `/career` sayfasına kalıcı 308 iner; ikinci hop yoktur.
- * Hedefi zaten robots'ta kapalı olan oturum alias'ları burada kalır; crawl edilmez.
- * `/kariyer` listede yoktur: `/career` kamu sayfasına inen kalıcı 308'i Google görebilmelidir.
+ * Hedefi robots'ta kapalı olan oturum alias'ları burada kalır; crawl edilmez.
+ * `/genel-bakis` ve `/kariyer` listede yoktur: ilki `/dashboard` noindex mührüne,
+ * ikincisi `/career` kamu sayfasına inen yönlendirmeyi Google görebilmelidir.
  * Tek hop ile 200 kamu sayfasına inen alias’lar (`/verify`, `/p`, yasal kısa adlar) listede yoktur: Google 301’i görüp kanoniğe birleştirir.
  * `/ogren` ölü yüzeydir: donmuş oda sicilinde (`FROZEN_SHELL_PAGE_ALIASES`) kenar 410 basar; robots listesine girmez.
  */
 export const ROBOTS_DISALLOW_AUTH_REDIRECTS = [
-  "/genel-bakis",
   "/profile",
   "/passport",
   "/giris",
@@ -386,13 +386,14 @@ export const ROBOTS_DISALLOW_AUTH_REDIRECTS = [
 
 /**
  * Oturum / sığınak / kilitli oda — sitemap’te yok; crawl edilmez.
+ * `/dashboard` burada bilinçli yoktur: robots engeli meta/header `noindex` mührünün
+ * okunmasını keser. Sayfa taranabilir kalır; indeksleme meta ve `X-Robots-Tag` ile kapanır.
  * `/academy` ve `/freelancer` burada bilinçli yoktur: ikisi de kenarda 410 basar.
  * Robots ile kapatılan URL taranamadığı için Google bu 410'u ve
  * `/academy/dogrula/[hash]` → `/vize/[hash]` 301'ini göremez; silme/konsolidasyon
  * sinyalinin görünür kalması gerekir.
  */
 export const ROBOTS_DISALLOW_PATHS = [
-  "/dashboard",
   "/admin",
   "/junior",
   "/junior/checkout",

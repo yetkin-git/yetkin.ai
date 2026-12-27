@@ -12,7 +12,7 @@ import { clipFormSnapshot } from "@/lib/tezgah/form-snapshot";
 import { mobilGenerateRequestSchema } from "@/lib/tezgah/mobil/schema";
 
 /**
- * Mobil Vitrin (PWA) Oluşturucu — 8. istasyon. Kenar `public`; hak/kredi kapısı motordadır
+ * Telefona Eklenebilen Vitrin — 8. istasyon. Kenar `public`; hak/kredi kapısı motordadır
  * (`generateMobilPage`): önizleme ücretsiz, HTML/manifest/ZIP indirmesi hak/kredi ister.
  * Yol `/generate` ile bittiği için kenar ayrıca `llmIp` patlama kalkanını uygular.
  * Sayfa, manifest ve simgeler şablondan basılır. Arşiv ve cüzdan yalnız tam teslimatta yazılır.

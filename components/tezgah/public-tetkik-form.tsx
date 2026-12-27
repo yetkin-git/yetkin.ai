@@ -6,8 +6,11 @@ import type { Route } from "next";
 import { Button } from "@/components/ui/button";
 import { IconArrow, IconSearch } from "@/components/ui/icons";
 import { INPUT_SURFACE_CLASS } from "@/components/ui/input";
+import { LinkButton } from "@/components/ui/link-button";
 import { TETKIK_FREE_RULE_LINE } from "@/lib/copy/free-quota";
 import { withRailApiVersion } from "@/lib/ui/rail-client-fetch";
+
+const TEZGAH_TETKIK_HREF = "/tezgah?tool=tetkik" as Route;
 
 const CRITERIA = [
   { label: "SEO uyumu", tone: "bg-blue-50 text-blue-700" },
@@ -19,12 +22,14 @@ export function PublicTetkikForm() {
   const router = useRouter();
   const [url, setUrl] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [showTezgahPath, setShowTezgahPath] = useState(false);
   const [pending, setPending] = useState(false);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setPending(true);
     setError(null);
+    setShowTezgahPath(false);
     try {
       const response = await fetch(
         "/api/tezgah/tetkik/publish",
@@ -42,6 +47,7 @@ export function PublicTetkikForm() {
       const path = body.data?.path;
       if (!response.ok || body.ok === false || typeof path !== "string" || !path.startsWith("/tetkik/")) {
         setError(typeof body.error === "string" ? body.error : "Site okunamadı. Adresi kontrol edip yeniden dene.");
+        setShowTezgahPath(response.status === 402 || response.status === 429);
         return;
       }
       router.push(path as Route);
@@ -101,9 +107,14 @@ export function PublicTetkikForm() {
         {TETKIK_FREE_RULE_LINE}
       </p>
       {error ? (
-        <p className="text-sm text-[var(--rose)]" role="alert">
-          {error}
-        </p>
+        <div className="space-y-2" role="alert" data-public-tetkik-error="">
+          <p className="text-sm text-[var(--rose)]">{error}</p>
+          {showTezgahPath ? (
+            <LinkButton href={TEZGAH_TETKIK_HREF} variant="outline" size="sm">
+              Tezgâh’ta krediyle devam et
+            </LinkButton>
+          ) : null}
+        </div>
       ) : null}
     </form>
   );

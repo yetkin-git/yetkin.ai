@@ -16,12 +16,14 @@ export function CheckoutBillingFields({
   onChange,
   hadSaved = false,
   collapsible = false,
+  tcknHint,
 }: {
   value: CheckoutBillingFormState;
   onChange: (next: CheckoutBillingFormState) => void;
   hadSaved?: boolean;
   /** Kasa: kayıtlı künye varsa formu gizle; profil her zaman açık kalır. */
   collapsible?: boolean;
+  tcknHint?: string;
 }) {
   const copy = CHECKOUT_BILLING_COPY;
   const typeName = useId();
@@ -169,7 +171,7 @@ export function CheckoutBillingFields({
               maxLength={11}
               data-checkout-tckn-optional=""
             />
-            <span className="mt-1 block text-[11px] font-normal text-[var(--muted)]">{copy.tcknHint}</span>
+            <span className="mt-1 block text-[11px] font-normal text-[var(--muted)]">{tcknHint ?? copy.tcknHint}</span>
           </Label>
         ) : null}
         <Label className="md:col-span-2">

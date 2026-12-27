@@ -1,5 +1,4 @@
 import { COMMERCE_CHANNELS, type CommerceChannelName } from "@/lib/commerce/marketplace-types";
-import { TRIAL_CANCEL_LINE, TRIAL_PERIOD_DAYS, TRIAL_VERIFY_LINE } from "@/lib/pricing/trial-copy";
 
 /**
  * Ana sayfa güven şeridi — sosyal kanıt eşiği altında boşluk bırakmaz (D5).
@@ -69,26 +68,16 @@ export const HOME_CHANNEL_BADGES: readonly HomeChannelBadge[] = COMMERCE_CHANNEL
  */
 
 export type HomeProofFallbackLine = {
-  id: "trial" | "founder" | "cancel" | "contact";
+  id: "founder" | "contact";
   label: string;
   hint: string;
 };
 
 export const HOME_PROOF_FALLBACK_LINES: readonly HomeProofFallbackLine[] = [
   {
-    id: "trial",
-    label: `İlk ${TRIAL_PERIOD_DAYS} gün ücretsiz`,
-    hint: TRIAL_VERIFY_LINE,
-  },
-  {
     id: "founder",
     label: "Anahtar teslim kurulum",
     hint: "Bilgilerini gönder; mağaza bağlantını ve ilk ayarlarını biz yapıp hazır teslim edelim.",
-  },
-  {
-    id: "cancel",
-    label: "Tek tıkla iptal",
-    hint: TRIAL_CANCEL_LINE,
   },
   {
     id: "contact",

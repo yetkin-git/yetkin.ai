@@ -2530,23 +2530,29 @@ export function TezgahWorkbench({
             {/* Faz 3 / §4.1 — misafir ödeme. Kayıt olmadan Pro'ya geçiş; hesap
                 ödeme sonrası `/claim/[token]` bağlantısıyla açılır. En yüksek niyet
                 anında 4 adım yerine 1 adım. */}
-            <div className="mt-4 border-t border-[var(--border)] pt-4">
-              <TezgahGuestCheckoutCard />
-            </div>
+            {active.id === "tetkik" ? null : (
+              <div className="mt-4 border-t border-[var(--border)] pt-4">
+                <TezgahGuestCheckoutCard />
+              </div>
+            )}
           </Card>
         </div>
       ) : null}
       {showMemberCard && signedIn ? (
         <div className="print:hidden" data-tezgah-member-convert="">
           <TezgahUpgradeCard focusTool={active.id} />
-          <p className="mt-3 text-sm leading-6 text-[var(--muted)]">
-            Pro, 30 günlük erişim paketidir. Otomatik yenileme yoktur.
-          </p>
-          <div className="mt-3">
-            <LinkButton href="/panel/hibe" variant="outline">
-              YetkinHibe’yi aç
-            </LinkButton>
-          </div>
+          {active.id === "tetkik" ? null : (
+            <>
+              <p className="mt-3 text-sm leading-6 text-[var(--muted)]">
+                Pro, 30 günlük erişim paketidir. Otomatik yenileme yoktur.
+              </p>
+              <div className="mt-3">
+                <LinkButton href="/panel/hibe" variant="outline">
+                  YetkinHibe’yi aç
+                </LinkButton>
+              </div>
+            </>
+          )}
         </div>
       ) : null}
 

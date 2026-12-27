@@ -247,7 +247,7 @@ describe("30 günlük aksiyon planı", () => {
     expect(planner).not.toContain("prisma");
     expect(planner).not.toContain("/freelancer");
     expect(CAREER_SEN.title).toBe("Kariyer");
-    expect(CAREER_SEN.description).toBe("YetkinCV, rozet ve açık ilanlar");
+    expect(CAREER_SEN.description).toBe("YetkinCV testi, doğrulanmış rozet, Kariyer Kartı ve açık ilanlar");
     expect(CAREER_SEN.footnote).toContain(CAREER_ACTION_PLAN_DISCLAIMER);
     expect(CAREER_SEN.footnote).not.toContain("Hedef rol");
     expect(readSrc("lib/copy/sen-voice/career.ts")).not.toContain("SWOT");

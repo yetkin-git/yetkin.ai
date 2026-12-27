@@ -672,7 +672,7 @@ const NAMED_ROUTES: readonly WebBffRouteRecord[] = [
     "/api/tezgah/mobil/generate",
     "product-write",
     true,
-    "Mobil Vitrin (PWA) Oluşturucu. Şablon basar (html, manifest.json, simgeler), ortak kota düşmez. Cüzdan yazılmaz. v1 hop satırı yoktur.",
+    "Telefona Eklenebilen Vitrin. Şablon basar (html, manifest.json, simgeler); teknik PWA paketi indirme adımındadır. Ortak kota düşmez, cüzdan yazılmaz. v1 hop satırı yoktur.",
   ),
   ...verbs(
     "product-tezgah-reklam",

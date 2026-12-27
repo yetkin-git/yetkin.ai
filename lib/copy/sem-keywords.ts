@@ -34,7 +34,7 @@ const FAQ = {
   visa: {
     question: "YetkinCV Onaylı Yetenek Rozeti nedir?",
     answer:
-      "YetkinCV Onaylı Yetenek Rozeti, Kariyer (/career) vaka testinden türer ve kamu kanıt sayfasına (/vize) işlenir.",
+      "YetkinCV vaka testi doğrulanmış rozeti üretir; Kariyer Kartı bu rozeti ve kanıtları herkese açık doğrulama sayfasında (/vize) gösterir.",
   },
 } as const satisfies Record<string, LandingFaqItem>;
 
@@ -71,7 +71,7 @@ const YETKINCV_FAQ = {
   verify: {
     question: "İşveren YetkinCV puanını nasıl doğrular?",
     answer:
-      "Paylaştığın /vize bağını açar. Kayıt varsa skor ve beceri kırılımı görünür.",
+      "Paylaştığın Kariyer Kartı bağını (/vize) açar. Kayıt varsa skor ve beceri kırılımı görünür.",
   },
   practice: {
     question: "YetkinCV puanını nasıl yükseltirim?",

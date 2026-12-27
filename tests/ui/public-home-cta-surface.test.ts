@@ -37,12 +37,12 @@ describe("ana sayfa Hero CTA oturum yüzeyi", () => {
     expect(copy.primaryHref).toBe("/e-ticaret#eticaret-planlar");
     expect(copy.primaryTrialNote).toBe(HOME_PRIMARY_TRIAL_NOTE);
     expect(copy.primaryTrialNote).toBe(
-      "₺1 kart doğrulama · VKN/TCKN · 30 gün sonra ₺1.990/₺3.990/₺7.990 · tek tıkla iptal",
+      "Bugün ₺1 kart doğrulama · VKN/TCKN (vergi kimliği) · 30 gün sonra planına göre aylık yenileme, dönem sonu iptal",
     );
     expect(page).toContain("data-home-hero-trial-note");
     expect(page).toContain("{copy.primaryTrialNote}");
-    expect(copy.buildCta).toBe("Nasıl çalışır?");
-    expect(copy.buildHref).toBe("#nasil-calisir");
+    expect(copy.buildCta).toBe("Kartsız kâr hesapla");
+    expect(copy.buildHref).toBe("/pazaryeri-kar-hesaplama");
     expect(copy.tezgahHubHref).toBe("/tezgah");
     expect(page).toContain("href={copy.buildHref}");
     expect(page).toContain("{copy.buildCta}");
@@ -51,7 +51,7 @@ describe("ana sayfa Hero CTA oturum yüzeyi", () => {
     // Vitrin kartı Wix paleti: birincil Wix Mavisi. İkincil "Nasıl çalışır?"
     // (Faz 2 CRO) birincille yarışmasın diye soluk ghost varyanta düştü.
     expect(page).toMatch(/href=\{copy\.primaryHref\} size="lg" variant="wixBlue"/);
-    expect(page).toMatch(/href=\{copy\.buildHref\} size="md" variant="ghost"/);
+    expect(page).toMatch(/href=\{copy\.buildHref\} size="lg" variant="outline"/);
     const button = readSrc("components/ui/button.tsx");
     expect(button).toContain('"bg-[#162D98] hover:bg-[#11237A] text-white border-transparent shadow-sm');
     expect(button).toContain('"bg-[#00573F] hover:bg-[#004632] text-white border-transparent shadow-sm');
@@ -158,7 +158,7 @@ describe("ana sayfa Hero CTA oturum yüzeyi", () => {
     expect(page).not.toContain("/freelancer");
     expect(copy.tracks.map((track) => track.href)).toEqual([
       "/e-ticaret",
-      "/tezgah",
+      "/tezgah?tool=ecommerce",
       "/hibe#home-grant",
     ]);
     expect(copy.chain).toHaveLength(3);

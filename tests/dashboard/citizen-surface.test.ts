@@ -43,7 +43,7 @@ describe("Dashboard vatandaş yüzeyi ve SEN aksı", () => {
     expect(SEN_VOICE.dashboard.publicPanel.features.map((row) => row.title)).toEqual([
       "YetkinHibe",
       "Kariyer",
-      "Sertifika doğrulama",
+      "Kariyer Kartı doğrulaması",
     ]);
     expect(SEN_VOICE.dashboard.publicPanel.features[0]).toMatchObject({
       href: "/panel/hibe",
@@ -52,6 +52,10 @@ describe("Dashboard vatandaş yüzeyi ve SEN aksı", () => {
     expect(SEN_VOICE.dashboard.publicPanel.features[1]).toMatchObject({
       href: "/career",
       cta: "Kariyeri aç",
+    });
+    expect(SEN_VOICE.dashboard.publicPanel.features[2]).toMatchObject({
+      href: "/vize",
+      cta: "Kariyer Kartı doğrulamasını aç",
     });
     expect(SEN_VOICE.dashboard.publicPanel.features.some((row) => row.title === "Akademi")).toBe(
       false,
@@ -88,6 +92,7 @@ describe("Dashboard vatandaş yüzeyi ve SEN aksı", () => {
       }
     }
     expect(readSrc("app/dashboard/page.tsx")).toContain("SEN_VOICE");
+    expect(readSrc("app/dashboard/page.tsx")).toContain("robots: { index: false, follow: false }");
     expect(readSrc("app/dashboard/page.tsx")).toContain("welcomeTitle");
     expect(readSrc("app/dashboard/page.tsx")).toContain("welcomeLead");
     expect(readSrc("app/dashboard/page.tsx")).toContain("requirePageSession");

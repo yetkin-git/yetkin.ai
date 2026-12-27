@@ -156,6 +156,8 @@ describe("e-ticaret kartı taslak aktarımı", () => {
     expect(workbench).toContain("<EcommerceDraftTransfer");
     expect(workbench).toContain('active.id === "ecommerce"');
     expect(transfer).toContain("E-Ticaret Havuzuma Aktar →");
+    expect(transfer).toContain("Hesap aç, kartı aktar");
+    expect(transfer).toContain("{GUEST_LABEL}");
     expect(transfer).toContain('"/api/commerce/os"');
     expect(transfer).toContain('action: "pool"');
     expect(transfer).toContain('"/panel/e-ticaret?sekme=havuz"');

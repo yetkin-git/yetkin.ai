@@ -3,6 +3,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { JsRequiredFormNotice } from "@/components/ui/js-required-form-notice";
+import { useJsReady } from "@/components/ui/use-js-ready";
 import { LEGAL_SUPPORT_EMAIL } from "@/lib/copy/legal-launch";
 import { isPilotContactSubject } from "@/lib/copy/pilot-program";
 import {
@@ -44,6 +46,7 @@ export function SupportContactForm({
   const [orderVolumeBand, setOrderVolumeBand] = useState("");
   const [website, setWebsite] = useState("");
   const [state, setState] = useState<FormState>({ kind: "idle" });
+  const jsReady = useJsReady();
 
   useEffect(() => {
     setSubject(defaultSubject.slice(0, 300));
@@ -113,6 +116,7 @@ export function SupportContactForm({
         id="destek-formu"
         key={`${defaultEmail}\0${defaultName}\0${defaultSubject}\0${defaultMessage}`}
         className="scroll-mt-24 space-y-4"
+        method="post"
         onSubmit={onSubmit}
       >
         <div className="grid gap-4 sm:grid-cols-2">
@@ -256,8 +260,9 @@ export function SupportContactForm({
             />
           </label>
         </div>
+        {!jsReady ? <JsRequiredFormNotice /> : null}
         <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" disabled={state.kind === "pending"}>
+          <Button type="submit" disabled={!jsReady || state.kind === "pending"}>
             {state.kind === "pending" ? "Gönderiliyor…" : "Gönder"}
           </Button>
           {state.kind === "ok" ? (

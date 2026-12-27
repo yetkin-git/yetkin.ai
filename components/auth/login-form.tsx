@@ -4,6 +4,8 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { JsRequiredFormNotice } from "@/components/ui/js-required-form-notice";
+import { useJsReady } from "@/components/ui/use-js-ready";
 import { GoogleContinueButton } from "@/components/auth/google-continue-button";
 import { PasswordInput } from "@/components/auth/password-input";
 import {
@@ -41,6 +43,7 @@ export function LoginForm({ nextPath }: { nextPath?: string }) {
   const [needsConfirm, setNeedsConfirm] = useState(false);
   const [pending, setPending] = useState(false);
   const [resendPending, setResendPending] = useState(false);
+  const jsReady = useJsReady();
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -94,7 +97,7 @@ export function LoginForm({ nextPath }: { nextPath?: string }) {
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col">
+    <form method="post" onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 space-y-2 overflow-y-auto">
       <GoogleContinueButton nextPath={nextPath} />
       <label
@@ -177,7 +180,8 @@ export function LoginForm({ nextPath }: { nextPath?: string }) {
           {resendPending ? AUTH_SEN.register.resendPending : AUTH_SEN.register.resend}
         </Button>
       ) : null}
-      <Button type="submit" className="mt-2 w-full shrink-0" disabled={pending || resendPending} suppressHydrationWarning={true}>
+      {!jsReady ? <div className="mt-2 shrink-0"><JsRequiredFormNotice /></div> : null}
+      <Button type="submit" className="mt-2 w-full shrink-0" disabled={!jsReady || pending || resendPending} suppressHydrationWarning={true}>
         {pending ? copy.pending : copy.submit}
       </Button>
     </form>

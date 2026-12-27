@@ -9,6 +9,7 @@ import {
   desiToGrams,
   volumetricDesiFromCm,
 } from "@/lib/commerce/desi-shipping-audit";
+import { profitCalculatorHref } from "@/components/commerce/calculator-cross-links";
 import { PAGE_SEO } from "@/lib/copy/seo";
 
 const ROOT = process.cwd();
@@ -34,6 +35,8 @@ describe("kargo desi denetimi", () => {
     expect(result.audit.billableDesi).toBe(2);
     expect(result.audit.billableGrams).toBe(2_000);
     expect(result.audit.cargoMinor).toBe(7_490);
+    expect(profitCalculatorHref(result.audit.cargoMinor)).toBe("/pazaryeri-kar-hesaplama?cargo=74.90");
+    expect(profitCalculatorHref(0)).toBe("/pazaryeri-kar-hesaplama");
   });
 
   it("gerçek ağırlık desiden büyükse faturalanan desi ağırlığa çıkar", () => {

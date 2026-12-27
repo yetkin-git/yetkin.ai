@@ -16,7 +16,7 @@ describe("E-Ticaret kamu vitrini (/e-ticaret) ve kokpit ayrımı", () => {
 
   it("vitrin kamu yoludur: korumasız, indekslenir ve kendi SEO girdisini taşır", () => {
     expect(PAGE_SEO.eTicaret.path).toBe("/e-ticaret");
-    expect(PAGE_SEO.eTicaret.title).toBe("E-Ticaret — stok, kanal ve kâr beyni");
+    expect(PAGE_SEO.eTicaret.title).toBe("E-Ticaret — sipariş, stok ve kâr yönetimi");
     expect(isProtectedCitizenPath("/e-ticaret")).toBe(false);
     expect(isRobotsDisallowedPath("/e-ticaret")).toBe(false);
     expect(page).toContain("pageMetadata(PAGE_SEO.eTicaret)");
@@ -31,7 +31,9 @@ describe("E-Ticaret kamu vitrini (/e-ticaret) ve kokpit ayrımı", () => {
     expect(page).toContain("buildCitizenLoginHref(panelPath)");
     expect(page).not.toContain("buildCitizenRegisterHref(panelPath)");
     expect(page).toContain("buildCitizenRegisterHref(planPath)");
-    expect(page).toContain("session ? COPY.memberCta : COPY.registerCta");
+    expect(page).toContain("session ? `${plan.title} ile panele geç` : `${plan.title} ile hesap aç ve devam et`");
+    expect(page).toContain("unit === highlightedPlan");
+    expect(page).toContain('const highlightedPlan = selectedPlan ?? "growth"');
     expect(page).toContain("buildCitizenLoginHref(planPath)");
     expect(page).not.toContain("TRIAL_COPY.cta");
     expect(isProtectedCitizenPath("/panel/e-ticaret")).toBe(true);

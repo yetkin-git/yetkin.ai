@@ -64,11 +64,11 @@ function draft(overrides: Partial<MobilGenerateRequest> = {}) {
   return read;
 }
 
-describe("8. istasyon — Mobil Vitrin (PWA) Oluşturucu", () => {
+describe("8. istasyon — Telefona Eklenebilen Vitrin", () => {
   it("katalog, masa grubu, vitrin adresi ve kota havuzu kilitlidir", () => {
-    expect(MOBIL_TOOL_LABEL).toBe("Mobil Vitrin (PWA) Oluşturucu");
+    expect(MOBIL_TOOL_LABEL).toBe("Telefona Eklenebilen Vitrin");
     const tool = TEZGAH_TOOLS.find((item) => item.id === "mobil");
-    expect(tool?.label).toBe("Mobil Vitrin (PWA) Oluşturucu");
+    expect(tool?.label).toBe("Telefona Eklenebilen Vitrin");
     expect(tool?.fileStem).toBe("mobil-vitrin");
     expect(tool?.cta).toBeNull();
     expect(tool?.fields.map((field) => field.name)).toEqual([

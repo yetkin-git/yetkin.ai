@@ -155,6 +155,42 @@ describe("Aşama 1 SEO yüzeyi", () => {
     expect(readSrc("archived/academy/app/[slug]/cikis-paketi/page.tsx")).toContain("/cikis-paketi");
   });
 
+
+  it("ürün bazlı OG ve Twitter kartları kendi rotalarına bağlanır", () => {
+    const products = [
+      { key: "eTicaret", image: "/e-ticaret/opengraph-image", dir: "app/e-ticaret" },
+      { key: "hibe", image: "/hibe/opengraph-image", dir: "app/hibe" },
+      { key: "career", image: "/career/opengraph-image", dir: "app/career" },
+      { key: "pricing", image: "/fiyatlandirma/opengraph-image", dir: "app/fiyatlandirma" },
+    ] as const;
+
+    for (const product of products) {
+      expect(PAGE_SEO[product.key].image).toBe(product.image);
+      expect(existsSync(join(ROOT, product.dir, "opengraph-image.tsx"))).toBe(true);
+      expect(existsSync(join(ROOT, product.dir, "twitter-image.tsx"))).toBe(true);
+
+      const og = readSrc(`${product.dir}/opengraph-image.tsx`);
+      expect(og).toContain("OG_IMAGE_SIZE");
+      expect(og).toContain("PRODUCT_OG_IMAGE_SPECS");
+      expect(readSrc(`${product.dir}/twitter-image.tsx`)).toContain("./opengraph-image");
+
+      const meta = pageMetadata(PAGE_SEO[product.key]);
+      expect(meta.openGraph).toMatchObject({
+        images: [{ url: product.image, width: 1200, height: 630 }],
+      });
+      expect(meta.twitter).toMatchObject({
+        card: "summary_large_image",
+        images: [product.image],
+      });
+    }
+
+    const helper = readSrc("lib/ui/product-opengraph-image.tsx");
+    expect(helper).toContain("PRODUCT_OG_IMAGE_SPECS");
+    expect(helper).toContain("maxWidth: 930");
+    expect(helper).toContain("titleSize");
+    expect(helper).toContain("YetkinCV testi");
+    expect(helper).toContain("Kariyer Kartı");
+  });
   it("giriş ve kayıt noindex, follow taşır", () => {
     expect(AUTH_ROBOTS).toEqual({ index: false, follow: true });
     expect(readSrc("app/(auth)/layout.tsx")).toContain("AUTH_ROBOTS");
@@ -370,10 +406,14 @@ describe("Aşama 2 SEO — ürün odaları ve dinamik sitemap", () => {
     expect(rule?.allow).toEqual(Array.from(new Set(rule?.allow ?? [])));
     expect(rule?.allow ?? []).not.toContain("/legal/gizlilik");
     expect(rule?.disallow).not.toContain("/academy");
+    expect(rule?.disallow).not.toContain("/dashboard");
     expect(rule?.disallow).toEqual(expect.arrayContaining([...ROBOTS_DISALLOW_PATHS]));
     expect(rule?.disallow).toEqual(expect.arrayContaining([...ROBOTS_DISALLOW_AUTH_REDIRECTS]));
     expect(isRobotsDisallowedPath("/career")).toBe(false);
     expect(isRobotsDisallowedPath("/kariyer")).toBe(false);
+    expect(isRobotsDisallowedPath("/genel-bakis")).toBe(false);
+    expect(isRobotsDisallowedPath("/dashboard")).toBe(false);
+    expect(isRobotsDisallowedPath("/dashboard/ek")).toBe(false);
     expect(isRobotsDisallowedPath("/academy/01_office_ai/oyna")).toBe(false);
     expect(isRobotsDisallowedPath("/academy/01_office_ai")).toBe(false);
     expect(isRobotsDisallowedPath("/academy/dogrula/hash")).toBe(false);
@@ -388,7 +428,7 @@ describe("Aşama 2 SEO — ürün odaları ve dinamik sitemap", () => {
     expect(isRobotsDisallowedPath("/kurumsal/ilanlar")).toBe(true);
     expect(isRobotsDisallowedPath("/kurumsal")).toBe(false);
     expect(rule?.disallow).toEqual(
-      expect.arrayContaining(["/dashboard", "/login", "/api/"]),
+      expect.arrayContaining(["/login", "/api/"]),
     );
     expect(ROBOTS_DISALLOW_PATHS).not.toContain("/academy");
     expect(ROBOTS_DISALLOW_PATHS).not.toContain("/academy/*/oyna");
@@ -396,6 +436,7 @@ describe("Aşama 2 SEO — ürün odaları ve dinamik sitemap", () => {
     expect(ROBOTS_DISALLOW_PATHS).not.toContain("/academy/certificates");
     expect(ROBOTS_DISALLOW_PATHS).not.toContain("/freelancer");
     expect(ROBOTS_DISALLOW_AUTH_REDIRECTS).not.toContain("/kariyer");
+    expect(ROBOTS_DISALLOW_AUTH_REDIRECTS).not.toContain("/genel-bakis");
     expect(rule?.disallow ?? []).not.toContain("/academy/*/oyna");
     expect(rule?.disallow ?? []).not.toContain("/academy/*/cikis-paketi");
     expect(ROBOTS_ALLOW_COURSE_PATHS).toEqual([]);
@@ -422,7 +463,8 @@ describe("Aşama 2 SEO — ürün odaları ve dinamik sitemap", () => {
     expect(isRobotsDisallowedPath("/rehber")).toBe(false);
     expect(SITEMAP_STATIC_PATHS).not.toContain("/admin");
     expect(SITEMAP_STATIC_PATHS).not.toContain("/kariyer");
-    expect(ROBOTS_DISALLOW_PATHS).toContain("/dashboard");
+    expect(ROBOTS_DISALLOW_PATHS).not.toContain("/dashboard");
+    expect(readSrc("app/dashboard/page.tsx")).toContain("robots: { index: false, follow: false }");
   });
 });
 
@@ -678,7 +720,7 @@ describe("Aşama 4 SEM — Kalite Puanı anahtar kelime ve dönüşüm kancası"
     expect(readSrc("app/(public)/page.tsx")).toContain("<h2");
     expect(readSrc("app/(public)/page.tsx")).toContain("home-chain-heading");
     expect(readSrc("app/(public)/page.tsx")).toContain("home-tracks-heading");
-    expect(PAGE_SEO.career.image).toBe(DEFAULT_OG_IMAGE);
+    expect(PAGE_SEO.career.image).toBe("/career/opengraph-image");
     expect(pageMetadata(PAGE_SEO.career).openGraph).toMatchObject({
       title: PAGE_SEO.career.title,
       description: PAGE_SEO.career.description,

@@ -97,7 +97,7 @@ describe("SEN yayılımı ve verify:sen-axis", () => {
     expect(SEN_VOICE.public.home.description).not.toContain("teklif ver");
     expect(SEN_VOICE.public.home.description).not.toContain("işletim sistemi");
     expect(SEN_VOICE.public.home.description).not.toContain("SHA-256");
-    expect(SEN_VOICE.career.description).toBe("YetkinCV, rozet ve açık ilanlar");
+    expect(SEN_VOICE.career.description).toBe("YetkinCV testi, doğrulanmış rozet, Kariyer Kartı ve açık ilanlar");
     expect(SEN_VOICE.career.description).not.toContain("Sahte rozet");
     // "Satın alma puan basmaz" kuralı artık tek yerde: YetkinCV kartı altı mikro-metin.
     expect(SEN_VOICE.career.footnote).toContain("İşe yerleşme veya gelir garantisi vermez");
@@ -113,7 +113,7 @@ describe("SEN yayılımı ve verify:sen-axis", () => {
     expect(readSrc("archived/lib/copy/sen-voice/hibe.ts")).toContain("Açık rehberlerin");
     expect(SEN_VOICE.career.title).toBe("Kariyer");
     expect(SEN_VOICE.career.eyebrow).toBe("Kariyer");
-    expect(SEN_VOICE.career.description).toBe("YetkinCV, rozet ve açık ilanlar");
+    expect(SEN_VOICE.career.description).toBe("YetkinCV testi, doğrulanmış rozet, Kariyer Kartı ve açık ilanlar");
 
     for (const file of SEN_SURFACES) {
       const source = readSrc(file);

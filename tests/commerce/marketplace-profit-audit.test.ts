@@ -15,6 +15,7 @@ import {
   formatAuditTry,
   parsePercentInput,
   parseTlInput,
+  profitAuditCargoPrefill,
   suggestCommissionPercent,
 } from "@/lib/commerce/marketplace-profit-audit";
 import { TRIAL_HONESTY_LINE } from "@/lib/pricing/trial-copy";
@@ -74,6 +75,7 @@ describe("pazaryeri kâr denetimi", () => {
     expect(result.audit.netLabel).toBe(CONTRIBUTION_LOSS_LABEL);
     expect(result.audit.marginBps).toBe(-2_000);
     expect(result.audit.breakEvenMinor).toBe(12_353);
+    expect(result.card.tezgahHref).toContain("market=hepsiburada");
   });
 
   it("komisyon %100 ve gider varken başabaş fiyatı basılmaz", () => {
@@ -101,6 +103,10 @@ describe("pazaryeri kâr denetimi", () => {
     expect(parseTlInput("-5")).toBeNull();
     expect(parsePercentInput("18,5")).toBe(18.5);
     expect(parsePercentInput("101")).toBeNull();
+    expect(profitAuditCargoPrefill("74.90")).toBe("74.90");
+    expect(profitAuditCargoPrefill("74,90")).toBe("74,90");
+    expect(profitAuditCargoPrefill("-5")).toBe("");
+    expect(profitAuditCargoPrefill(null)).toBe("");
   });
 
   it("kart taslağı üç madde üretir ve Tezgâh misafir akışına bağlanır", () => {
@@ -134,6 +140,7 @@ describe("pazaryeri kâr denetimi", () => {
     expect(parsed.description).toContain(result.card.bullets[0]);
     expect(result.card.tezgahHref.startsWith("/tezgah?")).toBe(true);
     expect(result.card.tezgahHref).toContain("tool=ecommerce");
+    expect(result.card.tezgahHref).toContain("market=amazon");
     expect(result.card.tezgahHref).toContain("productName=");
     expect(result.card.tezgahHref).toContain("features=");
   });

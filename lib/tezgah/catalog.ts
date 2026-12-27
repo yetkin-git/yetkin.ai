@@ -577,7 +577,7 @@ export const TEZGAH_TOOLS: readonly TezgahTool[] = [
     id: "mobil",
     label: MOBIL_TOOL_LABEL,
     blurb:
-      "İşletme bilgilerinden alt navigasyon çubuklu, tek tıkla WhatsApp ve arama aksiyonlu, ana ekrana eklenebilir mobil vitrin. Telefon önizlemesi ücretsizdir; manifest.json, HTML ve ZIP paketini indirmek hak veya kredi harcar.",
+      "İşletme bilgilerinden telefonda ana ekrana eklenebilir vitrin üretir. Tek tıkla WhatsApp ve arama aksiyonu ile alt navigasyon çubuğu hazır gelir; teknik PWA paketi (manifest.json, HTML ve ZIP) indirme adımındadır. Telefon önizlemesi ücretsizdir; indirmek hak veya kredi harcar.",
     fileStem: "mobil-vitrin",
     fields: [
       {

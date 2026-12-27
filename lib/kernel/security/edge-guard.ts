@@ -34,6 +34,7 @@ export {
   EDGE_PERMISSIONS_POLICY_VALUE,
   EDGE_SECURITY_HEADER_ENTRIES,
   edgePermissionsPolicyForPath,
+  edgeSecurityHeaderEntriesForPath,
   isJuniorMicrophonePath,
 } from "./edge-security-headers";
 
@@ -277,7 +278,13 @@ export function isAcademyCertificatesPath(pathname: string): boolean {
  */
 export function isPublicKernelVitrinePath(pathname: string): boolean {
   const path = normalizePathname(pathname);
-  return path === "/dashboard" || path === "/career" || path === "/career/vitrin";
+  return (
+    path === "/dashboard" ||
+    path === "/career" ||
+    path === "/career/vitrin" ||
+    path === "/career/opengraph-image" ||
+    path === "/career/twitter-image"
+  );
 }
 
 export function isProtectedCitizenPath(pathname: string): boolean {

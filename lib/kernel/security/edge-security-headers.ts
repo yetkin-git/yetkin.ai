@@ -95,15 +95,24 @@ export function edgeFrameOptionsForPath(pathname?: string | null): "DENY" | "SAM
   return isPaytrReturnBridgePath(pathname) ? "SAMEORIGIN" : "DENY";
 }
 
+export function isDashboardNoindexPath(pathname?: string | null): boolean {
+  const path = normalizedEdgePath(pathname);
+  return path === "/dashboard" || (path != null && path.startsWith("/dashboard/"));
+}
+
 export function edgeSecurityHeaderEntriesForPath(
   pathname?: string | null,
 ): ReadonlyArray<readonly [string, string]> {
-  return [
+  const entries: Array<readonly [string, string]> = [
     ["X-Content-Type-Options", "nosniff"],
     ["X-Frame-Options", edgeFrameOptionsForPath(pathname)],
     ["Referrer-Policy", "strict-origin-when-cross-origin"],
     ["Permissions-Policy", edgePermissionsPolicyForPath(pathname)],
   ];
+  if (isDashboardNoindexPath(pathname)) {
+    entries.push(["X-Robots-Tag", "noindex, nofollow"]);
+  }
+  return entries;
 }
 
 export const EDGE_SECURITY_HEADER_ENTRIES = edgeSecurityHeaderEntriesForPath(null);

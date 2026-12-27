@@ -124,7 +124,7 @@ export function HomeSocialProofStrip({ lines }: { lines: readonly HomeProofLine[
             <IconShield className="h-3.5 w-3.5 text-slate-500" />
             Kurucu pilot programı · Doğrudan destek
           </h2>
-          <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <ul className="mt-3 grid gap-3 sm:grid-cols-2">
             {HOME_PROOF_FALLBACK_LINES.map((line) => (
               <li
                 key={line.id}

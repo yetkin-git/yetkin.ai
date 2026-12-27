@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { PublicHomePanel } from "@/components/dashboard/public-home-panel";
 import { CommandCenter } from "@/components/dashboard/command-center";
 import { NextBestActionCard } from "@/components/dashboard/next-best-action-card";
@@ -14,6 +15,12 @@ import { loadOwnerStores } from "@/lib/commerce/cockpit-load";
 import { SEN_VOICE } from "@/lib/copy/sen-voice";
 import { getSession, requirePageSession } from "@/lib/kernel/auth/session";
 import { loadIdentityBoard } from "@/lib/kernel/identity/load";
+
+export const metadata: Metadata = {
+  title: "Çalışma Alanım",
+  description: "Oturum sahibinin kişisel çalışma paneli; arama dizinine eklenmez.",
+  robots: { index: false, follow: false },
+};
 
 /** RSC nabız+kimlik; Hobby 10s tavanı bağlar. */
 export const maxDuration = 15;

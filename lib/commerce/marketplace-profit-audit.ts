@@ -208,6 +208,11 @@ export function parseTlInput(raw: string): number | null {
   return value;
 }
 
+export function profitAuditCargoPrefill(raw: string | null | undefined): string {
+  const candidate = (raw ?? "").trim().slice(0, 32);
+  return candidate && parseTlInput(candidate) != null ? candidate : "";
+}
+
 export function parsePercentInput(raw: string): number | null {
   const trimmed = raw.trim().replace(/\s+/g, "").replace("%", "");
   if (!trimmed || trimmed.startsWith("-")) {
@@ -322,15 +327,26 @@ function cardMarkdown(input: {
   ].join("\n");
 }
 
+const TEZGAH_MARKET_BY_PROFIT_MARKETPLACE: Record<MarketplaceId, string> = {
+  trendyol: "trendyol",
+  hepsiburada: "hepsiburada",
+  "amazon-tr": "amazon",
+  n11: "n11",
+};
+
 export function marketplaceCardTezgahHref(input: {
   productName: string;
   category: string;
   bullets: readonly string[];
+  marketplace?: MarketplaceId;
 }): string {
   const params = new URLSearchParams({
     tool: "ecommerce",
     productName: input.productName.slice(0, NAME_CAP),
   });
+  if (input.marketplace) {
+    params.set("market", TEZGAH_MARKET_BY_PROFIT_MARKETPLACE[input.marketplace]);
+  }
   const category = input.category.trim().slice(0, CATEGORY_CAP);
   if (category) {
     params.set("category", category);
@@ -415,7 +431,12 @@ export function auditMarketplaceProfit(input: {
     category: parsed.ok ? parsed.category : category || "Genel",
     bullets,
     markdown,
-    tezgahHref: marketplaceCardTezgahHref({ productName, category, bullets }),
+    tezgahHref: marketplaceCardTezgahHref({
+      productName,
+      category,
+      bullets,
+      marketplace: channel.id,
+    }),
   };
 
   return {

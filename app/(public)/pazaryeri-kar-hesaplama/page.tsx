@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { JsonLd } from "@/components/seo/json-ld";
 import { MarketplaceProfitAuditForm } from "@/components/commerce/marketplace-profit-audit-form";
 import { PublicHero, TipPanel } from "@/components/ui/public-hero";
@@ -32,10 +33,12 @@ export default function PazaryeriKarHesaplamaPage() {
             description="Satış fiyatı, maliyet, kargo ve komisyonu yaz. Kesintiyi, tahmini net kârını ve zarar etmeden satabileceğin en düşük fiyatı kayıt olmadan gör."
           />
           <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
-            <MarketplaceProfitAuditForm
-              commerceHref="/e-ticaret#eticaret-planlar"
-              saveLine={PUBLIC_SEN.eTicaret.profitAuditSave}
-            />
+            <Suspense fallback={null}>
+              <MarketplaceProfitAuditForm
+                commerceHref="/e-ticaret#eticaret-planlar"
+                saveLine={PUBLIC_SEN.eTicaret.profitAuditSave}
+              />
+            </Suspense>
           </section>
         </div>
         <TipPanel title="Hesap neye bakar">

@@ -4,14 +4,16 @@ import { digitsOnly, isValidTckn, isValidVkn } from "@/lib/kernel/identity/tckn-
 export const CHECKOUT_BILLING_REQUIRED =
   "Fatura bilgileri zorunludur. Bireysel veya kurumsal künyeyi eksiksiz doldur.";
 
+export const CHECKOUT_BILLING_TCKN_COMMERCE_TRIAL_HINT =
+  "E-Ticaret ücretsiz denemesi için zorunludur: kimlik yoksa deneme açılmaz. Yazarsan 11 hane ve geçerli olmalıdır." as const;
+
 export const CHECKOUT_BILLING_COPY = {
   legend: "Fatura Tipi",
   individual: "Bireysel",
   corporate: "Kurumsal",
   fullName: "Ad Soyad",
   tckn: "T.C. Kimlik No",
-  tcknHint:
-    "Bireysel faturada boş bırakılabilir. E-Ticaret ücretsiz denemesi için zorunludur: kimlik yoksa deneme açılmaz. Yazarsan 11 hane ve geçerli olmalıdır.",
+  tcknHint: "Bireysel faturada boş bırakılabilir.",
   phone: "Cep telefonu",
   phoneHint: "05XX XXX XX XX. Ödeme kuruluşu tahsilatı için zorunludur.",
   address: "Kısa açık adres",

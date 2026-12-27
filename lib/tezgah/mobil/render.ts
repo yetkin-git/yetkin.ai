@@ -305,9 +305,9 @@ self.addEventListener("fetch", (event) => {
 
 export function mobilPublishGuide(draft: MobilDraft): string {
   const sector = dukkanSectorById(draft.sector);
-  return `# Yayınlama Rehberi — Mobil Vitrin (PWA)
+  return `# Yayınlama Rehberi — Telefona Eklenebilen Vitrin
 
-Bu paket **${draft.businessName}** için ana ekrana eklenebilir mobil vitrindir (${sector.label}).
+Bu paket **${draft.businessName}** için ana ekrana eklenebilir mobil vitrindir (${sector.label}). Teknik PWA bildirimi ve simgeleri pakete dahildir.
 
 ## Dosyalar
 

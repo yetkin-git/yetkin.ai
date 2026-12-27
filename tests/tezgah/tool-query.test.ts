@@ -80,5 +80,18 @@ describe("tezgâh araç sorgusu", () => {
       audience: "mevcut_kobi",
       investmentFocus: "ihracat",
     });
+    expect(
+      readTezgahPrefill(
+        "ecommerce",
+        new URLSearchParams({
+          market: "hepsiburada",
+          productName: "Çelik termos",
+        }),
+      ),
+    ).toEqual({
+      market: "hepsiburada",
+      productName: "Çelik termos",
+    });
+    expect(readTezgahPrefill("ecommerce", new URLSearchParams({ market: "amazon-tr" }))).toEqual({});
   });
 });

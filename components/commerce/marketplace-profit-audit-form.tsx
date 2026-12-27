@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { useSearchParams } from "next/navigation";
 import type { Route } from "next";
 import { CalculatorCrossLinks } from "@/components/commerce/calculator-cross-links";
 import { LeadCaptureInline } from "@/components/public/lead-capture-inline";
@@ -15,6 +16,7 @@ import {
   MARKETPLACES,
   PROFIT_AUDIT_CATEGORIES,
   auditMarketplaceProfit,
+  profitAuditCargoPrefill,
   profitAuditCategoryLabel,
   suggestCommissionPercent,
   type MarketplaceProfitAuditOk,
@@ -35,12 +37,13 @@ export function MarketplaceProfitAuditForm({
   commerceHref: Route;
   saveLine: string;
 }) {
+  const searchParams = useSearchParams();
   const [marketplace, setMarketplace] = useState<string>(INITIAL_MARKETPLACE);
   const [productName, setProductName] = useState("");
   const [categoryId, setCategoryId] = useState<string>(INITIAL_CATEGORY);
   const [saleRaw, setSaleRaw] = useState("");
   const [costRaw, setCostRaw] = useState("");
-  const [cargoRaw, setCargoRaw] = useState("");
+  const [cargoRaw, setCargoRaw] = useState(() => profitAuditCargoPrefill(searchParams.get("cargo")));
   const [commissionRaw, setCommissionRaw] = useState(
     String(suggestCommissionPercent(INITIAL_MARKETPLACE, INITIAL_CATEGORY) ?? ""),
   );

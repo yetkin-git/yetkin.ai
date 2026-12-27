@@ -16,6 +16,7 @@ import {
   CHECKOUT_AUTO_RENEWAL_CONSENT_PAYLOAD,
 } from "@/lib/kernel/legal/checkout-consent";
 import { PROFILE_BILLING_PATH, PROFILE_BILLING_SURFACE_HREF } from "@/lib/kernel/identity/types";
+import { CHECKOUT_BILLING_TCKN_COMMERCE_TRIAL_HINT } from "@/lib/kernel/identity/billing-info";
 import { withRailApiVersion } from "@/lib/ui/rail-client-fetch";
 import { readPaytrIframeSrcFromCheckout } from "@/lib/kernel/payments/paytr/iframe-embed";
 import { formatMinor } from "@/lib/kernel/money/format";
@@ -393,7 +394,12 @@ export function LicenseCheckout({
           <p className="text-sm">
             Fatura künyesini burada tamamla; mağaza lisans sepetin ve seçtiğin paket korunur.
           </p>
-          <CheckoutBillingFields value={form} onChange={setForm} hadSaved={hadSaved} />
+          <CheckoutBillingFields
+            value={form}
+            onChange={setForm}
+            hadSaved={hadSaved}
+            tcknHint={CHECKOUT_BILLING_TCKN_COMMERCE_TRIAL_HINT}
+          />
           {!hydrated ? (
             <p className="text-sm text-[var(--muted)]">Künye yükleniyor…</p>
           ) : null}

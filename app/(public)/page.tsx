@@ -286,9 +286,9 @@ export default function PublicHomePage() {
                 <p className="mt-1.5 text-sm leading-6 text-[var(--muted)]">{copy.primaryHint}</p>
               </div>
               <div>
-                {/* P1-3: ikincil eylem birincil huniyle yarışmasın — soluk varyant. */}
+                {/* P1-3: ikincil eylem kart istemeyen hızlı deneme yoludur. */}
                 <LinkButton
-                  href={copy.buildHref} size="md" variant="ghost"
+                  href={copy.buildHref} size="lg" variant="outline"
                   className="w-full"
                 >
                   {copy.buildCta}

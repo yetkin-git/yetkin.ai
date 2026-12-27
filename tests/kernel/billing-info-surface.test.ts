@@ -1,6 +1,10 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import {
+  CHECKOUT_BILLING_COPY,
+  CHECKOUT_BILLING_TCKN_COMMERCE_TRIAL_HINT,
+} from "@/lib/kernel/identity/billing-info";
 
 const ROOT = process.cwd();
 
@@ -93,5 +97,20 @@ describe("fatura künyesi checkout yüzeyi", () => {
     expect(profileForm).toContain('method: "PUT"');
     expect(fields).toContain("copy.corporatePurpose");
     expect(copy).toContain("corporatePurpose");
+  });
+
+  it("TCKN açıklaması varsayılanda ürün-nötr; Commerce zorunluluğu yalnız lisans kasasına verilir", () => {
+    expect(CHECKOUT_BILLING_COPY.tcknHint).toBe("Bireysel faturada boş bırakılabilir.");
+    expect(CHECKOUT_BILLING_COPY.tcknHint).not.toContain("E-Ticaret");
+    expect(CHECKOUT_BILLING_TCKN_COMMERCE_TRIAL_HINT).toContain("E-Ticaret ücretsiz denemesi");
+
+    const fields = readSrc("components/legal/checkout-billing-fields.tsx");
+    const commerce = readSrc("components/commerce/license-checkout.tsx");
+    const guestPro = readSrc("components/tezgah/guest-checkout-card.tsx");
+    expect(fields).toContain("tcknHint?: string");
+    expect(fields).toContain("{tcknHint ?? copy.tcknHint}");
+    expect(commerce).toContain("tcknHint={CHECKOUT_BILLING_TCKN_COMMERCE_TRIAL_HINT}");
+    expect(guestPro).toContain("<CheckoutBillingFields");
+    expect(guestPro).not.toContain("tcknHint=");
   });
 });

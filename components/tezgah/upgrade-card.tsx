@@ -79,7 +79,9 @@ export function TezgahUpgradeCard({ focusTool }: { focusTool?: string }) {
     }
   }, [hydrated, hadSaved, complete]);
 
-  const paywall = Boolean(offers?.pro.open || offers?.creditPack.open);
+  const paywall = Boolean(
+    tetkikFocus ? offers?.creditPack.open : offers?.pro.open || offers?.creditPack.open,
+  );
   const billingOk = billingReady || complete;
   const ready = paywall && billingOk && distanceAccepted && digitalAccepted && !pending;
 
@@ -209,16 +211,6 @@ export function TezgahUpgradeCard({ focusTool }: { focusTool?: string }) {
                   {offers.creditPack.open ? (
                     <Button type="button" disabled={!ready} onClick={() => void pay("credit-pack")}>
                       {creditLabel}&apos;lu Üretim Kredisi {offers.creditPack.priceLabel}
-                    </Button>
-                  ) : null}
-                  {offers.pro.open ? (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      disabled={!ready}
-                      onClick={() => void pay("pro")}
-                    >
-                      Tezgâh Pro {offers.pro.priceLabel}
                     </Button>
                   ) : null}
                 </>
