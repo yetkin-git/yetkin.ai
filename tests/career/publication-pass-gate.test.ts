@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { isPublicSealVisible, YETKINCV_PASS_SCORE } from "@/lib/career/yetkincv";
-import { PUBLIC_SEN } from "@/lib/copy/sen-voice/public";
+import { HOME_TRUST_BADGES } from "@/lib/pricing/home-trust-badges";
 import { isWalletCardRefundPaused } from "@/lib/kernel/payments/wallet-card-refund-pause";
 
 function src(path: string): string {
@@ -70,12 +70,11 @@ describe("YetkinCV baraj kapısı (ANAYASA A4, karar: gate_now)", () => {
 });
 
 describe("Güven taahhüdü ve kart iadesi duraklatması (karar: trust_token=add, card_refund_route=pause)", () => {
-  it("güven satırı yenileme belirtecini ayrı bir öğe olarak içerir, mevcut öğe korunur", () => {
-    expect(PUBLIC_SEN.home.trust).toContain("Yenileme için ödeme sağlayıcısı belirteci saklanır.");
-    expect(PUBLIC_SEN.home.trust).toContain(
-      "Kart numaran bizde saklanmaz; ödemeler PayTR güvencesiyle işlenir.",
-    );
-    expect(PUBLIC_SEN.home.trust.join("\n")).not.toMatch(/Türk Lirası|₺/);
+  it("canlı güven rozeti kart numarası yerine yenileme belirtecinin tutulduğunu söyler", () => {
+    const paytr = HOME_TRUST_BADGES.find((badge) => badge.id === "paytr");
+    expect(paytr?.hint).toContain("yenileme için ödeme sağlayıcısı belirteci tutulur");
+    expect(paytr?.hint).toContain("Kart numaran saklanmaz");
+    expect(HOME_TRUST_BADGES.map((badge) => `${badge.label} ${badge.hint}`).join("\n")).not.toMatch(/Türk Lirası|₺/);
   });
 
   it("kart iadesi varsayılan olarak duraklatılmıştır", () => {

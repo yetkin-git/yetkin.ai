@@ -7,6 +7,7 @@ import { IconArrow } from "@/components/ui/icons";
 import { LinkButton } from "@/components/ui/link-button";
 import { PublicHero } from "@/components/ui/public-hero";
 import { pageMetadata } from "@/lib/copy/seo";
+import { TRIAL_HEADLINE } from "@/lib/pricing/trial-copy";
 import { scoreTone } from "@/lib/tezgah/tetkik/analysis";
 import { loadPublicTetkikReport, parsePublicTetkikId, publicTetkikPath } from "@/lib/tezgah/tetkik/public-report";
 import type { TetkikTechSeoSignal } from "@/lib/tezgah/tetkik/types";
@@ -115,6 +116,28 @@ export default async function TetkikReportPage({
         <h2 className="text-lg font-semibold">{report.action.title}</h2>
         <p className="mt-2 text-sm leading-6 text-[var(--muted)]">{report.action.body}</p>
       </section>
+      <aside className="mt-8 rounded-2xl bg-slate-950 px-5 py-5 text-white" data-tetkik-commerce-bridge="">
+        <h2 className="text-base font-semibold leading-7">Analizdeki açıkları pazaryeri operasyonunla kapat</h2>
+        <p className="mt-2 text-sm leading-6 text-slate-200">
+          Trendyol, Hepsiburada, Amazon TR ve N11 sipariş ve stoğunu tek panelde yönetmek için E-Ticaret planını seçebilirsin.
+        </p>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <LinkButton
+            href={"/e-ticaret#eticaret-planlar" as Route}
+            size="lg"
+            data-sem-kind="commerce"
+            data-sem-surface="tetkik_report"
+            data-sem-item="commerce:plan-picker"
+            data-sem-intent="choose_plan"
+          >
+            Planını seç, 30 gün dene
+            <IconArrow className="h-3.5 w-3.5" />
+          </LinkButton>
+          <p className="basis-full text-sm leading-6 text-slate-200">
+            Denemeye uygunsan: {TRIAL_HEADLINE}.
+          </p>
+        </div>
+      </aside>
       <div className="mt-8">
         <LeadCaptureInline
           source="tetkik"

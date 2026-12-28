@@ -50,7 +50,7 @@ export default function PublicTalentLandingPage() {
             </Link>
           </div>
         </Card>
-        <LandingFaq heading={copy.faqHeading} items={VIZE_LANDING_FAQ} />
+        <LandingFaq heading={copy.faqHeading} items={VIZE_LANDING_FAQ} includeJsonLd />
       </div>
     </div>
   );

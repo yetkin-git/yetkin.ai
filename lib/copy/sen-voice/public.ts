@@ -41,13 +41,13 @@ const HIBE_AGENCY_SECTION_ID = "hibe-ajans-paketi" as const;
 /** Panel ajans masası — `mod=agency` sekme yokken ajans sekmesini açar. */
 const HIBE_AGENCY_PANEL_HREF = "/panel/hibe?mod=agency" as const;
 
-/** Hero mikro-metni plan fiyatlarını sıkıştırmaz; kesin koşulları tek satırda okunur kılar. */
-export const HOME_PRIMARY_TRIAL_NOTE =
-  "Bugün " +
-  TRIAL_VERIFY_AMOUNT_LABEL.replace(",00", "") +
-  " kart doğrulama · VKN/TCKN (vergi kimliği) · " +
-  String(TRIAL_PERIOD_DAYS) +
-  " gün sonra planına göre aylık yenileme, dönem sonu iptal";
+/** Hero deneme koşulları — tek uzun satır yerine taranabilir kısa maddeler. */
+export const HOME_PRIMARY_TRIAL_STEPS = [
+  `Bugün ${TRIAL_VERIFY_AMOUNT_LABEL.replace(",00", "")} kart doğrulama`,
+  "VKN/TCKN (vergi kimliği) gerekir",
+  `${TRIAL_PERIOD_DAYS} gün sonra planına göre aylık yenileme`,
+  "Dönem sonu iptal mağaza panelinden yapılır",
+] as const;
 
 /** Rail SEN aksı — kamu yüzeyi (iniş, hata, 404). Müze sen-voice kopyalanmaz. */
 export const PUBLIC_SEN = {
@@ -65,7 +65,7 @@ export const PUBLIC_SEN = {
     // ana vaat Yetkin Commerce kârlılık hattıdır (başlık + şerit ≤60 karakter kuralı korunur).
     title: "Pazaryeri siparişini ve kârını tek panelden yönet.",
     description:
-      "Trendyol, Hepsiburada, Amazon TR ve N11 siparişlerini ve stoklarını tek panelden yönet. Komisyon, kargo ve indirim sonrası gerçek kârını gör; zarar ettiren fiyatlara geçmeden müdahale et.",
+      "Trendyol, Hepsiburada, Amazon TR ve N11’de satış yapan KOBİ’ler ve e-ticaret satıcıları için: siparişleri ve stokları tek panelden yönet. Komisyon, kargo ve indirim sonrası gerçek kârını gör; zarar ettiren fiyatlara geçmeden müdahale et.",
     /** Kapalı Akademi yüzeyi hâlâ bu anahtarı okur; ana sayfa kullanmaz. */
     academyCta: "Hibe Masası",
     /** Kök iniş — zincir / tezgâh bağlantısı. */
@@ -77,13 +77,13 @@ export const PUBLIC_SEN = {
      * Ürün açıklaması kısayolu `productDescriptionHref` pricing yüzeyinde durur.
      */
     primaryHref: "/e-ticaret#eticaret-planlar",
-    primaryCta: "30 gün denemeyi incele",
+    primaryCta: "Planını seç, 30 gün dene",
     buildHref: PROFIT_AUDIT_HREF,
     buildCta: "Kartsız kâr hesapla",
     /** Hero sağ vitrin kartı: rozet + her aksiyon için tek satırlık açıklama. */
     showcaseBadge: "Yetkin Commerce",
     showcaseKicker: TRIAL_BADGE,
-    primaryTrialNote: HOME_PRIMARY_TRIAL_NOTE,
+    primaryTrialSteps: HOME_PRIMARY_TRIAL_STEPS,
     primaryHint: "Fiyatı ve koşulları planlar bölümünde görürsün.",
     buildHint: "Kayıt ve kart istemez; sonucu hemen görürsün.",
     tezgahHubHref: TEZGAH_HUB_HREF,
@@ -94,14 +94,6 @@ export const PUBLIC_SEN = {
     loginCta: "Giriş Yap",
     registerCta: "Kayıt Ol",
     cockpitCta: ANASAYFA_ENTER_CTA,
-    trustEyebrow: `Neden ${YETKIN_BRAND}?`,
-    trustTitle: "Güven taahhüdü",
-    trust: [
-      "Taslaklar hızla hazırlanır, yayına senin onayınla çıkar",
-      "Kart numaran bizde saklanmaz; ödemeler PayTR güvencesiyle işlenir.",
-      "Yenileme için ödeme sağlayıcısı belirteci saklanır.",
-      "Puanı test sonucu belirler, her belge bağlantıyla doğrulanır",
-    ],
     productsKicker: "Akıllı iş araçları",
     productsTitle: `${PRODUCT_COUNT_WORD} ürün, siparişten kanıta tek hesap`,
     products: [
@@ -201,7 +193,7 @@ export const PUBLIC_SEN = {
     resourcesKicker: "Kaynaklar",
     resourcesTitle: "Platform Rehberi ve Açık Araçlar",
     resourcesLead:
-      "Açık araçlar kayıt istemeden çalışır. Sözlük, rehber ve vitrin platformu tanıtan bilgi içeriğidir; iş aracı sayılmaz.",
+      "Açık araçlar kayıt istemeden çalışır; girdini verir, sonucu hemen görürsün.",
     resourceGroups: {
       tool: {
         title: "Açık araçlar",
@@ -297,7 +289,7 @@ export const PUBLIC_SEN = {
       "Trendyol, Hepsiburada, Amazon TR veya N11 bağlantını panelde tanımla.",
       "Ürünlerini eşleştir, stoğunu onayla. Müşteri soruları akıllı taslakla gelir.",
     ],
-    choosePlanCta: "Planları incele",
+    choosePlanCta: "Planını seç, 30 gün dene",
     registerCta: "Hesap aç ve devam et",
     memberCta: "Seçili planla panele geç",
     loginCta: "Giriş yap ve devam et",

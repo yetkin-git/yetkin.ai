@@ -255,7 +255,7 @@ async function loadPublicPricingVitrineUncached(): Promise<PublicPricingVitrine>
       `${TEZGAH_CREDIT_PACK_SIZE} ücretli üretim kredisi`,
       "Tek seferlik ödeme. Otomatik yenileme yok.",
     ],
-    href: PUBLIC_SEN.home.productDescriptionHref,
+    href: TEZGAH_PATH,
     entry: creditPackEntry,
   });
   const planOffers = [starterOffer, growthOffer, scaleOffer];

@@ -101,6 +101,14 @@ describe("Aşama 1 SEO yüzeyi", () => {
     expect(home.alternates).toMatchObject({ canonical: "https://yetkin.ai/" });
   });
 
+  it("kök not-found metadata noindex taşır; fiyatlandırma title canlı paketlerle hizalıdır", () => {
+    const notFound = readSrc("app/not-found.tsx");
+    expect(notFound).toContain('title: "Sayfa bulunamadı"');
+    expect(notFound).toContain("robots: { index: false, follow: false }");
+    expect(PAGE_SEO.pricing.title).toBe("Fiyatlar — E-Ticaret, Tezgâh, hibe ve kariyer paketleri");
+    expect(PAGE_SEO.pricing.title).not.toContain("uzmanlık paketleri");
+  });
+
   it("ana sayfa ve kariyer özgün title/description taşır; 410 freelancer'ın SEO girdisi yoktur", () => {
     expect(PAGE_SEO.home.title).toBe(PUBLIC_SEN.home.title);
     expect(PAGE_SEO.career.title).not.toBe(PAGE_SEO.home.title);
@@ -664,18 +672,27 @@ describe("Aşama 3 SEO — JSON-LD yapısal veri", () => {
     expect(document["@graph"][0]?.["@type"]).toBe("BreadcrumbList");
   });
 
-  it("FAQPage kamu JSON-LD yükünden çıkar; görünür SSS metinleri korunur", () => {
+  it("FAQPage JSON-LD görünür LandingFaq içeriğine bağlanır; hedef sayfalar tek şema basar", () => {
+    const component = readSrc("components/seo/landing-faq.tsx");
     const home = readSrc("app/(public)/page.tsx");
     const career = readSrc("app/career/page.tsx");
     const publicCareer = readSrc("components/career/public-career-panel.tsx");
     const vize = readSrc("app/(public)/vize/page.tsx");
     const rehber = readSrc("app/(public)/rehber/page.tsx");
     const rehberArticle = readSrc("app/(public)/rehber/[slug]/page.tsx");
+    const junior = readSrc("app/junior/page.tsx");
     const hibe = readSrc("app/(public)/hibe/page.tsx");
     const vitrin = readSrc("app/(public)/career/vitrin/page.tsx");
-    for (const source of [home, career, publicCareer, vize, rehber, rehberArticle, hibe, vitrin]) {
+    expect(component).toContain("faqPageJsonLd(items)");
+    expect(component).toContain("jsonLdDocument");
+    expect(component).toContain("includeJsonLd = false");
+    for (const source of [home, career, publicCareer, vize, rehber, rehberArticle]) {
+      expect(source).toContain("includeJsonLd");
       expect(source).not.toContain("faqPageJsonLd");
     }
+    expect(junior).not.toContain("includeJsonLd");
+    expect(hibe).not.toContain("faqPageJsonLd");
+    expect(vitrin).not.toContain("faqPageJsonLd");
     expect(home).toContain("HOME_LANDING_FAQ");
     expect(home).toContain("LandingFaq");
     expect(career).toContain("CAREER_LANDING_FAQ");

@@ -44,14 +44,17 @@ export default async function TezgahPage({
     <RoomFrame className="space-y-3">
       {focusedToolEntry ? null : (
         <>
-          <div className="flex items-end justify-between gap-3 print:hidden">
+          <div className="flex flex-col gap-2 print:hidden sm:flex-row sm:items-end sm:justify-between sm:gap-3">
             <PageHeader
               eyebrow="Tezgâh"
               title={firstVisit ? "Tezgâh — İlk çıktını al, tek alan yeter" : "Tezgâh — Dakikalar içinde kullanıma hazır çıktı"}
               tight
               className="min-w-0"
             />
-            <div id="tezgah-header-quota" className="shrink-0" />
+            <div
+              id="tezgah-header-quota"
+              className="flex h-5 max-w-full shrink-0 items-center justify-end whitespace-nowrap sm:min-w-52"
+            />
           </div>
           {session ? (
             <p className="text-sm print:hidden">
@@ -73,7 +76,34 @@ export default async function TezgahPage({
         </p>
       ) : null}
       <Suspense
-        fallback={<p className="text-sm text-[var(--muted)] print:hidden">Tezgâh açılıyor</p>}
+        fallback={
+          <div
+            aria-busy="true"
+            aria-live="polite"
+            className="min-h-[34rem] rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-4 print:hidden sm:min-h-[38rem]"
+            data-tezgah-loading-skeleton=""
+          >
+            <span className="sr-only">Tezgâh açılıyor</span>
+            <div className="flex flex-wrap gap-2">
+              <div className="h-8 w-32 animate-pulse rounded-xl bg-[var(--surface-muted)]" />
+              <div className="h-8 w-28 animate-pulse rounded-xl bg-[var(--surface-muted)]" />
+              <div className="h-8 w-36 animate-pulse rounded-xl bg-[var(--surface-muted)]" />
+            </div>
+            <div className="mt-4 grid gap-4 lg:grid-cols-12">
+              <div className="space-y-3 lg:col-span-5">
+                <div className="h-5 w-24 animate-pulse rounded bg-[var(--surface-muted)]" />
+                <div className="h-12 animate-pulse rounded-xl bg-[var(--surface-muted)]" />
+                <div className="h-24 animate-pulse rounded-xl bg-[var(--surface-muted)]" />
+                <div className="h-11 w-40 animate-pulse rounded-xl bg-[var(--surface-muted)]" />
+              </div>
+              <div className="hidden space-y-3 lg:col-span-7 lg:block">
+                <div className="h-5 w-32 animate-pulse rounded bg-[var(--surface-muted)]" />
+                <div className="h-40 animate-pulse rounded-xl bg-[var(--surface-muted)]" />
+                <div className="h-24 animate-pulse rounded-xl bg-[var(--surface-muted)]" />
+              </div>
+            </div>
+          </div>
+        }
       >
         <TezgahWorkbench freelancerName={freelancerName} signedIn={session != null} />
       </Suspense>

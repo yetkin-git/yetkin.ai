@@ -9,8 +9,9 @@ import { CANONICAL_SITE_ORIGIN, PAGE_SEO } from "@/lib/copy/seo";
  *
  * 2026'da AI tarayıcıları (GPTBot, ClaudeBot, PerplexityBot, Google-Extended)
  * için `llms.txt` fiilî standarttır: site hakkında **yapılandırılmış, alıntılanabilir**
- * bir özet. `robots.ts` `*` joker ile bu botları zaten engellemiyordu; eksik olan
- * onlara yol gösteren metindi.
+ * bir özet. Uygulamanın `robots.ts` kuralı bu botlara özel `Disallow` yazmaz;
+ * canlı `/robots.txt` üzerinde Cloudflare yönetilen blok etkindir ve
+ * `search=yes, ai-train=no, use=reference` yönünde seçici arama/atıf politikası hedeflenir.
  *
  * Kurallar:
  * - **Fiyat uydurulmaz.** Tutarlar canlı vitrinden (`loadPublicPricingVitrine`)
@@ -74,7 +75,6 @@ export async function GET() {
     ...productSection(vitrine.tezgahPro, PAGE_SEO.pricing.path),
     ...productSection(vitrine.tezgahCreditPack, PAGE_SEO.pricing.path),
     ...vitrine.hostedPlans.flatMap((plan) => productSection(plan, PAGE_SEO.pricing.path)),
-    ...productSection(vitrine.commerce, PAGE_SEO.eTicaret.path),
     ...vitrine.commercePlans.flatMap((plan) => productSection(plan, PAGE_SEO.eTicaret.path)),
     ...productSection(vitrine.grantDossier, PAGE_SEO.pricing.path),
     ...productSection(vitrine.yetkinCv, PAGE_SEO.career.path),

@@ -21,7 +21,7 @@ import { PilotBanner } from "@/components/pricing/pilot-banner";
 import { COMMERCE_TRUST_LINES } from "@/lib/copy/pilot-program";
 import { parseBridgeKaynak } from "@/lib/kernel/contextual-bridge-params";
 import { loadPublicPricingVitrine, type PublicVitrineItem } from "@/lib/pricing/public-vitrine";
-import { TRIAL_CARD_MICRO, TRIAL_COPY } from "@/lib/pricing/trial-copy";
+import { TRIAL_CARD_MICRO, TRIAL_COPY, TRIAL_VERIFY_AMOUNT_LABEL } from "@/lib/pricing/trial-copy";
 
 export const metadata: Metadata = pageMetadata(PAGE_SEO.eTicaret);
 export const dynamic = "force-dynamic";
@@ -187,7 +187,7 @@ export default async function ETicaretVitrinePage({
           )}
         </div>
         <p className="mt-2 text-sm leading-6 text-slate-700">
-          Hesap açmak denemeyi başlatmaz. Denemeye uygunsan: {TRIAL_COPY.headline}.
+          Hesap açmak denemeyi başlatmaz; panelde VKN/TCKN ve {TRIAL_VERIFY_AMOUNT_LABEL.replace(",00", "")} kart doğrulamasıyla başlar.
           Aylık yenileme onayına bağlıdır; panelden iptal edersen erişim dönem sonunda biter.
         </p>
         <p
@@ -341,13 +341,14 @@ export default async function ETicaretVitrinePage({
                   <div className="mt-4 flex flex-wrap gap-2">
                     <LinkButton
                       href={planHref}
+                      aria-label={`${plan.title}: ${TRIAL_COPY.cta}`}
                       data-commerce-plan={unit}
                       data-sem-kind="commerce"
                       data-sem-surface="ecommerce_plan_card"
                       data-sem-item={"commerce:" + unit}
                       data-sem-intent={session ? "member_continue" : "register_start"}
                     >
-                      {session ? `${plan.title} ile panele geç` : `${plan.title} ile hesap aç ve devam et`}
+                      {TRIAL_COPY.cta}
                     </LinkButton>
                     {session ? null : (
                       <LinkButton

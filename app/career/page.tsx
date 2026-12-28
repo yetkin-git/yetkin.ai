@@ -302,7 +302,7 @@ async function SignedInCareerPage({
           </LinkButton>
         </div>
       </Card>
-      <LandingFaq heading={copy.faqHeading} items={CAREER_LANDING_FAQ} />
+      <LandingFaq heading={copy.faqHeading} items={CAREER_LANDING_FAQ} includeJsonLd />
     </RoomFrame>
   );
 }

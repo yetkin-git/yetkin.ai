@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { YETKIN_BRAND, YETKIN_RELEASE_LABEL } from "@/lib/copy/brand";
 import { AUTH_SEN } from "@/lib/copy/sen-voice/auth";
 import { PUBLIC_SEN } from "@/lib/copy/sen-voice/public";
+import { HOME_TRUST_BADGES } from "@/lib/pricing/home-trust-badges";
 import {
   BRAND_MARK_COLORS,
   BRAND_MARK_GRADIENT,
@@ -125,14 +126,17 @@ describe("yetkin.ai marka / favicon yüzeyi", () => {
     expect(readSrc("app/layout.tsx")).not.toContain("PUBLIC_SEN.home.title");
   });
 
-  it("ana sayfa güven taahhüdü TL sınırı basmaz; ödeme pasifken dürüst dil basar", () => {
-    expect(PUBLIC_SEN.home.trustTitle).toBe("Güven taahhüdü");
-    expect(PUBLIC_SEN.home.trust.join("\n")).not.toMatch(/Türk Lirası|₺/);
+  it("ana sayfa güven şeridi canlı rozetlerden gelir; ölü trust anahtarları kalmaz", () => {
+    expect(PUBLIC_SEN.home).not.toHaveProperty("trustEyebrow");
+    expect(PUBLIC_SEN.home).not.toHaveProperty("trustTitle");
+    expect(PUBLIC_SEN.home).not.toHaveProperty("trust");
+    const trustText = HOME_TRUST_BADGES.map((badge) => `${badge.label} ${badge.hint}`).join("\n");
+    expect(trustText).not.toMatch(/Türk Lirası|₺/);
     // Sadeleştirme turu: "PayTR iFrame" mühendislik dili kamu güven kartından çıktı.
-    expect(PUBLIC_SEN.home.trust).toContain("Kart numaran bizde saklanmaz; ödemeler PayTR güvencesiyle işlenir.");
-    expect(PUBLIC_SEN.home.trust.join("\n")).not.toContain("iFrame");
-    expect(PUBLIC_SEN.home.trust.join("\n")).not.toContain("güvenli ödeme altyapısı");
-    expect(PUBLIC_SEN.home.trust.join("\n")).not.toContain("Ödeme henüz bağlanmadı / pasif");
+    expect(trustText).toContain("Kart numaran saklanmaz; yenileme için ödeme sağlayıcısı belirteci tutulur.");
+    expect(trustText).not.toContain("iFrame");
+    expect(trustText).not.toContain("güvenli ödeme altyapısı");
+    expect(trustText).not.toContain("Ödeme henüz bağlanmadı / pasif");
     expect(readSrc("app/(public)/page.tsx")).toContain("HomeSocialProofStrip");
     expect(readSrc("components/public/home-social-proof-strip.tsx")).toContain("HOME_TRUST_BADGES");
     expect(readSrc("app/(public)/page.tsx")).not.toContain("SecurePaymentMarks");

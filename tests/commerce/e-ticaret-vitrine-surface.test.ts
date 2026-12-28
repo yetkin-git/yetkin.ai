@@ -31,11 +31,11 @@ describe("E-Ticaret kamu vitrini (/e-ticaret) ve kokpit ayrımı", () => {
     expect(page).toContain("buildCitizenLoginHref(panelPath)");
     expect(page).not.toContain("buildCitizenRegisterHref(panelPath)");
     expect(page).toContain("buildCitizenRegisterHref(planPath)");
-    expect(page).toContain("session ? `${plan.title} ile panele geç` : `${plan.title} ile hesap aç ve devam et`");
+    expect(page).toContain("aria-label={`${plan.title}: ${TRIAL_COPY.cta}`}");
+    expect(page).toContain("{TRIAL_COPY.cta}");
     expect(page).toContain("unit === highlightedPlan");
     expect(page).toContain('const highlightedPlan = selectedPlan ?? "growth"');
     expect(page).toContain("buildCitizenLoginHref(planPath)");
-    expect(page).not.toContain("TRIAL_COPY.cta");
     expect(isProtectedCitizenPath("/panel/e-ticaret")).toBe(true);
   });
 

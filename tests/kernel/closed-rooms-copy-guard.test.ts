@@ -140,6 +140,8 @@ describe("kapalı oda sızıntı koruması", () => {
     expect(readme).toContain("lib/dronlar/kayit.ts");
     expect(readme).toContain("kapali: true");
     expect(readme).toContain("yetkinhibe");
+    expect(readme).toContain("kapalı beta / davetli (allowlist)");
+    expect(readme).toContain("satış kilitli");
     expect(readme).not.toContain("Faz 1 nakit");
     expect(readme).not.toContain("Kamu Vitrini 3");
     expect(guard).not.toContain("Tedavi_Raporu.md");

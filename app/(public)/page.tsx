@@ -277,12 +277,17 @@ export default function PublicHomePage() {
                 >
                   {copy.primaryCta}
                 </LinkButton>
-                <p
-                  className="mt-1.5 text-xs font-medium leading-5 text-[var(--emerald)]"
+                <ul
+                  className="mt-1.5 space-y-1 text-xs font-medium leading-5 text-[var(--emerald)]"
                   data-home-hero-trial-note=""
                 >
-                  {copy.primaryTrialNote}
-                </p>
+                  {copy.primaryTrialSteps.map((step) => (
+                    <li key={step} className="flex items-start gap-2">
+                      <span aria-hidden className="mt-[0.45rem] size-1.5 shrink-0 rounded-full bg-emerald-500" />
+                      <span>{step}</span>
+                    </li>
+                  ))}
+                </ul>
                 <p className="mt-1.5 text-sm leading-6 text-[var(--muted)]">{copy.primaryHint}</p>
               </div>
               <div>
@@ -558,7 +563,7 @@ export default function PublicHomePage() {
             </ul>
           </div>
         </section>
-        <LandingFaq heading={copy.faqHeading} items={HOME_LANDING_FAQ} />
+        <LandingFaq heading={copy.faqHeading} items={HOME_LANDING_FAQ} includeJsonLd />
       </div>
     </div>
   );

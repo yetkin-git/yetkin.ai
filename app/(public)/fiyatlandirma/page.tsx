@@ -7,6 +7,7 @@ import { LinkButton } from "@/components/ui/link-button";
 import { IconCheck, IconShield } from "@/components/ui/icons";
 import { cn } from "@/components/ui/cn";
 import { JsonLd } from "@/components/seo/json-ld";
+import { LandingFaq } from "@/components/seo/landing-faq";
 import { GuestCheckoutReturnSignal } from "@/components/tezgah/guest-return-signal";
 import { CommercePanelPreviewStrip } from "@/components/commerce/panel-preview-strip";
 import { buttonClassName } from "@/components/ui/button";
@@ -28,6 +29,7 @@ import { isProtectedCitizenPath } from "@/lib/kernel/security/edge-guard";
 import { loadPublicPricingVitrine, type PublicVitrineItem } from "@/lib/pricing/public-vitrine";
 import { loadVerifiedGuestPurchase } from "@/lib/kernel/payments/verified-purchase";
 import { FREE_QUOTA_PUBLIC_LINE } from "@/lib/copy/free-quota";
+import { PRICING_PURCHASE_FAQ } from "@/lib/pricing/pricing-faq";
 import { TRIAL_CARD_MICRO, TRIAL_PLAN_NOTE, YETKINCV_SCORE_MICRO } from "@/lib/pricing/trial-copy";
 import { TEZGAH_CREDIT_PACK_SIZE, TEZGAH_PRO_MONTHLY_CREDITS } from "@/lib/tezgah/catalog";
 
@@ -1073,6 +1075,8 @@ export default async function PricingPage({
           ’nde yazılıdır.
         </p>
       </section>
+
+      <LandingFaq heading="Satın alma hakkında sık sorulanlar" items={PRICING_PURCHASE_FAQ} includeJsonLd />
     </div>
   );
 }

@@ -19,7 +19,7 @@ import {
   TEZGAH_NAV_LABEL,
 } from "@/lib/copy/platform-discovery";
 import { resolveTezgahDeskTool } from "@/lib/tezgah/catalog";
-import { HOME_PRIMARY_TRIAL_NOTE } from "@/lib/copy/sen-voice/public";
+import { HOME_PRIMARY_TRIAL_STEPS } from "@/lib/copy/sen-voice/public";
 
 const ROOT = process.cwd();
 
@@ -33,14 +33,18 @@ describe("ana sayfa Hero CTA oturum yüzeyi", () => {
     const copy = SEN_VOICE.public.home;
     // Faz 5: birincil eylem deneme koşullarını gösteren Commerce plan bölümüne iner;
     // "ücretsiz dene" yerine inceleme niyeti ve kart doğrulama şeffaflığı birlikte basılır.
-    expect(copy.primaryCta).toBe("30 gün denemeyi incele");
+    expect(copy.primaryCta).toBe("Planını seç, 30 gün dene");
     expect(copy.primaryHref).toBe("/e-ticaret#eticaret-planlar");
-    expect(copy.primaryTrialNote).toBe(HOME_PRIMARY_TRIAL_NOTE);
-    expect(copy.primaryTrialNote).toBe(
-      "Bugün ₺1 kart doğrulama · VKN/TCKN (vergi kimliği) · 30 gün sonra planına göre aylık yenileme, dönem sonu iptal",
-    );
+    expect(copy.primaryTrialSteps).toBe(HOME_PRIMARY_TRIAL_STEPS);
+    expect(copy.primaryTrialSteps).toEqual([
+      "Bugün ₺1 kart doğrulama",
+      "VKN/TCKN (vergi kimliği) gerekir",
+      "30 gün sonra planına göre aylık yenileme",
+      "Dönem sonu iptal mağaza panelinden yapılır",
+    ]);
+    expect(copy.description).toContain("Trendyol, Hepsiburada, Amazon TR ve N11’de satış yapan KOBİ’ler");
     expect(page).toContain("data-home-hero-trial-note");
-    expect(page).toContain("{copy.primaryTrialNote}");
+    expect(page).toContain("copy.primaryTrialSteps.map");
     expect(copy.buildCta).toBe("Kartsız kâr hesapla");
     expect(copy.buildHref).toBe("/pazaryeri-kar-hesaplama");
     expect(copy.tezgahHubHref).toBe("/tezgah");

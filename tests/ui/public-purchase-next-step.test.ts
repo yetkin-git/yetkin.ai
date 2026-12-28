@@ -7,7 +7,7 @@ import { PUBLIC_SEN } from "@/lib/copy/sen-voice/public";
 import { resolveAuthCallbackNext, resolvePostLoginPath } from "@/lib/kernel/auth/redirects";
 import { toAmountMinor } from "@/lib/kernel/money/amount-minor";
 import { loadPublicPricingVitrine } from "@/lib/pricing/public-vitrine";
-import { resolveTezgahDeskTool, TEZGAH_CREDIT_PACK_SIZE } from "@/lib/tezgah/catalog";
+import { TEZGAH_CREDIT_PACK_SIZE, TEZGAH_PATH } from "@/lib/tezgah/catalog";
 import {
   resetTezgahEntitlementReadersForTests,
   setTezgahEntitlementReadersForTests,
@@ -91,7 +91,7 @@ describe("public purchase next steps", () => {
 
     const anonymous = await renderCommerce("scale");
     const target = "/panel/e-ticaret?plan=scale";
-    expect(anonymous).toContain("Hesap açmak denemeyi başlatmaz.");
+    expect(anonymous).toContain("Hesap açmak denemeyi başlatmaz; panelde VKN/TCKN ve ₺1 kart doğrulamasıyla başlar.");
     expect(anonymous).toContain("API anahtarların şifreli saklanır");
     expect(anonymous).toContain("Fiyat ve stok değişiklikleri senin onayın olmadan pazaryerine gönderilmez");
     expect(anonymous).toContain("Başlangıç tek pazaryeri / dört kanal Büyüme ve üzerindedir");
@@ -167,13 +167,14 @@ describe("public purchase next steps", () => {
   it("uses active catalog price, distinguishes credit from Pro, and does not imply immediate checkout", async () => {
     const vitrine = await loadPublicPricingVitrine();
     const creditPack = vitrine.tezgahCreditPack;
-    const target = PUBLIC_SEN.home.productDescriptionHref;
+    const target = TEZGAH_PATH;
     expect(creditPack).toMatchObject({
       amountMinor: 12_340,
       title: `${TEZGAH_CREDIT_PACK_SIZE} üretim kredisi`,
       href: target,
       honesty: "live",
     });
+    expect(creditPack.href).not.toContain("tool=ecommerce");
     expect(vitrine.commercePlans.map((plan) => plan.href)).toEqual([
       "/e-ticaret?plan=starter",
       "/e-ticaret?plan=growth",
@@ -187,7 +188,9 @@ describe("public purchase next steps", () => {
     const next = nextFrom(anonymous, "register", target);
     const callback = resolveAuthCallbackNext({ next, type: "signup" });
     expect(callback).toBe(target);
-    expect(resolveTezgahDeskTool(new URL(callback, "https://yetkin.ai").searchParams.get("tool"))).toBe("ecommerce");
+    const callbackUrl = new URL(callback, "https://yetkin.ai");
+    expect(callbackUrl.pathname).toBe("/tezgah");
+    expect(callbackUrl.searchParams.get("tool")).toBeNull();
 
     stubs.getSession.mockResolvedValue({ id: "member" });
     const member = creditCard(renderToStaticMarkup(await renderPricing()));

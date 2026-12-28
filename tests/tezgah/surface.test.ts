@@ -502,6 +502,14 @@ describe("Tezgâh kamu yüzeyi", () => {
     );
     expect(workbench).toContain("showGuestCard ? (");
     expect(page).toContain("<Suspense");
+    expect(page).toContain("data-tezgah-loading-skeleton");
+    expect(page).toContain('id="tezgah-header-quota"');
+    expect(page).toContain("flex h-5 max-w-full shrink-0 items-center justify-end whitespace-nowrap sm:min-w-52");
+    expect(workbench).not.toContain("{quotaAnchor ? null : <div className=\"mt-2 flex justify-end\">{quotaBadge}</div>}");
+    expect(page).toContain("min-h-[34rem]");
+    expect(page).toContain("sm:min-h-[38rem]");
+    expect(page).toContain("Tezgâh açılıyor");
+    expect(page).not.toContain('fallback={<p className="text-sm text-[var(--muted)] print:hidden">Tezgâh açılıyor</p>}');
     expect(page).toContain("<TezgahWorkbench");
     expect(page).toContain("tezgahRelocatedOsHref");
     expect(page).toContain("redirect(");

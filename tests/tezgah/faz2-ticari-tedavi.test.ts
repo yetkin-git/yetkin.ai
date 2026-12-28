@@ -15,10 +15,13 @@ function read(relative: string): string {
 
 describe("Faz 2 ticari tedavi mühürleri", () => {
   it("ana sayfa hero koşulu plan fiyatı serisi yerine net yenileme cümlesi taşır", () => {
-    expect(PUBLIC_SEN.home.primaryTrialNote).toBe(
-      "Bugün ₺1 kart doğrulama · VKN/TCKN (vergi kimliği) · 30 gün sonra planına göre aylık yenileme, dönem sonu iptal",
-    );
-    expect(PUBLIC_SEN.home.primaryTrialNote).not.toMatch(/₺1\.990|₺3\.990|₺7\.990/u);
+    expect(PUBLIC_SEN.home.primaryTrialSteps).toEqual([
+      "Bugün ₺1 kart doğrulama",
+      "VKN/TCKN (vergi kimliği) gerekir",
+      "30 gün sonra planına göre aylık yenileme",
+      "Dönem sonu iptal mağaza panelinden yapılır",
+    ]);
+    expect(PUBLIC_SEN.home.primaryTrialSteps.join(" ")).not.toMatch(/₺1\.990|₺3\.990|₺7\.990/u);
     expect(PUBLIC_SEN.home.buildCta).toBe("Kartsız kâr hesapla");
     expect(PUBLIC_SEN.home.buildHref).toBe("/pazaryeri-kar-hesaplama");
 
@@ -35,7 +38,8 @@ describe("Faz 2 ticari tedavi mühürleri", () => {
     expect(page).toContain('const highlightedPlan = selectedPlan ?? "growth"');
     expect(page).toContain("unit === highlightedPlan");
     expect(page).toContain("Seçili plan");
-    expect(page).toContain("${plan.title} ile hesap aç ve devam et");
+    expect(page).toContain("aria-label={`${plan.title}: ${TRIAL_COPY.cta}`}");
+    expect(page).toContain("{TRIAL_COPY.cta}");
 
     const correction = read("components/commerce/plan-anchor-scroll.tsx");
     expect(correction).toContain('window.location.hash !== "#eticaret-planlar"');

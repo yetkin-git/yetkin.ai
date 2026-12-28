@@ -143,7 +143,7 @@ export default async function GuidePage({
         </p>
       </section>
 
-      <LandingFaq heading="Sık sorulanlar" items={GUIDE_FAQ} />
+      <LandingFaq heading="Sık sorulanlar" items={GUIDE_FAQ} includeJsonLd />
     </div>
   );
 }

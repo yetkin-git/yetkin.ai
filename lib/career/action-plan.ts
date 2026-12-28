@@ -94,7 +94,7 @@ export type CareerActionPlan = {
   steps: readonly [CareerActionStep, CareerActionStep, CareerActionStep, CareerActionStep];
 };
 
-const LEVEL_TEST_HREF = "/tezgah" as const;
+const LEVEL_TEST_HREF = "/career#yetkincv" as const;
 const ACADEMY_HOME = "/tezgah" as const;
 const HIBE_HOME = "/panel/hibe" as const;
 const COMMERCE_HOME = "/panel/e-ticaret" as const;
@@ -200,8 +200,8 @@ function courseHref(slug: string): string {
   return operatingHref(slug);
 }
 
-function examHref(slug: string): string {
-  return operatingHref(slug);
+function examHref(): string {
+  return LEVEL_TEST_HREF;
 }
 
 function toolHref(id: TezgahToolId): string {
@@ -347,16 +347,6 @@ function overrideNote(form: CareerActionSituation, live: CareerActionLive): stri
   return null;
 }
 
-function examSlug(live: CareerActionLive, focus: CareerActionFocus): string {
-  return (
-    allowSlug(live.continuePlay?.slug) ??
-    allowSlug(live.examGateSlug) ??
-    allowSlug(live.certificateCourseSlug) ??
-    FOCUS_COURSE[focus] ??
-    "05_prompt_practice"
-  );
-}
-
 function week1(live: CareerActionLive, focus: CareerActionFocus): Omit<CareerActionStep, "id" | "window"> {
   if (live.continuePlay && allowSlug(live.continuePlay.slug)) {
     const key = safeLessonKey(live.continuePlay.lessonKey);
@@ -373,7 +363,7 @@ function week1(live: CareerActionLive, focus: CareerActionFocus): Omit<CareerAct
     return {
       title: "Sınav kapısı",
       body: "Müfredat bitmiş görünüyor. Sınav kapısı bu eğitimde. Baraj 70. Rozet, barajı geçen testten gelir.",
-      href: sealHref(examHref(live.examGateSlug ?? "")),
+      href: sealHref(examHref()),
       cta: "Sınav kapısını aç",
     };
   }
@@ -414,7 +404,7 @@ function week2(focus: CareerActionFocus): Omit<CareerActionStep, "id" | "window"
   };
 }
 
-function week3(live: CareerActionLive, focus: CareerActionFocus): Omit<CareerActionStep, "id" | "window"> {
+function week3(live: CareerActionLive): Omit<CareerActionStep, "id" | "window"> {
   if (live.publicCardHref && isClosedCareerActionHref(live.publicCardHref)) {
     return {
       title: "Paylaşım kartı",
@@ -431,11 +421,10 @@ function week3(live: CareerActionLive, focus: CareerActionFocus): Omit<CareerAct
       cta: "Eğitimi aç",
     };
   }
-  const slug = examSlug(live, focus);
   return {
     title: "Sınav kapısı",
     body: "YetkinCV vaka testi bu odakta çözülür. Baraj 70. Rozet, barajı geçen testten gelir. Pratik çıktı Tezgâh, e-ticaret veya YetkinHibe üzerindedir.",
-    href: sealHref(examHref(slug)),
+    href: sealHref(examHref()),
     cta: "Sınav kapısını aç",
   };
 }
@@ -475,7 +464,7 @@ export function buildCareerActionPlan(input: {
   const [first, second, third, fourth] = [
     week1(live, focus),
     week2(focus),
-    week3(live, focus),
+    week3(live),
     week4(live, focus),
   ] as const;
   const steps: CareerActionPlan["steps"] = [

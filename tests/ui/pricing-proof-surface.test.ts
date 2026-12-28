@@ -17,6 +17,7 @@ import {
   PILOT_WHATSAPP_HREF,
 } from "@/lib/copy/pilot-program";
 import { HOME_PROOF_FALLBACK_LINES } from "@/lib/pricing/home-trust-badges";
+import { PRICING_PURCHASE_FAQ } from "@/lib/pricing/pricing-faq";
 
 const ROOT = process.cwd();
 
@@ -264,5 +265,31 @@ describe("fiyatlandırma karşılaştırma matrisi", () => {
     expect(pricing).not.toContain("Fatura tahsilatta kesilir");
     expect(pricing).toContain("sticky left-0 z-10");
     expect(pricing).toContain("border-r border-[var(--border)]");
+  });
+
+  it("C-05: satın alma SSS'i gerçek deneme, iptal, fatura ve iade kurallarını basar", () => {
+    expect(PRICING_PURCHASE_FAQ.map((row) => row.question)).toEqual([
+      "30 gün ücretsiz deneme nasıl başlar?",
+      "VKN veya TCKN neden isteniyor?",
+      "İstediğim zaman iptal edebilir miyim?",
+      "İade ve cayma koşulu nedir?",
+      "Faturayı nasıl alırsın?",
+      "Deneme sürerken ücretli döneme geçersem kalan günler yanar mı?",
+    ]);
+    const answers = PRICING_PURCHASE_FAQ.map((row) => row.answer).join("\n");
+    expect(answers).toContain("Hesap açmak denemeyi başlatmaz");
+    expect(answers).toContain("ilk 30 gün aylık ücret alınmaz");
+    expect(answers).toContain("vergi kimliği başına bir kez");
+    expect(answers).toContain("erişim dönem sonuna kadar sürer");
+    expect(answers).toContain("iade taahhüdü yoktur");
+    expect(answers).toContain("otomatik e-Arşiv paneli veya anında GİB gönderimi anlamına gelmez");
+    expect(answers).toContain("Kalan deneme günleri korunur");
+    expect(answers).not.toContain("koşulsuz iade");
+    expect(answers).not.toContain("anında GİB gönderimi yapılır");
+
+    const pricing = readSrc("app/(public)/fiyatlandirma/page.tsx");
+    expect(pricing).toContain("PRICING_PURCHASE_FAQ");
+    expect(pricing).toContain("Satın alma hakkında sık sorulanlar");
+    expect(pricing).toContain("includeJsonLd");
   });
 });

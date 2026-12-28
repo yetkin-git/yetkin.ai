@@ -30,42 +30,48 @@ describe("Dashboard vatandaş yüzeyi ve SEN aksı", () => {
     expect(SEN_VOICE.dashboard.title).toBe("Hoş Geldin");
     expect(SEN_VOICE.dashboard.overviewTitle).toBe("Çalışma Alanım");
     expect(SEN_VOICE.dashboard.description).toBe(
-      "Eğitimlerin, kanıtlanmış uzmanlıkların ve çalışma süreçlerin tek bir güvenli panelde.",
+      "E-Ticaret, Tezgâh, hibe ve kariyer adımların tek güvenli çalışma alanında.",
     );
-    expect(SEN_VOICE.dashboard.description).toContain("Eğitimlerin");
-    expect(SEN_VOICE.dashboard.description).toContain("güvenli panelde");
-    expect(SEN_VOICE.dashboard.description).not.toContain("yönetilir");
+    expect(SEN_VOICE.dashboard.description).toContain("E-Ticaret");
+    expect(SEN_VOICE.dashboard.description).toContain("çalışma alanında");
+    expect(SEN_VOICE.dashboard.description).not.toContain("Eğitimlerin");
     expect(SEN_VOICE.dashboard.description).not.toContain("split");
     expect(SEN_VOICE.dashboard.welcomeLead).toBe(
       "E-Ticaret, YetkinHibe, Tezgâh, kariyer ve kurumsal İK adımların tek ekranda.",
     );
-    expect(SEN_VOICE.dashboard.publicPanel.eyebrow).toBe("Öğrenci paneli");
+    expect(SEN_VOICE.dashboard.publicPanel.eyebrow).toBe("Çalışma alanı");
     expect(SEN_VOICE.dashboard.publicPanel.features.map((row) => row.title)).toEqual([
+      "E-Ticaret",
+      "Tezgâh",
       "YetkinHibe",
-      "Kariyer",
-      "Kariyer Kartı doğrulaması",
+      "YetkinCV",
     ]);
     expect(SEN_VOICE.dashboard.publicPanel.features[0]).toMatchObject({
-      href: "/panel/hibe",
-      cta: "Hibeyi aç",
+      href: "/e-ticaret",
+      cta: "E-Ticaret’i aç",
     });
     expect(SEN_VOICE.dashboard.publicPanel.features[1]).toMatchObject({
-      href: "/career",
-      cta: "Kariyeri aç",
+      href: "/tezgah",
+      cta: "Tezgâhı aç",
     });
     expect(SEN_VOICE.dashboard.publicPanel.features[2]).toMatchObject({
-      href: "/vize",
-      cta: "Kariyer Kartı doğrulamasını aç",
+      href: "/hibe",
+      cta: "Hibeyi aç",
+    });
+    expect(SEN_VOICE.dashboard.publicPanel.features[3]).toMatchObject({
+      href: "/career",
+      cta: "Kariyeri aç",
     });
     expect(SEN_VOICE.dashboard.publicPanel.features.some((row) => row.title === "Akademi")).toBe(
       false,
     );
     expect(SEN_VOICE.dashboard.publicPanel.features.some((row) => row.href === "/tezgah")).toBe(
-      false,
+      true,
     );
     expect(SEN_VOICE.dashboard.publicPanel.summary.join(" ")).not.toContain("Akademi kataloğu");
+    expect(SEN_VOICE.dashboard.featured).toContain("E-ticaret mağazanı");
     expect(SEN_VOICE.dashboard.featured).toContain("YetkinHibe");
-    expect(SEN_VOICE.dashboard.featured).toContain("Kariyer odasından");
+    expect(SEN_VOICE.dashboard.featured).toContain("Kariyer’de");
     expect(SEN_VOICE.dashboard.featured).not.toContain("Öğren, sınav ol");
     expect(SEN_VOICE.dashboard.featured).not.toContain("mühürlen, vize al");
     expect(SEN_VOICE.dashboard.featured).not.toContain("kokpit");
@@ -157,7 +163,7 @@ describe("Dashboard vatandaş yüzeyi ve SEN aksı", () => {
       "Misafir günde 3 üretim; ücretsiz üye ayda 30 üretim. Pro, 30 günlük erişim paketidir.",
     );
     expect(SEN_VOICE.dashboard.pulse.academyEmptyCta).toBe("Tezgâhı aç");
-    expect(SEN_VOICE.dashboard.publicPanel.lead).toContain("YetkinCV Onaylı Yetenek Rozeti");
+    expect(SEN_VOICE.dashboard.publicPanel.lead).toContain("E-Ticaret, Tezgâh, YetkinHibe ve YetkinCV");
     expect(SEN_VOICE.dashboard.publicPanel.summary.join(" ")).not.toContain("Doğrulanmış Freelancer Rozeti");
     expect(SEN_VOICE.dashboard.pulse.careerEmpty).toBe("İlk etkinliğini yap, rozetini kazan!");
     expect(SEN_VOICE.dashboard.pulse.careerEmptyCta).toBe("Kariyerini aç");

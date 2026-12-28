@@ -114,12 +114,16 @@ export const LEGAL_DIRECT_PACKAGE_ACCESS =
 export const LEGAL_DATA_CONTROLLER_SUMMARY =
   `Veri sorumlusu: ${LEGAL_ENTITY.tradeName} (${LEGAL_ENTITY_IDS}). Tebligat adresi: ${LEGAL_ENTITY.address}. KVKK m.11 talepleri ve destek: ${LEGAL_ENTITY.supportEmail}. WhatsApp: ${LEGAL_ENTITY.whatsappDisplay}.`;
 
+/** Cloudflare edge ölçümü aydınlatması. Kişisel veri işlemez hükmü kurulmaz. */
+export const LEGAL_CLOUDFLARE_ANALYTICS_NOTE =
+  "Cloudflare Web Analytics çerezsiz çalışan altyapı ve performans ölçümüdür; açtığın sayfanın hızı ile bağlantı ve cihaz düzeyinde teknik metrik üretebilir. GA4 rıza öncesi yüklenmez.";
+
 /**
  * Saklama ve imha özeti. Yıl sayısı uydurulmaz; mali defter kanuni süreye bağlanır.
- * Analitik ölçüm rıza kapısına bağlıdır.
+ * GA4 analitik ölçümü rıza kapısına bağlıdır.
  */
 export const LEGAL_RETENTION_SUMMARY =
-  "Hesap ve hizmet verisi, ilgili hizmetin ifası sürdükçe saklanır. Hesap kapatılınca kişisel veriler anonimleştirilir. Cüzdan ve tahsilat kayıtları değiştirilemez defter olarak, vergi ve ticaret mevzuatının zorunlu kıldığı süre boyunca tutulur; süre dolunca veya kanuni istisna kalkınca silinir ya da anonimleştirilir. Zorunlu oturum çerezi hesabın açık kalması için kullanılır. Analitik çerez ancak «Analitik Çerezleri Kabul Et» tercihinden sonra yüklenir; «Sadece Zorunlu» seçilince Google Analytics yüklenmez ve yeni ölçüm başlamaz.";
+  "Hesap ve hizmet verisi, ilgili hizmetin ifası sürdükçe saklanır. Hesap kapatılınca kişisel veriler anonimleştirilir. Cüzdan ve tahsilat kayıtları değiştirilemez defter olarak, vergi ve ticaret mevzuatının zorunlu kıldığı süre boyunca tutulur; süre dolunca veya kanuni istisna kalkınca silinir ya da anonimleştirilir. Zorunlu oturum çerezi hesabın açık kalması için kullanılır. Analitik çerez ancak «Analitik Çerezleri Kabul Et» tercihinden sonra yüklenir; «Sadece Zorunlu» seçilince Google Analytics yüklenmez ve yeni GA4 ölçümü başlamaz.";
 
 /** Çerez tercihi bandı — politika metni ile aynı tercih adları. */
 export const COOKIE_CONSENT_COPY = {
@@ -241,6 +245,7 @@ export const LEGAL_LAUNCH_SECTIONS: readonly LegalLaunchSection[] = [
           "İşlenen başlıca veriler: Hesap e-postası, görünen ad, oturum çerezleri, bakiye bilgisi, değiştirilemez hesap hareketleri (işlem tutarları ve para birimi), YetkinCV vaka oturumu ve puanı ile kamu kanıt sayfasındaki doğrulama kodlarıdır. Ücretsiz araç lead formlarında e-posta, minimize edilmiş araç özeti, izin sürümü ve izin zamanı işlenir.",
           "Modül bazında işlenen veriler: (1) E-Ticaret OS — mağaza ürün, stok ve pazaryeri entegrasyon verileri. (2) YetkinHibe OS — firma profil bilgileri ve proje taslak verileri. (3) Tezgâh — kullanıcının üretim için girdiği metin ve ürün girdileri ile oluşturulan çıktılar. (4) YetkinCV ve kurumsal ilan — adayların sınav puanları, SHA-256 doğrulama özetleri ve yalnızca ilanı açan yetkili şirketle paylaşılan başvuru bilgileri.",
           "Kişiselleştirilmiş reklam takibi ve çerezle yeniden hedefleme yoktur. Google Analytics (GA4) yalnız «Analitik Çerezleri Kabul Et» tercihi verildiğinde yüklenir. «Sadece Zorunlu» seçilince analitik çerez yazılmaz. Bu ölçüm birinci taraf dönüşüm ve performans ölçümüdür; reklam profili kurulmaz. Kredi kartı numaranız platform sunucularımızda asla tutulmaz; kart tahsilatları Yetkili Ödeme Kuruluşu altyapısı üzerinden güvenle yürütülür.",
+          LEGAL_CLOUDFLARE_ANALYTICS_NOTE,
         ],
       },
       {
@@ -294,6 +299,7 @@ export const LEGAL_LAUNCH_SECTIONS: readonly LegalLaunchSection[] = [
         paragraphs: [
           `Bu çerez politikası ${LEGAL_ENTITY.tradeName} (${LEGAL_ENTITY_IDS}) tarafından sunulan ${LEGAL_ENTITY.brandName} platformu içindir. Tebligat adresi: ${LEGAL_ENTITY.address}.`,
           "Oturumunuzu açık tutmak için zorunlu kimlik çerezleri kullanılır. Reklam ve yeniden hedefleme çerezi yoktur. Google Analytics (GA4) yalnız «Analitik Çerezleri Kabul Et» denilince yüklenir. «Sadece Zorunlu» analitik çerezi kapalı tutar. Tercih cihazında saklanır. Bu ölçüm birinci taraftır; reklam profili oluşturmaz.",
+          LEGAL_CLOUDFLARE_ANALYTICS_NOTE,
         ],
       },
       {

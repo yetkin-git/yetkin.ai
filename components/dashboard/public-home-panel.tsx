@@ -32,7 +32,7 @@ export function PublicHomePanel() {
         >
           {copy.featuresTitle}
         </h2>
-        <div className="grid min-w-0 items-stretch gap-4 lg:grid-cols-3">
+        <div className="grid min-w-0 items-stretch gap-4 md:grid-cols-2 xl:grid-cols-4">
           {copy.features.map((feature) => (
             <Card
               key={feature.href}

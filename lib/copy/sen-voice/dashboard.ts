@@ -44,43 +44,50 @@ export const DASHBOARD_SEN = {
   overviewTitle: OVERVIEW_TITLE,
   welcomeTitle: dashboardWelcomeTitle,
   description:
-    "Eğitimlerin, kanıtlanmış uzmanlıkların ve çalışma süreçlerin tek bir güvenli panelde.",
+    "E-Ticaret, Tezgâh, hibe ve kariyer adımların tek güvenli çalışma alanında.",
   /** Karşılama başlığının yanında — açık odaları tek bakışta toplar. */
   welcomeLead: "E-Ticaret, YetkinHibe, Tezgâh, kariyer ve kurumsal İK adımların tek ekranda.",
   featured:
-    "Hibe dosyanı YetkinHibe’de açarsın. Kariyer odasından 30 günlük planını kurarsın.",
+    "E-ticaret mağazanı panelden yönetirsin. Hibe dosyanı YetkinHibe’de, 30 günlük kariyer planını Kariyer’de açarsın.",
   /** Oturumsuz çalışma alanı — kişisel nabız yok. */
   publicPanel: {
-    eyebrow: "Öğrenci paneli",
+    eyebrow: "Çalışma alanı",
     title: OVERVIEW_TITLE,
-    lead: `${YETKIN_BRAND} YetkinHibe, YetkinCV ve YetkinCV Onaylı Yetenek Rozetini bir arada tutar. Giriş yapmadan bu özeti görürsün. Giriş yapınca kişisel özetin açılır.`,
+    lead: `${YETKIN_BRAND} E-Ticaret, Tezgâh, YetkinHibe ve YetkinCV adımlarını tek çalışma alanında toplar. Giriş yapmadan bu genel özeti görürsün; giriş yapınca kişisel özetin açılır.`,
     featuresTitle: "Öne çıkanlar",
     features: [
       {
+        title: "E-Ticaret",
+        body: "Trendyol, Hepsiburada, Amazon TR ve N11 sipariş ve stoğunu tek panelden yönetirsin.",
+        href: "/e-ticaret",
+        cta: "E-Ticaret’i aç",
+      },
+      {
+        title: "Tezgâh",
+        body: "Ürün açıklaması, site analizi ve satış metni araçlarını açık kotayla denersin.",
+        href: "/tezgah",
+        cta: "Tezgâhı aç",
+      },
+      {
         title: "YetkinHibe",
-        body: "Firma profiline göre uygun hibeyi bulur, proje dosyasını adım adım hazırlarsın.",
-        href: "/panel/hibe",
+        body: "Firma profiline göre uygun hibe çağrılarını ücretsiz ön taramayla görürsün; tam proje dosyası ayrıdır.",
+        href: "/hibe",
         cta: "Hibeyi aç",
       },
       {
-        title: "Kariyer",
-        body: "YetkinCV testi, doğrulanmış rozet, Kariyer Kartı ve açık ilanlar. Uygulamalı vaka testi ile paylaşılabilir puan alırsın.",
+        title: "YetkinCV",
+        body: "Uygulamalı testle doğrulanmış puan, rozet ve paylaşılabilir Kariyer Kartı alırsın.",
         href: "/career",
         cta: "Kariyeri aç",
-      },
-      {
-        title: "Kariyer Kartı doğrulaması",
-        body: "YetkinCV testinden doğan kartın paylaşılabilir bağını veya QR kodunu açık kayıttan kontrol edersin. Oturum istenmez.",
-        href: "/vize",
-        cta: "Kariyer Kartı doğrulamasını aç",
       },
     ],
     summaryTitle: "Sistem özeti",
     summary: [
-      "Hibe dosyası YetkinHibe’de açılır.",
+      "E-Ticaret planları pazaryeri sipariş ve stok paneline bağlanır.",
+      "Tezgâh araçları açık kotayla denenir; üretim kredisi ayrıdır.",
+      "YetkinHibe ön uyum taraması ücretsizdir; tam proje dosyası ayrı ve ücretlidir.",
       "YetkinCV puanı uygulamalı testten gelir.",
-      "YetkinCV Onaylı Yetenek Rozeti Kariyer Kartında durur.",
-      "Cüzdan, profil ve uzmanlık portföyü giriş ister.",
+      "Cüzdan, profil ve kişisel panel giriş ister.",
     ],
     loginCta: "Giriş yap",
     registerCta: "Kayıt ol",

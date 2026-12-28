@@ -2489,7 +2489,6 @@ export function TezgahWorkbench({
                 </div>
               ))}
             </div>
-            {quotaAnchor ? null : <div className="mt-2 flex justify-end">{quotaBadge}</div>}
           </>
         )}
       </div>

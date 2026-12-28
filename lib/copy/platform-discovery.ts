@@ -31,6 +31,26 @@ export const ANASAYFA_ENTER_CTA = "Çalışma alanına geç" as const;
 
 export const PLATFORM_DISCOVERY_LINKS = [
   {
+    href: "/e-ticaret",
+    label: "E-Ticaret",
+    title: "E-Ticaret",
+  },
+  {
+    href: "/tezgah",
+    label: TEZGAH_NAV_LABEL,
+    title: TEZGAH_NAV_LABEL,
+  },
+  {
+    href: "/hibe",
+    label: "YetkinHibe",
+    title: "YetkinHibe",
+  },
+  {
+    href: "/career",
+    label: "Kariyer",
+    title: "Kariyer",
+  },
+  {
     href: "/rehber",
     label: REHBER_NAV_LABEL,
     title: "Görsel iş akışı ve süreç şeması",
@@ -42,8 +62,13 @@ export const PLATFORM_DISCOVERY_LINKS = [
   },
   {
     href: "/tetkik",
-    label: "Ücretsiz Site Tetkiki",
-    title: "Ücretsiz site tetkiki",
+    label: "Web Site Analizi",
+    title: "Web Site Analizi",
+  },
+  {
+    href: "/pazaryeri-kar-hesaplama",
+    label: "Pazaryeri kâr hesaplama",
+    title: "Pazaryeri kâr hesaplama",
   },
   {
     href: "/sanal-pos-komisyon-hesaplama",

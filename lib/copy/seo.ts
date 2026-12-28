@@ -152,7 +152,7 @@ export const PAGE_SEO = {
     image: DEFAULT_OG_IMAGE,
   },
   pricing: {
-    title: "Fiyatlar — ücretsiz tezgâh ve uzmanlık paketleri",
+    title: "Fiyatlar — E-Ticaret, Tezgâh, hibe ve kariyer paketleri",
     description:
       "Ücretsiz başla, yalnız kullandığın ürünü öde. Rehberler ve YetkinCV sınavı ücretsiz; Tezgâh Pro, hibe dosyası ve e-ticaret lisansı ücretli.",
     path: "/fiyatlandirma",

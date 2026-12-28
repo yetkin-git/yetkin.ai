@@ -114,7 +114,7 @@ export default async function GuideArticlePage({
           {related.label}
         </Link>
       </p>
-      <LandingFaq heading="Sık sorulanlar" items={guide.faqs} />
+      <LandingFaq heading="Sık sorulanlar" items={guide.faqs} includeJsonLd />
     </div>
   );
 }

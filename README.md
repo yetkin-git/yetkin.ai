@@ -6,7 +6,7 @@ Vatandaş ve dış dünya markası **yetkin.ai**. npm paketi `yetkin.ai`. Lab ve
 
 ## Oda kaydı
 
-Tek kaynak `lib/dronlar/kayit.ts` (`DRON_KAYIT`). `kapali: true` olan yol kenarda **410** döner. Oda sayısı belgede ayrıca sabitlenmez; satır kayıttan okunur.
+Tek kaynak `lib/dronlar/kayit.ts` (`DRON_KAYIT`). `kapali: true` olan yol kenarda **410** döner. Oda sayısı belgede ayrıca sabitlenmez; satır kayıttan okunur. `DRON_KAYIT` dışı ticari yüzeyler tabloda ayrıca işaretlenmiştir.
 
 | Oda | Yol | Kayıt | Yüzey |
 |-----|-----|-------|--------|
@@ -15,20 +15,19 @@ Tek kaynak `lib/dronlar/kayit.ts` (`DRON_KAYIT`). `kapali: true` olan yol kenard
 | YetkinCV | `/career` | açık | kamu vitrin, ücretsiz değerlendirme |
 | Freelancer | `/freelancer` | kapalı / askıda | satır `vitrin: true`, kenar 410, nakit iddiası yok |
 | AI Tezgâh | `/tezgah` | açık | müstakil oda (`vitrin: false`) |
-| Junior | `/junior` | açık | müstakil oda; satış ayrı kilit |
-| Young | `/young` | kapalı | müstakil oda, kenar 410 |
-| YetkinHibe | `/hibe` | açık (`yetkinhibe`) | müstakil oda |
+| Junior | `/junior` | açık satır; kapalı beta / davetli (allowlist), satış kilitli | vitrin açık; profil ve ücretli adımlar izin/paket kapısında |
+| YetkinHibe | `/hibe` (kamu vitrini); kokpit `/panel/hibe` | açık (`yetkinhibe`) | müstakil oda |
 | E-Ticaret | `/e-ticaret` (kamu vitrini); kokpit `/panel/e-ticaret` | kayıt dışı | kokpit `COMMERCE_NAV` |
 | Kurumsal | `/kurumsal` | sayfa açık | teklif; donmuş disk kimliği `kurumsal` bu yolu kapatmaz |
 | Kamu kanıt (oda değil) | `/vize` | — | oturumsuz mühür kartı |
 
-**Açık (`kapali: false`):** Panel, YetkinCV, AI Tezgâh, Junior, YetkinHibe.
+**Açık (`kapali: false`):** Panel, YetkinCV, AI Tezgâh, YetkinHibe. Junior kayıtta açık satırdır ancak ürün erişimi kapalı beta kapısındadır.
 
-**Kapalı / askıda (`kapali: true`):** Akademi, Freelancer, Young.
+**Kapalı / askıda (`kapali: true`):** Akademi, Freelancer.
 
-**Junior:** Oda açıktır. Satış `JUNIOR_CHECKOUT_OPEN` boşken `isJuniorCheckoutLocked` ile kilitlidir; kasa **410** kalır. Bu, oda kapısı değildir.
+**Junior:** Vitrin ve ilk ücretsiz içerik açıktır. Profil masası izin/paket kapısındadır; satış `JUNIOR_CHECKOUT_OPEN` boşken `isJuniorCheckoutLocked` ile kilitlidir ve kasa **410** kalır. Bu, oda kapısı değildir.
 
-**Kimlik tuzağı:** Donmuş disk kimliği `hibe` canlı oda değildir. Canlı kimlik `yetkinhibe`, yol `/hibe`. Donmuş disk kimliği `kurumsal`, `/kurumsal` ve `/kurumsal/ilanlar` sayfalarını kapatmaz.
+**Kimlik tuzağı:** Donmuş disk kimliği `hibe` canlı oda değildir. Canlı kimlik `yetkinhibe`; kamu vitrini `/hibe`, kayıt yolu `/panel/hibe`. Donmuş disk kimliği `kurumsal`, `/kurumsal` ve `/kurumsal/ilanlar` sayfalarını kapatmaz. `/young` `DRON_KAYIT` satırı ve canlı rota değildir.
 
 Freelancer’da lisanslı Split bağlı değilken accept **503**. Sahte bakiye veya sahte CREDIT yazılmaz (fail-closed). Tahsilat kanalı **PayTR Merchant**. Saf sözleşmeler `@yetkin/kernel` paketindedir.
 

@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { SEN_VOICE } from "@/lib/copy/sen-voice";
+import { HOME_TRUST_BADGES } from "@/lib/pricing/home-trust-badges";
 
 const ROOT = process.cwd();
 
@@ -85,7 +86,7 @@ describe("SEN yayılımı ve verify:sen-axis", () => {
       "Pazaryeri siparişini ve kârını tek panelden yönet.",
     );
     expect(SEN_VOICE.public.home.description).toBe(
-      "Trendyol, Hepsiburada, Amazon TR ve N11 siparişlerini ve stoklarını tek panelden yönet. Komisyon, kargo ve indirim sonrası gerçek kârını gör; zarar ettiren fiyatlara geçmeden müdahale et.",
+      "Trendyol, Hepsiburada, Amazon TR ve N11’de satış yapan KOBİ’ler ve e-ticaret satıcıları için: siparişleri ve stokları tek panelden yönet. Komisyon, kargo ve indirim sonrası gerçek kârını gör; zarar ettiren fiyatlara geçmeden müdahale et.",
     );
     expect(SEN_VOICE.public.home.tracksKicker).toBe("Hızlı giriş");
     expect(SEN_VOICE.public.home.tracksTitle).toBe("Ne yapmak istiyorsun?");
@@ -104,9 +105,10 @@ describe("SEN yayılımı ve verify:sen-axis", () => {
     expect(SEN_VOICE.cuzdan.balanceHintLive).toBe("Canlı bakiye");
     expect(SEN_VOICE.public.home.description).not.toContain("üretim band");
     expect(SEN_VOICE.public.home.description).not.toContain("hazırlanıyor");
-    // B-03: PayTR/inFrame mühendislik dili kamu güven kartından çıktı.
-    expect(SEN_VOICE.public.home.trust.join("\n")).not.toContain("PayTR iFrame");
-    expect(SEN_VOICE.public.home.trust.join("\n")).toContain("Kart numaran bizde saklanmaz; ödemeler PayTR güvencesiyle işlenir.");
+    // B-03: PayTR/iFrame mühendislik dili kamu güven rozetlerinden çıktı.
+    const homeTrustText = HOME_TRUST_BADGES.map((badge) => `${badge.label} ${badge.hint}`).join("\n");
+    expect(homeTrustText).not.toContain("PayTR iFrame");
+    expect(homeTrustText).toContain("Kart numaran saklanmaz; yenileme için ödeme sağlayıcısı belirteci tutulur.");
     expect(SEN_VOICE.profil.description).toContain("Görünen adını");
     expect(readSrc("archived/lib/copy/sen-voice/arena.ts")).toContain("kazananı sen dağıt");
     expect(readSrc("archived/lib/copy/sen-voice/kurumsal.ts")).toContain("Şirket profilini kur");

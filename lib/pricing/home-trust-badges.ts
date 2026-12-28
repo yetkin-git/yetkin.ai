@@ -17,7 +17,7 @@ export const HOME_TRUST_BADGES: readonly HomeTrustBadge[] = [
   {
     id: "paytr",
     label: "PayTR 3D Secure güvencesi",
-    hint: "Kartın platformda saklanmaz; ödeme PayTR üzerinden işlenir.",
+    hint: "Kart numaran saklanmaz; yenileme için ödeme sağlayıcısı belirteci tutulur.",
   },
   {
     id: "free-trial",

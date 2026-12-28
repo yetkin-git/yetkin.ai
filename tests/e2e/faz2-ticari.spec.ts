@@ -19,7 +19,7 @@ test.describe("Faz 2 P1-01 — ana sayfa ilk ekran eylemleri", () => {
       await page.goto("/");
       await dismissCookieBanner(page);
 
-      const primary = page.getByRole("link", { name: "30 gün denemeyi incele" });
+      const primary = page.getByRole("link", { name: "Planını seç, 30 gün dene" });
       await expect(primary).toBeVisible();
       await expect(primary).toHaveAttribute("href", "/e-ticaret#eticaret-planlar");
       await primary.click();
@@ -47,7 +47,7 @@ test.describe("Faz 2 P1-02 — seçili plan sürekliliği ve çapa", () => {
       await expect(card.getByText("Seçili plan", { exact: true })).toBeVisible();
       await expect(page.getByText("Seçili plan", { exact: true })).toHaveCount(1);
 
-      const cta = card.getByRole("link", { name: /ile hesap aç ve devam et/u });
+      const cta = card.getByRole("link", { name: /30 Gün Ücretsiz Başlat/u });
       await expect(cta).toBeVisible();
       await cta.click();
       await expect(page).toHaveURL(/\/register\?next=/u);

@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   LEGAL_ACTIVITY_SCOPE_BODY,
   LEGAL_CHECKOUT_CONSENT_COPY,
+  LEGAL_CLOUDFLARE_ANALYTICS_NOTE,
   LEGAL_ENTITY,
   LEGAL_ENTITY_COLOPHON,
   LEGAL_ENTITY_IDS,
@@ -20,6 +21,7 @@ import {
   LEGAL_SUPPORT_EMAIL,
   LEGAL_SUPPORT_LINE,
   LEGAL_SUPPORT_MAILTO,
+  LEGAL_RETENTION_SUMMARY,
   LEGAL_UPDATED_LABEL,
   LEGAL_WALLET_BALANCE_IS_CREDIT,
   LEGAL_WALLET_UNUSED_BALANCE_PARAGRAPH,
@@ -302,6 +304,15 @@ describe("lansman hukuk yüzeyi (O13)", () => {
     expect(kvkkBody).toContain("Veri sorumlusu:");
     expect(kvkkBody).toContain("Analitik Çerezleri Kabul Et");
     expect(kvkkBody).toContain("Sadece Zorunlu");
+    expect(kvkkBody).toContain(LEGAL_CLOUDFLARE_ANALYTICS_NOTE);
+    expect(kvkkBody.toLocaleLowerCase("tr")).not.toContain("kişisel veri işlemez");
+    expect(LEGAL_RETENTION_SUMMARY).toContain("yeni GA4 ölçümü başlamaz");
+    expect(LEGAL_RETENTION_SUMMARY).not.toContain("yeni ölçüm başlamaz");
+    const cookiesBody =
+      LEGAL_LAUNCH_SECTIONS.find((row) => row.slug === "cerez")
+        ?.articles.flatMap((article) => article.paragraphs)
+        .join("\n") ?? "";
+    expect(cookiesBody).toContain(LEGAL_CLOUDFLARE_ANALYTICS_NOTE);
     const commerceBody = ["iade", "mesafeli-satis", "kullanim"]
       .map(
         (slug) =>
@@ -434,17 +445,27 @@ describe("lansman hukuk yüzeyi (O13)", () => {
     expect(LEGAL_SITE_PATHS).not.toContain("mailto:destek@yetkin.ai");
     expect(PLATFORM_DISCOVERY_NAV_LABEL).toBe("Platform & Keşif");
     expect(PLATFORM_DISCOVERY_LINKS.map((link) => link.href)).toEqual([
+      "/e-ticaret",
+      "/tezgah",
+      "/hibe",
+      "/career",
       "/rehber",
       "/fiyatlandirma",
       "/tetkik",
+      "/pazaryeri-kar-hesaplama",
       "/sanal-pos-komisyon-hesaplama",
       "/kargo-desi-hesaplama",
       "/sozluk",
     ]);
     expect(PLATFORM_DISCOVERY_LINKS.map((link) => link.label)).toEqual([
+      "E-Ticaret",
+      "Tezgâh",
+      "YetkinHibe",
+      "Kariyer",
       "Rehber",
       "Fiyatlandırma",
-      "Ücretsiz Site Tetkiki",
+      "Web Site Analizi",
+      "Pazaryeri kâr hesaplama",
       "Sanal POS komisyon hesaplama",
       "Kargo desi hesaplama",
       "Sözlük",

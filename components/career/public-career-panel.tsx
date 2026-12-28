@@ -54,7 +54,7 @@ export function PublicCareerPanel({ plan }: { plan?: ReactNode }) {
           </div>
         </Card>
       </div>
-      <LandingFaq heading={SEN_VOICE.career.faqHeading} items={CAREER_LANDING_FAQ} />
+      <LandingFaq heading={SEN_VOICE.career.faqHeading} items={CAREER_LANDING_FAQ} includeJsonLd />
     </RoomFrame>
   );
 }

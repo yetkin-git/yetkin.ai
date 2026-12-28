@@ -51,11 +51,16 @@ describe("30 günlük aksiyon planı", () => {
     });
     assertClosed(plan);
     expect(hrefs(plan)).toEqual([
-      "/tezgah",
+      "/career#yetkincv",
       "/tezgah?tool=tetkik",
-      "/tezgah",
+      "/career#yetkincv",
       "/tezgah?tool=proposal",
     ]);
+    expect(plan.steps.find((step) => step.cta === "Teste gir")?.href).toBe("/career#yetkincv");
+    expect(plan.steps.find((step) => step.cta === "Sınav kapısını aç")?.href).toBe("/career#yetkincv");
+    for (const step of plan.steps.filter((row) => row.cta === "Teste gir" || row.cta === "Sınav kapısını aç")) {
+      expect(step.href).not.toBe("/tezgah");
+    }
     expect(plan.overrideNote).toBeNull();
     expect(plan.lead).toContain("3 ile 7 saat");
     expect(suggestCareerActionInput(null)).toEqual({
@@ -76,7 +81,7 @@ describe("30 günlük aksiyon planı", () => {
     expect(hrefs(shop)).toEqual([
       "/panel/e-ticaret",
       "/tezgah?tool=ecommerce",
-      "/panel/e-ticaret",
+      "/career#yetkincv",
       "/tezgah?tool=dukkan",
     ]);
 
@@ -89,7 +94,7 @@ describe("30 günlük aksiyon planı", () => {
     expect(grant.lead).toContain("7 saatin üzerinde");
     expect(hrefs(grant)[0]).toBe("/panel/hibe");
     expect(hrefs(grant)[1]).toBe("/tezgah?tool=grant");
-    expect(hrefs(grant)[2]).toBe("/tezgah");
+    expect(hrefs(grant)[2]).toBe("/career#yetkincv");
     expect(hrefs(grant)[3]).toBe("/tezgah?tool=proposal");
   });
 
@@ -103,7 +108,7 @@ describe("30 günlük aksiyon planı", () => {
     assertClosed(plan);
     expect(plan.overrideNote).toContain("Canlı kayıtta doğrulanmış rozet yok");
     expect(hrefs(plan).join(" ")).not.toContain("/vize/");
-    expect(hrefs(plan)[2]).toBe("/tezgah");
+    expect(hrefs(plan)[2]).toBe("/career#yetkincv");
   });
 
   it("oturumlu yarım ders, form yeni dese de oynatıcıyı öne alır", () => {
@@ -130,7 +135,7 @@ describe("30 günlük aksiyon planı", () => {
     expect(hrefs(plan)[0]).toBe("/panel/e-ticaret");
     expect(plan.steps[0]?.body).toContain("l3");
     expect(hrefs(plan)[0]).not.toBe("/tezgah");
-    expect(hrefs(plan)[2]).toBe("/panel/e-ticaret");
+    expect(hrefs(plan)[2]).toBe("/career#yetkincv");
   });
 
   it("canlı rozet paylaşım kartını sınav kapısının önüne alır", () => {
@@ -217,6 +222,7 @@ describe("30 günlük aksiyon planı", () => {
   });
 
   it("kapalı kapı yabancı tezgâh, freelancer ve açık adresi reddeder", () => {
+    expect(isClosedCareerActionHref("/career#yetkincv")).toBe(true);
     expect(isClosedCareerActionHref("/tezgah?tool=ecommerce")).toBe(true);
     expect(isClosedCareerActionHref("/tezgah?tool=studio-photo")).toBe(true);
     expect(isClosedCareerActionHref("/tezgah?tool=bilinmeyen")).toBe(false);
