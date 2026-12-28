@@ -164,9 +164,13 @@ describe("üretim runtime readiness (Inngest / PayTR)", () => {
     expect(lib).toContain("checks.inngest");
     expect(lib).not.toContain("INNGEST_SIGNING_KEY=");
     expect(lib).not.toContain("PAYTR_MERCHANT_SALT=");
-    expect(readSrc("instrumentation.ts")).toContain("ops.devlabs.pepper_unconfigured");
+    expect(readSrc("instrumentation.ts")).not.toContain("ops.devlabs.pepper_unconfigured");
     expect(readSrc("instrumentation.ts")).toContain("ops.smtp.honest_skip");
     expect(readSrc("instrumentation.ts")).toContain("ops.proxy.trusted_hops");
+    expect(readSrc("instrumentation.ts")).toContain("if (report.trustedProxyHops < 2)");
+    expect(readSrc("instrumentation.ts")).not.toContain(
+      'report.trustedProxyHops < 2 ? "warn" : "info"',
+    );
   });
 });
 

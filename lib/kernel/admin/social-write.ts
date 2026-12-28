@@ -697,19 +697,21 @@ export async function listDueSocialPublishIds(
       autoApproved: true,
       scheduledAt: { lte: now },
       status: { in: ["DRAFT", "FAILED", "PARTIAL", "BLOCKED", "RETRY"] },
+      attempts: { lt: SOCIAL_MAX_PUBLISH_ATTEMPTS },
       OR: [{ nextRetryAt: null }, { nextRetryAt: { lte: now } }],
     },
     // `PARTIAL` sonra gelir: kısmi yayının eksik parçaları yeni satırı aç bırakmasın.
     orderBy: [{ scheduledAt: "asc" }, { createdAt: "asc" }],
     take,
-    select: { id: true, status: true, platform: true },
+    select: { id: true, status: true, platform: true, attempts: true },
   });
+  const publishableRows = rows.filter((row) => row.attempts < SOCIAL_MAX_PUBLISH_ATTEMPTS);
   // Kanal şalteri kapalıysa satır turdan **düşer**: ağ çağrısı yok, durum bozulmaz.
   // Filtre sorguda değil burada: şalter okuması zaten tek yerde (`readSocialSwitches`).
   if (!switches) {
-    return rows.map((row) => row.id);
+    return publishableRows.map((row) => row.id);
   }
-  return rows.filter((row) => isSocialPlatformEnabled(row.platform, switches)).map((row) => row.id);
+  return publishableRows.filter((row) => isSocialPlatformEnabled(row.platform, switches)).map((row) => row.id);
 }
 
 export async function publishSocialQueueItem(
@@ -1174,6 +1176,15 @@ export async function publishDueSocialQueueItem(
       reason: "Taslak yok.",
       externalPostId: null,
       skipped: "not_found",
+    };
+  }
+  if (row.attempts >= SOCIAL_MAX_PUBLISH_ATTEMPTS) {
+    return {
+      published: false,
+      status: row.status as SocialPostStatus,
+      reason: `En fazla ${SOCIAL_MAX_PUBLISH_ATTEMPTS} yayın denemesi aşıldı.`,
+      externalPostId: row.externalPostId,
+      skipped: "publish_attempts_exhausted",
     };
   }
   if (!row.autoApproved || !row.scheduledAt || row.scheduledAt.getTime() > Date.now()) {

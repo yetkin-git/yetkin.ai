@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { REQUEST_ID_HEADER } from "@/lib/kernel/http/request-id";
 import type { CurrencyCode } from "@/lib/kernel/money/currency";
-import { Inngest } from "inngest";
+import { eventType, Inngest } from "inngest";
+import { z } from "zod";
 import {
   paytrClearingScanNoOpResult,
   paytrClearingScanResult,
@@ -43,6 +44,31 @@ export const INNGEST_EVENTS = {
   SOCIAL_AUTO_REPLY_REQUESTED: "social/auto-reply-requested",
   SUPPORT_REPLY_REQUESTED: "support/reply-requested",
 } as const;
+
+const socialPublishRequestedSchema = z.object({
+  id: z.string().min(1),
+  attemptKey: z.string().min(1),
+});
+
+export const SOCIAL_PUBLISH_REQUESTED_EVENT = eventType(INNGEST_EVENTS.SOCIAL_PUBLISH_REQUESTED, {
+  schema: socialPublishRequestedSchema,
+});
+
+export function buildSocialPublishRequestedEventPayload(
+  id: string,
+  nowMs: number = Date.now(),
+): {
+  name: typeof INNGEST_EVENTS.SOCIAL_PUBLISH_REQUESTED;
+  id: string;
+  data: z.infer<typeof socialPublishRequestedSchema>;
+} {
+  const attemptKey = `social-publish:${id}:${Math.floor(nowMs / SOCIAL_DISPATCH_WINDOW_MS)}`;
+  return {
+    name: INNGEST_EVENTS.SOCIAL_PUBLISH_REQUESTED,
+    id: attemptKey,
+    data: { id, attemptKey },
+  };
+}
 
 export const paytrClearingScan = inngest.createFunction(
   {
@@ -1089,14 +1115,10 @@ export const socialPublishDue = inngest.createFunction(
 
     await step.sendEvent(
       "dispatch-social-publish-events",
-      ids.map((id) => ({
-        name: INNGEST_EVENTS.SOCIAL_PUBLISH_REQUESTED,
-        // Olay kimliği tur penceresiyle sınırlıdır. Kalıcı `social-publish:${id}`
-        // Inngest idempotency'sinde 24 saat kilitler ve RETRY/PARTIAL satırın
-        // yeniden denemesi **hiç** çalışmazdı.
-        attemptKey: `social-publish:${id}:${Math.floor(Date.now() / SOCIAL_DISPATCH_WINDOW_MS)}`,
-        data: { id },
-      })),
+      // Olay kimliği ve `data.attemptKey` tur penceresiyle sınırlıdır. Kalıcı
+      // `social-publish:${id}` Inngest idempotency'sinde 24 saat kilitler ve
+      // RETRY/PARTIAL satırın yeniden denemesi **hiç** çalışmazdı.
+      ids.map((id) => buildSocialPublishRequestedEventPayload(id)),
     );
 
     return { skipped: false as const, considered: ids.length, published: 0, dispatched: ids.length };
@@ -1113,7 +1135,7 @@ export const socialPublishSingle = inngest.createFunction(
      * Inngest tarafından sessizce yutulurdu; RETRY ve PARTIAL asla ilerlemezdi.
      */
     idempotency: "event.data.attemptKey",
-    triggers: [{ event: INNGEST_EVENTS.SOCIAL_PUBLISH_REQUESTED }],
+    triggers: [{ event: SOCIAL_PUBLISH_REQUESTED_EVENT }],
   },
   async ({ event, step }) => {
     const id = String((event.data as { id?: string }).id ?? "").trim();
@@ -1154,7 +1176,7 @@ export const socialPublishSingle = inngest.createFunction(
 
 /**
  * Her 15 dk — X mention poller (`X_BEARER_TOKEN`).
- * Bearer yoksa ağ çağrısı yok; aynı mention.id ikinci kez satır açmaz.
+ * Bearer yoksa Inngest step'i, DB turu ve ağ çağrısı açılmaz; aynı mention.id ikinci kez satır açmaz.
  */
 export const socialXMentionsPoll = inngest.createFunction(
   {
@@ -1163,10 +1185,12 @@ export const socialXMentionsPoll = inngest.createFunction(
     triggers: [{ cron: "TZ=Europe/Istanbul */15 * * * *" }],
   },
   async ({ step }) => {
-    const outcome = await step.run("poll-x-mentions", async () => {
-      const { runSocialXMentionsPoll } = await import("@/lib/kernel/jobs/social-inbound-hook");
-      return runSocialXMentionsPoll();
-    });
+    const hook = await import("@/lib/kernel/jobs/social-inbound-hook");
+    const skipped = hook.socialXMentionsPreflight();
+    if (skipped) {
+      return hook.socialXMentionsSkippedResult(skipped);
+    }
+    const outcome = await step.run("poll-x-mentions", async () => hook.runSocialXMentionsPoll());
 
     const { logEvent } = await import("@/lib/kernel/observability/log");
     if ("skipped" in outcome && outcome.skipped) {

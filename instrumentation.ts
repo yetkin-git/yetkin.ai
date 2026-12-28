@@ -107,13 +107,6 @@ export async function register() {
       route: "/api/payments/webhooks/paytr",
     });
   }
-  if (report.devlabsPepper === "unconfigured") {
-    logEvent({
-      level: "warn",
-      event: "ops.devlabs.pepper_unconfigured",
-      reason: "DEVLABS_KEY_PEPPER bos; kod varsayilani yalniz gelistirme",
-    });
-  }
   if (report.smtp === "unconfigured") {
     logEvent({
       level: "warn",
@@ -121,14 +114,13 @@ export async function register() {
       reason: "NOTICE_SMTP_HOST/FROM bos; gun 0 makbuz yok; nakit durmaz",
     });
   }
-  logEvent({
-    level: report.trustedProxyHops < 2 ? "warn" : "info",
-    event: "ops.proxy.trusted_hops",
-    reason:
-      report.trustedProxyHops < 2
-        ? `TRUSTED_PROXY_HOPS=${report.trustedProxyHops}; Cloudflare+Vercel canli recete=2`
-        : `TRUSTED_PROXY_HOPS=${report.trustedProxyHops}`,
-  });
+  if (report.trustedProxyHops < 2) {
+    logEvent({
+      level: "warn",
+      event: "ops.proxy.trusted_hops",
+      reason: `TRUSTED_PROXY_HOPS=${report.trustedProxyHops}; Cloudflare+Vercel canli recete=2`,
+    });
+  }
   if (report.examSitting === "unconfigured") {
     logEvent({
       level: "warn",

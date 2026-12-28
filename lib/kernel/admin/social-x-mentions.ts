@@ -28,9 +28,8 @@ export const X_MENTIONS_MAX_PAGES = 3;
 export const X_MENTIONS_OVERLAP_MS = 10 * 60 * 1000;
 
 export async function pollXMentions(fetchImpl: SocialFetch = fetch): Promise<XMentionsPollResult> {
-  const env = loadMergedSocialEnv();
-  const bearer = unwrap(env.X_BEARER_TOKEN);
-  if (!bearer || bearer.length < 8) {
+  const bearer = readXBearerToken();
+  if (!bearer) {
     return { ok: true, skipped: "x_bearer_missing", created: 0, replayed: 0, fetched: 0 };
   }
 
@@ -202,6 +201,13 @@ function unwrap(raw: string | undefined): string | null {
     value = value.slice(1, -1).trim();
   }
   return value.length > 0 ? value : null;
+}
+
+export function readXBearerToken(
+  env: ReturnType<typeof loadMergedSocialEnv> = loadMergedSocialEnv(),
+): string | null {
+  const bearer = unwrap(env.X_BEARER_TOKEN);
+  return bearer && bearer.length >= 8 ? bearer : null;
 }
 
 function scrub(raw: string, secret: string): string {

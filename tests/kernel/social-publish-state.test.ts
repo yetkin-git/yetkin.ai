@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { SOCIAL_MAX_PUBLISH_ATTEMPTS } from "@/lib/kernel/admin/social-desk";
 import { DEFAULT_LINKEDIN_API_VERSION } from "@/lib/kernel/admin/social-env";
 
 const findUnique = vi.fn();
@@ -9,6 +10,7 @@ const count = vi.fn();
 const findMany = vi.fn();
 const create = vi.fn();
 const writeSuperAdminAudit = vi.fn();
+const logEvent = vi.fn();
 
 vi.mock("@/lib/kernel/db", () => ({
   getPrisma: () => ({
@@ -33,7 +35,7 @@ vi.mock("@/lib/kernel/admin/prisma-super-admin-audit", () => ({
 }));
 
 vi.mock("@/lib/kernel/observability/log", () => ({
-  logEvent: vi.fn(),
+  logEvent: (...args: unknown[]) => logEvent(...args),
 }));
 
 /** Ağa hiç çıkılmadığını kanıtlamak için sağlık kapısı sahte. */
@@ -132,6 +134,7 @@ describe("social publish durum makinesi", () => {
       publishSocialDraft,
       generateSocialImage,
       writeSuperAdminAudit,
+      logEvent,
     ]) {
       fn.mockReset();
     }
@@ -239,6 +242,43 @@ describe("social publish durum makinesi", () => {
     };
     expect(patch.data.status).toBe("RETRY");
     expect(patch.data.nextRetryAt.getTime()).toBeGreaterThan(Date.now());
+  });
+
+  it("terminal FAILED satır cron seçiminden düşer ve tekil adımda publish.failed üretmez", async () => {
+    const terminal = rowOf({
+      id: "terminal-row",
+      status: "FAILED",
+      attempts: SOCIAL_MAX_PUBLISH_ATTEMPTS,
+      autoApproved: true,
+      scheduledAt: new Date(Date.now() - 60_000),
+    });
+    const eligible = rowOf({
+      id: "eligible-row",
+      autoApproved: true,
+      scheduledAt: new Date(Date.now() - 60_000),
+    });
+    findMany.mockResolvedValueOnce([terminal, eligible]);
+
+    const { listDueSocialPublishIds, publishDueSocialQueueItem } = await import(
+      "@/lib/kernel/admin/social-write"
+    );
+    const ids = await listDueSocialPublishIds(10);
+
+    expect(ids).toEqual(["eligible-row"]);
+    const query = findMany.mock.calls[0]?.[0] as {
+      where: { attempts?: { lt?: number }; autoApproved?: boolean };
+    };
+    expect(query.where.autoApproved).toBe(true);
+    expect(query.where.attempts).toEqual({ lt: SOCIAL_MAX_PUBLISH_ATTEMPTS });
+
+    findUnique.mockResolvedValueOnce(terminal);
+    const outcome = await publishDueSocialQueueItem(terminal.id);
+    expect(outcome.skipped).toBe("publish_attempts_exhausted");
+    expect(outcome.published).toBe(false);
+    expect(publishSocialDraft).not.toHaveBeenCalled();
+    expect(logEvent).not.toHaveBeenCalledWith(
+      expect.objectContaining({ event: "social.publish.failed" }),
+    );
   });
 
   it("sağlık kapısı düşerse yayın denenmez ve durum BLOCKED olur", async () => {

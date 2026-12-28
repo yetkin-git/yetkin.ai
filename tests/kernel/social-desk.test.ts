@@ -50,6 +50,10 @@ import {
   SOCIAL_DAILY_LIMIT_DEFAULT,
 } from "@/lib/kernel/admin/social-policy";
 import { verifyConnection } from "@/lib/kernel/admin/social-verify";
+import {
+  buildSocialPublishRequestedEventPayload,
+  SOCIAL_PUBLISH_REQUESTED_EVENT,
+} from "@/lib/kernel/jobs/inngest";
 import { isProtectedCitizenPath } from "@/lib/kernel/security/edge-guard";
 import { ROUTE_AUTH_MAP } from "@/lib/kernel/security/route-auth-map";
 import { RLS_FORCE_TABLES } from "@/lib/kernel/security/rls-policy-registry";
@@ -917,7 +921,7 @@ describe("sosyal yayın masası", () => {
     }
   });
 
-  it("Inngest sosyal otonom fonksiyonları ve kanca kayıtlıdır", () => {
+  it("Inngest sosyal otonom fonksiyonları ve kanca kayıtlıdır", async () => {
     const inngest = readFileSync(join(process.cwd(), "lib/kernel/jobs/inngest.ts"), "utf8");
     expect(inngest).toContain("socialPublishDue");
     expect(inngest).toContain("socialPublishSingle");
@@ -925,8 +929,28 @@ describe("sosyal yayın masası", () => {
     // Idempotency satır kimliğine değil tur anahtarına bağlanır: kalıcı kimlik
     // RETRY/PARTIAL yeniden denemesini 24 saat yutardı.
     expect(inngest).toContain('idempotency: "event.data.attemptKey"');
-    expect(inngest).toContain("attemptKey:");
+    expect(inngest).toContain("triggers: [{ event: SOCIAL_PUBLISH_REQUESTED_EVENT }]");
     expect(inngest).not.toContain('idempotency: "event.data.id"');
+
+    const baseWindowMs = 1_800_000_000_000 - (1_800_000_000_000 % (10 * 60 * 1000));
+    const first = buildSocialPublishRequestedEventPayload("row-1", baseWindowMs + 1_000);
+    const sameWindow = buildSocialPublishRequestedEventPayload("row-1", baseWindowMs + 59_000);
+    const nextWindow = buildSocialPublishRequestedEventPayload("row-1", baseWindowMs + 10 * 60 * 1000);
+    const expectedKey = `social-publish:row-1:${Math.floor(baseWindowMs / (10 * 60 * 1000))}`;
+    expect(first).toEqual(sameWindow);
+    expect(first.name).toBe("social/publish-requested");
+    expect(first.id).toBe(expectedKey);
+    expect(first.data).toEqual({ id: "row-1", attemptKey: expectedKey });
+    expect(first).not.toHaveProperty("attemptKey");
+    expect(nextWindow.data.attemptKey).not.toBe(expectedKey);
+    expect(SOCIAL_PUBLISH_REQUESTED_EVENT.name).toBe("social/publish-requested");
+    const validation = await SOCIAL_PUBLISH_REQUESTED_EVENT.schema["~standard"].validate(first.data);
+    expect(validation.issues).toBeUndefined();
+    const missingAttemptKey = await SOCIAL_PUBLISH_REQUESTED_EVENT.schema["~standard"].validate({
+      id: "row-1",
+    });
+    expect(missingAttemptKey.issues).toBeDefined();
+    expect(inngest).toContain("ids.map((id) => buildSocialPublishRequestedEventPayload(id))");
     expect(inngest).toContain("SOCIAL_PUBLISH_REQUESTED");
     expect(inngest).toContain("*/15 * * * *");
     const hook = readFileSync(
