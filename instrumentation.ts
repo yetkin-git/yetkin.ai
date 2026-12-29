@@ -150,9 +150,9 @@ export async function register() {
         event: "ops.rate_limit.store_not_shared",
         reason:
           rateLimitStore === "fail-closed-partial"
-            ? "RATE_LIMIT_REDIS_REST_*/KV_REST_API_* kismi; hiz tavani fail-closed, form ve LLM uclari 503"
+            ? "RATE_LIMIT_REDIS_REST_*/KV_REST_API_* kismi; hiz tavani fail-closed, form ve LLM uclari 429"
             : "RATE_LIMIT_REDIS_REST_* ve KV_REST_API_* bos; sayac surec-ici, cok ornekte limit x ornek",
-        status: rateLimitStore === "fail-closed-partial" ? 503 : 200,
+        status: rateLimitStore === "fail-closed-partial" ? 429 : 200,
       });
     }
   }

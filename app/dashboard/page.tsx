@@ -36,9 +36,9 @@ export default async function DashboardPage() {
 async function SignedInDashboard() {
   const copy = SEN_VOICE.dashboard;
   const session = await requirePageSession();
-  const [board, pulse, stores, quota, hibe, kurumsal] = await Promise.all([
+  const pulse = await loadDashboardPulse(session.id).catch(() => emptyDashboardPulse());
+  const [board, stores, quota, hibe, kurumsal] = await Promise.all([
     loadIdentityBoard(session.id),
-    loadDashboardPulse(session.id).catch(() => emptyDashboardPulse()),
     loadOwnerStores(session.id).catch(() => ({ kind: "down" as const })),
     readMemberTezgahQuota(session.id),
     readHibeCommandCounts(session.id),

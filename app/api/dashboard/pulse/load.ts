@@ -16,6 +16,7 @@ import { EMPTY_FREELANCER_PULSE } from "@/lib/dashboard/freelancer-pulse";
 import { EMPTY_WALLET_STRIP } from "@/lib/dashboard/wallet-strip";
 import { readWalletStripSnapshot } from "@/lib/dashboard/load-wallet-strip";
 import { createPrismaFreelancerPorts } from "@/lib/freelancer/runtime";
+import { DronBayrakları } from "@/lib/dronlar/kayit";
 import { isFreelancerPublicSurfaceLocked } from "@/lib/kernel/compliance/circuit-breakers";
 import {
   ensurePrismaQueryEngine,
@@ -205,12 +206,14 @@ async function loadDashboardPulseFresh(userId: string): Promise<DashboardPulse> 
               roomTimeoutMs,
             ),
       () =>
-        readRoom(
-          "academy",
-          async () => withLiveFlag(await createPrismaAcademyPorts().academy.pulseForUser(userId)),
-          EMPTY_ACADEMY_PULSE,
-          roomTimeoutMs,
-        ),
+        DronBayrakları.isKapali("academy")
+          ? Promise.resolve(EMPTY_ACADEMY_PULSE)
+          : readRoom(
+              "academy",
+              async () => withLiveFlag(await createPrismaAcademyPorts().academy.pulseForUser(userId)),
+              EMPTY_ACADEMY_PULSE,
+              roomTimeoutMs,
+            ),
       () =>
         readRoom(
           "career",

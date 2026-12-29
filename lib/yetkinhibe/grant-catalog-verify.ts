@@ -30,6 +30,17 @@ export async function runGrantCatalogVerify(now: Date = new Date()): Promise<{
   quarantined: number;
   thresholdDays: number;
 }> {
+  if (!process.env.DATABASE_URL?.trim()) {
+    return {
+      scanned: 0,
+      closedWarnings: 0,
+      staleWarnings: 0,
+      refreshed: 0,
+      refreshFailed: 0,
+      quarantined: 0,
+      thresholdDays: GRANT_REVERIFY_AFTER_DAYS,
+    };
+  }
   const prisma = getPrisma();
   const rows = await prisma.yetkinhibeGrantCall.findMany({
     where: { isPublished: true },

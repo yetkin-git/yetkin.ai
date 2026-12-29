@@ -400,6 +400,13 @@ describe("GA4 Data API okuyucusu", () => {
     expect(client).toContain("isSuperAdminActor");
     expect(client).toContain("runRealtimeReport");
     expect(client).toContain("fallback: true");
+    const sdkPort = client.slice(client.indexOf("async function createSdkPort"), client.indexOf("function plainReport"));
+    expect(sdkPort).toContain('await import("google-auth-library")');
+    expect(sdkPort).toContain("new GoogleAuth");
+    expect(sdkPort).toContain("auth,");
+    expect(sdkPort).toContain("https://www.googleapis.com/auth/analytics.readonly");
+    expect(sdkPort).not.toMatch(/new BetaAnalyticsDataClient\(\{\s*credentials:/);
+    expect(JSON.parse(readSrc("package.json")).dependencies["google-auth-library"]).toMatch(/^\^?11\./);
     expect(client).not.toContain("client_id");
     expect(client).not.toContain("user_id");
     expect(csp).not.toContain("analyticsdata.googleapis.com");

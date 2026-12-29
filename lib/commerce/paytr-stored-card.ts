@@ -13,6 +13,16 @@ export type StoredCardChargeInput = {
   ctoken: string;
 };
 
+export type StoredCardChargeFailureReason =
+  | "missing_credentials"
+  | "missing_tokens"
+  | "network_error"
+  | "provider_rejected";
+
+export type StoredCardChargeResult =
+  | { ok: true }
+  | { ok: false; reason: StoredCardChargeFailureReason };
+
 /**
  * Kayıtlı kart (CAPI) hash'i iFrame hash'inden ayrıdır.
  * merchant_id + user_ip + merchant_oid + email + payment_amount + payment_type
@@ -34,17 +44,17 @@ export function buildPaytrStoredCardToken(input: {
   return createHmac("sha256", input.merchantKey).update(hashStr).digest("base64");
 }
 
-/** Token yoksa veya PayTR kimliği yoksa çekim yapılmaz. */
+/** Token yoksa veya PayTR kimliği yoksa çekim yapılmaz; sağlayıcı reddi ağ hatasından ayrılır. */
 export async function chargeStoredPaytrCard(
   input: StoredCardChargeInput,
   fetchImpl: typeof fetch = fetch,
-): Promise<{ ok: boolean }> {
+): Promise<StoredCardChargeResult> {
   if (!input.utoken.trim() || !input.ctoken.trim()) {
-    return { ok: false };
+    return { ok: false, reason: "missing_tokens" };
   }
   const credentials = getPaytrCheckoutCredentials();
   if (!credentials) {
-    return { ok: false };
+    return { ok: false, reason: "missing_credentials" };
   }
   const paymentAmount = String(toPositiveAmountMinor(input.amountMinor));
   const testMode = credentials.testMode ? "1" : "0";
@@ -79,9 +89,17 @@ export async function chargeStoredPaytrCard(
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body,
     });
-    const payload = (await response.json()) as { status?: string };
-    return { ok: response.ok && payload.status === "success" };
+    let payload: { status?: string };
+    try {
+      payload = (await response.json()) as { status?: string };
+    } catch {
+      return { ok: false, reason: "provider_rejected" };
+    }
+    if (!response.ok || payload.status !== "success") {
+      return { ok: false, reason: "provider_rejected" };
+    }
+    return { ok: true };
   } catch {
-    return { ok: false };
+    return { ok: false, reason: "network_error" };
   }
 }

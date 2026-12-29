@@ -3,7 +3,13 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { getPrisma } from "@/lib/kernel/db";
 import { logEvent } from "@/lib/kernel/observability/log";
-import { chargeStoredPaytrCard } from "@/lib/commerce/paytr-stored-card";
+import { getPaytrCheckoutCredentials } from "@/lib/kernel/payments/paytr/checkout";
+import {
+  inspectPublicIp,
+  isLoopbackIpAddress,
+  type PublicIpRejectReason,
+} from "@/lib/kernel/security/public-ip";
+import { chargeStoredPaytrCard, type StoredCardChargeResult } from "@/lib/commerce/paytr-stored-card";
 import {
   applyCommerceRenewalResult,
   decideCommerceRenewal,
@@ -20,39 +26,79 @@ function renewalMerchantOid(storeId: string, now: Date): string {
   return `RN${compact}${digest}`.slice(0, 64);
 }
 
-/** 127.0.0.0/8 ve diğer loopback adresleri. PayTR hash'i bunlarla tutmaz. */
+/** Loopback / unspecified adresler. PayTR hash'i bunlarla tutmaz. */
 export function isLoopbackAddress(raw: string): boolean {
-  const value = raw.trim().toLowerCase().replace(/^\[|\]$/g, "");
-  if (value === "localhost" || value === "::1" || value === "0.0.0.0") {
-    return true;
-  }
-  const host = value.startsWith("::ffff:") ? value.slice("::ffff:".length) : value;
-  const parts = host.split(".");
-  if (parts.length !== 4 || parts[0] !== "127") {
-    return false;
-  }
-  return parts.every((part) => /^\d{1,3}$/.test(part) && Number(part) <= 255);
+  return isLoopbackIpAddress(raw);
 }
 
-/** PayTR CAPI hash'i `user_ip` taşır. Yerel adres gönderirsek hash tutmaz. */
+/** PayTR CAPI hash'i `user_ip` taşır. Yerel veya özel adres gönderirsek hash tutmaz. */
 export function readOutboundPublicIp(
   env: NodeJS.ProcessEnv = process.env,
-): { ok: true; ip: string } | { ok: false; reason: "missing" | "loopback" } {
-  const raw = env.OUTBOUND_PUBLIC_IP?.trim() ?? "";
-  if (!raw) {
-    return { ok: false, reason: "missing" };
+): { ok: true; ip: string } | { ok: false; reason: PublicIpRejectReason } {
+  const inspected = inspectPublicIp(env.OUTBOUND_PUBLIC_IP);
+  if (inspected.ok) {
+    return { ok: true, ip: inspected.ip };
   }
-  if (isLoopbackAddress(raw)) {
-    return { ok: false, reason: "loopback" };
+  return { ok: false, reason: inspected.reason };
+}
+
+function logOutboundConfigAlarm(outbound: { ok: false; reason: PublicIpRejectReason }): void {
+  // Operatör alarmı: bu satır canlıda nöbetçi tarafından görülmelidir.
+  console.error(
+    JSON.stringify({
+      level: "error",
+      event: "commerce.subscription.renewal",
+      reason: "blocked_config",
+      detail:
+        outbound.reason === "missing"
+          ? "OUTBOUND_PUBLIC_IP eksik; yenileme çekimi yapılmadı."
+          : "OUTBOUND_PUBLIC_IP genel adres kapsamı dışında; yenileme çekimi yapılmadı.",
+      action: "operator_attention",
+    }),
+  );
+  logEvent({
+    level: "error",
+    event: "commerce.subscription.renewal",
+    reason: "blocked_config",
+    action: outbound.reason,
+    applied: false,
+  });
+}
+
+function logPaytrCredentialsAlarm(): void {
+  console.error(
+    JSON.stringify({
+      level: "error",
+      event: "commerce.subscription.renewal",
+      reason: "paytr_credentials_missing",
+      detail: "PAYTR_MERCHANT_ID/KEY/SALT eksik; yenileme çekimi yapılmadı.",
+      action: "operator_attention",
+    }),
+  );
+  logEvent({
+    level: "error",
+    event: "commerce.subscription.renewal",
+    reason: "paytr_credentials_missing",
+    action: "operator_attention",
+    applied: false,
+  });
+}
+
+function blockedChargeFailureReason(outcome: Extract<StoredCardChargeResult, { ok: false }>): "paytr_credentials_missing" | "card_token_missing" | null {
+  if (outcome.reason === "missing_credentials") {
+    return "paytr_credentials_missing";
   }
-  return { ok: true, ip: raw };
+  if (outcome.reason === "missing_tokens") {
+    return "card_token_missing";
+  }
+  return null;
 }
 
 /**
  * Süresi dolan deneme ve ücretli lisansları tarar.
  *
- * P0.5 — **fail-closed**: `OUTBOUND_PUBLIC_IP` yoksa veya yerel adresse çekim
- * **hiç denenmez**. Satır `blocked_config` gerekçesiyle atlanır, abonelik
+ * P0.5 — **fail-closed**: `OUTBOUND_PUBLIC_IP` yoksa veya genel adres değilse
+ * çekim **hiç denenmez**. Satır `blocked_config` gerekçesiyle atlanır, abonelik
  * `PAST_DUE`'ya düşürülmez (deneme hakkı yanmaz), operatöre alarm basılır.
  * Eskiden burada `127.0.0.1` ile çekim deneniyor, üç denemede `CANCELED`
  * olunuyordu: ilk ayın sonunda tüm lisanslar sessizce ölüyordu.
@@ -66,27 +112,12 @@ export async function runCommerceSubscriptionRenewalScan(now = new Date()): Prom
 }> {
   const prisma = getPrisma();
   const outbound = readOutboundPublicIp();
+  const paytrCredentials = getPaytrCheckoutCredentials();
   if (!outbound.ok) {
-    // Operatör alarmı: bu satır canlıda nöbetçi tarafından görülmelidir.
-    console.error(
-      JSON.stringify({
-        level: "error",
-        event: "commerce.subscription.renewal",
-        reason: "blocked_config",
-        detail:
-          outbound.reason === "missing"
-            ? "OUTBOUND_PUBLIC_IP eksik; yenileme çekimi yapılmadı."
-            : "OUTBOUND_PUBLIC_IP yerel adres; yenileme çekimi yapılmadı.",
-        action: "operator_attention",
-      }),
-    );
-    logEvent({
-      level: "error",
-      event: "commerce.subscription.renewal",
-      reason: "blocked_config",
-      action: outbound.reason,
-      applied: false,
-    });
+    logOutboundConfigAlarm(outbound);
+  }
+  if (!paytrCredentials) {
+    logPaytrCredentialsAlarm();
   }
   const rows = await prisma.commerceSubscription.findMany({
     where: {
@@ -96,6 +127,23 @@ export async function runCommerceSubscriptionRenewalScan(now = new Date()): Prom
         { currentPeriodEnd: null, expiresAt: { lte: now } },
         { currentPeriodEnd: null, trialEndsAt: { lte: now } },
       ],
+    },
+    select: {
+      id: true,
+      storeId: true,
+      ownerUserId: true,
+      status: true,
+      listPriceMinor: true,
+      expiresAt: true,
+      trialEndsAt: true,
+      currentPeriodEnd: true,
+      cancelAtPeriodEnd: true,
+      autoRenewalAccepted: true,
+      autoRenewalConsentAt: true,
+      paytrUtoken: true,
+      paytrCtoken: true,
+      dunningAttempts: true,
+      lastDunningAt: true,
     },
     take: 100,
   });
@@ -107,6 +155,31 @@ export async function runCommerceSubscriptionRenewalScan(now = new Date()): Prom
     const view: CommerceRenewalRow = row;
     const step = decideCommerceRenewal(view, now);
     if (step.kind === "skip") {
+      continue;
+    }
+    if ((step.kind === "charge" || step.kind === "past_due") && (!row.paytrUtoken?.trim() || !row.paytrCtoken?.trim())) {
+      // Kısmi/eksik CAPI jetonu operatör hatasıdır; aboneyi dunning ile cezalandırma.
+      blockedConfig += 1;
+      logEvent({
+        level: "error",
+        event: "commerce.subscription.renewal",
+        userId: row.ownerUserId,
+        reason: "card_token_missing",
+        action: "charge_skipped",
+        applied: false,
+      });
+      continue;
+    }
+    if (step.kind === "charge" && !paytrCredentials) {
+      blockedConfig += 1;
+      logEvent({
+        level: "error",
+        event: "commerce.subscription.renewal",
+        userId: row.ownerUserId,
+        reason: "paytr_credentials_missing",
+        action: "charge_skipped",
+        applied: false,
+      });
       continue;
     }
     if (step.kind === "charge" && !outbound.ok) {
@@ -135,6 +208,29 @@ export async function runCommerceSubscriptionRenewalScan(now = new Date()): Prom
           utoken: row.paytrUtoken,
           ctoken: row.paytrCtoken,
         });
+        if (!outcome.ok) {
+          const blockedReason = blockedChargeFailureReason(outcome);
+          if (blockedReason) {
+            blockedConfig += 1;
+            logEvent({
+              level: "error",
+              event: "commerce.subscription.renewal",
+              userId: row.ownerUserId,
+              reason: blockedReason,
+              action: "charge_skipped",
+              applied: false,
+            });
+            continue;
+          }
+          logEvent({
+            level: "warn",
+            event: "commerce.subscription.renewal",
+            userId: row.ownerUserId,
+            reason: outcome.reason,
+            action: "charge_failed",
+            applied: false,
+          });
+        }
         chargeOk = outcome.ok;
       } else {
         // Gerçek hesap e-postası yoksa çekim yapılmaz. Sahte alıcı adresine fatura gitmez.
@@ -155,6 +251,16 @@ export async function runCommerceSubscriptionRenewalScan(now = new Date()): Prom
       where: { id: row.id },
       data: patch,
     });
+    if (step.kind === "cancel" && step.reason === "auto_renewal_consent_missing") {
+      logEvent({
+        level: "warn",
+        event: "commerce.subscription.renewal",
+        userId: row.ownerUserId,
+        reason: "auto_renewal_consent_missing",
+        action: "period_end_close",
+        applied: true,
+      });
+    }
     if (patch.status === "ACTIVE" && chargeOk) {
       charged += 1;
     } else if (patch.status === "CANCELED") {

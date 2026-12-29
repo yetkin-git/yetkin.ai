@@ -42,9 +42,12 @@ describe("Faz 2 ticari tedavi mühürleri", () => {
     expect(page).toContain("{TRIAL_COPY.cta}");
 
     const correction = read("components/commerce/plan-anchor-scroll.tsx");
-    expect(correction).toContain('window.location.hash !== "#eticaret-planlar"');
-    expect(correction).toContain("scrollMarginTop");
-    expect(correction).toContain("window.scrollTo");
+    const sharedCorrection = read("components/ui/hash-anchor-scroll.tsx");
+    expect(correction).toContain('HashAnchorScroll targetId="eticaret-planlar"');
+    expect(sharedCorrection).toContain("window.location.hash !== hash");
+    expect(sharedCorrection).toContain("scrollMarginTop");
+    expect(sharedCorrection).toContain("window.scrollTo");
+    expect(sharedCorrection).toContain('addEventListener("hashchange"');
   });
 
   it("kâr hesaplayıcıdan Tezgâh ürün kartına pazaryeri kimliği korunur", () => {

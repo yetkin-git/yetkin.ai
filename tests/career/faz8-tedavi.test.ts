@@ -127,6 +127,8 @@ describe("Faz 8 P1-04 — serbest sınav rolü corporate olamaz", () => {
     const station = src("components/career/yetkincv-station.tsx");
     expect(station).toContain("YETKINCV_DEFAULT_FREE_ROLE_ID");
     expect(station).toContain("YETKINCV_FREE_ROLES.map");
+    expect(station).toContain('id="yetkincv"');
+    expect(station).toContain('HashAnchorScroll targetId="yetkincv"');
     expect(station).not.toContain('useState<YetkinCvRoleId>("corporate")');
   });
 });

@@ -30,6 +30,7 @@ export type CommerceSubscriptionReminderRow = {
   currentPeriodEnd: Date | null;
   cancelAtPeriodEnd: boolean;
   autoRenewalAccepted: boolean;
+  autoRenewalConsentAt: Date | null;
   paytrUtoken: string | null;
   paytrCtoken: string | null;
 };
@@ -62,12 +63,14 @@ export function commerceReminderBandForPeriodEnd(
 export function commerceSubscriptionReminderKind(
   row: Pick<
     CommerceSubscriptionReminderRow,
-    "autoRenewalAccepted" | "paytrUtoken" | "paytrCtoken" | "listPriceMinor"
+    "autoRenewalAccepted" | "autoRenewalConsentAt" | "paytrUtoken" | "paytrCtoken" | "listPriceMinor"
   >,
 ): CommerceSubscriptionReminderKind {
   const hasStoredCard = Boolean(row.paytrUtoken?.trim()) && Boolean(row.paytrCtoken?.trim());
   const hasAmount = Number.isInteger(row.listPriceMinor) && row.listPriceMinor > 0;
-  return row.autoRenewalAccepted === true && hasStoredCard && hasAmount ? "renewal_charge" : "access_end";
+  return row.autoRenewalAccepted === true && row.autoRenewalConsentAt != null && hasStoredCard && hasAmount
+    ? "renewal_charge"
+    : "access_end";
 }
 
 export function commerceReminderIstanbulDateLabel(value: Date): string {
@@ -236,6 +239,7 @@ export async function runCommerceSubscriptionReminderScan(
       currentPeriodEnd: true,
       cancelAtPeriodEnd: true,
       autoRenewalAccepted: true,
+      autoRenewalConsentAt: true,
       paytrUtoken: true,
       paytrCtoken: true,
     },

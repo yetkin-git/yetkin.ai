@@ -19,6 +19,8 @@ export type CommerceRenewalRow = {
   trialEndsAt?: Date | null;
   currentPeriodEnd?: Date | null;
   cancelAtPeriodEnd?: boolean;
+  autoRenewalAccepted?: boolean;
+  autoRenewalConsentAt?: Date | null;
   paytrUtoken?: string;
   paytrCtoken?: string;
   dunningAttempts?: number;
@@ -97,7 +99,7 @@ export function commerceGraceEndsAt(periodEnd: Date): Date {
 
 export type CommerceRenewalStep =
   | { kind: "skip" }
-  | { kind: "cancel" }
+  | { kind: "cancel"; reason?: "auto_renewal_consent_missing" }
   | { kind: "charge"; amountMinor: number }
   | { kind: "past_due" };
 
@@ -107,6 +109,10 @@ function attempts(row: CommerceRenewalRow): number {
 
 function hasCardToken(row: CommerceRenewalRow): boolean {
   return Boolean(row.paytrUtoken?.trim() && row.paytrCtoken?.trim());
+}
+
+function hasAutoRenewalConsent(row: CommerceRenewalRow): boolean {
+  return row.autoRenewalAccepted === true && row.autoRenewalConsentAt != null;
 }
 
 /**
@@ -129,6 +135,9 @@ export function decideCommerceRenewal(row: CommerceRenewalRow, now: Date): Comme
   }
   if (end.getTime() > now.getTime()) {
     return { kind: "skip" };
+  }
+  if (!hasAutoRenewalConsent(row)) {
+    return { kind: "cancel", reason: "auto_renewal_consent_missing" };
   }
   if (now.getTime() >= commerceGraceEndsAt(end).getTime() || attempts(row) >= COMMERCE_DUNNING_MAX_ATTEMPTS) {
     return { kind: "cancel" };

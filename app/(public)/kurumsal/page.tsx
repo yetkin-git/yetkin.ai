@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { KurumsalOfferForm } from "@/components/kurumsal/offer-form";
+import { TrustBadgeList } from "@/components/pricing/trust-badge-list";
 import { Card } from "@/components/ui/card";
-import { IconCheck, IconShield } from "@/components/ui/icons";
+import { IconCheck } from "@/components/ui/icons";
 import { TipPanel } from "@/components/ui/public-hero";
 import { PageHeader, RoomFrame } from "@/components/ui/page-header";
 import { cn } from "@/components/ui/cn";
@@ -11,12 +12,6 @@ import { loadKurumsalOfferPrices } from "@/lib/sales/kurumsal-offers";
 
 export const metadata: Metadata = pageMetadata(PAGE_SEO.kurumsal);
 export const dynamic = "force-dynamic";
-
-const TRUST_BADGES = [
-  "PayTR 3D Secure güvencesi",
-  "Kurumsal e-Arşiv fatura",
-  "Sürpriz ek ücret yok",
-] as const;
 
 const VALUE_LINES = [
   "İlanı aç, YetkinCV ağırlıklı testle kısa listeyi dakikalar içinde al.",
@@ -70,17 +65,7 @@ export default async function KurumsalSalesPage() {
           title="Doğru adayı dakikalar içinde seç"
           description="Satış paketini seç veya talebi bırak. İlan açma, eleme ve kısa liste tam operasyon kokpitinde yürür."
         />
-        <ul className="mt-5 flex flex-wrap gap-2">
-          {TRUST_BADGES.map((badge) => (
-            <li
-              key={badge}
-              className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-medium text-slate-700 shadow-sm ring-1 ring-slate-200"
-            >
-              <IconShield className="h-3.5 w-3.5 text-blue-600" />
-              {badge}
-            </li>
-          ))}
-        </ul>
+        <TrustBadgeList />
         <ul className="mt-5 grid gap-2 sm:grid-cols-3" aria-label="Kurumsal değer">
           {VALUE_LINES.map((line) => (
             <li

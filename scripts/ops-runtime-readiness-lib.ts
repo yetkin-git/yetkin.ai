@@ -26,6 +26,7 @@ import {
   classifyRateLimitStore,
   type RateLimitStoreMode,
 } from "@/lib/kernel/security/rate-limit-runtime";
+import { inspectPublicIp, type PublicIpRejectReason } from "@/lib/kernel/security/public-ip";
 import {
   CLOUDFLARE_VERCEL_TRUSTED_PROXY_HOPS,
   parseTrustedProxyHops,
@@ -66,6 +67,7 @@ export type AppUrlClass = "unconfigured" | "unparseable" | "localhost" | "https-
 
 export type PaytrOps = {
   triple: "configured" | "unconfigured";
+  outboundPublicIp: "configured" | PublicIpRejectReason;
   sandboxSet: boolean;
   mockCheckoutSet: boolean;
   webhookIpAllowlistSet: boolean;
@@ -243,6 +245,7 @@ export function inspectPaytrOps(env: Record<string, string | undefined>): PaytrO
   const services = readServiceEnvChecks(env);
   return {
     triple: services.payments,
+    outboundPublicIp: inspectPublicIp(env.OUTBOUND_PUBLIC_IP).reasonOrNull ?? "configured",
     sandboxSet: filled(env, "PAYTR_SANDBOX"),
     mockCheckoutSet: filled(env, "PAYTR_ALLOW_MOCK_CHECKOUT"),
     webhookIpAllowlistSet: filled(env, "PAYTR_WEBHOOK_IP_ALLOWLIST"),
@@ -518,6 +521,7 @@ export function formatPaytrLines(paytr: PaytrOps): string[] {
   return [
     `paytrTriple=${paytr.triple} sandboxSet=${paytr.sandboxSet ? "evet" : "hayır"} mockCheckoutSet=${paytr.mockCheckoutSet ? "evet" : "hayır"}`,
     `paytrWebhookPath=${paytr.webhookPath} ipAllowlistSet=${paytr.webhookIpAllowlistSet ? "evet" : "hayır"}`,
+    `outboundPublicIp=${paytr.outboundPublicIp} (yenileme CAPI; eksik/geçersiz uyarı, deploy bloğu değil)`,
     `paytrAppUrl=${paytr.appUrlClass} (iFrame yetkisi panel; env yok)`,
     `trustedProxyHops=${paytr.trustedProxyHops} (CF+Vercel canlı reçete=${CLOUDFLARE_VERCEL_TRUSTED_PROXY_HOPS}; kod boş varsayılan=1)`,
   ];
@@ -582,6 +586,16 @@ export function formatSuperAdminChecklistLines(
   if (smtp.mode === "honest-skip" || smtp.mode === "partial") {
     lines.push(
       "  UYARI: Gün 0 SMTP eksik — müşteri akademi makbuzu/bildirim almaz. NOTICE_SMTP_HOST + NOTICE_MAIL_FROM doldur.",
+    );
+  }
+  if (paytr.triple === "unconfigured") {
+    lines.push(
+      "  UYARI: PayTR üçlüsü eksik — tahsilat/yenileme kapalı veya blocked_config. Vercel env doğrulanana kadar deploy bloğu değildir.",
+    );
+  }
+  if (paytr.outboundPublicIp !== "configured") {
+    lines.push(
+      `  UYARI: OUTBOUND_PUBLIC_IP ${paytr.outboundPublicIp} — yenileme CAPI çekimi blocked_config. Vercel env doğrulanana kadar deploy bloğu değildir.`,
     );
   }
   if (paytr.trustedProxyHops < CLOUDFLARE_VERCEL_TRUSTED_PROXY_HOPS) {

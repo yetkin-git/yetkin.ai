@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { YetkinCvCard } from "@/components/career/yetkincv-card";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { HashAnchorScroll } from "@/components/ui/hash-anchor-scroll";
 import { INPUT_SURFACE_CLASS } from "@/components/ui/input";
 import { LinkButton } from "@/components/ui/link-button";
 import { SmartTextarea } from "@/components/ui/smart-textarea";
@@ -144,6 +145,7 @@ export function YetkinCvStation({
 
   return (
     <section id="yetkincv" data-yetkincv-station="true" className="scroll-mt-24 space-y-4">
+      <HashAnchorScroll targetId="yetkincv" />
       <Card eyebrow="YetkinCV" title="YetkinCV — yetkinlik testi">
         <p className="text-sm leading-6 text-[var(--foreground)]">
           CV özetini yapıştır, vakayı çöz, puanını al. Puanı uygulamalı test belirler.

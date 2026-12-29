@@ -60,7 +60,7 @@ async function liveOffer(moduleKey: string, unitKey: string): Promise<KurumsalOf
  * 180 sn'lik `unstable_cache` (`pricing-vitrine` etiketi) Prisma SELECT'ini
  * veri katmanına taşır; Super Admin katalog PATCH'i etiketle anında düşürür.
  */
-async function loadKurumsalOfferPricesUncached(): Promise<KurumsalOfferPrices> {
+export async function loadKurumsalOfferPricesUncached(): Promise<KurumsalOfferPrices> {
   const quote = plannedOffer();
   const jobScreening = await liveOffer(KURUMSAL_SCREENING_MODULE, KURUMSAL_SCREENING_UNIT);
   return {

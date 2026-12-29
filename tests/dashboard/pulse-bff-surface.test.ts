@@ -79,6 +79,9 @@ describe("Dashboard Pulse BFF yüzeyi", () => {
     expect(load).toContain("createPrismaFreelancerPorts");
     expect(load).toContain("loadCareerLivePulse");
     expect(load).toContain("createPrismaAcademyPorts");
+    expect(load).toContain('DronBayrakları.isKapali("academy")');
+    expect(load).toContain("Promise.resolve(EMPTY_ACADEMY_PULSE)");
+    expect(load.indexOf('DronBayrakları.isKapali("academy")')).toBeLessThan(load.indexOf("createPrismaAcademyPorts().academy.pulseForUser"));
     expect(load).toContain("Promise.allSettled");
     expect(load).not.toMatch(/await Promise\.all\(/);
     expect(load).toContain("DASHBOARD_PULSE_ROOM_TIMEOUT_MS");
@@ -145,6 +148,9 @@ describe("Dashboard Pulse BFF yüzeyi", () => {
     expect(page).toContain("DashboardPulseProvider");
     expect(page).toContain("initialPulse");
     expect(page).toContain("loadDashboardPulse");
+    expect(page).toContain("const pulse = await loadDashboardPulse(session.id)");
+    const pagePromiseAll = page.slice(page.indexOf("const [board, stores"), page.indexOf("]);", page.indexOf("const [board, stores")));
+    expect(pagePromiseAll).not.toContain("loadDashboardPulse");
     expect(page).toContain("maxDuration");
     expect(page).not.toContain("FrozenRoomBanner");
     expect(page).not.toContain("studio-pulse");

@@ -390,6 +390,8 @@ describe("M-04 / P-01 — env doğrulaması ve iz temizliği", () => {
     expect(instrumentation).toContain("getEnv");
     expect(instrumentation).toContain("ops.env.invalid");
     expect(instrumentation).toContain("ops.env.payments_unconfigured");
+    expect(instrumentation).toContain("form ve LLM uclari 429");
+    expect(instrumentation).toContain('rateLimitStore === "fail-closed-partial" ? 429 : 200');
     // Fail-closed değil: süreç düşürülmez.
     expect(instrumentation).not.toContain("process.exit");
     // DB importu yasak kuralı korunur (TTFB).

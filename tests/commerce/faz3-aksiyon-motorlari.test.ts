@@ -32,6 +32,7 @@ const mocks = vi.hoisted(() => ({
   proposalFindFirst: vi.fn(),
   proposalUpdate: vi.fn(),
   transaction: vi.fn(),
+  logEvent: vi.fn(),
 }));
 
 vi.mock("@/lib/kernel/db", () => ({
@@ -77,6 +78,7 @@ vi.mock("@/lib/commerce/trendyol-publish", () => ({
   logTrendyolEnqueueFailure: vi.fn(),
 }));
 vi.mock("@/lib/kernel/ai/product-models", () => ({ resolveProductModel: vi.fn(async () => "test-model") }));
+vi.mock("@/lib/kernel/observability/log", () => ({ logEvent: mocks.logEvent }));
 
 const NOW = new Date("2026-11-22T10:00:00Z");
 const OWNER = "11111111-1111-4111-8111-111111111111";
@@ -84,6 +86,7 @@ const STORE = "22222222-2222-4222-8222-222222222222";
 
 afterEach(() => {
   vi.clearAllMocks();
+  vi.unstubAllEnvs();
 });
 
 beforeEach(() => {
@@ -525,10 +528,20 @@ describe("P0.6 — günlük tarama", () => {
       return { ...rest, createdAt: NOW, actions: [], id: `brief-${seq}` };
     });
 
+    vi.stubEnv("NOTICE_SMTP_HOST", "");
+    vi.stubEnv("NOTICE_MAIL_FROM", "");
     const result = await runCommerceDailyBriefScan();
     expect(result.stores).toBe(2);
     expect(result.created).toBe(2);
     // Yalnız maliyetli SKU taşıyan mağazaya e-posta gider.
     expect(result.mailed).toBe(1);
+    expect(result.skipped).toBe(1);
+    expect(mocks.logEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: "commerce.daily_brief.scan",
+        reason: "smtp_unconfigured",
+        action: "mail_skipped",
+      }),
+    );
   });
 });

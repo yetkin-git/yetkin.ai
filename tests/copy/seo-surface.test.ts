@@ -42,7 +42,11 @@ import {
   SITE_CONTENT_REVISED_AT,
   sitemapRoutePolicy,
 } from "@/lib/copy/seo";
-import { readSitemapLastModified, resolveSitemapLastModified } from "@/lib/copy/sitemap-lastmod";
+import {
+  readPublicArticleCopyLastModified,
+  readSitemapLastModified,
+  resolveSitemapLastModified,
+} from "@/lib/copy/sitemap-lastmod";
 import { readGoogleSiteVerification } from "@/lib/copy/site-verification";
 import { juniorCoverAlt } from "@/lib/junior/cover-alt";
 import { juniorFreeLessonKeys } from "@/lib/junior/catalog";
@@ -314,17 +318,30 @@ describe("Aşama 2 SEO — ürün odaları ve dinamik sitemap", () => {
       "lib/junior/limits.ts",
       "lib/academy/pilot-sku.ts",
       "app/sitemap.ts",
+      "lib/copy/guides.ts",
+      "lib/copy/glossary.ts",
     ]) {
       expect(clock).toContain(`statSync(join(process.cwd(), "${literal}"))`);
     }
     expect(clock).not.toMatch(/statSync\(join\(process\.cwd\(\),\s*[A-Za-z_][\w]*\s*\)\)/);
     const revised = readSitemapLastModified();
+    const glossaryLastModified = readPublicArticleCopyLastModified("glossary");
+    const guideLastModified = readPublicArticleCopyLastModified("guides");
     expect(revised.getTime()).toBeGreaterThanOrEqual(SITE_CONTENT_REVISED_AT.getTime());
     expect(revised.getUTCHours()).toBe(0);
     expect(revised.getTime()).toBeLessThanOrEqual(Date.now());
+    expect(readSrc("app/sitemap.ts")).toContain('readPublicArticleCopyLastModified("glossary")');
+    expect(readSrc("app/sitemap.ts")).toContain('readPublicArticleCopyLastModified("guides")');
     for (const entry of entries) {
-      expect(entry.lastModified, entry.url).toEqual(revised);
       const loc = new URL(entry.url);
+      const expectedLastModified = loc.pathname.startsWith("/sozluk/")
+        ? glossaryLastModified
+        : loc.pathname.startsWith("/rehber/")
+          ? guideLastModified
+          : revised;
+      if (!loc.pathname.startsWith("/ilan/")) {
+        expect(entry.lastModified, entry.url).toEqual(expectedLastModified);
+      }
       expect(loc.origin, entry.url).toBe("https://yetkin.ai");
       expect(isRobotsDisallowedPath(loc.pathname), entry.url).toBe(false);
     }

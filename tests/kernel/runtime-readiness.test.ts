@@ -72,7 +72,36 @@ describe("üretim runtime readiness (Inngest / PayTR)", () => {
     expect(report.payments).toBe("unconfigured");
     expect(report.productionBlocked).toBe(false);
     expect(runtimeReadinessExitCode(report)).toBe(0);
+    expect(report.liveDay0Warnings.some((row) => row.includes("PAYTR_MERCHANT_ID"))).toBe(true);
     expect(formatRuntimeReadiness(report)).toContain("unconfigured ≠ süreç down");
+  });
+
+  it("OUTBOUND_PUBLIC_IP eksik/geçersiz üretimde görünür uyarıdır; deploy bloğu değildir", () => {
+    const base = {
+      NODE_ENV: "production",
+      DATABASE_URL: "postgres://session/rail",
+      INNGEST_EVENT_KEY: "evt",
+      INNGEST_SIGNING_KEY: "sign",
+      PAYTR_MERCHANT_ID: "id",
+      PAYTR_MERCHANT_KEY: "key",
+      PAYTR_MERCHANT_SALT: "salt",
+      NEXT_PUBLIC_SUPABASE_URL: "https://x.supabase.co",
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon",
+    } as const;
+    const missing = evaluateRuntimeReadiness(base);
+    expect(missing.outboundPublicIp).toBe("missing");
+    expect(missing.liveDay0Warnings.some((row) => row.includes("OUTBOUND_PUBLIC_IP"))).toBe(true);
+    expect(missing.productionBlocked).toBe(false);
+    expect(runtimeReadinessExitCode(missing)).toBe(0);
+    expect(formatRuntimeReadiness(missing)).toContain("outboundPublicIp=missing");
+
+    const privateIp = evaluateRuntimeReadiness({ ...base, OUTBOUND_PUBLIC_IP: "192.168.1.10" });
+    expect(privateIp.outboundPublicIp).toBe("private");
+    expect(privateIp.productionBlocked).toBe(false);
+
+    const publicIp = evaluateRuntimeReadiness({ ...base, OUTBOUND_PUBLIC_IP: "85.105.141.10" });
+    expect(publicIp.outboundPublicIp).toBe("configured");
+    expect(publicIp.liveDay0Warnings.some((row) => row.includes("OUTBOUND_PUBLIC_IP"))).toBe(false);
   });
 
   it("geliştirmede boş anahtar çıkış 0; INNGEST_DEV olmadan serve kapalı", () => {
@@ -213,6 +242,8 @@ describe("ops:runtime-readiness Direct / PayTR / health ek sicili", () => {
       NEXT_PUBLIC_APP_URL: "http://localhost:3000",
     });
     expect(paytr.triple).toBe("configured");
+    expect(paytr.outboundPublicIp).toBe("missing");
+    expect(inspectPaytrOps({ OUTBOUND_PUBLIC_IP: "85.105.141.10" }).outboundPublicIp).toBe("configured");
     expect(paytr.sandboxSet).toBe(true);
     expect(paytr.appUrlClass).toBe("localhost");
     expect(paytr.webhookPath).toBe("/api/payments/webhooks/paytr");

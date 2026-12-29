@@ -9,6 +9,7 @@ import { cn } from "@/components/ui/cn";
 import { JsonLd } from "@/components/seo/json-ld";
 import { LandingFaq } from "@/components/seo/landing-faq";
 import { GuestCheckoutReturnSignal } from "@/components/tezgah/guest-return-signal";
+import { TrustBadgeList } from "@/components/pricing/trust-badge-list";
 import { CommercePanelPreviewStrip } from "@/components/commerce/panel-preview-strip";
 import { buttonClassName } from "@/components/ui/button";
 import { breadcrumbListJsonLd, jsonLdDocument, productsJsonLd } from "@/lib/copy/json-ld";
@@ -58,12 +59,6 @@ const TezgahGuestCheckoutCard = dynamic(
     ),
   { loading: () => null },
 );
-
-const TRUST_BADGES = [
-  "PayTR 3D Secure güvencesi",
-  "Kurumsal e-Arşiv fatura",
-  "Sürpriz ek ücret yok",
-] as const;
 
 const PRICING_DECISION_LINKS = [
   { label: "Pazaryerlerimi yönetmek istiyorum", href: "#pricing-commerce" },
@@ -745,17 +740,7 @@ export default async function PricingPage({
           ücretsizdir; site yayınlama lisansları Ek Hizmetler şeridinde, diğer tek seferlik paketler
           ayrı bölümde listelenir.
         </p>
-        <ul className="mt-5 flex flex-wrap gap-2">
-          {TRUST_BADGES.map((badge) => (
-            <li
-              key={badge}
-              className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-medium text-slate-700 shadow-sm ring-1 ring-slate-200"
-            >
-              <IconShield className="h-3.5 w-3.5 text-blue-600" />
-              {badge}
-            </li>
-          ))}
-        </ul>
+        <TrustBadgeList />
         <p className="mt-4 text-sm font-medium">
           <Link href="/" className="inline-flex min-h-6 items-center text-[var(--safir-deep)] hover:underline">
             Ana sayfa

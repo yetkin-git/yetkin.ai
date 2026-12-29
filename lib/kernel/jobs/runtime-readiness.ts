@@ -8,12 +8,14 @@
 import { readServiceEnvChecks } from "@/lib/kernel/health/probe";
 import { isLiveBroadcastShutdownEnvActive } from "@/lib/kernel/http/live-broadcast-shutdown";
 import { resolveInngestServeMode } from "@/lib/kernel/jobs/inngest-guard";
+import { inspectPublicIp, type PublicIpRejectReason } from "@/lib/kernel/security/public-ip";
 import {
   CLOUDFLARE_VERCEL_TRUSTED_PROXY_HOPS,
   parseTrustedProxyHops,
 } from "@/lib/kernel/security/trusted-proxy";
 
 export type RuntimePresence = "configured" | "unconfigured";
+export type OutboundPublicIpState = "configured" | PublicIpRejectReason;
 
 export type RuntimeReadinessReport = {
   production: boolean;
@@ -21,6 +23,8 @@ export type RuntimeReadinessReport = {
   supabaseAuth: RuntimePresence;
   inngest: RuntimePresence;
   payments: RuntimePresence;
+  /** Yenileme CAPI beyanı. Eksik/geçersiz uyarıdır; deploy bloğu değildir. */
+  outboundPublicIp: OutboundPublicIpState;
   smtp: RuntimePresence;
   /** HMAC biberi. Boş = kod varsayılanı (yalnız geliştirme). Nakit 503 değildir. */
   devlabsPepper: RuntimePresence;
@@ -59,6 +63,8 @@ export function evaluateRuntimeReadiness(
   const devlabsPepper = presence(Boolean(env.DEVLABS_KEY_PEPPER?.trim()));
   const jwtHs256Fallback = presence(Boolean(env.SUPABASE_JWT_SECRET?.trim()));
   const production = env.NODE_ENV === "production";
+  const outboundInspection = inspectPublicIp(env.OUTBOUND_PUBLIC_IP);
+  const outboundPublicIp: OutboundPublicIpState = outboundInspection.ok ? "configured" : outboundInspection.reason;
   const inngestServeFailClosed = resolveInngestServeMode(env) === "fail-closed";
   const trustedProxyHops = parseTrustedProxyHops(env as NodeJS.ProcessEnv);
 
@@ -76,6 +82,16 @@ export function evaluateRuntimeReadiness(
   if (production && isLiveBroadcastShutdownEnvActive(env)) {
     liveDay0Warnings.push(
       "LIVE_BROADCAST_SHUTDOWN — ürün 503; Inngest serve/send ve PayTR bildirim fail-closed. Süreç bloğu değil (deploy açılır).",
+    );
+  }
+  if (production && services.payments === "unconfigured") {
+    liveDay0Warnings.push(
+      "PAYTR_MERCHANT_ID + PAYTR_MERCHANT_KEY + PAYTR_MERCHANT_SALT eksik — tahsilat ve yenileme blocked_config; süreç bloğu değildir.",
+    );
+  }
+  if (production && outboundPublicIp !== "configured") {
+    liveDay0Warnings.push(
+      `OUTBOUND_PUBLIC_IP eksik veya genel adres değil (${outboundPublicIp}) — yenileme çekimi blocked_config; süreç bloğu değildir.`,
     );
   }
   if (production && smtp === "unconfigured") {
@@ -100,6 +116,7 @@ export function evaluateRuntimeReadiness(
     supabaseAuth: services.supabaseAuth,
     inngest: services.inngest,
     payments: services.payments,
+    outboundPublicIp,
     smtp,
     devlabsPepper,
     jwtHs256Fallback,
@@ -123,6 +140,7 @@ export function formatRuntimeReadiness(report: RuntimeReadinessReport): string {
     `supabaseAuth=${report.supabaseAuth}`,
     `inngest=${report.inngest} serveFailClosed=${report.inngestServeFailClosed ? "evet" : "hayır"}`,
     `payments=${report.payments} (unconfigured ≠ süreç down; tahsilat kapalı)`,
+    `outboundPublicIp=${report.outboundPublicIp} (eksik/geçersiz uyarıdır; deploy bloğu yok)`,
     `examSitting=${report.examSitting} (dedicated boşsa JWT derive fallback; ikisi de yoksa sınav 503; health 503 değildir)`,
     `smtp=${report.smtp} (boşsa nakit durmaz; gün 0 akademi makbuzu SMTP skipped; deliverAcademyReceiptMail/deliverCitizenNoticeMail → skipped)`,
     `trustedProxyHops=${report.trustedProxyHops} (CF+Vercel canlı reçete=${CLOUDFLARE_VERCEL_TRUSTED_PROXY_HOPS}; kod boş varsayılan=1)`,

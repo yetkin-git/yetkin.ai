@@ -54,6 +54,7 @@ function row(over: Record<string, unknown> = {}) {
     currentPeriodEnd: new Date("2026-12-31T12:00:00.000Z"),
     cancelAtPeriodEnd: false,
     autoRenewalAccepted: true,
+    autoRenewalConsentAt: new Date("2026-11-01T10:00:00.000Z"),
     paytrUtoken: "utok-1",
     paytrCtoken: "ctok-1",
     ...over,
@@ -96,6 +97,7 @@ describe("Commerce abonelik hatırlatma penceresi", () => {
   it("onay, iki kart jetonu ve pozitif tutar birlikte yoksa çekim vaadi üretmez", () => {
     expect(commerceSubscriptionReminderKind(row())).toBe("renewal_charge");
     expect(commerceSubscriptionReminderKind(row({ autoRenewalAccepted: false }))).toBe("access_end");
+    expect(commerceSubscriptionReminderKind(row({ autoRenewalConsentAt: null }))).toBe("access_end");
     expect(commerceSubscriptionReminderKind(row({ paytrCtoken: null }))).toBe("access_end");
     expect(commerceSubscriptionReminderKind(row({ paytrUtoken: " " }))).toBe("access_end");
     expect(commerceSubscriptionReminderKind(row({ listPriceMinor: 0 }))).toBe("access_end");

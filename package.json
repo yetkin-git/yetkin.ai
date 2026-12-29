@@ -129,6 +129,7 @@
     "@yetkin/junior-content": "*",
     "@yetkin/junior-graphic": "*",
     "@yetkin/kernel": "*",
+    "google-auth-library": "^11.4.1",
     "inngest": "^4.11.0",
     "jose": "^6.2.9",
     "lucide-react": "^1.88.0",

@@ -426,11 +426,16 @@ function fingerprint(config: Ga4Config): string {
 
 async function createSdkPort(credentials: ServiceAccountCredentials): Promise<Ga4DataPort> {
   const { BetaAnalyticsDataClient } = await import("@google-analytics/data");
-  const client = new BetaAnalyticsDataClient({
+  const { GoogleAuth } = await import("google-auth-library");
+  const auth = new GoogleAuth({
     credentials: {
       client_email: credentials.client_email,
       private_key: credentials.private_key,
     },
+    scopes: ["https://www.googleapis.com/auth/analytics.readonly"],
+  });
+  const client = new BetaAnalyticsDataClient({
+    auth,
     fallback: true,
   });
   return {

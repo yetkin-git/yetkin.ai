@@ -37,6 +37,9 @@ export function grantReservationExpired(createdAt: Date, now: Date): boolean {
 export async function expireStaleReservations(
   now: Date = new Date(),
 ): Promise<{ expired: number }> {
+  if (!process.env.DATABASE_URL?.trim()) {
+    return { expired: 0 };
+  }
   const cutoff = new Date(now.getTime() - GRANT_DOSSIER_RESERVATION_TTL_MS);
   const result = await getPrisma().paidCommandReservation.updateMany({
     where: {

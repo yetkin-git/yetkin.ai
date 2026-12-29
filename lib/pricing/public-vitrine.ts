@@ -37,7 +37,7 @@ import {
   PUBLIC_KURUMSAL_QUOTE_LABEL,
   type PriceHonesty,
 } from "@/lib/pricing/showcase-price";
-import { loadKurumsalOfferPrices } from "@/lib/sales/kurumsal-offers";
+import { loadKurumsalOfferPricesUncached } from "@/lib/sales/kurumsal-offers";
 import {
   HOSTED_SITE_PERIOD_DAYS,
   HOSTED_SITE_PLANS,
@@ -195,7 +195,7 @@ async function loadPublicPricingVitrineUncached(): Promise<PublicPricingVitrine>
     catalog.findActiveEntry("tezgah", "hosted-basit"),
     catalog.findActiveEntry("tezgah", "hosted-standart"),
     catalog.findActiveEntry("tezgah", "hosted-kurumsal"),
-    loadKurumsalOfferPrices(),
+    loadKurumsalOfferPricesUncached(),
   ]);
   const hostedEntries = {
     basit: hostedBasit,

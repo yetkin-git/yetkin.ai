@@ -255,12 +255,29 @@ describe("e-ticaret abonelik yaşam döngüsü", () => {
         listPriceMinor: 9_900,
         expiresAt: ended,
         currentPeriodEnd: ended,
+        autoRenewalAccepted: true,
+        autoRenewalConsentAt: new Date("2026-10-01T10:00:00Z"),
         paytrUtoken: "u",
         paytrCtoken: "c",
       },
       NOW,
     );
     expect(due).toEqual({ kind: "charge", amountMinor: 9_900 });
+    expect(
+      decideCommerceRenewal(
+        {
+          status: "TRIALING",
+          listPriceMinor: 9_900,
+          expiresAt: ended,
+          currentPeriodEnd: ended,
+          autoRenewalAccepted: true,
+          autoRenewalConsentAt: null,
+          paytrUtoken: "u",
+          paytrCtoken: "c",
+        },
+        NOW,
+      ),
+    ).toEqual({ kind: "cancel", reason: "auto_renewal_consent_missing" });
     const failed = applyCommerceRenewalResult(
       {
         status: "TRIALING",
@@ -282,6 +299,8 @@ describe("e-ticaret abonelik yaşam döngüsü", () => {
           listPriceMinor: 9_900,
           expiresAt: ended,
           currentPeriodEnd: ended,
+          autoRenewalAccepted: true,
+          autoRenewalConsentAt: new Date("2026-10-01T10:00:00Z"),
           paytrUtoken: "u",
           paytrCtoken: "c",
           dunningAttempts: 1,

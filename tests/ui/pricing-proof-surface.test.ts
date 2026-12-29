@@ -175,7 +175,9 @@ describe("fiyatlandırma karşılaştırma matrisi", () => {
     expect(vitrine).toContain("ilan hakkın aynı gün açılır");
     expect(vitrine).toContain("grantAgency");
     expect(vitrine).toContain("readHibeCatalogAmount");
-    expect(vitrine).toContain("loadKurumsalOfferPrices");
+    expect(vitrine).toContain("loadKurumsalOfferPricesUncached");
+    expect(vitrine).not.toContain("loadKurumsalOfferPrices()");
+    expect(readSrc("lib/sales/kurumsal-offers.ts")).toContain("export async function loadKurumsalOfferPricesUncached");
     expect(vitrine).not.toContain("Ajans lisansı: 10 mağaza");
     expect(vitrine).not.toContain("Talebinizi");
     expect(vitrine).not.toContain("self-servis talep");
@@ -261,7 +263,14 @@ describe("fiyatlandırma karşılaştırma matrisi", () => {
     expect(badges).not.toContain("Kredi kartı gerekmeden ücretsiz deneme");
     expect(badges).not.toContain("Anında fatura");
     const pricing = readSrc("app/(public)/fiyatlandirma/page.tsx");
-    expect(pricing).toContain("Kurumsal e-Arşiv fatura");
+    const kurumsal = readSrc("app/(public)/kurumsal/page.tsx");
+    const trustList = readSrc("components/pricing/trust-badge-list.tsx");
+    expect(pricing).toContain("<TrustBadgeList />");
+    expect(kurumsal).toContain("<TrustBadgeList />");
+    expect(pricing).not.toContain("const TRUST_BADGES");
+    expect(kurumsal).not.toContain("const TRUST_BADGES");
+    expect(trustList).toContain("HOME_TRUST_BADGES");
+    expect(trustList).toContain("{badge.hint}");
     expect(pricing).not.toContain("Fatura tahsilatta kesilir");
     expect(pricing).toContain("sticky left-0 z-10");
     expect(pricing).toContain("border-r border-[var(--border)]");

@@ -7,7 +7,10 @@ import {
   SITEMAP_STATIC_PATHS,
   sitemapRoutePolicy,
 } from "@/lib/copy/seo";
-import { readSitemapLastModified } from "@/lib/copy/sitemap-lastmod";
+import {
+  readPublicArticleCopyLastModified,
+  readSitemapLastModified,
+} from "@/lib/copy/sitemap-lastmod";
 import { loadTalentDirectoryListed } from "@/lib/career/talent-directory-load";
 import { TALENT_DIRECTORY_PATH } from "@/lib/career/talent-directory";
 import { listPublicStorefrontSlugs } from "@/lib/commerce/storefront-sitemap";
@@ -88,9 +91,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const storefrontEntries = await storefrontSitemapEntries(lastModified);
     const kurumsalEntries = await kurumsalJobSitemapEntries(lastModified);
     const talentEntries = await talentDirectorySitemapEntries(lastModified);
+    const glossaryLastModified = readPublicArticleCopyLastModified("glossary");
+    const guideLastModified = readPublicArticleCopyLastModified("guides");
     const editorialEntries = [
-      ...GLOSSARY_TERMS.map((term) => sitemapEntry(glossaryPath(term.slug), lastModified)),
-      ...PUBLIC_GUIDES.map((guide) => sitemapEntry(guidePath(guide.slug), lastModified)),
+      ...GLOSSARY_TERMS.map((term) => sitemapEntry(glossaryPath(term.slug), glossaryLastModified)),
+      ...PUBLIC_GUIDES.map((guide) => sitemapEntry(guidePath(guide.slug), guideLastModified)),
     ];
     const seen = new Set<string>();
     const merged: MetadataRoute.Sitemap = [];

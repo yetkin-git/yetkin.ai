@@ -37,6 +37,7 @@ import { publishAppliedTrendyolStock } from "@/lib/commerce/trendyol-publish";
 import { commerceFail, type CommerceResult } from "@/lib/commerce/types";
 import { getPrisma } from "@/lib/kernel/db";
 import { emitCitizenNotice } from "@/lib/kernel/notice/emit";
+import { isNoticeMailConfigured } from "@/lib/kernel/notice/mail";
 import { logEvent } from "@/lib/kernel/observability/log";
 
 export { istanbulDayKey } from "@/lib/commerce/day-key";
@@ -1132,7 +1133,12 @@ function sendBriefNotice(input: {
  * Taslak mağaza da (yeni satıcı varsayılanı `DRAFT`) taranır: kart yoksa özet
  * de e-posta da yazılmaz, boş bildirim gönderilmez.
  */
-export async function runCommerceDailyBriefScan(): Promise<{ stores: number; created: number; mailed: number }> {
+export async function runCommerceDailyBriefScan(): Promise<{
+  stores: number;
+  created: number;
+  mailed: number;
+  skipped: number;
+}> {
   const stores = await getPrisma().commerceStore.findMany({
     where: { status: { in: ["ACTIVE", "DRAFT"] } },
     select: { id: true, ownerUserId: true, name: true },
@@ -1140,6 +1146,8 @@ export async function runCommerceDailyBriefScan(): Promise<{ stores: number; cre
   });
   let created = 0;
   let mailed = 0;
+  let skipped = 0;
+  const smtpConfigured = isNoticeMailConfigured();
   for (const store of stores) {
     const dayKey = istanbulDayKey();
     const exists = await getPrisma().commerceDailyBrief.findUnique({
@@ -1167,6 +1175,18 @@ export async function runCommerceDailyBriefScan(): Promise<{ stores: number; cre
       summaryText: brief.summaryText ?? summaryOf(payload),
     });
     mailed += 1;
+    if (!smtpConfigured) {
+      skipped += 1;
+    }
   }
-  return { stores: stores.length, created, mailed };
+  if (skipped > 0) {
+    logEvent({
+      level: "warn",
+      event: "commerce.daily_brief.scan",
+      reason: "smtp_unconfigured",
+      action: "mail_skipped",
+      applied: false,
+    });
+  }
+  return { stores: stores.length, created, mailed, skipped };
 }

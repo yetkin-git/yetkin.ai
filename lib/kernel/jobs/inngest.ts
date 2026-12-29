@@ -659,6 +659,9 @@ export const commerceSubscriptionRenewal = inngest.createFunction(
   },
   async ({ step }) => {
     return step.run("renew-commerce-subscriptions", async () => {
+      if (!process.env.DATABASE_URL?.trim()) {
+        return { scanned: 0, charged: 0, pastDue: 0, canceled: 0, blockedConfig: 0 };
+      }
       const { runCommerceSubscriptionRenewalScan } = await import("@/lib/commerce/subscription-renewal");
       return runCommerceSubscriptionRenewalScan();
     });
@@ -724,6 +727,9 @@ export const commerceDailyBrief = inngest.createFunction(
   },
   async ({ step }) => {
     return step.run("build-commerce-daily-briefs", async () => {
+      if (!process.env.DATABASE_URL?.trim()) {
+        return { stores: 0, created: 0, mailed: 0, skipped: 0 };
+      }
       const { runCommerceDailyBriefScan } = await import("@/lib/commerce/daily-brief");
       return runCommerceDailyBriefScan();
     });
