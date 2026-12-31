@@ -21,7 +21,7 @@ export { COMMERCE_PLAN_UNITS, type CommercePlanUnit } from "@/lib/commerce/plan-
 /**
  * Varsayılan katalog birimi.
  *
- * H1 tedavisi: plansız açılan lisans ekranı sessizce Büyüme'ye (3.990 TL)
+ * H1 tedavisi: plansız açılan lisans ekranı sessizce Büyüme'ye (3.490 TL)
  * kilitlenmesin. Ekran **üç paketi** karşılaştırmalı gösterir; hiçbir paket
  * varsayılan olarak "seçilmiş" sayılmaz. Bu sabit yalnız tutar okumasında
  * (katalog önizlemesi, eski istemci gövdesi) kullanılan **en ucuz** kademedir.

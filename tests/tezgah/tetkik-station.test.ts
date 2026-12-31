@@ -378,7 +378,7 @@ describe("tetkik istasyonu — snippet, SEO, PDF, handoff, TTL, misafir hash", (
     expect(publicHash).toContain("Kendi Siteni Ücretsiz Analiz Et");
     expect(publicHash).toContain('href={"/e-ticaret#eticaret-planlar" as Route}');
     expect(publicHash).toContain("data-tetkik-commerce-bridge");
-    expect(publicHash).toContain("Planını seç, 30 gün dene");
+    expect(publicHash).toContain("Planını seç");
     expect(publicHash).toContain("data-tetkik-public-tech-seo");
     expect(publicHash).not.toContain("/career/vitrin");
   });

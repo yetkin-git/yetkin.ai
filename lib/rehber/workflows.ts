@@ -16,7 +16,6 @@ import type { Route } from "next";
 import {
   TRIAL_HONESTY_LINE,
   TRIAL_INPUT_LINE,
-  TRIAL_VERIFY_AMOUNT_LABEL as TRIAL_VERIFY_AMOUNT_LABEL_SSOT,
 } from "@/lib/pricing/trial-copy";
 import { formatMinorCompact } from "@/lib/kernel/money/format";
 import { buildCitizenRegisterHref } from "@/lib/kernel/auth/redirects";
@@ -72,12 +71,6 @@ export type WorkflowModule = {
 };
 
 /**
- * Sembolik kart doğrulama bedeli — tek SSOT `lib/pricing/trial-copy.ts`.
- * Bu dosya tutar hesaplamaz, yalnız SSOT etiketini yeniden dışa açar.
- */
-export const TRIAL_VERIFY_AMOUNT_LABEL = TRIAL_VERIFY_AMOUNT_LABEL_SSOT;
-
-/**
  * Deneme sonrası yenileme etiketi katalogdan okunur; satır yoksa `null`.
  * Bu dosya tutar uydurmaz.
  */
@@ -128,22 +121,22 @@ export const WORKFLOW_MODULES: readonly WorkflowModule[] = [
       "Ürün fiyatı kayıtlı, kanal seçili mağazaya bağlı, sipariş ile kargo aynı listede, dönem kârı panelde.",
     invite: {
       headline:
-        "Bu kadar basit. Ortalama 15 dakikada mağazanı bağlarsın — hesabını ücretsiz aç, 30 gün boyunca tam paneli dene.",
-      cta: "Ücretsiz Hesabını Aç ve 30 Gün Dene",
+        "Bu kadar basit. Ortalama 15 dakikada mağazanı bağlarsın — hesabını ücretsiz aç, ilk ay tanışma fiyatıyla paneli kullan.",
+      cta: "Ücretsiz Hesabını Aç",
     },
     steps: [
       {
         order: 1,
-        title: "30 gün ücretsiz denemeyi başlat",
+        title: "İlk ay tanışma fiyatıyla başlat",
         duration: "≈ 3 dk",
         input: TRIAL_INPUT_LINE,
         output:
-          "Tüm pazaryeri panelin 30 gün boyunca tam yetkiyle açılır. Memnun kalmazsan tek tıkla iptal edersin; iptal etmezsen 30 gün sonunda aylık aboneliğin devam eder. Aynı sayfada Ürün & Stok Havuzu'na hedef satış fiyatıyla ürün yazarsın.",
+          "Seçtiğin planın paneli ilk ay boyunca tam yetkiyle açılır. Memnun kalmazsan tek tıkla iptal edersin; iptal etmezsen ikinci aydan itibaren liste fiyatıyla devam eder. Aynı sayfada Ürün & Stok Havuzu'na hedef satış fiyatıyla ürün yazarsın.",
         tip: TRIAL_HONESTY_LINE,
         samplePreview:
-          "Üye olduğunda karşına çıkacak ekran: lisans şeridinde «30 Gün Ücretsiz Başlat» ve deneme açıkken «30 gün ücretsiz deneme aktif · kalan 30 gün». Ürün satırında Düzenle bağlantısı vardır.",
+          "Üye olduğunda karşına çıkacak ekran: lisans şeridinde plan seçimi ve ilk ay tanışma tutarı; ödeme onayından önce sonraki ayın liste fiyatı da görünür. Ürün satırında Düzenle bağlantısı vardır.",
         href: "/panel/e-ticaret?sekme=havuz",
-        cta: "Denemeyi başlat",
+        cta: "İlk ay tanışma fiyatını gör",
       },
       {
         order: 2,

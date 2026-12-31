@@ -19,7 +19,7 @@ test.describe("Faz 2 P1-01 — ana sayfa ilk ekran eylemleri", () => {
       await page.goto("/");
       await dismissCookieBanner(page);
 
-      const primary = page.getByRole("link", { name: "Planını seç, 30 gün dene" });
+      const primary = page.getByRole("link", { name: "Planını seç" });
       await expect(primary).toBeVisible();
       await expect(primary).toHaveAttribute("href", "/e-ticaret#eticaret-planlar");
       await primary.click();
@@ -39,7 +39,7 @@ test.describe("Faz 2 P1-01 — ana sayfa ilk ekran eylemleri", () => {
 
 test.describe("Faz 2 P1-02 — seçili plan sürekliliği ve çapa", () => {
   for (const plan of ["starter", "growth", "scale"] as const) {
-    test(`${plan} kartı vurgulanır ve kayıt next yolu planı korur`, async ({ page }) => {
+    test(`${plan} kartı vurgulanır ve giriş next yolu planı korur`, async ({ page }) => {
       await page.goto(`/e-ticaret?plan=${plan}`);
       await dismissCookieBanner(page);
       const card = page.locator(`#commerce-${plan}`);
@@ -47,10 +47,15 @@ test.describe("Faz 2 P1-02 — seçili plan sürekliliği ve çapa", () => {
       await expect(card.getByText("Seçili plan", { exact: true })).toBeVisible();
       await expect(page.getByText("Seçili plan", { exact: true })).toHaveCount(1);
 
-      const cta = card.getByRole("link", { name: /30 Gün Ücretsiz Başlat/u });
+      const ctaName = plan === "starter"
+        ? /Başlangıç Planını Başlat/u
+        : plan === "growth"
+          ? /Büyüme Planını Başlat/u
+          : /Kurumsal Planı Başlat/u;
+      const cta = card.getByRole("link", { name: ctaName });
       await expect(cta).toBeVisible();
       await cta.click();
-      await expect(page).toHaveURL(/\/register\?next=/u);
+      await expect(page).toHaveURL(/\/login\?next=/u);
       expect(new URL(page.url()).searchParams.get("next")).toBe(`/panel/e-ticaret?plan=${plan}`);
     });
   }

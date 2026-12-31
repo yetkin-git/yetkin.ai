@@ -14,6 +14,7 @@ import {
   SOCIAL_PLATFORM_LABELS,
   SOCIAL_PLATFORMS,
   SOCIAL_POST_STATUSES,
+  socialExternalPostUrl,
   type SocialBoardView,
   type SocialConnectionCard,
   type SocialModule,
@@ -454,6 +455,15 @@ export function AdminSocialDesk({
             </div>
           </Card>
         ))}
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <a
+          href="/admin/social?verify=1"
+          className="inline-flex items-center rounded-full border border-[var(--border)] px-3 py-1.5 text-sm font-semibold text-[var(--foreground)] transition hover:bg-[var(--surface-strong)]"
+        >
+          {copy.verifyConnections}
+        </a>
+        <span className="text-xs text-[var(--muted)]">{copy.verifyConnectionsHint}</span>
       </div>
       <Card eyebrow={copy.autonomyEyebrow} title={copy.autonomyTitle} dense>
         <div className="flex flex-wrap items-center gap-3">
@@ -1179,7 +1189,19 @@ function DraftRow({
       ) : null}
       {row.externalPostId ? (
         <p className="text-xs text-[var(--muted)]">
-          {copy.externalId}: {row.externalPostId}
+          {copy.externalId}:{" "}
+          {socialExternalPostUrl(row.platform, row.externalPostId) ? (
+            <a
+              className="underline decoration-dotted underline-offset-2"
+              href={socialExternalPostUrl(row.platform, row.externalPostId) ?? undefined}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {row.externalPostId}
+            </a>
+          ) : (
+            row.externalPostId
+          )}
         </p>
       ) : null}
       {row.scheduledAt ? (

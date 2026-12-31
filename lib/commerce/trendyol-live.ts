@@ -18,6 +18,9 @@ export function liveCommerceOutgoingLicense(): CommerceOutgoingLicense {
       const row = await subscriptions.findByStoreId(storeId);
       return commerceLicenseActive(row, now);
     },
+    async subscriptionStatus(storeId) {
+      return (await subscriptions.findByStoreId(storeId))?.status ?? null;
+    },
   };
 }
 

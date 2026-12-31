@@ -1,69 +1,71 @@
 /**
- * E-Ticaret 30 gün denemesi — tek doğruluk kaynağı (B-05).
+ * E-Ticaret ilk ay tanışma fiyatı — tek doğruluk kaynağı.
  *
- * Aynı teklif dört yüzeyde dört farklı tonda yazılıyordu: vitrin kartı, lisans
- * ekranı, fiyat sayfası ve rehber. Dürüstlük iddiası olan bir üründe tutarsız
- * cümle, "hangisi doğru" tereddüdü üretir — özellikle 1.490 TL/ay otomatik
- * yenileme varken bu tereddüt pahalıdır.
- *
- * Kural:
- * - Tutar burada **uydurulmaz**. Doğrulama bedeli `COMMERCE_TRIAL_VERIFY_MINOR`
- *   sabitinden, yenileme tutarı canlı katalog satırından gelir.
- * - Dil sözleşmesi **sen** aksıdır (`verify:sen-axis` bu dosyayı da tarar).
- * - "1 TL" yalnız buradaki `verifyLabel` üzerinden basılır; elle yazılmaz.
+ * Aynı teklif vitrin kartı, lisans ekranı, fiyat sayfası ve rehberde farklı
+ * yazılmaz. Tutar burada uydurulmaz: ilk ay tutarı `commerceIntroAmountMinor`
+ * ile tam aylık katalog/list tutarından, yenileme tutarı canlı katalog
+ * satırından okunur. Dil sözleşmesi **sen** aksıdır.
  */
 
-import { COMMERCE_PLANS } from "@/lib/commerce/plan-gates";
-import { COMMERCE_TRIAL_VERIFY_MINOR } from "@/lib/commerce/subscription-lifecycle";
+import {
+  commerceIntroAmountMinor,
+  commerceIntroDiscountPercent,
+} from "@/lib/commerce/intro-pricing";
+import type { CommercePlanUnit } from "@/lib/commerce/plan-gates";
 import { SETTLEMENT_CURRENCY } from "@/lib/kernel/money/currency";
-import { formatMinor, formatMinorCompact } from "@/lib/kernel/money/format";
+import { formatMinorCompact } from "@/lib/kernel/money/format";
 
-/** Deneme süresi. Tek yerde: 30 gün. */
+/** İlk dönem süresi. Tek yerde: 30 gün. */
 export const TRIAL_PERIOD_DAYS = 30;
 
-/** Bugün çekilen sembolik kart doğrulama bedeli (1,00 TL). Katalog fiyatı değildir. */
-export const TRIAL_VERIFY_AMOUNT_LABEL = formatMinor(COMMERCE_TRIAL_VERIFY_MINOR, "TRY");
-
-/** @deprecated Yeni kod `TRIAL_VERIFY_AMOUNT_LABEL` okur. Geriye dönük ad. */
-export const TRIAL_VERIFY_LABEL = TRIAL_VERIFY_AMOUNT_LABEL;
+/** Faz 2B-2.1 üst notu — tüm kamu yüzeyleri aynı cümleyi okur. */
+export const TRIAL_INTRO_NOTE =
+  "İşletme başına tek seferlik ilk ay tanışma fiyatı: Başlangıç ve Büyüme'de %90, Kurumsal'da %50 indirim; sonraki aylar liste fiyatından yenilenir." as const;
 
 /** Vitrin rozeti — kart üstü tek satır. */
-export const TRIAL_BADGE = `İlk ${TRIAL_PERIOD_DAYS} Gün Ücretsiz` as const;
+export const TRIAL_BADGE = "İlk Ay Tanışma Fiyatı" as const;
 
 /** Kart başlığı. */
-export const TRIAL_TITLE = `${TRIAL_PERIOD_DAYS} gün ücretsiz deneme` as const;
+export const TRIAL_TITLE = "İlk ay tanışma fiyatı" as const;
 
-/**
- * Tek cümlelik vaat. Bugün ne çekilir, dönem içinde ne çekilmez.
- * "sen" aksı: "sen" / "dene" / "iptal et".
- */
+/** Tek cümlelik vaat. */
 export const TRIAL_HEADLINE =
-  `İlk ${TRIAL_PERIOD_DAYS} gün ücretsiz (${TRIAL_VERIFY_LABEL} sembolik kart doğrulama)` as const;
+  "İlk ay tanışma fiyatıyla başla; ikinci aydan itibaren liste fiyatıyla yenilenir" as const;
 
-/** Bugün çekilen tutarın açıklaması. */
+/** Uygun kullanıcı için bugün çekilen tutarın açıklaması. */
 export const TRIAL_VERIFY_LINE =
-  `Bugün yalnız ${TRIAL_VERIFY_LABEL} kart doğrulama bedeli tahsil edilir; ${TRIAL_PERIOD_DAYS} gün boyunca aylık ücret alınmaz.` as const;
+  "Bugün seçtiğin planın ilk ay tanışma tutarı tahsil edilir; ikinci aydan itibaren yenileme liste fiyatından yapılır." as const;
 
 /** Rehber adımının "girdi" satırı — aynı vaat, form doldurma dilinde. */
 export const TRIAL_INPUT_LINE =
-  `Kart doğrulaması için sadece ${TRIAL_VERIFY_LABEL} çekilir; ${TRIAL_PERIOD_DAYS} gün boyunca başka hiçbir ücret alınmaz.` as const;
+  "Ödeme onayından önce bugün çekilecek ilk ay tanışma tutarı ve ikinci aydan itibaren geçerli liste fiyatı görünür." as const;
 
 /** Lisans ekranındaki kısa etiket. */
-export const TRIAL_VERIFY_FIELD_LABEL = "Bugün çekilecek tutar (kart doğrulama)" as const;
+export const TRIAL_VERIFY_FIELD_LABEL = "Bugün çekilecek tutar" as const;
 
 /** Yenileme alanı etiketi. */
-export const TRIAL_RENEWAL_FIELD_LABEL = `${TRIAL_PERIOD_DAYS} gün sonra aylık yenileme` as const;
+export const TRIAL_RENEWAL_FIELD_LABEL = "2. aydan itibaren aylık yenileme" as const;
+
+/** Plan ve liste tutarından dinamik ilk ay etiketi (`₺149` gibi). */
+export function commerceIntroAmountLabel(unit: CommercePlanUnit, listPriceMinor: number): string {
+  return formatMinorCompact(commerceIntroAmountMinor(unit, listPriceMinor), SETTLEMENT_CURRENCY);
+}
+
+/** Plan kartındaki indirim rozeti (`%90 ilk ay` / `%50 ilk ay`). */
+export function commerceIntroDiscountLabel(unit: CommercePlanUnit): string {
+  return `%${commerceIntroDiscountPercent(unit)} ilk ay`;
+}
 
 /**
- * Yenileme cümlesi. Tutar katalog satırından okunur; satır yoksa `null` döner ve
- * hiçbir yüzey yenileme tutarı basmaz.
+ * Yenileme cümlesi. Geçerli liste/katalog tutarı verilirse basılır; tutar yoksa
+ * `null` döner ve hiçbir yüzey yenileme tutarı uyduramaz.
  */
 export function trialRenewalLine(catalogAmountMinor: number | null | undefined): string | null {
   if (catalogAmountMinor == null || !Number.isInteger(catalogAmountMinor) || catalogAmountMinor <= 0) {
     return null;
   }
   const amount = formatMinorCompact(catalogAmountMinor, SETTLEMENT_CURRENCY);
-  return `${TRIAL_PERIOD_DAYS} gün sonra ${amount} / Ay otomatik yenilenir`;
+  return `Sonraki aylar ${amount} / ay`;
 }
 
 /** İptal cümlesi. Tek tıkla, dönem sonunda; erken iptal cezası yok. */
@@ -71,63 +73,43 @@ export const TRIAL_CANCEL_LINE =
   "Dönem sonu iptali tek tıkla mağaza panelinden yapılır; erken iptal cezası yok." as const;
 
 /**
- * Dürüstlük cümlesi. Doğrulama bedelinin bakiye olmadığını, iade taahhüdü
- * olmadığını ve denemenin kimlik başına bir kez açıldığını söyler.
- * (Rehber adımının `tip` satırı bu cümleyi taşır.)
+ * Dürüstlük cümlesi. İlk ay ödemesinin kart doğrulama ücreti değil hizmet
+ * bedeli olduğunu ve hakkın kimlik başına bir kez açıldığını söyler.
  */
 export const TRIAL_HONESTY_LINE =
-  `${TRIAL_VERIFY_LABEL} kart doğrulama bedelidir. Deneme, vergi kimliği (VKN veya TCKN) başına bir kez açılır. İptal dönem sonunda işler.` as const;
+  "İlk ay tanışma tutarı lisansın ilk ay hizmet bedelidir; kart doğrulama için ayrıca ücret alınmaz. Hak vergi kimliği (VKN veya TCKN) başına bir kez açılır. İptal dönem sonunda işler." as const;
 
-/**
- * Fiyat sayfasının "Dürüstlük notu" paragrafı. Aynı vaadi bir bütün paragraf
- * olarak anlatır; VKN/TCKN hane sayısı gibi ayrıntı rehber adımında kalır.
- *
- * Sadeleştirme turu: bu paragraf artık **fiyat sayfasında basılmaz**; metin
- * `/legal/mesafeli-satis` ve `/legal/kullanim` sözleşmesine taşındı. Kamu
- * kartında tek satır `TRIAL_CARD_MICRO` durur. Sabit silinmedi: sözleşme hedefi
- * ve rehber adımı aynı cümleyi okumaya devam eder.
- */
+/** Hukuk ve rehberin okuyacağı bütün paragraf. */
 export const TRIAL_HONESTY_NOTE =
-  `E-Ticaret lisansında ilk ${TRIAL_PERIOD_DAYS} gün ücretsizdir. Bu dönemde yalnız ${TRIAL_VERIFY_LABEL} kart doğrulama bedeli tahsil edilir. Deneme, vergi kimliği (VKN veya TCKN) başına bir kez açılır. Deneme bitince aylık yenileme güncel fiyat listesinden başlar. Dönem sonu iptali mağaza panelindedir.` as const;
+  `E-Ticaret lisansında ilk ay tanışma fiyatı işletme başına bir kez açılır. Bu tutar ilk ay hizmet bedelidir; kart doğrulama için ayrıca ücret alınmaz. Hak vergi kimliği (VKN veya TCKN) başına bir kez kullanılır. İkinci aydan itibaren aylık yenileme güncel fiyat listesinden başlar. Dönem sonu iptali mağaza panelindedir.` as const;
 
-/**
- * Kart altı tek satır mikro-metin (Sadeleştirme turu).
- *
- * Fiyat sayfasındaki 563 karakterlik "Dürüstlük notu" kutusunun yerini alır.
- * Satın alma anında görülmesi gereken dört mali gerçeği taşır; hukuki ayrıntı
- * (deneme kimlik başına bir kez, iade taahhüdü yok, cayma istisnası) sözleşmede
- * (`/legal/mesafeli-satis`) durur. Yeni cümle eklemek yerine bu sabiti düzenle.
- */
+/** Kart altı tek satır mikro-metin. */
 export const TRIAL_CARD_MICRO =
-  `KDV dahil · Fatura tahsilatta · İlk ${TRIAL_PERIOD_DAYS} gün ${TRIAL_VERIFY_AMOUNT_LABEL.replace(",00", "")} doğrulama (TCKN veya VKN gerekir) · Tek tıkla iptal` as const;
+  "KDV dahil · Fatura tahsilatta · TCKN/VKN ile tek ilk ay hakkı · Sonraki aylar liste fiyatı · Tek tıkla iptal" as const;
 
-/**
- * Aylık plan kartındaki tek satırlık deneme notu. Kart başına bir kez basılır:
- * deneme süresi, doğrulama bedeli ve iptal. Yenileme tutarı kartın fiyat satırıdır;
- * "otomatik yenilenir" cümlesi (`trialRenewalLine`) kartta ayrıca tekrarlanmaz.
- */
+/** Aylık plan kartındaki tek satırlık ilk ay notu. */
 export const TRIAL_PLAN_NOTE =
-  `İlk ${TRIAL_PERIOD_DAYS} gün ücretsiz · ${TRIAL_VERIFY_AMOUNT_LABEL.replace(",00", "")} kart doğrulama (TCKN/VKN) · tek tıkla iptal` as const;
+  "İlk ay tanışma fiyatı · sonraki aylar liste fiyatı · TCKN/VKN · tek tıkla iptal" as const;
 
 /** YetkinCV kartı altı tek satır: puanın nereden geldiğini söyler. */
 export const YETKINCV_SCORE_MICRO = "Puanı uygulamalı test belirler." as const;
 
-/** CTA metni. */
-export const TRIAL_CTA = `${TRIAL_PERIOD_DAYS} Gün Ücretsiz Başlat (${TRIAL_VERIFY_LABEL.replace(",00", "")} Doğrulama)` as const;
+/** Genel CTA metni. Plan bilinmiyorsa kullanılır. */
+export const TRIAL_CTA = "İlk Ay Tanışma Fiyatıyla Başlat" as const;
+
+/** Plan kartının ana eylemi. */
+export function commercePlanCheckoutCta(unit: CommercePlanUnit): string {
+  if (unit === "starter") {
+    return "Başlangıç Planını Başlat";
+  }
+  return unit === "growth" ? "Büyüme Planını Başlat" : "Kurumsal Planı Başlat";
+}
 
 /**
- * Deneme CTA'sının altındaki ücret satırı.
- * Doğrulama bedeli ve taban plan tutarı kod sabitinden okunur; cümle uydurulmaz.
- * Taban, en düşük açılış tutarıdır (`COMMERCE_PLANS`).
+ * Genel fiyat satırı. Tutar basılmaz; plan kartı kendi katalog tutarını gösterir.
  */
-export const TRIAL_RENEWAL_FLOOR_LINE = (() => {
-  const floorMinor = COMMERCE_PLANS.reduce(
-    (min, plan) => (plan.listPriceMinor < min ? plan.listPriceMinor : min),
-    COMMERCE_PLANS[0]?.listPriceMinor ?? 0,
-  );
-  const amount = formatMinorCompact(floorMinor, SETTLEMENT_CURRENCY);
-  return `İlk ${TRIAL_PERIOD_DAYS} gün ${TRIAL_VERIFY_AMOUNT_LABEL} kart doğrulaması, sonrasında ${amount}/aydan başlayan plan. Tek tıkla iptal.`;
-})();
+export const TRIAL_RENEWAL_FLOOR_LINE =
+  "İlk ay tanışma fiyatıyla başla; sonraki aylar seçtiğin planın liste fiyatından yenilenir. Tek tıkla iptal." as const;
 
 /** Tüm yüzeylerin okuyacağı paket. */
 export const TRIAL_COPY = {
@@ -135,6 +117,7 @@ export const TRIAL_COPY = {
   badge: TRIAL_BADGE,
   title: TRIAL_TITLE,
   headline: TRIAL_HEADLINE,
+  introNote: TRIAL_INTRO_NOTE,
   verifyLabel: TRIAL_VERIFY_LINE,
   verifyFieldLabel: TRIAL_VERIFY_FIELD_LABEL,
   renewalFieldLabel: TRIAL_RENEWAL_FIELD_LABEL,

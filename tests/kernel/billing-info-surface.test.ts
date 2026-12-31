@@ -102,7 +102,7 @@ describe("fatura künyesi checkout yüzeyi", () => {
   it("TCKN açıklaması varsayılanda ürün-nötr; Commerce zorunluluğu yalnız lisans kasasına verilir", () => {
     expect(CHECKOUT_BILLING_COPY.tcknHint).toBe("Bireysel faturada boş bırakılabilir.");
     expect(CHECKOUT_BILLING_COPY.tcknHint).not.toContain("E-Ticaret");
-    expect(CHECKOUT_BILLING_TCKN_COMMERCE_TRIAL_HINT).toContain("E-Ticaret ücretsiz denemesi");
+    expect(CHECKOUT_BILLING_TCKN_COMMERCE_TRIAL_HINT).toContain("E-Ticaret ilk ay tanışma fiyatı");
 
     const fields = readSrc("components/legal/checkout-billing-fields.tsx");
     const commerce = readSrc("components/commerce/license-checkout.tsx");

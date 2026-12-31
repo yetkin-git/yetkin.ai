@@ -94,11 +94,13 @@ const defaultMemory: Ga4Memory = {
 };
 
 let sdkPort: { fingerprint: string; port: Ga4DataPort } | null = null;
+let sdkPortPending: { fingerprint: string; promise: Promise<Ga4DataPort> } | null = null;
 
 export function clearGa4DataCache(): void {
   defaultMemory.cache.clear();
   defaultMemory.inflight.clear();
   sdkPort = null;
+  sdkPortPending = null;
 }
 
 export function createGa4ReadMemory(): Ga4Memory {
@@ -426,16 +428,14 @@ function fingerprint(config: Ga4Config): string {
 
 async function createSdkPort(credentials: ServiceAccountCredentials): Promise<Ga4DataPort> {
   const { BetaAnalyticsDataClient } = await import("@google-analytics/data");
-  const { GoogleAuth } = await import("google-auth-library");
-  const auth = new GoogleAuth({
-    credentials: {
-      client_email: credentials.client_email,
-      private_key: credentials.private_key,
-    },
+  const { JWT } = await import("google-auth-library");
+  const authClient = new JWT({
+    email: credentials.client_email,
+    key: credentials.private_key,
     scopes: ["https://www.googleapis.com/auth/analytics.readonly"],
   });
   const client = new BetaAnalyticsDataClient({
-    auth,
+    authClient,
     fallback: true,
   });
   return {
@@ -476,16 +476,31 @@ async function resolvePort(config: Ga4Config, injected: Ga4DataPort | undefined)
   if (injected) {
     return injected;
   }
-  try {
-    const id = fingerprint(config);
-    if (sdkPort?.fingerprint === id) {
-      return sdkPort.port;
+  const id = fingerprint(config);
+  if (sdkPort?.fingerprint === id) {
+    return sdkPort.port;
+  }
+  if (sdkPortPending?.fingerprint === id) {
+    try {
+      return await sdkPortPending.promise;
+    } catch {
+      return null;
     }
+  }
+  const promise = (async () => {
     const port = await createSdkPort(config.credentials);
     sdkPort = { fingerprint: id, port };
     return port;
+  })();
+  sdkPortPending = { fingerprint: id, promise };
+  try {
+    return await promise;
   } catch {
     return null;
+  } finally {
+    if (sdkPortPending?.fingerprint === id && sdkPortPending.promise === promise) {
+      sdkPortPending = null;
+    }
   }
 }
 

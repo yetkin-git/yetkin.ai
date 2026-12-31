@@ -22,6 +22,7 @@ import {
   SOCIAL_ORIGIN,
   type SocialDraft,
   type SocialModule,
+  type SocialPlatform,
 } from "@/lib/kernel/admin/social-desk";
 import {
   buildSpecialDayPromptBlock,
@@ -112,6 +113,48 @@ export function classifySocialLlmFailure(error: unknown): SocialLlmFailClass {
   return "provider-error";
 }
 
+/** Yalnız istenen platformların şablon satırları. */
+function filterDraftsByPlatforms(
+  drafts: readonly SocialDraft[],
+  platforms?: readonly SocialPlatform[],
+): SocialDraft[] {
+  if (!platforms || platforms.length === 0) {
+    return [...drafts];
+  }
+  return drafts.filter((draft) => platforms.includes(draft.platform));
+}
+
+/**
+ * Prompt'un platform bölümü. Yalnız istenen/açık platformlar yazılır: kapalı
+ * kanal için metin üretmek token israfıdır ve validasyonu gereksiz kırılganlaştırır.
+ */
+function platformPromptLines(
+  platforms: readonly SocialPlatform[],
+  metaTone: "kobi" | "warm" = "kobi",
+): string {
+  const lines: string[] = [];
+  if (platforms.includes("LINKEDIN")) {
+    lines.push("LinkedIn profesyonel B2B.");
+  }
+  if (platforms.includes("INSTAGRAM") || platforms.includes("FACEBOOK")) {
+    lines.push(
+      metaTone === "warm"
+        ? "Instagram ve Facebook sıcak ve kısa."
+        : "Instagram ve Facebook KOBİ ve esnaf dili.",
+    );
+  }
+  if (platforms.includes("X")) {
+    lines.push(
+      "X en fazla 3 tweet, tweetler \\n---\\n ile ayrılır, her tweet 280 karakteri geçmez.",
+    );
+  }
+  return lines.join(" ");
+}
+
+function platformJsonShape(platforms: readonly SocialPlatform[]): string {
+  return `{"posts":[{"platform":"${platforms.join("|")}","title":"","body":"","imagePrompt":""}]}`;
+}
+
 export async function generateSocialPackage(input: {
   module: SocialModule;
   userId: string;
@@ -121,8 +164,15 @@ export async function generateSocialPackage(input: {
    * (`channels.GEMINI`) kapalıyken üretim de şablona düşer (R-1 sözleşmesi).
    */
   geminiEnabled?: boolean;
+  /**
+   * Yalnız bu platformlar için üretim/validasyon yapılır. Verilmezse dört platform
+   * (geriye uyum). Kapalı kanal için metin istenmez; X kapalıyken X satırı
+   * istenmez ve X validasyon hatası açık platformları düşürmez.
+   */
+  platforms?: readonly SocialPlatform[];
 }): Promise<{ drafts: SocialDraft[]; source: "gemini" | "template"; note: string }> {
-  const fallback = composeBrandPackage(input.module);
+  const wanted = input.platforms && input.platforms.length > 0 ? [...input.platforms] : undefined;
+  const fallback = filterDraftsByPlatforms(composeBrandPackage(input.module), wanted);
   if (input.geminiEnabled === false) {
     return {
       drafts: fallback,
@@ -140,6 +190,7 @@ export async function generateSocialPackage(input: {
   const invoke = input.invoke ?? defaultInvoke;
   const label = SOCIAL_MODULE_LABELS[input.module];
   const targetUrl = SOCIAL_MODULE_LINKS[input.module];
+  const promptPlatforms = wanted ?? ["LINKEDIN", "INSTAGRAM", "FACEBOOK", "X"];
   let text = "";
   let fail: SocialLlmFailClass | null = null;
   try {
@@ -151,8 +202,8 @@ export async function generateSocialPackage(input: {
         "yetkin.ai sosyal medya editörüsün. Türkçe yaz.",
         "Uydurma metrik, kesin hibe, garanti ve iş vaadi yazma.",
         "Her gövde verilen hedef linki aynen taşısın.",
-        "LinkedIn profesyonel B2B. Instagram ve Facebook KOBİ ve esnaf dili. X en fazla 3 tweet, tweetler \\n---\\n ile ayrılır, her tweet 280 karakteri geçmez.",
-        'Yalnız JSON dön: {"posts":[{"platform":"LINKEDIN|INSTAGRAM|FACEBOOK|X","title":"","body":"","imagePrompt":""}]}',
+        platformPromptLines(promptPlatforms),
+        `Yalnız JSON dön: ${platformJsonShape(promptPlatforms)}`,
       ].join(" "),
       user: JSON.stringify({ module: label, targetUrl }),
       temperature: 0.4,
@@ -168,7 +219,7 @@ export async function generateSocialPackage(input: {
       },
       billing: {
         userId: input.userId,
-        source: AI_TOKEN_SOURCES.SUPPORT,
+        source: AI_TOKEN_SOURCES.SOCIAL,
         recordUsage: true,
       },
       }),
@@ -185,7 +236,7 @@ export async function generateSocialPackage(input: {
   if (fail) {
     return { drafts: fallback, source: "template", note: socialGenerateFailNote(fail) };
   }
-  const accepted = text ? acceptModelSocialPack(input.module, text) : null;
+  const accepted = text ? acceptModelSocialPack(input.module, text, wanted) : null;
   if (!accepted) {
     return {
       drafts: fallback,
@@ -206,6 +257,8 @@ export async function generateSocialSpecialDayPackage(input: {
   invoke?: Invoke;
   /** `false` iken Gemini çağrılmaz; şablon paket döner (R-1 sözleşmesi). */
   geminiEnabled?: boolean;
+  /** Yalnız bu platformlar için üretim/validasyon (kapalı kanal istenmez). */
+  platforms?: readonly SocialPlatform[];
 }): Promise<{
   drafts: SocialDraft[];
   source: "gemini" | "template";
@@ -216,7 +269,8 @@ export async function generateSocialSpecialDayPackage(input: {
   if (!day) {
     return null;
   }
-  const fallback = composeSpecialDayPackage(day);
+  const wanted = input.platforms && input.platforms.length > 0 ? [...input.platforms] : undefined;
+  const fallback = filterDraftsByPlatforms(composeSpecialDayPackage(day), wanted);
   if (input.geminiEnabled === false) {
     return {
       drafts: fallback,
@@ -234,6 +288,12 @@ export async function generateSocialSpecialDayPackage(input: {
     };
   }
   const invoke = input.invoke ?? defaultInvoke;
+  const promptPlatforms: readonly SocialPlatform[] = wanted ?? [
+    "LINKEDIN",
+    "INSTAGRAM",
+    "FACEBOOK",
+    "X",
+  ];
   let text = "";
   let fail: SocialLlmFailClass | null = null;
   try {
@@ -246,8 +306,8 @@ export async function generateSocialSpecialDayPackage(input: {
         buildSpecialDayPromptBlock(day),
         "Uydurma metrik, kesin hibe, garanti ve iş vaadi yazma.",
         `Her gövde bu linki aynen taşısın: ${SOCIAL_ORIGIN}`,
-        "LinkedIn profesyonel B2B. Instagram ve Facebook sıcak ve kısa. X en fazla 3 tweet, tweetler \\n---\\n ile ayrılır, her tweet 280 karakteri geçmez.",
-        'Yalnız JSON dön: {"posts":[{"platform":"LINKEDIN|INSTAGRAM|FACEBOOK|X","title":"","body":"","imagePrompt":""}]}',
+        platformPromptLines(promptPlatforms, "warm"),
+        `Yalnız JSON dön: ${platformJsonShape(promptPlatforms)}`,
       ].join(" "),
       user: JSON.stringify({
         specialDay: day.name,
@@ -267,7 +327,7 @@ export async function generateSocialSpecialDayPackage(input: {
       },
       billing: {
         userId: input.userId,
-        source: AI_TOKEN_SOURCES.SUPPORT,
+        source: AI_TOKEN_SOURCES.SOCIAL,
         recordUsage: true,
       },
       }),
@@ -284,7 +344,7 @@ export async function generateSocialSpecialDayPackage(input: {
   if (fail) {
     return { drafts: fallback, source: "template", note: socialGenerateFailNote(fail), day };
   }
-  const accepted = text ? acceptModelSpecialDayPack(day, text) : null;
+  const accepted = text ? acceptModelSpecialDayPack(day, text, wanted) : null;
   if (!accepted) {
     return {
       drafts: fallback,
@@ -304,8 +364,24 @@ export async function generateSocialSpecialDayPackage(input: {
 export async function generateSocialReply(input: {
   inbound: string;
   module: SocialModule;
-  userId: string;
+  /**
+   * Fatura kaydının kullanıcı kimliği. `null` geçerli: sistem aktörü (L1 otomatik
+   * yanıt) kullanıcı FK'sine yazılmaz; kullanım `user_id = null` ile yine kayda düşer.
+   * Sahte kimlik (`social-inbound:<id>`) FK ihlaliyle kayıt kaybettiriyordu — yasak.
+   */
+  userId: string | null;
   invoke?: Invoke;
+  /**
+   * Hız tavanı anahtarı. Verilmezse `userId` kullanılır; L1 otomatik yanıtta
+   * aggregate scope (`social-l1-global`) verilir — satır kimliğiyle açılan
+   * identifier her mesajda yeni kova açıyor ve tavanı deliyordu.
+   */
+  rateLimitIdentifier?: string;
+  /**
+   * `false` iken Gemini **çağrılmaz** — şablon taslak döner. Panel şalteri
+   * kapalıyken yanıt üretimi model harcaması yapmaz.
+   */
+  geminiEnabled?: boolean;
 }): Promise<{
   draft: string;
   source: "gemini" | "template";
@@ -314,6 +390,14 @@ export async function generateSocialReply(input: {
   confidence: number | null;
 }> {
   const fallback = composeSocialReply({ inbound: input.inbound, module: input.module });
+  if (input.geminiEnabled === false) {
+    return {
+      draft: fallback.draft,
+      source: "template",
+      note: "Gemini şalteri kapalı; marka şablonu kullanıldı.",
+      confidence: null,
+    };
+  }
   if (sanitizeGeminiApiKey(process.env.GEMINI_API_KEY) == null) {
     return {
       draft: fallback.draft,
@@ -346,14 +430,14 @@ export async function generateSocialReply(input: {
       timeoutMs: 20_000,
       maxAttempts: 1,
       rateLimit: {
-        identifier: input.userId,
+        identifier: input.rateLimitIdentifier ?? input.userId ?? "social-l1-global",
         scope: "admin-social-reply",
         limit: 40,
         windowMs: 24 * 60 * 60_000,
       },
       billing: {
         userId: input.userId,
-        source: AI_TOKEN_SOURCES.SUPPORT,
+        source: AI_TOKEN_SOURCES.SOCIAL,
         recordUsage: true,
       },
       }),

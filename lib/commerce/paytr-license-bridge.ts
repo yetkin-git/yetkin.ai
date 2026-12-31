@@ -10,10 +10,8 @@ import { classifyPaymentOrderPurpose, PAYMENT_ORDER_PURPOSE } from "@/lib/kernel
 import { logEvent } from "@/lib/kernel/observability/log";
 import type { PriceCatalogStore } from "@/lib/kernel/pricing/catalog";
 import type { CommerceRepository } from "@/lib/commerce/repository";
-import {
-  COMMERCE_TRIAL_VERIFY_MINOR,
-  commerceTrialWindow,
-} from "@/lib/commerce/subscription-lifecycle";
+import { commerceTrialWindow } from "@/lib/commerce/subscription-lifecycle";
+import { commerceOrderMatchesIntroPrice } from "@/lib/commerce/intro-pricing";
 import { sealCommerceTrialConsumptionForStore } from "@/lib/commerce/trial-reservation";
 import { resolveCommerceLicenseCharge } from "@/lib/commerce/plan-offer";
 import type { CommercePlanCode } from "@/lib/commerce/plan-gates";
@@ -121,7 +119,7 @@ async function fulfillCommerceTrial(
       currencyCode: "TRY",
       amountMinor: toPositiveAmountMinor(order.amountMinor),
       direction: "DEBIT",
-      label: "Commerce deneme kart doğrulama",
+      label: "Commerce ilk ay tanışma lisansı",
       purpose: COMMERCE_LICENSE_DEBIT_PURPOSE,
       idempotencyKey: commerceLicenseDebitIdempotencyKey(order.merchantOid),
     });
@@ -168,7 +166,7 @@ async function fulfillCommerceTrial(
     merchantOid: order.merchantOid,
     orderId: order.id,
     amountMinor: order.amountMinor,
-    purpose: COMMERCE_LICENSE_ORDER_PURPOSE,
+    purpose: order.purpose,
     applied: true,
   });
   return { applied: true, expiresAt: window.trialEndsAt.toISOString(), reason: "extended" };
@@ -217,7 +215,15 @@ export async function fulfillCommerceLicenseFromClearedOrder(
   const already = existing?.appliedMerchantOids.includes(order.merchantOid) ?? false;
   const charge = await resolveCommerceLicenseCharge(catalog, order.purpose ?? "");
   const planCode = charge?.planCode ?? "GROWTH";
-  if (existing?.trialPending && order.amountMinor === COMMERCE_TRIAL_VERIFY_MINOR) {
+  if (
+    existing?.trialPending &&
+    charge &&
+    commerceOrderMatchesIntroPrice({
+      unit: charge.unit,
+      listPriceMinor: existing.listPriceMinor,
+      amountMinor: order.amountMinor,
+    })
+  ) {
     return fulfillCommerceTrial(commerce, subscriptions, order, ledger, existing, already, planCode, now);
   }
   if (charge == null) {

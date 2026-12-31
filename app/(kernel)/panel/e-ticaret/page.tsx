@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { CommerceDown } from "@/components/commerce/commerce-down";
 import { CommerceFrame } from "@/components/commerce/commerce-frame";
 import { EcommerceOsCockpit } from "@/components/commerce/os-cockpit";
@@ -5,7 +6,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { readEcommerceLicenseBand } from "@/lib/commerce/os-license-band";
 import { loadOsCockpit } from "@/lib/commerce/os-load";
 import { parseCommercePlanUnit } from "@/lib/commerce/plan-offer";
-import { parseOsTab, readPoolPrefill } from "@/lib/commerce/os-rules";
+import { commerceLicenseActivateHref, parseOsTab, readPoolPrefill } from "@/lib/commerce/os-rules";
 import { parseBridgeKaynak } from "@/lib/kernel/contextual-bridge-params";
 import { requirePageSession } from "@/lib/kernel/auth/session";
 
@@ -27,10 +28,15 @@ export default async function EcommerceOsPage({
     );
   }
 
+  const requestedPlan = parseCommercePlanUnit(Array.isArray(rawPlan) ? rawPlan[0] : rawPlan);
+  if (requestedPlan) {
+    redirect(commerceLicenseActivateHref(loaded.view.selectedStoreId, requestedPlan));
+  }
+
   const license = await readEcommerceLicenseBand(
     session.id,
     loaded.view.stores,
-    parseCommercePlanUnit(Array.isArray(rawPlan) ? rawPlan[0] : rawPlan),
+    requestedPlan,
   );
   const rawTab = params.sekme;
   const prefill = readPoolPrefill({

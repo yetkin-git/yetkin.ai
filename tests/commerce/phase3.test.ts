@@ -71,6 +71,9 @@ function catalog(amount: number | null): PriceCatalogStore {
     async listActiveEntries() {
       return [];
     },
+    async listActiveEntriesByKeys() {
+      return [];
+    },
   };
 }
 
@@ -136,7 +139,7 @@ function deps(repo: CommerceRepository, market = createMemoryMarketplaceReposito
     marketplace: () => market,
     env: ENV,
     // P0.4 — kimlik masası lisans ister; bu suite lisanslı satıcıyı taklit eder.
-    license: { allowsOutgoing: async () => true },
+    license: { allowsOutgoing: async () => true, subscriptionStatus: async () => "ACTIVE" as const },
   };
 }
 
@@ -231,7 +234,7 @@ describe("Yetkin Commerce Aşama 3", () => {
       return new Response("{}", { status: 200 });
     };
     const silent = await pushHepsiburadaListingStock(
-      { commerce: repo, marketplace: market, env: ENV, fetchImpl, license: { allowsOutgoing: async () => false } },
+      { commerce: repo, marketplace: market, env: ENV, fetchImpl, license: { allowsOutgoing: async () => false, subscriptionStatus: async () => "ACTIVE" as const } },
       { listingId, storeId: stock.storeId, onHandAfter: 4, amountMinor: 2500 },
     );
     expect(silent.syncStatus).toBe("PENDING");
@@ -239,7 +242,7 @@ describe("Yetkin Commerce Aşama 3", () => {
     expect((await market.findListingById(listingId))?.lastError).toBe("Abonelik yok.");
 
     const pushed = await pushHepsiburadaListingStock(
-      { commerce: repo, marketplace: market, env: ENV, fetchImpl, license: { allowsOutgoing: async () => true } },
+      { commerce: repo, marketplace: market, env: ENV, fetchImpl, license: { allowsOutgoing: async () => true, subscriptionStatus: async () => "ACTIVE" as const } },
       { listingId, storeId: stock.storeId, onHandAfter: 4, amountMinor: 2500 },
     );
     expect(pushed.syncStatus).toBe("SYNCED");
@@ -253,7 +256,7 @@ describe("Yetkin Commerce Aşama 3", () => {
       commerce: repo,
       marketplace: market,
       env: ENV,
-      license: { allowsOutgoing: async () => false },
+      license: { allowsOutgoing: async () => false, subscriptionStatus: async () => "ACTIVE" as const },
     };
     const sale = await postHepsiburadaWebhook(
       ports,
@@ -331,7 +334,7 @@ describe("Yetkin Commerce Aşama 3", () => {
       marketplace: market,
       env: ENV,
       fetchImpl,
-      license: { allowsOutgoing: async () => false },
+      license: { allowsOutgoing: async () => false, subscriptionStatus: async () => "ACTIVE" as const },
     });
     expect(pulled.stores).toBe(0);
     expect(read("lib/commerce/hepsiburada-sync.ts")).not.toContain("appendLedgerEntry");
@@ -421,6 +424,7 @@ describe("Yetkin Commerce Aşama 3", () => {
     const closedCatalog: PriceCatalogStore = {
       findActiveEntry: async () => null,
       listActiveEntries: async () => [],
+      listActiveEntriesByKeys: async () => [],
     };
     const closedOrderAmount = PRICE + 10_000;
     const closedSettled = await fulfillCommerceLicenseFromClearedOrder(

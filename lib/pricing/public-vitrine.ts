@@ -5,19 +5,29 @@ import { toAmountMinor, type AmountMinor } from "@/lib/kernel/money/amount-minor
 import { SETTLEMENT_CURRENCY } from "@/lib/kernel/money/currency";
 import { formatMinorCompact } from "@/lib/kernel/money/format";
 import { createPrismaPriceCatalogStore } from "@/lib/kernel/pricing/prisma-catalog-store";
-import { PRICING_VITRINE_CACHE_TAG } from "@/lib/kernel/pricing/catalog";
+import {
+  PRICING_VITRINE_CACHE_TAG,
+  type PriceCatalogEntryKey,
+  type PriceCatalogEntrySnapshot,
+} from "@/lib/kernel/pricing/catalog";
 import {
   TRIAL_CANCEL_LINE,
   TRIAL_HEADLINE,
   TRIAL_HONESTY_LINE,
+  TRIAL_INTRO_NOTE,
   TRIAL_VERIFY_LINE,
   trialRenewalLine,
 } from "@/lib/pricing/trial-copy";
+import {
+  commerceIntroAmountMinor,
+  commerceIntroDiscountPercent,
+} from "@/lib/commerce/intro-pricing";
 import { PUBLIC_GRANT_PROGRAM_LIST } from "@/lib/copy/grant-programs";
 import { FREE_QUOTA_PUBLIC_LINE } from "@/lib/copy/free-quota";
 import { PUBLIC_SEN } from "@/lib/copy/sen-voice/public";
 import { COMMERCE_PLANS } from "@/lib/commerce/os-rules";
 import { resolveCommercePlanOffer } from "@/lib/commerce/plan-offer";
+import { COMMERCE_MONTHLY_MODULE } from "@/lib/commerce/subscription";
 import {
   TEZGAH_CREDIT_PACK_SIZE,
   TEZGAH_FREE_MONTHLY_CREDITS,
@@ -25,10 +35,14 @@ import {
   TEZGAH_PRO_MONTHLY_CREDITS,
 } from "@/lib/tezgah/catalog";
 import {
+  HIBE_DOSSIER_PRIMARY_MODULE,
+  HIBE_DOSSIER_PRIMARY_UNIT,
   readHibeCatalogAmount,
   readTezgahPackAmount,
   resolveHibeDossierPrice,
   TEZGAH_CREDIT_UNIT,
+  TEZGAH_GRANT_UNIT,
+  TEZGAH_PRO_MODULE,
   TEZGAH_PRO_PERIOD_LABEL,
 } from "@/lib/tezgah/paid-lane";
 import {
@@ -38,6 +52,7 @@ import {
   type PriceHonesty,
 } from "@/lib/pricing/showcase-price";
 import { loadKurumsalOfferPricesUncached } from "@/lib/sales/kurumsal-offers";
+import { KURUMSAL_SCREENING_MODULE, KURUMSAL_SCREENING_UNIT } from "@/lib/sales/kurumsal-screening";
 import {
   HOSTED_SITE_PERIOD_DAYS,
   HOSTED_SITE_PLANS,
@@ -51,6 +66,16 @@ export type PublicVitrineItem = {
   summary: string;
   /** Vitrin kartında madde madde basılır. Yoksa özet cümlelere bölünür. */
   lines?: readonly string[];
+  /** Aylık aboneliğin yenileme cümlesi. İlk ay teklifinden bağımsızdır; ücretli planlarda da görünür. */
+  renewalLabel?: string | null;
+  /** Uygun işletmede bugün çekilecek ilk ay tanışma tutarı (kuruş). */
+  introAmountMinor?: AmountMinor | null;
+  /** İlk ay indirimi: Başlangıç/Büyüme 90, Kurumsal 50. */
+  introDiscountPercent?: number | null;
+  /** İkinci aydan itibaren tam liste/katalog tutarı (kuruş). */
+  renewalAmountMinor?: AmountMinor | null;
+  /** Vitrinde büyük basılan ilk ay tutarı (`₺149` gibi). */
+  introPriceLabel?: string | null;
   /**
    * Satın alma kararı. Kart başlığının hemen altında, fiyatın üstünde basılır.
    * Kapsam maddelerinden ayrıdır: kota, deneme, yenileme ve erişim burada durur.
@@ -62,9 +87,9 @@ export type PublicVitrineItem = {
   priceLabel: string;
   statusLabel: string;
   /**
-   * Deneme teklifi. Yalnız E-Ticaret kartında doludur: müşteri "İlk 30 Gün Ücretsiz
-   * (1 TL kart doğrulama)" teklifini, ardından aylık yenileme tutarını ve tek tıkla
-   * dönem sonu iptal hakkını görür. Tutar katalog satırından okunur; uydurulmaz.
+   * İlk ay tanışma teklifi. E-Ticaret kartlarında doludur: müşteri indirimli ilk
+   * ay tutarını, ikinci aydan itibaren tam yenileme tutarını ve tek tıkla dönem
+   * sonu iptal hakkını görür. Tutar katalog/liste satırından hesaplanır; uydurulmaz.
    */
   trial?: {
     headline: string;
@@ -95,6 +120,28 @@ export type PublicPricingVitrine = {
 };
 
 const ZERO = toAmountMinor(0);
+
+const PUBLIC_VITRINE_CATALOG_KEYS: readonly PriceCatalogEntryKey[] = [
+  { moduleKey: TEZGAH_PRO_MODULE, unitKey: "pro" },
+  { moduleKey: TEZGAH_PRO_MODULE, unitKey: TEZGAH_CREDIT_UNIT },
+  { moduleKey: TEZGAH_PRO_MODULE, unitKey: TEZGAH_GRANT_UNIT },
+  { moduleKey: COMMERCE_MONTHLY_MODULE, unitKey: "monthly" },
+  { moduleKey: COMMERCE_MONTHLY_MODULE, unitKey: "starter" },
+  { moduleKey: COMMERCE_MONTHLY_MODULE, unitKey: "growth" },
+  { moduleKey: COMMERCE_MONTHLY_MODULE, unitKey: "scale" },
+  { moduleKey: HIBE_DOSSIER_PRIMARY_MODULE, unitKey: HIBE_DOSSIER_PRIMARY_UNIT },
+  { moduleKey: HIBE_DOSSIER_PRIMARY_MODULE, unitKey: "agency" },
+  { moduleKey: "career", unitKey: "yetkincv-exam" },
+  { moduleKey: KURUMSAL_SCREENING_MODULE, unitKey: KURUMSAL_SCREENING_UNIT },
+  ...HOSTED_SITE_TIERS.map((tier) => ({
+    moduleKey: TEZGAH_PRO_MODULE,
+    unitKey: HOSTED_SITE_PLANS[tier].unitKey,
+  })),
+];
+
+function pricingVitrineKey(moduleKey: string, unitKey: string): string {
+  return `${moduleKey}:${unitKey}`;
+}
 
 function catalogItem(input: {
   id: string;
@@ -160,47 +207,51 @@ function catalogItem(input: {
  * Faz 3 / tedavi §1: gövde istek başına ~13 katalog okuması yapıyordu; artık
  * `unstable_cache` (180 sn, `pricing-vitrine` etiketi) arkasında. Etiket
  * Super Admin katalog PATCH'iyle `revalidateTag` üzerinden anında düşer.
+ * Faz 2B-2 / canlı log §6: cache yenilemesi bile serverless `max: 1` havuzunda
+ * 13 paralel SELECT açmaz; aktif satırlar tek `findMany` ile alınır ve ürün
+ * çözücüleri bu anlık görüntüden beslenir.
  */
 async function loadPublicPricingVitrineUncached(): Promise<PublicPricingVitrine> {
   const catalog = createPrismaPriceCatalogStore();
+  const rows = await catalog.listActiveEntriesByKeys(PUBLIC_VITRINE_CATALOG_KEYS);
+  const entries = new Map<string, PriceCatalogEntrySnapshot>();
+  for (const row of rows) {
+    entries.set(pricingVitrineKey(row.moduleKey, row.unitKey), row);
+  }
+  const entry = (moduleKey: string, unitKey: string): PriceCatalogEntrySnapshot | null =>
+    entries.get(pricingVitrineKey(moduleKey, unitKey)) ?? null;
+  const batchedCatalog = {
+    async findActiveEntry(moduleKey: string, unitKey: string) {
+      return entry(moduleKey, unitKey);
+    },
+  };
+  const catalogAmount = async (moduleKey: string, unitKey: string): Promise<number | null> => {
+    const row = entry(moduleKey, unitKey);
+    if (!row || row.unitType !== "MINOR" || row.currencyCode !== "TRY" || row.amountMinor <= 0) {
+      return null;
+    }
+    return row.amountMinor;
+  };
   /**
    * B6: hibe dosyası **tek** çözücüden okunur (`resolveHibeDossierPrice`:
    * `hibe/dossier` birincil, `tezgah/grant-dossier` yedek). Kasa aynı fonksiyonu
-   * çağırır; iki yüzey farklı satır görmez.
+   * çağırır; iki yüzey farklı satır görmez. Buradaki okuma artık DB'ye inmez;
+   * yukarıdaki tek katalog anlık görüntüsünü kullanır.
    */
-  const [
-    tezgahPro,
-    creditPackAmount,
-    commerceEntry,
-    grantDossierPrice,
-    grantAgencyAmount,
-    yetkinCvPublicationEntry,
-    starterOffer,
-    growthOffer,
-    scaleOffer,
-    hostedBasit,
-    hostedStandart,
-    hostedKurumsal,
-    kurumsalOffers,
-  ] = await Promise.all([
-    catalog.findActiveEntry("tezgah", "pro"),
-    readTezgahPackAmount(),
-    catalog.findActiveEntry("commerce", "monthly"),
-    resolveHibeDossierPrice(),
-    readHibeCatalogAmount("agency"),
-    catalog.findActiveEntry("career", "yetkincv-exam"),
-    resolveCommercePlanOffer(catalog, "starter"),
-    resolveCommercePlanOffer(catalog, "growth"),
-    resolveCommercePlanOffer(catalog, "scale"),
-    catalog.findActiveEntry("tezgah", "hosted-basit"),
-    catalog.findActiveEntry("tezgah", "hosted-standart"),
-    catalog.findActiveEntry("tezgah", "hosted-kurumsal"),
-    loadKurumsalOfferPricesUncached(),
-  ]);
+  const tezgahPro = entry(TEZGAH_PRO_MODULE, "pro");
+  const creditPackAmount = await readTezgahPackAmount(catalogAmount);
+  const commerceEntry = entry(COMMERCE_MONTHLY_MODULE, "monthly");
+  const grantDossierPrice = await resolveHibeDossierPrice(catalogAmount);
+  const grantAgencyAmount = await readHibeCatalogAmount("agency", catalogAmount);
+  const yetkinCvPublicationEntry = entry("career", "yetkincv-exam");
+  const starterOffer = await resolveCommercePlanOffer(batchedCatalog, "starter");
+  const growthOffer = await resolveCommercePlanOffer(batchedCatalog, "growth");
+  const scaleOffer = await resolveCommercePlanOffer(batchedCatalog, "scale");
+  const kurumsalOffers = await loadKurumsalOfferPricesUncached(batchedCatalog);
   const hostedEntries = {
-    basit: hostedBasit,
-    standart: hostedStandart,
-    kurumsal: hostedKurumsal,
+    basit: entry(TEZGAH_PRO_MODULE, HOSTED_SITE_PLANS.basit.unitKey),
+    standart: entry(TEZGAH_PRO_MODULE, HOSTED_SITE_PLANS.standart.unitKey),
+    kurumsal: entry(TEZGAH_PRO_MODULE, HOSTED_SITE_PLANS.kurumsal.unitKey),
   } as const;
   const hostedPlans: PublicVitrineItem[] = HOSTED_SITE_TIERS.map((tier) => {
     const plan = HOSTED_SITE_PLANS[tier];
@@ -272,11 +323,17 @@ async function loadPublicPricingVitrineUncached(): Promise<PublicPricingVitrine>
       entry: live ? { amountMinor: toAmountMinor(offer.amountMinor), isActive: true } : null,
       monthly: true,
     });
-    const renewalLabel = trialRenewalLine(live ? offer.amountMinor : null);
+    const renewalLabel = trialRenewalLine(offer.amountMinor);
+    const introAmount = commerceIntroAmountMinor(plan.unit, offer.amountMinor);
     return {
       ...item,
+      renewalLabel,
+      introAmountMinor: toAmountMinor(introAmount),
+      introDiscountPercent: commerceIntroDiscountPercent(plan.unit),
+      renewalAmountMinor: toAmountMinor(offer.amountMinor),
+      introPriceLabel: formatMinorCompact(introAmount, SETTLEMENT_CURRENCY),
       facts: [
-        TRIAL_HEADLINE,
+        TRIAL_INTRO_NOTE,
         TRIAL_HONESTY_LINE,
         renewalLabel ?? "Dönem sonu yenileme, güncel fiyat listesinden başlar.",
         TRIAL_CANCEL_LINE,
@@ -374,6 +431,7 @@ async function loadPublicPricingVitrineUncached(): Promise<PublicPricingVitrine>
           : "Tam proje dosyası tek seferlik ödeme.",
         "Ön tarama ve dosya hazırlanması, kurumun başvuru kararını belirlemez.",
       ],
+      statusLabel: grantDossierEntry ? "Tek seferlik" : "Şu an satışa kapalı",
     },
     grantAgency: {
       ...catalogItem({
@@ -445,20 +503,14 @@ async function loadPublicPricingVitrineUncached(): Promise<PublicPricingVitrine>
         entry: commerceEntry,
         monthly: true,
       }),
-      // B-05: deneme metni tek SSOT'tan (`lib/pricing/trial-copy.ts`) okunur.
+      // Miras tekil satır kamu vitrininde basılmaz; ilk ay teklifi üç planda da açılabilir.
       facts: [
-        TRIAL_HEADLINE,
-        TRIAL_VERIFY_LINE,
+        TRIAL_INTRO_NOTE,
+        "Plan seçimi Başlangıç, Büyüme ve E-Ticaret Kurumsal kartlarından yapılır.",
         trialRenewalLine(commerceEntry?.isActive ? commerceEntry.amountMinor : null) ??
           "Dönem sonu yenileme, güncel fiyat listesinden başlar.",
         TRIAL_CANCEL_LINE,
       ],
-      trial: {
-        headline: TRIAL_HEADLINE,
-        verifyLabel: TRIAL_VERIFY_LINE,
-        renewalLabel: trialRenewalLine(commerceEntry?.isActive ? commerceEntry.amountMinor : null),
-        cancelLine: TRIAL_CANCEL_LINE,
-      },
     },
     commercePlans,
     hostedPlans,

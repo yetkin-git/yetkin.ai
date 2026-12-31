@@ -24,11 +24,20 @@ export type PriceCatalogEntrySnapshot = {
   maxMinor: AmountMinor | null;
 };
 
+export type PriceCatalogEntryKey = {
+  moduleKey: string;
+  unitKey: string;
+};
+
 export type PriceCatalogStore = {
   findActiveEntry(moduleKey: string, unitKey: string): Promise<PriceCatalogEntrySnapshot | null>;
   /** Tek SELECT — katalog vitrini N+1 `findActiveEntry` açmaz. */
   listActiveEntries(
     moduleKey: string,
     unitKeys?: readonly string[],
+  ): Promise<PriceCatalogEntrySnapshot[]>;
+  /** Farklı modüllerden istenen aktif satırları tek SELECT'te döndürür. */
+  listActiveEntriesByKeys(
+    keys: readonly PriceCatalogEntryKey[],
   ): Promise<PriceCatalogEntrySnapshot[]>;
 };

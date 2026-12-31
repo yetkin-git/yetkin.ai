@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { planFulfillmentStatus } from "@/lib/commerce/fulfillment-rules";
 import { channelComingSoon, commerceOsHref } from "@/lib/commerce/os-rules";
-import { COMMERCE_TRIAL_VERIFY_MINOR } from "@/lib/commerce/subscription-lifecycle";
+import { commerceIntroAmountMinor } from "@/lib/commerce/intro-pricing";
 import { PROFILE_BILLING_SURFACE_HREF } from "@/lib/kernel/identity/types";
 import { ROUTE_AUTH_MAP } from "@/lib/kernel/security/route-auth-map";
 
@@ -14,7 +14,7 @@ function read(relative: string): string {
 }
 
 /**
- * P2.3 — Vitrin → kayıt/fatura künyesi → 1 TL deneme → kanal → sipariş durumu
+ * P2.3 — Vitrin → kayıt/fatura künyesi → ilk ay tanışma ödemesi → kanal → sipariş durumu
  * zincirini yüzey + sözleşme mühürüyle kilitler (canlı PayTR/pazaryeri yok).
  */
 describe("P2.3 — commerce e2e happy-path mühürü", () => {
@@ -24,8 +24,8 @@ describe("P2.3 — commerce e2e happy-path mühürü", () => {
     expect(page).toContain('data-sem-surface="ecommerce_hero"');
     expect(page).toContain('{COPY.choosePlanCta}');
     expect(page).toContain("buildCitizenLoginHref(panelPath)");
-    expect(page).not.toContain("buildCitizenRegisterHref(panelPath)");
-    expect(page).toContain("buildCitizenRegisterHref(planPath)");
+    expect(page).not.toContain("buildCitizenRegisterHref(planPath)");
+    expect(page).toContain("buildCitizenLoginHref(planPath)");
     expect(page).toContain('selectedPlan ? `/panel/e-ticaret?plan=${selectedPlan}` : "/panel/e-ticaret"');
     expect(page).toContain('id="eticaret-planlar"');
   });
@@ -38,13 +38,16 @@ describe("P2.3 — commerce e2e happy-path mühürü", () => {
     expect(checkout).not.toMatch(/href=["']\/profil["']/);
   });
 
-  it("1 TL deneme doğrulama tutarı 100 kuruştur; UI aynı sabiti okur", () => {
-    expect(COMMERCE_TRIAL_VERIFY_MINOR).toBe(100);
+  it("ilk ay tutarları dinamik oranlardır; UI sabit ₺1 doğrulaması okumaz", () => {
+    expect(commerceIntroAmountMinor("starter", 149_000)).toBe(14_900);
+    expect(commerceIntroAmountMinor("growth", 349_000)).toBe(34_900);
+    expect(commerceIntroAmountMinor("scale", 749_000)).toBe(374_500);
     const lifecycle = read("lib/commerce/subscription-lifecycle.ts");
-    expect(lifecycle).toContain("COMMERCE_TRIAL_VERIFY_MINOR");
+    expect(lifecycle).not.toContain("COMMERCE_TRIAL_VERIFY_MINOR");
     const checkout = read("components/commerce/license-checkout.tsx");
-    expect(checkout).toContain("COMMERCE_TRIAL_VERIFY_MINOR");
-    expect(checkout).toContain("trialCta");
+    expect(checkout).not.toContain("COMMERCE_TRIAL_VERIFY_MINOR");
+    expect(checkout).toContain("commerceIntroAmountMinor");
+    expect(checkout).toContain("commercePlanCheckoutCta");
   });
 
   it("kanal bağlama OS üzerinden; comingSoon bağlama 422 sözleşmesi kodda durur", () => {

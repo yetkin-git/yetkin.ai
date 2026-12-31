@@ -15,7 +15,11 @@ import {
   validateSocialSchedule,
 } from "@/lib/kernel/admin/social-desk";
 import { socialSwitchView } from "@/lib/kernel/admin/social-desk";
-import { isSocialGeminiEnabled, parseSocialSettingsPatch } from "@/lib/kernel/admin/social-policy";
+import {
+  enabledSocialPublishPlatforms,
+  isSocialGeminiEnabled,
+  parseSocialSettingsPatch,
+} from "@/lib/kernel/admin/social-policy";
 import { readSocialSwitches, updateSocialSettings } from "@/lib/kernel/admin/social-settings";
 import { requireSuperAdmin } from "@/lib/kernel/auth/session";
 import { BadRequestError, ForbiddenError } from "@/lib/kernel/http/errors";
@@ -39,7 +43,10 @@ export async function GET(request: Request) {
       pageSize: url.searchParams.get("pageSize"),
       includeArchived: url.searchParams.get("includeArchived"),
     });
-    const board = await loadSocialBoard(session, query);
+    const board = await loadSocialBoard(session, query, {
+      // Açık kullanıcı aksiyonu: ?verify=1 health cache'ini bypass eder (canlı kontrol).
+      forceVerify: url.searchParams.get("verify") === "1",
+    });
     if (board.access === "forbidden") {
       throw new ForbiddenError("Bu masa Super Admin ister.");
     }
@@ -132,12 +139,15 @@ export async function POST(request: Request) {
     }
     const switches = await readSocialSwitches();
     // Paket üretiminde aktif özel gün varsa önce onu sağla (öncelik; mükerrer basılmaz).
-    const special = await ensureSpecialDayDrafts({ actorUserId: session.id });
+    const special = await ensureSpecialDayDrafts({ actorUserId: session.id, switches });
     // Gemini şalteri kapalıysa üretim de şablona düşer (şalter = üretim + L1 kapısı).
+    // Yalnız açık kanallar için metin istenir: X kapalıysa X satırı üretilmez ve
+    // X validasyon hatası açık platformların taslağını düşürmez (SM-10).
     const pack = await generateSocialPackage({
       module: body.module,
       userId: session.id,
       geminiEnabled: isSocialGeminiEnabled(switches),
+      platforms: enabledSocialPublishPlatforms(switches),
     });
     // Kanal şalteri kapalıysa o platforma satır yazılmaz; kapanan kanallar dürüstçe sayılır.
     const created = await createSocialDrafts(session.id, pack.drafts, { switches });

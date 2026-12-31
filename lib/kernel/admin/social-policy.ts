@@ -8,6 +8,7 @@
 
 export const SOCIAL_DAILY_LIMIT_DEFAULT = 4;
 export const SOCIAL_PLATFORM_HOURLY_LIMIT_DEFAULT = 1;
+export const SOCIAL_DAILY_PRODUCTION_LIMIT_DEFAULT = 2;
 export const SOCIAL_TRT_OFFSET_MS = 3 * 60 * 60 * 1000;
 
 /** L1 otomatik yanıt güven eşiği (0–100). Destek masası varsayılanıyla aynı. */
@@ -144,6 +145,32 @@ export function isSocialGeminiEnabled(switches: SocialSwitches): boolean {
 }
 
 /**
+ * Kanal şalterinin kapsadığı yayın platformları (META → INSTAGRAM + FACEBOOK).
+ * Üretim yalnız bu listeye göre daraltılır: kapalı kanal için metin istenmez
+ * ve kapalı platformun validasyon hatası açık platformları düşürmez (SM-10).
+ * Dönüş tipi `social-desk.ts` `SocialPlatform` birleşimiyle birebir aynıdır;
+ * çevrimsel import olmaması için tip burada literal yazılır.
+ */
+export type SocialPublishPlatformName = "LINKEDIN" | "INSTAGRAM" | "FACEBOOK" | "X";
+
+export function enabledSocialPublishPlatforms(
+  switches: SocialSwitches,
+): SocialPublishPlatformName[] {
+  const platforms = new Set<SocialPublishPlatformName>();
+  if (switches.channels.LINKEDIN) {
+    platforms.add("LINKEDIN");
+  }
+  if (switches.channels.META) {
+    platforms.add("INSTAGRAM");
+    platforms.add("FACEBOOK");
+  }
+  if (switches.channels.X) {
+    platforms.add("X");
+  }
+  return [...platforms];
+}
+
+/**
  * Panel yaması. Boş nesne ve bilinmeyen alan reddedilir; boolean olmayan şalter yazılmaz
  * (istemci tahmini DB'ye sızmaz).
  */
@@ -217,6 +244,8 @@ export type SocialAutopublishGate =
       platformHourlyLimit: number;
       /** Kanal şalterleri — kanca yalnız açık kanalları tura alır. */
       enabledChannels?: Record<string, boolean>;
+      /** Açık turun tek şalter anlık görüntüsü — adımlar DB'yi yeniden okumaz. */
+      switches: SocialSwitches;
     };
 
 export function isSocialAutopublishEnabled(
@@ -255,6 +284,17 @@ export function socialHourStartUtc(now: Date = new Date()): Date {
   const truncated = new Date(now);
   truncated.setUTCMinutes(0, 0, 0);
   return truncated;
+}
+
+export function socialDailyProductionLimit(
+  env: Record<string, string | undefined> = process.env,
+): number {
+  return readPositiveInt(
+    env.SOCIAL_DAILY_PRODUCTION_LIMIT,
+    SOCIAL_DAILY_PRODUCTION_LIMIT_DEFAULT,
+    1,
+    10,
+  );
 }
 
 export type SocialAutonomyView = {

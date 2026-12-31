@@ -23,25 +23,29 @@ describe("E-Ticaret kamu vitrini (/e-ticaret) ve kokpit ayrımı", () => {
     expect(page).toContain('export const dynamic = "force-dynamic"');
   });
 
-  it("hero plan seçimine iner; plan kartlarındaki kayıt ve giriş CTA'ları kokpite seçilen planla gider", () => {
+  it("hero plan seçimine iner; plan kartlarındaki tek giriş CTA'sı kokpite seçilen planla gider", () => {
     expect(page).toContain('selectedPlan ? `/panel/e-ticaret?plan=${selectedPlan}` : "/panel/e-ticaret"');
     expect(page).toContain('href="#eticaret-planlar"');
     expect(page).toContain('data-sem-surface="ecommerce_hero"');
     expect(page).toContain('{COPY.choosePlanCta}');
     expect(page).toContain("buildCitizenLoginHref(panelPath)");
     expect(page).not.toContain("buildCitizenRegisterHref(panelPath)");
-    expect(page).toContain("buildCitizenRegisterHref(planPath)");
-    expect(page).toContain("aria-label={`${plan.title}: ${TRIAL_COPY.cta}`}");
-    expect(page).toContain("{TRIAL_COPY.cta}");
+    expect(page).toContain("aria-label={`${plan.title}: ${planCta}`}");
+    expect(page).toContain("commercePlanCheckoutCta(unit)");
+    expect(page).toContain("{planCta}");
     expect(page).toContain("unit === highlightedPlan");
     expect(page).toContain('const highlightedPlan = selectedPlan ?? "growth"');
     expect(page).toContain("buildCitizenLoginHref(planPath)");
+    const panel = read("app/(kernel)/panel/e-ticaret/page.tsx");
+    expect(panel).toContain("redirect(commerceLicenseActivateHref(loaded.view.selectedStoreId, requestedPlan))");
     expect(isProtectedCitizenPath("/panel/e-ticaret")).toBe(true);
   });
 
-  it("deneme tutarı ve yenileme metni tek SSOT'tan okunur; tutar sabit yazılmaz", () => {
+  it("ilk ay ve yenileme metni tek SSOT'tan okunur; tutar sabit yazılmaz", () => {
     expect(page).toContain("TRIAL_COPY");
     expect(page).toContain("renewalLabel");
+    expect(page).toContain("introPriceLabel");
+    expect(page).toContain("commerceIntroDiscountLabel");
     expect(page).toContain("RENEWAL_FALLBACK");
     expect(page).not.toMatch(/\b1(,00)? TL\b/u);
     expect(page).not.toMatch(/1\.490/u);

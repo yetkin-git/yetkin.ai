@@ -47,7 +47,7 @@ export async function consumeCommerceTrialQuota(
     ok: false,
     error:
       kind === "question"
-        ? "Deneme süresindeki AI müşteri sorusu kotası doldu."
-        : "Deneme süresindeki ürün optimizasyon kotası doldu.",
+        ? "İlk ay tanışma dönemindeki AI müşteri sorusu kotası doldu."
+        : "İlk ay tanışma dönemindeki ürün optimizasyon kotası doldu.",
   };
 }

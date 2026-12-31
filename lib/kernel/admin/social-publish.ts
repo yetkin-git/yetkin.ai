@@ -38,6 +38,11 @@ export type SocialPublishOutcome = {
   partial: boolean;
   /** Platform 429 / Retry-After — kuyruk RETRY durumuna çekilir. */
   rateLimited: boolean;
+  /**
+   * Kalıcı izin/kimlik/obje hatası (HTTP 400/401/403): otomatik retry anlamsızdır,
+   * satır BLOCKED olur ve insan müdahalesi ister (SM-20).
+   */
+  permanent: boolean;
   retryAfterMs: number | null;
   reason: string;
   externalPostId: string | null;
@@ -49,6 +54,7 @@ function failOutcome(input: {
   externalPostId?: string | null;
   partial?: boolean;
   rateLimited?: boolean;
+  permanent?: boolean;
   retryAfterMs?: number | null;
 }): SocialPublishOutcome {
   return {
@@ -56,6 +62,7 @@ function failOutcome(input: {
     attempted: input.attempted,
     partial: input.partial ?? false,
     rateLimited: input.rateLimited ?? false,
+    permanent: input.permanent ?? false,
     retryAfterMs: input.retryAfterMs ?? null,
     reason: input.reason,
     externalPostId: input.externalPostId ?? null,
@@ -68,10 +75,16 @@ function okOutcome(externalPostId: string): SocialPublishOutcome {
     attempted: true,
     partial: false,
     rateLimited: false,
+    permanent: false,
     retryAfterMs: null,
     reason: "",
     externalPostId,
   };
+}
+
+/** Kalıcı kabul edilen HTTP durumları: izin/kimlik/obje hatası — retry çözmez. */
+export function isPermanentSocialPublishStatus(status: number): boolean {
+  return status === 400 || status === 401 || status === 403;
 }
 
 type MetaPage = {
@@ -285,6 +298,7 @@ async function publishX(
     const raw = await response.text();
     if (!response.ok) {
       const rateLimited = response.status === 429;
+      const permanent = isPermanentSocialPublishStatus(response.status);
       const retryAfterMs = rateLimited
         ? (parseRetryAfterMs(response.headers.get("Retry-After")) ?? defaultBackoffMs(1))
         : null;
@@ -295,6 +309,7 @@ async function publishX(
           attempted: true,
           partial: true,
           rateLimited,
+          permanent,
           retryAfterMs,
           reason: `X kısmi yayın (${joined}). ${platformReason}`,
           externalPostId: joined,
@@ -303,6 +318,7 @@ async function publishX(
       return failOutcome({
         attempted: true,
         rateLimited,
+        permanent,
         retryAfterMs,
         reason: platformReason,
       });
@@ -335,7 +351,7 @@ async function publishMeta(
   fetchImpl: SocialFetch,
   options: SocialPublishOptions,
 ): Promise<SocialPublishOutcome> {
-  const resolved = await resolveMetaPage(creds, fetchImpl);
+  const resolved = await resolveMetaPage(creds);
   if (!resolved.ok) {
     return resolved.outcome;
   }
@@ -450,7 +466,6 @@ async function publishMeta(
 
 async function resolveMetaPage(
   creds: SocialCredentials,
-  fetchImpl: SocialFetch,
 ): Promise<{ ok: true; page: MetaPage } | { ok: false; outcome: SocialPublishOutcome }> {
   if (creds.metaPageId && creds.metaPageAccessToken) {
     return {
@@ -462,59 +477,17 @@ async function resolveMetaPage(
       },
     };
   }
-  if (!creds.metaAdsAccessToken) {
-    return {
-      ok: false,
-      outcome: failOutcome({
-        attempted: false,
-        reason:
-          "Meta: Anahtar Eksik (META_PAGE_ID, META_PAGE_ACCESS_TOKEN, META_INSTAGRAM_USER_ID). META_ADS_ACCESS_TOKEN de yok.",
-      }),
-    };
-  }
-  const proof = creds.metaAppSecret
-    ? `&appsecret_proof=${appSecretProof(creds.metaAppSecret, creds.metaAdsAccessToken)}`
-    : "";
-  const response = await fetchImpl(
-    `${GRAPH}/me/accounts?fields=id,access_token,instagram_business_account{id}&limit=3${proof}`,
-    {
-      method: "GET",
-      headers: { Authorization: `Bearer ${creds.metaAdsAccessToken}` },
-      signal: AbortSignal.timeout(15_000),
-    },
-  );
-  const raw = await response.text();
-  const secrets = [creds.metaAdsAccessToken, creds.metaAppSecret].filter((value): value is string => Boolean(value));
-  if (!response.ok) {
-    return {
-      ok: false,
-      outcome: platformHttpFailure({
-        platform: "Meta",
-        status: response.status,
-        raw: raw || "Sayfa listesi alınamadı.",
-        secrets,
-        retryAfter: response.headers.get("Retry-After"),
-      }),
-    };
-  }
-  const page = readFirstPage(raw);
-  if (!page) {
-    return {
-      ok: false,
-      outcome: failOutcome({
-        attempted: true,
-        reason: "Meta reklam anahtarı sayfa döndürmedi. Organik yayın yazılmaz.",
-      }),
-    };
-  }
-  secrets.push(page.pageToken);
+  // `/me/accounts?limit=3` ilk-sayfa fallback'i kaldırıldı (SM-17): reklam anahtarıyla
+  // sessizce listedeki ilk sayfaya yazmak yanlış sayfaya canlı yayın riskiydi.
+  // Açık yapılandırma şart; yoksa `config_missing` ile yayın denenmez.
   return {
-    ok: true,
-    page: {
-      pageId: page.pageId,
-      pageToken: page.pageToken,
-      igUserId: creds.metaInstagramUserId ?? page.igUserId,
-    },
+    ok: false,
+    outcome: failOutcome({
+      attempted: false,
+      permanent: true,
+      reason:
+        "config_missing: Meta sayfa yapılandırması eksik (META_PAGE_ID, META_PAGE_ACCESS_TOKEN, META_INSTAGRAM_USER_ID). META_ADS_ACCESS_TOKEN organik yayın anahtarı değildir; sayfa listesi fallback'i artık kullanılmaz.",
+    }),
   };
 }
 
@@ -632,6 +605,7 @@ function platformHttpFailure(input: {
   return failOutcome({
     attempted: true,
     rateLimited,
+    permanent: isPermanentSocialPublishStatus(input.status),
     retryAfterMs: rateLimited
       ? (parseRetryAfterMs(input.retryAfter) ?? defaultBackoffMs(1))
       : null,
@@ -681,30 +655,6 @@ function readStatusCode(raw: string): string | null {
   try {
     const json = JSON.parse(raw) as { status_code?: unknown };
     return typeof json.status_code === "string" ? json.status_code : null;
-  } catch {
-    return null;
-  }
-}
-
-function readFirstPage(raw: string): { pageId: string; pageToken: string; igUserId: string | null } | null {
-  try {
-    const json = JSON.parse(raw) as {
-      data?: Array<{
-        id?: unknown;
-        access_token?: unknown;
-        instagram_business_account?: { id?: unknown };
-      }>;
-    };
-    const first = json.data?.[0];
-    if (!first || typeof first.id !== "string" || typeof first.access_token !== "string") {
-      return null;
-    }
-    const ig = first.instagram_business_account?.id;
-    return {
-      pageId: first.id,
-      pageToken: first.access_token,
-      igUserId: typeof ig === "string" && ig ? ig : null,
-    };
   } catch {
     return null;
   }

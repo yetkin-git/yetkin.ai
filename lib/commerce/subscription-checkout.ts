@@ -31,9 +31,7 @@ import {
   sealCommerceTrialConsumption,
   trialMerchantKey,
 } from "@/lib/commerce/trial-reservation";
-import {
-  COMMERCE_TRIAL_VERIFY_MINOR,
-} from "@/lib/commerce/subscription-lifecycle";
+import { commerceOrderMatchesIntroPrice } from "@/lib/commerce/intro-pricing";
 import { classifyPaymentOrderPurpose, PAYMENT_ORDER_PURPOSE } from "@/lib/kernel/payments/order-purpose";
 import { createPrismaCommerceSubscriptionStore } from "@/lib/commerce/subscription-prisma";
 import { createPrismaLedgerStore } from "@/lib/kernel/ledger/prisma-store";
@@ -211,7 +209,17 @@ export async function placeCommerceSubscriptionOrder(input: {
     return { ok: false, status: 409, error: "Bu ödeme işleniyor. Yeni ödeme açmadan önce durumunu kontrol et." };
   }
 
-  const existingTrial = order?.amountMinor === COMMERCE_TRIAL_VERIFY_MINOR;
+  const quoteRenewalAmount =
+    seated && Number.isInteger(seated.listPriceMinor) && seated.listPriceMinor > 0
+      ? seated.listPriceMinor
+      : catalogAmount;
+  const existingTrial = order
+    ? commerceOrderMatchesIntroPrice({
+        unit: planUnit,
+        listPriceMinor: quoteRenewalAmount,
+        amountMinor: order.amountMinor,
+      })
+    : false;
   if (order?.status === "CLEARED") {
     if (order.amountMinor !== input.expectation.expectedInitialAmountMinor || existingTrial !== input.expectation.expectedTrial) {
       return { ok: false, status: 409, error: "Bu ödeme anahtarı başka bir teklife bağlı." };
@@ -234,13 +242,15 @@ export async function placeCommerceSubscriptionOrder(input: {
     billing,
     storeId: store.id,
     openSeat,
+    planCode: planUnit,
+    listPriceMinor: catalogAmount,
     now,
     ownedCheckout: existingTrial ? merchantOid : undefined,
   });
   const trial = trialStatus.eligible;
   const currentOffer: CommerceCheckoutOffer = {
     planCode: planUnit,
-    initialAmountMinor: trial ? trialStatus.verifyAmountMinor : catalogAmount,
+    initialAmountMinor: trial ? trialStatus.initialAmountMinor : catalogAmount,
     trial,
     renewalAmountMinor: catalogAmount,
     blockedReason: offer.catalogActive ? trialStatus.blockedReason : "catalog_closed",
@@ -351,7 +361,7 @@ export async function placeCommerceSubscriptionOrder(input: {
       merchantOkUrl: returnUrl,
       merchantFailUrl: returnUrl,
       userBasket: [{
-        name: trial ? "Yetkin Commerce kart doğrulama" : `Yetkin Commerce ${offer.title} aylık lisans`,
+        name: trial ? `Yetkin Commerce ${offer.title} ilk ay tanışma fiyatı` : `Yetkin Commerce ${offer.title} aylık lisans`,
         amountMinor: toPositiveAmountMinor(amountMinor),
         quantity: 1,
       }],

@@ -42,7 +42,7 @@ export function LeadCaptureInline({
   source,
   context,
   title = "Sonucu e-postanda sakla",
-  description = "Araç özetini ve benzer pratik rehberleri e-postayla almak için açık rızanı bırak.",
+  description = "Araç özetini e-postayla al; benzer içerikler için ticari ileti iznini ayrıca seç.",
 }: {
   source: PublicLeadSource;
   context?: { readonly [key: string]: PublicLeadContextJson };
@@ -50,14 +50,15 @@ export function LeadCaptureInline({
   description?: string;
 }) {
   const [email, setEmail] = useState("");
-  const [consent, setConsent] = useState(false);
+  const [transactionalConsent, setTransactionalConsent] = useState(false);
+  const [marketingConsent, setMarketingConsent] = useState(false);
   const [website, setWebsite] = useState("");
   const [state, setState] = useState<LeadCaptureState>({ kind: "idle" });
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!consent) {
-      setState({ kind: "error", message: "Devam etmek için açık rıza kutusunu işaretle." });
+    if (!transactionalConsent) {
+      setState({ kind: "error", message: "Devam etmek için araç özeti gönderim onayını işaretle." });
       return;
     }
     setState({ kind: "pending" });
@@ -72,7 +73,8 @@ export function LeadCaptureInline({
             source,
             context: context ?? {},
             consentVersion: PUBLIC_LEAD_CONSENT_VERSION,
-            marketingConsent: consent,
+            transactionalConsent,
+            marketingConsent,
             website,
           }),
         }),
@@ -148,18 +150,26 @@ export function LeadCaptureInline({
           <input
             className="mt-0.5 h-4 w-4 rounded border-slate-300"
             type="checkbox"
-            checked={consent}
-            onChange={(event) => setConsent(event.target.checked)}
+            checked={transactionalConsent}
+            onChange={(event) => setTransactionalConsent(event.target.checked)}
             required
           />
           <span>
-            Araç özetimin e-postama gönderilmesini ve yetkin.ai’nin benzer ürün/içerikler için bana
-            ticari elektronik ileti göndermesini kabul ediyorum.{" "}
+            Araç özetimin e-posta adresime gönderilmesini onaylıyorum.{" "}
             <Link href="/legal/gizlilik" className="font-semibold text-[var(--safir-deep)] hover:underline">
               KVKK aydınlatması
             </Link>
             .
           </span>
+        </label>
+        <label className="flex items-start gap-2 text-xs leading-5 text-slate-600">
+          <input
+            className="mt-0.5 h-4 w-4 rounded border-slate-300"
+            type="checkbox"
+            checked={marketingConsent}
+            onChange={(event) => setMarketingConsent(event.target.checked)}
+          />
+          <span>Benzer ürün ve içerikler için ticari elektronik ileti almak istiyorum.</span>
         </label>
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" disabled={state.kind === "pending"}>

@@ -58,6 +58,7 @@ export const RLS_FORCE_TABLES = [
   "commerce_fulfillment_orders",
   "commerce_inbox_entries",
   "commerce_marketplace_credentials",
+  "commerce_marketplace_seller_bindings",
   "commerce_marketplace_webhook_receipts",
   "commerce_product_suggestions",
   "commerce_products",

@@ -48,7 +48,7 @@ function row(over: Record<string, unknown> = {}) {
     storeId: "store-1",
     ownerUserId: OWNER,
     status: "ACTIVE",
-    listPriceMinor: 199_000,
+    listPriceMinor: 149_000,
     expiresAt: new Date("2026-12-31T12:00:00.000Z"),
     trialEndsAt: null,
     currentPeriodEnd: new Date("2026-12-31T12:00:00.000Z"),
@@ -109,11 +109,11 @@ describe("Commerce abonelik hatırlatma penceresi", () => {
       kind: "renewal_charge",
       status: "ACTIVE",
       periodEnd: new Date("2026-12-31T12:00:00.000Z"),
-      amountMinor: 199_000,
+      amountMinor: 149_000,
       storeId: "store-1",
     });
     expect(mail.subject).toContain("7 gün kaldı");
-    expect(mail.text).toContain("1 Ocak 2027 tarihinde ₺1.990,00 aylık lisans ücreti çekilecek");
+    expect(mail.text).toContain("1 Ocak 2027 tarihinde ₺1.490,00 aylık lisans ücreti çekilecek");
     expect(mail.text).toContain("tek tıkla iptal edebilirsin");
     expect(mail.text).toContain("https://yetkin.ai/magazam/store-1/lisans");
   });
@@ -124,12 +124,12 @@ describe("Commerce abonelik hatırlatma penceresi", () => {
       kind: "access_end",
       status: "TRIALING",
       periodEnd: new Date("2026-12-27T12:00:00.000Z"),
-      amountMinor: 199_000,
+      amountMinor: 149_000,
       storeId: "store-1",
     });
-    expect(mail.text).toContain("deneme dönemin 27 Aralık 2026 tarihinde bitiyor");
+    expect(mail.text).toContain("ilk ay tanışma dönemin 27 Aralık 2026 tarihinde bitiyor");
     expect(mail.text).toContain("Dönem sonunda erişimin bitebilir");
-    expect(mail.text).not.toContain("₺1.990");
+    expect(mail.text).not.toContain("₺1.490");
     expect(mail.text).not.toContain("ücreti çekilecek");
     expect(mail.text).toContain("otomatik çekim vaadi taşımaz");
   });
@@ -150,7 +150,7 @@ describe("Commerce abonelik hatırlatma penceresi", () => {
     expect(mocks.sendNoticeSmtp).toHaveBeenCalledTimes(1);
     const mail = mocks.sendNoticeSmtp.mock.calls[0]?.[1];
     expect(mail.to).toBe("owner@example.com");
-    expect(mail.text).toContain("1 Ocak 2027 tarihinde ₺1.990,00 aylık lisans ücreti çekilecek");
+    expect(mail.text).toContain("1 Ocak 2027 tarihinde ₺1.490,00 aylık lisans ücreti çekilecek");
   });
 
   it("iptal bayraklı satır geri dönerse bile hatırlatma göndermez", async () => {

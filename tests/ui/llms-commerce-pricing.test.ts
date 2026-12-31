@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { COMMERCE_PLANS } from "@/lib/commerce/plan-gates";
+import { commerceIntroAmountMinor, commerceIntroDiscountPercent } from "@/lib/commerce/intro-pricing";
 import { SETTLEMENT_CURRENCY } from "@/lib/kernel/money/currency";
 import { formatMinorCompact } from "@/lib/kernel/money/format";
 import type { PublicPricingVitrine, PublicVitrineItem } from "@/lib/pricing/public-vitrine";
@@ -24,14 +25,21 @@ function item(input: Partial<PublicVitrineItem> & Pick<PublicVitrineItem, "id" |
 }
 
 function vitrineFixture(): PublicPricingVitrine {
-  const commercePlans = COMMERCE_PLANS.map((plan) =>
-    item({
+  const commercePlans = COMMERCE_PLANS.map((plan) => {
+    const introAmount = commerceIntroAmountMinor(plan.unit, plan.listPriceMinor);
+    const listLabel = formatMinorCompact(plan.listPriceMinor, SETTLEMENT_CURRENCY);
+    return item({
       id: `commerce:${plan.unit}`,
       title: plan.title,
       amountMinor: plan.listPriceMinor as PublicVitrineItem["amountMinor"],
-      priceLabel: `${formatMinorCompact(plan.listPriceMinor, SETTLEMENT_CURRENCY)} / Ay`,
-    }),
-  );
+      priceLabel: `${listLabel} / Ay`,
+      introAmountMinor: introAmount as PublicVitrineItem["introAmountMinor"],
+      introDiscountPercent: commerceIntroDiscountPercent(plan.unit),
+      renewalAmountMinor: plan.listPriceMinor as PublicVitrineItem["renewalAmountMinor"],
+      introPriceLabel: formatMinorCompact(introAmount, SETTLEMENT_CURRENCY),
+      renewalLabel: `Sonraki aylar ${listLabel} / ay`,
+    });
+  });
   return {
     freeStart: item({ id: "free-start", title: "Ücretsiz başlangıç" }),
     tezgahPro: item({ id: "tezgah:pro", title: "Tezgâh Pro" }),
@@ -57,23 +65,26 @@ function vitrineFixture(): PublicPricingVitrine {
 }
 
 describe("llms.txt E-Ticaret fiyat yüzeyi", () => {
-  it("yalnız canlı commercePlans satırlarını basar; eski E-Ticaret ₺1.490 / Ay çelişkisini taşımaz", async () => {
+  it("commerce plan fiyatlarını basar; Başlangıç aylık ₺1.490 ile hibe tek seferlik ₺1.490 karışmaz", async () => {
     loadVitrine.mockResolvedValue(vitrineFixture());
     const { GET } = await import("@/app/llms.txt/route");
     const response = await GET();
     const text = await response.text();
 
     for (const plan of COMMERCE_PLANS) {
-      const expected = `${formatMinorCompact(plan.listPriceMinor, SETTLEMENT_CURRENCY)} / Ay`;
+      const listLabel = formatMinorCompact(plan.listPriceMinor, SETTLEMENT_CURRENCY);
+      const introLabel = formatMinorCompact(commerceIntroAmountMinor(plan.unit, plan.listPriceMinor), SETTLEMENT_CURRENCY);
+      const discount = commerceIntroDiscountPercent(plan.unit);
       expect(text).toContain(`### ${plan.title}`);
-      expect(text).toContain(`- Fiyat: ${expected}`);
+      expect(text).toContain(`- Fiyat: İlk ay ${introLabel} (%${discount} indirim) · Sonraki aylar ${listLabel} / ay`);
       const headingLines = text.split(String.fromCharCode(10)).filter((line) => line === `### ${plan.title}`);
       expect(headingLines).toHaveLength(1);
     }
     expect(text).not.toContain("### E-Ticaret İşletme Lisansı");
-    expect(text).not.toContain("₺1.490 / Ay");
+    expect(text).toContain("- Fiyat: İlk ay ₺149 (%90 indirim) · Sonraki aylar ₺1.490 / ay");
     expect(text).toContain("### YetkinHibe Tam Proje Dosyası");
-    const hibePriceLines = text.split(String.fromCharCode(10)).filter((line) => line === "- Fiyat: ₺1.490");
+    const hibePriceLines = text.split(String.fromCharCode(10)).filter((line) => line === "- Fiyat: ₺1.490 (tek seferlik)");
     expect(hibePriceLines).toHaveLength(1);
+    expect(text.split(String.fromCharCode(10))).not.toContain("- Fiyat: ₺1.490");
   });
 });

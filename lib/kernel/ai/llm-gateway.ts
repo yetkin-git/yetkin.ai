@@ -7,7 +7,11 @@ import {
 } from "@/lib/kernel/ai/budget-shield";
 import { createPrismaBudgetShieldPort } from "@/lib/kernel/ai/prisma-budget-shield";
 import { createPrismaAiTokenUsageStore } from "@/lib/kernel/ai/prisma-usage-store";
-import { estimateLlmCostMinor } from "@/lib/kernel/ai/cost";
+import {
+  estimateImageCostMinor,
+  estimateLlmCostMinor,
+  imageOutputTokenEquivalent,
+} from "@/lib/kernel/ai/cost";
 import { toAmountMinor } from "@/lib/kernel/money/amount-minor";
 import { SETTLEMENT_CURRENCY } from "@/lib/kernel/money/currency";
 import {
@@ -388,8 +392,10 @@ export async function invokeLlm(
 }
 
 export function estimateImagePromptUsage(prompt: string): LlmUsage {
+  // Sağlayıcı usage döndürmezse muhafazakâr karşılık: metin girdi yaklaşık,
+  // görsel çıktı birim token karşılığı (eski sahte '+1' hesabı değil).
   const promptTokens = Math.max(1, Math.trunc(prompt.length / 4));
-  const completionTokens = 1;
+  const completionTokens = imageOutputTokenEquivalent();
   return {
     promptTokens,
     completionTokens,
@@ -472,7 +478,9 @@ export async function generateImage(
         model,
         roleKey: "IMAGE_GEN",
         usage,
-        costMinor: estimateLlmCostMinor(usage),
+        // Görsel birim maliyeti token oranından değil env/sabit tabandan yazılır:
+        // taban oranlar (50/150 minor/M) gerçek görsel maliyetin çok altındadır.
+        costMinor: estimateImageCostMinor(),
       });
       return {
         mimeType: completed.mimeType.trim() || "image/png",

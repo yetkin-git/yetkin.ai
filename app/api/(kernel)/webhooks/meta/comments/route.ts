@@ -93,8 +93,9 @@ export async function POST(request: Request) {
       const geminiOn = switches.channels.GEMINI;
       const metaOn = switches.channels.META;
       if (geminiOn && metaOn) {
-        const created = await listNewInboundIds(result.created);
-        for (const id of created) {
+        // Kesin kimlik listesi: yalnız **bu teslimde** açılan satırlar kuyruğa düşer.
+        // "En yeni NEW" taraması bayat backlog'u LLM adayı yapıyordu (SM-09).
+        for (const id of result.createdIds) {
           const queue = await queueSocialInboundAutoReply({ id, requestId });
           if (queue.queued) {
             queued += 1;
@@ -131,24 +132,5 @@ export async function POST(request: Request) {
     );
   } catch {
     return jsonFail("Gelen kutu yazılamadı.", 503, requestId, request);
-  }
-}
-
-/**
- * Bu teslimde açılan `NEW` satırların kimlikleri. `created` sayısı kadar en yeni
- * kayıt alınır; `SENT`/`DRAFT` satırlar kuyruğa tekrar atılmaz (idempotent işleyici).
- */
-async function listNewInboundIds(limit: number): Promise<string[]> {
-  try {
-    const { getPrisma } = await import("@/lib/kernel/db");
-    const rows = await getPrisma().socialInboundMessage.findMany({
-      where: { status: "NEW", autoReplied: false },
-      orderBy: { createdAt: "desc" },
-      take: Math.min(Math.max(limit, 1), 25),
-      select: { id: true },
-    });
-    return rows.map((row) => row.id);
-  } catch {
-    return [];
   }
 }

@@ -27,11 +27,11 @@ export const COMMERCE_CHECKOUT_OFFER_HEADER = "x-yetkin-commerce-checkout-offer"
 export const COMMERCE_CHECKOUT_ATTEMPT_HEADER = "x-yetkin-commerce-checkout-attempt";
 
 /**
- * Deneme anahtarı (VKN 10 / TCKN 11) yokken sunucu ve UI aynı metni basar.
+ * İlk ay tanışma anahtarı (VKN 10 / TCKN 11) yokken sunucu ve UI aynı metni basar.
  * Sessiz tam fiyata düşülmez; 422 / blockedReason `no_key` ile açıkça kesilir.
  */
 export const COMMERCE_TRIAL_KEY_REQUIRED_MESSAGE =
-  "Ücretsiz deneme için fatura künyesinde VKN (kurumsal, 10 hane) veya TCKN (bireysel, 11 hane) dolu olmalı. Fatura künyesini tamamla; eksik kimlikle tam tutar çekilmez.";
+  "İlk ay tanışma fiyatı için fatura künyesinde VKN (kurumsal, 10 hane) veya TCKN (bireysel, 11 hane) dolu olmalı. Fatura künyesini tamamla; eksik kimlikle tam tutar çekilmez.";
 
 export function readRefreshedCommerceOffer(headers: Headers): CommerceCheckoutOffer | null {
   const raw = headers.get(COMMERCE_CHECKOUT_OFFER_HEADER);

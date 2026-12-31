@@ -17,10 +17,11 @@ import {
 } from "@/lib/kernel/legal/checkout-consent";
 import { PROFILE_BILLING_PATH, PROFILE_BILLING_SURFACE_HREF } from "@/lib/kernel/identity/types";
 import { CHECKOUT_BILLING_TCKN_COMMERCE_TRIAL_HINT } from "@/lib/kernel/identity/billing-info";
+import { digitsOnly, isValidTckn, isValidVkn } from "@/lib/kernel/identity/tckn-vkn";
 import { withRailApiVersion } from "@/lib/ui/rail-client-fetch";
 import { readPaytrIframeSrcFromCheckout } from "@/lib/kernel/payments/paytr/iframe-embed";
 import { formatMinor } from "@/lib/kernel/money/format";
-import { COMMERCE_TRIAL_VERIFY_MINOR } from "@/lib/commerce/subscription-lifecycle";
+import { commerceIntroAmountMinor } from "@/lib/commerce/intro-pricing";
 import {
   COMMERCE_CHECKOUT_ATTEMPT_HEADER,
   COMMERCE_TRIAL_KEY_REQUIRED_MESSAGE,
@@ -36,6 +37,7 @@ import {
   TRIAL_TITLE,
   TRIAL_VERIFY_FIELD_LABEL,
   TRIAL_VERIFY_LINE,
+  commercePlanCheckoutCta,
 } from "@/lib/pricing/trial-copy";
 import type { CockpitLicense, CommerceLicensePlanOption } from "@/lib/commerce/cockpit-types";
 
@@ -48,11 +50,11 @@ export type LicensePlanOption = CommerceLicensePlanOption;
  * Dürüstlük kuralları:
  * 1. **Paket seçimi zorunludur.** URL'de `?plan=` yoksa ekran üç paketi
  *    (Başlangıç/Büyüme/Kurumsal) karşılaştırmalı gösterir ve hiçbirini sessizce
- *    seçmiş saymaz. Eski davranış plansız açılışta 3.990 TL'ye kilitliyordu (H1).
- * 2. Ekranda yazan tutar ile çekilen tutar aynıdır. İlk kez deneme hakkı olan
- *    kullanıcıya **1,00 TL kart doğrulama** tutarı ve "30 Gün Ücretsiz Başlat
- *    (1 TL Doğrulama)" butonu basılır; katalog tutarı yalnız yenileme satırıdır.
- * 3. `TRIALING` durumunda "Lisans açık" yazmaz: "Ücretsiz Deneme Aktif — Kalan X Gün".
+ *    seçmiş saymaz. Eski davranış plansız açılışta 3.490 TL'ye kilitliyordu (H1).
+ * 2. Ekranda yazan tutar ile çekilen tutar aynıdır. İlk ay tanışma hakkı olan
+ *    kullanıcıya indirimli ilk ay tutarı ve planın başlatma butonu basılır;
+ *    katalog tutarı yalnız yenileme satırıdır.
+ * 3. `TRIALING` durumunda "Lisans açık" yazmaz: ilk ay tanışma dönemi ve kalan gün görünür.
  */
 export function LicenseCheckout({
   storeId,
@@ -75,6 +77,7 @@ export function LicenseCheckout({
   const router = useRouter();
   const { form, setForm, hadSaved, hydrated, complete, payload } = useCheckoutBilling();
   const [billingSaved, setBillingSaved] = useState(license.billingReady);
+  const [billingSaving, setBillingSaving] = useState(false);
   /**
    * Seçili paket. URL'de `?plan=` varsa o, yoksa `null`: kullanıcı seçmeden
    * ödeme başlamaz. Bu state H1 regresyonunun tek kalkanıdır.
@@ -99,20 +102,23 @@ export function LicenseCheckout({
   });
   const selectedOption = displayOptions.find((option) => option.unit === selected) ?? null;
   const catalogOpen = selectedOption?.live ?? (amountLabel != null);
-  const trialBlockedReason = refreshedOffer && refreshedOffer.blockedReason !== "catalog_closed"
+  const serverTrialBlockedReason = refreshedOffer && refreshedOffer.blockedReason !== "catalog_closed"
     ? refreshedOffer.blockedReason
     : license.trialBlockedReason;
-  const trialOffer = (refreshedOffer?.blockedReason !== "catalog_closed" ? refreshedOffer?.trial : undefined)
-    ?? (license.trialEligible && !trialing && !activePaid);
+  const trialBlockedReason = serverTrialBlockedReason;
   const refreshedSelection = refreshedOffer?.planCode === selected ? refreshedOffer : null;
-  const verifyAmountMinor = refreshedSelection?.trial ? refreshedSelection.initialAmountMinor : COMMERCE_TRIAL_VERIFY_MINOR;
-  const verifyAmountLabel = formatMinor(verifyAmountMinor, "TRY");
   const renewalAmountMinor = selectedOption?.live ? selectedOption.amountMinor : null;
+  const introAmountMinor = selected != null && renewalAmountMinor != null
+    ? commerceIntroAmountMinor(selected, renewalAmountMinor)
+    : null;
+  const trialOffer = selected != null && (refreshedSelection?.trial
+    ?? (license.trialEligible && !trialing && !activePaid));
+  const introAmountLabel = introAmountMinor == null ? null : formatMinor(introAmountMinor, "TRY");
   const offer = selected != null && renewalAmountMinor != null && !(
     trialBlockedReason === "held" || trialBlockedReason === "no_key" || trialBlockedReason === "unknown"
   ) ? {
     planCode: selected,
-    initialAmountMinor: refreshedSelection?.initialAmountMinor ?? (trialOffer ? verifyAmountMinor : renewalAmountMinor),
+    initialAmountMinor: refreshedSelection?.initialAmountMinor ?? (trialOffer && introAmountMinor != null ? introAmountMinor : renewalAmountMinor),
     trial: trialOffer,
     renewalAmountMinor,
     blockedReason: trialBlockedReason,
@@ -128,6 +134,9 @@ export function LicenseCheckout({
   }
 
   const billingOk = billingSaved || complete;
+  const formHasIdentityKey = form.invoiceType === "corporate"
+    ? isValidVkn(digitsOnly(form.vkn))
+    : isValidTckn(digitsOnly(form.tckn));
   const ready =
     catalogOpen &&
     planChosen &&
@@ -145,15 +154,16 @@ export function LicenseCheckout({
     ? copy.saving
     : !planChosen
       ? copy.licenseChoosePlanCta
-      : trialOffer
-        ? copy.trialCta
+      : trialOffer && selected
+        ? commercePlanCheckoutCta(selected)
         : trialing || activePaid || license.phase === "closed"
           ? copy.renew
           : copy.pay;
 
-  async function ensureBillingSaved(): Promise<boolean> {
-    if (billingSaved) {
-      return true;
+  async function writeBilling(): Promise<boolean> {
+    if (!formHasIdentityKey) {
+      setError(COMMERCE_TRIAL_KEY_REQUIRED_MESSAGE);
+      return false;
     }
     const billingPayload = payload();
     if (!billingPayload.ok) {
@@ -174,6 +184,22 @@ export function LicenseCheckout({
     }
     setBillingSaved(true);
     return true;
+  }
+
+  async function ensureBillingSaved(): Promise<boolean> {
+    return billingSaved ? true : writeBilling();
+  }
+
+  async function saveBillingAndRefreshOffer(): Promise<void> {
+    setBillingSaving(true);
+    setError("");
+    try {
+      if (await writeBilling()) {
+        router.refresh();
+      }
+    } finally {
+      setBillingSaving(false);
+    }
   }
 
   async function pay() {
@@ -253,6 +279,7 @@ export function LicenseCheckout({
                     if (selected === option.unit) return;
                     setSelected(option.unit);
                     setConsent(null);
+                    setRefreshedOffer(null);
                     setError("");
                     attempt.current = null;
                   }}
@@ -315,7 +342,7 @@ export function LicenseCheckout({
                 className="mt-1 text-2xl font-bold tabular-nums text-[var(--emerald)]"
                 data-license-trial-amount=""
               >
-                {verifyAmountLabel}
+                {introAmountLabel ?? copy.catalogClosed}
               </dd>
             </div>
             <div className="rounded-xl bg-white/80 p-3 ring-1 ring-[var(--border)]">
@@ -360,21 +387,33 @@ export function LicenseCheckout({
               {COMMERCE_TRIAL_KEY_REQUIRED_MESSAGE}
             </p>
             {billingOk ? (
-              <LinkButton href={PROFILE_BILLING_SURFACE_HREF as Route} variant="outline" size="sm">
-                {copy.billingLink}
-              </LinkButton>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={billingSaving || !complete || !formHasIdentityKey}
+                  onClick={() => void saveBillingAndRefreshOffer()}
+                  data-license-billing-refresh=""
+                >
+                  {billingSaving ? copy.saving : copy.billingRefreshOffer}
+                </Button>
+                <LinkButton href={PROFILE_BILLING_SURFACE_HREF as Route} variant="outline" size="sm">
+                  {copy.billingLink}
+                </LinkButton>
+              </div>
             ) : null}
           </div>
         ) : trialBlockedReason === "consumed" ? (
           <p className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-2 text-sm leading-6" data-license-trial-blocked="consumed">
-            Bu vergi kimliğiyle ücretsiz deneme daha önce kullanıldı. Lisans listedeki aylık tutarla açılır.
+            Bu işletme daha önce ilk ay tanışma fiyatını kullandı. Lisans listedeki aylık tutarla açılır.
           </p>
         ) : trialBlockedReason === "held" ? (
           <p className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-2 text-sm leading-6" data-license-trial-blocked="held">
             Bu vergi kimliği için açık bir ödeme penceresi var. Pencereyi tamamla veya bir saat sonra yeniden dene.
           </p>
         ) : trialBlockedReason === "unknown" ? (
-          <p className="text-sm" data-license-trial-blocked="unknown">Deneme uygunluğu doğrulanamadı. Teklifi yeniden kontrol et.</p>
+          <p className="text-sm" data-license-trial-blocked="unknown">İlk ay tanışma uygunluğu doğrulanamadı. Teklifi yeniden kontrol et.</p>
         ) : null
       ) : null}
 
@@ -389,7 +428,7 @@ export function LicenseCheckout({
           {renewalAmountMinor != null ? <span className="ml-1 text-xs text-[var(--muted)]">/ Ay</span> : null}
         </p>
       ) : null}
-      {billingOk ? null : (
+      {billingOk && trialBlockedReason !== "no_key" ? null : (
         <div className="grid gap-2" data-license-billing-required="">
           <p className="text-sm">
             Fatura künyesini burada tamamla; mağaza lisans sepetin ve seçtiğin paket korunur.
@@ -423,13 +462,18 @@ export function LicenseCheckout({
       {error ? <p role="alert" className="text-sm text-[var(--rose)]">{error}</p> : null}
       {settled ? <p className="text-sm text-[var(--emerald)]">{settled}</p> : null}
       {offer ? (
-        <p data-license-initial-amount="" className="text-sm font-semibold">
-          Bugün çekilecek tutar: {formatMinor(offer.initialAmountMinor, "TRY")}
-        </p>
+        <div>
+          <p data-license-initial-amount="" className="text-sm font-semibold">
+            Bugün çekilecek tutar: {formatMinor(offer.initialAmountMinor, "TRY")}
+          </p>
+          <p data-license-renewal-amount="" className="mt-1 text-sm text-[var(--muted)]">
+            2. aydan itibaren yenileme tutarı: {formatMinor(offer.renewalAmountMinor, "TRY")} / ay
+          </p>
+        </div>
       ) : null}
       {offer?.trial ? (
         <p className="text-xs text-[var(--muted)]">
-          Kart doğrulama bedeli cüzdan bakiyesine eklenmez. {TRIAL_CANCEL_LINE}
+          İlk ay tanışma tutarı lisansın ilk ay hizmet bedelidir. {TRIAL_CANCEL_LINE}
         </p>
       ) : null}
       <div className="flex flex-wrap gap-2">

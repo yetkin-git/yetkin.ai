@@ -38,7 +38,7 @@ export function isPublicLeadSource(value: unknown): value is PublicLeadSource {
 }
 
 // İzin metni değişirse bu versiyon da değişir; kayıt hangi metne onay verildiğini taşır.
-export const PUBLIC_LEAD_CONSENT_VERSION = "public-lead-2026-12-25";
+export const PUBLIC_LEAD_CONSENT_VERSION = "public-lead-2026-12-29";
 
 export type PublicLeadContextJson =
   | string

@@ -6,12 +6,15 @@ import { IconCheck } from "@/components/ui/icons";
 import { TipPanel } from "@/components/ui/public-hero";
 import { PageHeader, RoomFrame } from "@/components/ui/page-header";
 import { cn } from "@/components/ui/cn";
+import { buildCitizenLoginHref } from "@/lib/kernel/auth/redirects";
 import { getSession } from "@/lib/kernel/auth/session";
 import { PAGE_SEO, pageMetadata } from "@/lib/copy/seo";
 import { loadKurumsalOfferPrices } from "@/lib/sales/kurumsal-offers";
 
 export const metadata: Metadata = pageMetadata(PAGE_SEO.kurumsal);
 export const dynamic = "force-dynamic";
+
+const KURUMSAL_SELF_SERVE_PATH = "/kurumsal/ilanlar#kurumsal-paket" as const;
 
 const VALUE_LINES = [
   "İlanı aç, YetkinCV ağırlıklı testle kısa listeyi dakikalar içinde al.",
@@ -45,6 +48,24 @@ function OfferCta({ featured }: { featured?: boolean }) {
     >
       Talebi bırak
     </a>
+  );
+}
+
+function ScreeningSelfServeCta({ signedIn }: { signedIn: boolean }) {
+  const href = signedIn ? KURUMSAL_SELF_SERVE_PATH : buildCitizenLoginHref(KURUMSAL_SELF_SERVE_PATH);
+  return (
+    <div className="mt-5 grid gap-2">
+      <a
+        href={href}
+        className="inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-white px-4 text-sm font-semibold text-slate-950 shadow-md hover:bg-blue-50"
+        data-kurumsal-selfserve-cta=""
+      >
+        {signedIn ? "Paketi satın al" : "Giriş yap ve paketi aç"}
+      </a>
+      <a href="#kurumsal-teklif" className="text-center text-xs font-semibold text-blue-100 hover:underline">
+        Ön talep bırak
+      </a>
+    </div>
   );
 }
 
@@ -122,16 +143,7 @@ export default async function KurumsalSalesPage() {
           >
             {screeningPrice.label}
           </p>
-          {session ? (
-            <a
-              href="/kurumsal/ilanlar"
-              className="mt-5 inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-white px-4 text-sm font-semibold text-slate-950 shadow-md hover:bg-blue-50"
-            >
-              Kokpitte paketi etkinleştir
-            </a>
-          ) : (
-            <OfferCta featured />
-          )}
+          <ScreeningSelfServeCta signedIn={Boolean(session)} />
         </article>
         <article className="flex h-full flex-col rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-6 shadow-sm">
           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">

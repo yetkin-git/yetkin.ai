@@ -6,6 +6,8 @@ import {
 } from "@/lib/commerce/credential-seal";
 import { MarketplaceConflict, type MarketplaceRepository } from "@/lib/commerce/marketplace-repository";
 import { liveStoreLicense } from "@/lib/commerce/store-license";
+import { ensureMarketplaceTrialSellerBinding } from "@/lib/commerce/seller-binding";
+import type { CommerceOutgoingLicense } from "@/lib/commerce/sync-license";
 import { supplierIdShape } from "@/lib/commerce/channel-credentials";
 import {
   COMMERCE_CHANNEL,
@@ -91,7 +93,7 @@ export async function putTrendyolCredential(
   storeId: string,
   raw: unknown,
   channel: CommerceChannelName = COMMERCE_CHANNEL,
-  license: { allowsOutgoing: (storeId: string, now: Date) => Promise<boolean> } = liveStoreLicense,
+  license: CommerceOutgoingLicense = liveStoreLicense,
 ): Promise<CommerceResult<{ credential: MaskedTrendyolCredential }>> {
   const store = await commerce.findStoreForOwner(userId, storeId);
   if (!store) {
@@ -104,12 +106,28 @@ export async function putTrendyolCredential(
   if (!licensed) {
     return commerceFail(403, "Kanal bağlamak için aktif lisans gerekir.");
   }
+  const subscriptionStatus = license.subscriptionStatus ? await license.subscriptionStatus(storeId) : null;
+  if (!subscriptionStatus) {
+    return commerceFail(503, "Lisans durumu okunamadı.");
+  }
   const body = recordOf(raw);
   const supplierId = body ? readSupplier(body.supplierId, channel) : null;
   const apiKey = body ? readSecret(body.apiKey) : null;
   const apiSecret = body ? readSecret(body.apiSecret) : null;
   if (!supplierId || !apiKey || !apiSecret) {
     return commerceFail(422, "Kimlik alanları geçersiz.");
+  }
+  const binding = await ensureMarketplaceTrialSellerBinding({
+    marketplace,
+    channel,
+    sellerId: supplierId,
+    storeId,
+    trialing: subscriptionStatus === "TRIALING",
+    env,
+    now: new Date(),
+  });
+  if (!binding.ok) {
+    return commerceFail(binding.status, binding.error);
   }
   const now = new Date();
   const row = await marketplace.upsertCredential({

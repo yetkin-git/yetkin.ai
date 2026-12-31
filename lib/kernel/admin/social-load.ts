@@ -37,6 +37,7 @@ export type SocialBoardResult =
 export async function loadSocialBoard(
   actor: SuperAdminActor,
   query: SocialQueueQuery = {},
+  options: { forceVerify?: boolean } = {},
 ): Promise<SocialBoardResult> {
   if (!isSupabaseUserId(actor.id) || !isSuperAdminActor(actor)) {
     return { access: "forbidden" };
@@ -54,7 +55,12 @@ export async function loadSocialBoard(
   const creds = readSocialCredentials(env);
   let health = null;
   try {
-    health = await verifySocialConnections(creds);
+    // Kapalı kanalda canlı health isteği atılmaz (skipped_disabled); açık kanallar
+    // 10 dk cache'lenir. `forceVerify` yalnız açık kullanıcı aksiyonuyla gelir.
+    health = await verifySocialConnections(creds, fetch, {
+      switches,
+      force: options.forceVerify === true,
+    });
   } catch (error) {
     logEvent({
       level: "warn",

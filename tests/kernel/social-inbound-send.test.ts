@@ -170,10 +170,20 @@ describe("gelen kutu gönderim kilidi", () => {
       inboundRow({ ...data }),
     );
     const { draftSocialInboundReply } = await import("@/lib/kernel/admin/social-inbound-write");
+    const { resolveSocialSwitches } = await import("@/lib/kernel/admin/social-policy");
     const result = await draftSocialInboundReply({
       id: "inbound-1",
       module: "COMMERCE",
       userId: "00000000-0000-4000-8000-000000000001",
+      switches: resolveSocialSwitches({
+        autopublishEnabled: true,
+        metaEnabled: true,
+        linkedinEnabled: true,
+        xEnabled: true,
+        geminiAutoReplyEnabled: true,
+        autoReplyConfidenceFloor: 80,
+        specialDaysEnabled: true,
+      }),
     });
     expect(generateSocialReply).toHaveBeenCalledWith(
       expect.objectContaining({ module: "COMMERCE" }),

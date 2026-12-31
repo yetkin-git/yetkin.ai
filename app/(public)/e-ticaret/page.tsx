@@ -10,7 +10,7 @@ import { TipPanel } from "@/components/ui/public-hero";
 import { breadcrumbListJsonLd, jsonLdDocument, productsJsonLd } from "@/lib/copy/json-ld";
 import { PAGE_SEO, pageMetadata } from "@/lib/copy/seo";
 import { PUBLIC_SEN } from "@/lib/copy/sen-voice/public";
-import { buildCitizenLoginHref, buildCitizenRegisterHref } from "@/lib/kernel/auth/redirects";
+import { buildCitizenLoginHref } from "@/lib/kernel/auth/redirects";
 import { getSession } from "@/lib/kernel/auth/session";
 import { parseCommercePlanUnit } from "@/lib/commerce/plan-offer";
 import { EcommerceContextualBridges } from "@/components/kernel/contextual-bridge-presets";
@@ -21,12 +21,18 @@ import { PilotBanner } from "@/components/pricing/pilot-banner";
 import { COMMERCE_TRUST_LINES } from "@/lib/copy/pilot-program";
 import { parseBridgeKaynak } from "@/lib/kernel/contextual-bridge-params";
 import { loadPublicPricingVitrine, type PublicVitrineItem } from "@/lib/pricing/public-vitrine";
-import { TRIAL_CARD_MICRO, TRIAL_COPY, TRIAL_VERIFY_AMOUNT_LABEL } from "@/lib/pricing/trial-copy";
+import {
+  TRIAL_CARD_MICRO,
+  TRIAL_COPY,
+  TRIAL_INTRO_NOTE,
+  commerceIntroDiscountLabel,
+  commercePlanCheckoutCta,
+} from "@/lib/pricing/trial-copy";
 
 export const metadata: Metadata = pageMetadata(PAGE_SEO.eTicaret);
 export const dynamic = "force-dynamic";
 
-/** Kuruş → tam lira metni (`"1990.00"`). Tutar yoksa `null`; Offer basılmaz. */
+/** Kuruş → tam lira metni (`"1490.00"`). Tutar yoksa `null`; Offer basılmaz. */
 function priceMajorOf(item: PublicVitrineItem): string | null {
   if (item.amountMinor == null || !Number.isInteger(item.amountMinor) || item.amountMinor <= 0) {
     return null;
@@ -40,7 +46,7 @@ function priceMajorOf(item: PublicVitrineItem): string | null {
 const RENEWAL_FALLBACK = "Planın aylık ücretini ödeme onayından önce panelde görürsün.";
 
 const COPY = PUBLIC_SEN.eTicaret;
-const HERO_BADGES = [COPY.channelBadge, "Stok onayı sende", "Kart doğrulamalı deneme"] as const;
+const HERO_BADGES = [COPY.channelBadge, "Stok onayı sende", "İlk ay tanışma fiyatı"] as const;
 const PLAN_CHANNEL_BOUNDARY = "Başlangıç tek pazaryeri / dört kanal Büyüme ve üzerindedir";
 
 /** Bugün çalışan akışlar. Her madde kod yolunda var; kapsam dışı bir şey burada yazılmaz. */
@@ -186,10 +192,6 @@ export default async function ETicaretVitrinePage({
             </>
           )}
         </div>
-        <p className="mt-2 text-sm leading-6 text-slate-700">
-          Hesap açmak denemeyi başlatmaz; panelde VKN/TCKN ve {TRIAL_VERIFY_AMOUNT_LABEL.replace(",00", "")} kart doğrulamasıyla başlar.
-          Aylık yenileme onayına bağlıdır; panelden iptal edersen erişim dönem sonunda biter.
-        </p>
         <p
           className="mt-3 inline-flex rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-800 shadow-sm ring-1 ring-slate-200"
           data-commerce-plan-boundary=""
@@ -272,9 +274,9 @@ export default async function ETicaretVitrinePage({
       <CommercePanelPreviewStrip />
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(16rem,0.7fr)]">
-        <Card variant="featured" eyebrow="Kart doğrulamalı deneme" title={TRIAL_COPY.title}>
+        <Card variant="featured" eyebrow="İlk ay tanışma fiyatı" title={TRIAL_COPY.title}>
           <p className="text-base leading-7 text-[var(--foreground)]">
-            Denemeye uygunsan yalnız kart doğrulama bedeli alınır; ilk {TRIAL_COPY.periodDays} gün aylık ücret alınmaz.
+            İlk ay tutarın plan kartında büyük görünür; ödeme onayından önce bugün çekilecek tutarı ve sonraki ayın liste fiyatını ayrıca görürsün.
           </p>
           <ul className="mt-4 grid gap-2">
             <li className="flex items-start gap-2">
@@ -308,16 +310,17 @@ export default async function ETicaretVitrinePage({
             Başlangıç, Büyüme ve E-Ticaret Kurumsal
           </h2>
           <p className="mt-1 text-sm text-[var(--muted)]">
-            Denemeye uygunsan: {TRIAL_COPY.headline}. Onayladığın aylık yenileme deneme bitince başlar.
+            {TRIAL_INTRO_NOTE}
           </p>
         </div>
         <div className="grid gap-4 md:grid-cols-3">
           {plans.map((plan) => {
             const unit = parseCommercePlanUnit(plan.id.slice("commerce:".length));
             const planPath = unit ? `/panel/e-ticaret?plan=${unit}` : panelPath;
-            const planHref = (session ? planPath : buildCitizenRegisterHref(planPath)) as Route;
+            const planHref = (session ? planPath : buildCitizenLoginHref(planPath)) as Route;
             const live = plan.honesty === "live" && unit != null;
             const highlighted = unit === highlightedPlan;
+            const planCta = unit ? commercePlanCheckoutCta(unit) : TRIAL_COPY.cta;
             return (
               <Card
                 key={plan.id}
@@ -328,7 +331,21 @@ export default async function ETicaretVitrinePage({
                 variant={highlighted ? "featured" : "default"}
                 className={highlighted ? "ring-2 ring-[var(--safir)] ring-offset-2 ring-offset-white" : ""}
               >
-                <p className="text-lg font-semibold">{live ? plan.priceLabel : plan.statusLabel}</p>
+                {live ? (
+                  <>
+                    <div className="flex flex-wrap items-end gap-2">
+                      <p className="text-3xl font-semibold tracking-tight">{plan.introPriceLabel ?? plan.priceLabel}</p>
+                      {unit ? (
+                        <Badge tone="emerald">{commerceIntroDiscountLabel(unit)}</Badge>
+                      ) : null}
+                    </div>
+                    <p className="mt-1 text-sm font-medium text-[var(--muted)]">
+                      {plan.renewalLabel ?? RENEWAL_FALLBACK}
+                    </p>
+                  </>
+                ) : (
+                  <p className="text-lg font-semibold">{plan.statusLabel}</p>
+                )}
                 <ul className="mt-3 grid gap-1.5">
                   {(plan.lines ?? []).map((line) => (
                     <li key={line} className="flex items-start gap-2 text-sm">
@@ -341,27 +358,15 @@ export default async function ETicaretVitrinePage({
                   <div className="mt-4 flex flex-wrap gap-2">
                     <LinkButton
                       href={planHref}
-                      aria-label={`${plan.title}: ${TRIAL_COPY.cta}`}
+                      aria-label={`${plan.title}: ${planCta}`}
                       data-commerce-plan={unit}
                       data-sem-kind="commerce"
                       data-sem-surface="ecommerce_plan_card"
                       data-sem-item={"commerce:" + unit}
-                      data-sem-intent={session ? "member_continue" : "register_start"}
+                      data-sem-intent={session ? "member_continue" : "login_continue"}
                     >
-                      {TRIAL_COPY.cta}
+                      {planCta}
                     </LinkButton>
-                    {session ? null : (
-                      <LinkButton
-                        href={buildCitizenLoginHref(planPath) as Route}
-                        variant="outline"
-                        data-sem-kind="commerce"
-                        data-sem-surface="ecommerce_plan_card"
-                        data-sem-item={"commerce:" + unit}
-                        data-sem-intent="login_continue"
-                      >
-                        {COPY.loginCta}
-                      </LinkButton>
-                    )}
                   </div>
                 ) : null}
               </Card>
@@ -403,7 +408,7 @@ export default async function ETicaretVitrinePage({
         <div className="max-w-xl">
           <h2 className="text-lg font-semibold tracking-tight text-white">E-ticaret lisansıyla devam et</h2>
           <p className="mt-1 text-sm leading-6 text-blue-100">
-            Paketi seç; deneme uygunluğunu ve ödeme koşullarını panelde gör.
+            Paketi seç; ilk ay tanışma uygunluğunu ve ödeme koşullarını panelde gör.
           </p>
         </div>
         {session ? (

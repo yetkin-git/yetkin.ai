@@ -145,7 +145,7 @@ describe("Ş6 / B-04 — ajans satın alma yolu", () => {
     // Tek fiyat okuma kapısı.
     const lane = readSrc("lib/tezgah/paid-lane.ts");
     expect(lane).toContain("readHibeCatalogAmount");
-    expect(lane).toContain('readTezgahCatalogAmount(`hibe/${unit}`)');
+    expect(lane).toContain('readTezgahCatalogAmount(`hibe/${unit}`, catalogAmount)');
     const osLoad = readSrc("lib/yetkinhibe/os-load.ts");
     expect(osLoad).toContain('readHibeCatalogAmount("agency")');
     expect(osLoad).toContain('readHibeCatalogAmount("dossier")');

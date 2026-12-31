@@ -5,7 +5,7 @@ export const CHECKOUT_BILLING_REQUIRED =
   "Fatura bilgileri zorunludur. Bireysel veya kurumsal künyeyi eksiksiz doldur.";
 
 export const CHECKOUT_BILLING_TCKN_COMMERCE_TRIAL_HINT =
-  "E-Ticaret ücretsiz denemesi için zorunludur: kimlik yoksa deneme açılmaz. Yazarsan 11 hane ve geçerli olmalıdır." as const;
+  "E-Ticaret ilk ay tanışma fiyatı için bireysel faturada zorunludur. Hak bu kimlikle doğrulanır; 11 hane ve geçerli olmalıdır." as const;
 
 export const CHECKOUT_BILLING_COPY = {
   legend: "Fatura Tipi",

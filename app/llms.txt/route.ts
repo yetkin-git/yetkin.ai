@@ -1,7 +1,7 @@
 import { FREE_QUOTA_PUBLIC_LINE } from "@/lib/copy/free-quota";
 import { TEZGAH_PRO_MONTHLY_CREDITS } from "@/lib/tezgah/catalog";
 import { loadPublicPricingVitrine, type PublicVitrineItem } from "@/lib/pricing/public-vitrine";
-import { TRIAL_HEADLINE, TRIAL_HONESTY_LINE, TRIAL_CANCEL_LINE } from "@/lib/pricing/trial-copy";
+import { TRIAL_CANCEL_LINE, TRIAL_HEADLINE, TRIAL_HONESTY_LINE, TRIAL_INTRO_NOTE } from "@/lib/pricing/trial-copy";
 import { CANONICAL_SITE_ORIGIN, PAGE_SEO } from "@/lib/copy/seo";
 
 /**
@@ -29,7 +29,10 @@ function priceCell(item: PublicVitrineItem): string {
   if (item.honesty === "planned" || item.amountMinor == null) {
     return item.statusLabel;
   }
-  return item.priceLabel;
+  if (item.introPriceLabel && item.introDiscountPercent && item.renewalLabel) {
+    return `İlk ay ${item.introPriceLabel} (%${item.introDiscountPercent} indirim) · ${item.renewalLabel}`;
+  }
+  return item.id === "tezgah:grant-dossier" ? `${item.priceLabel} (tek seferlik)` : item.priceLabel;
 }
 
 function productSection(item: PublicVitrineItem, path: string): string[] {
@@ -79,8 +82,9 @@ export async function GET() {
     ...productSection(vitrine.grantDossier, PAGE_SEO.pricing.path),
     ...productSection(vitrine.yetkinCv, PAGE_SEO.career.path),
     ...productSection(vitrine.kurumsal, PAGE_SEO.kurumsal.path),
-    "## E-Ticaret 30 gün denemesi",
+    "## E-Ticaret ilk ay tanışma fiyatı",
     "",
+    `- ${TRIAL_INTRO_NOTE}`,
     `- ${TRIAL_HEADLINE}`,
     `- ${TRIAL_HONESTY_LINE}`,
     `- ${TRIAL_CANCEL_LINE}`,

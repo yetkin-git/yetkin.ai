@@ -509,17 +509,20 @@ describe("sosyal yayın masası", () => {
     expect(result.reason).toContain("IN_PROGRESS");
   });
 
-  it("Meta reklam anahtarı sayfa döndürmezse yayın yazılmaz", async () => {
+  it("Meta sayfa yapılandırması yoksa config_missing; reklam anahtarı fallback'i yok, ağa çıkılmaz", async () => {
     const creds = { ...emptyCreds(), metaAdsAccessToken: "meta-ads-token-value" };
-    const result = await publishSocialDraft(
-      draftOf("FACEBOOK"),
-      creds,
-      async () => new Response(JSON.stringify({ data: [] }), { status: 200 }),
-    );
+    let calls = 0;
+    const result = await publishSocialDraft(draftOf("FACEBOOK"), creds, async () => {
+      calls += 1;
+      return new Response(JSON.stringify({ data: [] }), { status: 200 });
+    });
     expect(result.ok).toBe(false);
-    expect(result.attempted).toBe(true);
-    expect(result.reason).toContain("sayfa döndürmedi");
+    // `/me/accounts` ilk-sayfa fallback'i kaldırıldı (SM-17): ağa hiç çıkılmaz.
+    expect(result.attempted).toBe(false);
+    expect(result.permanent).toBe(true);
+    expect(result.reason).toContain("config_missing");
     expect(result.reason).not.toContain("meta-ads-token-value");
+    expect(calls).toBe(0);
   });
 
   it("sayfa jetonu varsa Facebook kimliğini kaydeder", async () => {
@@ -932,11 +935,18 @@ describe("sosyal yayın masası", () => {
     expect(inngest).toContain("triggers: [{ event: SOCIAL_PUBLISH_REQUESTED_EVENT }]");
     expect(inngest).not.toContain('idempotency: "event.data.id"');
 
-    const baseWindowMs = 1_800_000_000_000 - (1_800_000_000_000 % (10 * 60 * 1000));
+    // Saatlik cron: günde 24 tur — 10 dk'lık frekans (144/gün) israfı kesildi (SM-01).
+    expect(inngest).toContain('cron: "TZ=Europe/Istanbul 0 * * * *"');
+    expect(inngest).not.toContain('cron: "TZ=Europe/Istanbul */10 * * * *"');
+    // Tek snapshot: adımlar aynı turda `social_settings` yeniden okumaz.
+    expect(inngest).toContain("const switches = gate.switches");
+
+    const HOUR_MS = 60 * 60 * 1000;
+    const baseWindowMs = 1_800_000_000_000 - (1_800_000_000_000 % HOUR_MS);
     const first = buildSocialPublishRequestedEventPayload("row-1", baseWindowMs + 1_000);
     const sameWindow = buildSocialPublishRequestedEventPayload("row-1", baseWindowMs + 59_000);
-    const nextWindow = buildSocialPublishRequestedEventPayload("row-1", baseWindowMs + 10 * 60 * 1000);
-    const expectedKey = `social-publish:row-1:${Math.floor(baseWindowMs / (10 * 60 * 1000))}`;
+    const nextWindow = buildSocialPublishRequestedEventPayload("row-1", baseWindowMs + HOUR_MS);
+    const expectedKey = `social-publish:row-1:${Math.floor(baseWindowMs / HOUR_MS)}`;
     expect(first).toEqual(sameWindow);
     expect(first.name).toBe("social/publish-requested");
     expect(first.id).toBe(expectedKey);

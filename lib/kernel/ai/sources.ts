@@ -9,6 +9,7 @@ export const AI_TOKEN_SOURCES = {
   KURUMSAL: "kurumsal",
   JUNIOR: "junior",
   SUPPORT: "support",
+  SOCIAL: "social",
   TEZGAH: "tezgah",
   COMMERCE: "commerce",
   GRANT: "grant",

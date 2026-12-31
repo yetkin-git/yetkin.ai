@@ -24,6 +24,8 @@ export type StructuredLogInput = {
   db?: string;
   durationMs?: number;
   errorName?: string;
+  /** Prisma `Pxxxx` kodu. Ham hata mesajı veya SQL değildir. */
+  prismaCode?: string;
   consentVersion?: string;
 };
 
@@ -44,6 +46,7 @@ const SAFE_KEYS = [
   "db",
   "durationMs",
   "errorName",
+  "prismaCode",
   "consentVersion",
 ] as const;
 

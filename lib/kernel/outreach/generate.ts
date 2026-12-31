@@ -276,9 +276,12 @@ export async function generateOutreachDraft(input: {
         windowMs: 24 * 60 * 60_000,
       },
       billing: {
-        userId: input.userId,
+        // Sistem aktörü (cron/panel tetikli toplu üretim): kullanıcı FK'sine
+        // yazılmaz, kullanım yine de kayda düşer (tezgâh motorlarıyla aynı desen).
+        // Eski recordUsage:false kararı outreach harcamasını ölçüm dışı bırakıyordu.
+        userId: null,
         source: AI_TOKEN_SOURCES.KURUMSAL,
-        recordUsage: false,
+        recordUsage: true,
       },
     });
     text = result?.text ?? "";

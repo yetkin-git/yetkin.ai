@@ -14,12 +14,20 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function AdminSocialPage() {
+export default async function AdminSocialPage({
+  searchParams,
+}: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const params = (await searchParams) ?? {};
   const access = await resolveSuperAdminAccess();
   const signedIn = access.kind !== "unauthenticated";
   const isAdmin = access.kind === "ok";
   const copy = ADMIN_SEN.social;
-  const board = access.kind === "ok" ? await loadSocialBoard(access.user) : null;
+  // Açık kullanıcı aksiyonu: ?verify=1 health cache'ini bypass edip canlı kontrol yapar.
+  const forceVerify = params.verify === "1";
+  const board =
+    access.kind === "ok" ? await loadSocialBoard(access.user, {}, { forceVerify }) : null;
 
   return (
     <RoomFrame>

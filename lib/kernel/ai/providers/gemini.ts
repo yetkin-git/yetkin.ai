@@ -1,6 +1,7 @@
 import "server-only";
 
 import { GoogleGenAI } from "@google/genai";
+import { imageOutputTokenEquivalent } from "@/lib/kernel/ai/cost";
 import { logEvent } from "@/lib/kernel/observability/log";
 import type {
   LlmProviderAdapter,
@@ -202,14 +203,18 @@ export const geminiProvider: LlmProviderAdapter = {
     if (!inline?.data) {
       throw new Error("Boş görsel yanıtı.");
     }
+    // Metin girdi tokeni yaklaşık hesaplanır; görsel çıktı ise sabit karşılık
+    // taşır (Gemini image birimi ~1290 token). Eski sahte '+1 çıktı' hesabı
+    // maliyeti sıfıra indiriyordu.
     const promptTokens = Math.max(1, Math.trunc(input.prompt.length / 4));
+    const completionTokens = imageOutputTokenEquivalent();
     return {
       mimeType: inline.mimeType?.trim() || "image/png",
       dataBase64: inline.data,
       usage: {
         promptTokens,
-        completionTokens: 1,
-        totalTokens: promptTokens + 1,
+        completionTokens,
+        totalTokens: promptTokens + completionTokens,
       },
     };
   },

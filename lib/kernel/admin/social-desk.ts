@@ -285,9 +285,35 @@ export type SocialConnectionHealth = {
 };
 
 export type SocialConnectionHealthStatus =
-  | { ok: true }
+  | { ok: true; note?: string }
   | { ok: false; reason: string }
-  | { ok: null; reason: "skipped" };
+  | { ok: null; reason: "skipped" | "skipped_disabled" };
+
+/**
+ * Canlı gönderi kimliğinden tıklanabilir platform adresi.
+ * LinkedIn `urn:li:share:` / `urn:li:ugcPost:` → feed update URL'i; X tweet
+ * kimliği → x.com status adresi. Bilinmeyen biçimlerde `null` (düz kimlik basılır).
+ */
+export function socialExternalPostUrl(platform: SocialPlatform, externalPostId: string): string | null {
+  const first = externalPostId.split(",")[0]?.trim() ?? "";
+  if (!first) {
+    return null;
+  }
+  if (platform === "LINKEDIN") {
+    const share = /^urn:li:(share|ugcPost):(\d+)$/u.exec(first);
+    if (share) {
+      return `https://www.linkedin.com/feed/update/urn:li:${share[1]}:${share[2]}/`;
+    }
+    return null;
+  }
+  if (platform === "X") {
+    if (/^\d{5,30}$/u.test(first)) {
+      return `https://x.com/i/web/status/${first}`;
+    }
+    return null;
+  }
+  return null;
+}
 
 export type SocialKeyReport = {
   linkedinMissing: string[];
@@ -657,7 +683,11 @@ export function composeSpecialDayPackage(day: SocialSpecialDayOccurrence): Socia
 export function acceptModelSpecialDayPack(
   day: SocialSpecialDayOccurrence,
   raw: string,
+  platforms?: readonly SocialPlatform[],
 ): SocialDraft[] | null {
+  // platforms verilirse yalnız o platformlar zorunludur: kapalı kanalın (ör. X)
+  // bozuk/eksik satırı açık platformları düşürmez; istenmeyen satırlar atlanır.
+  const wanted = platforms && platforms.length > 0 ? [...platforms] : [...SOCIAL_PLATFORMS];
   let parsed: unknown;
   try {
     const trimmed = raw.trim().replace(/^```(?:json)?/i, "").replace(/```$/u, "").trim();
@@ -677,11 +707,11 @@ export function acceptModelSpecialDayPack(
   const byPlatform = new Map<SocialPlatform, SocialDraft>();
   for (const row of posts) {
     if (!row || typeof row !== "object") {
-      return null;
+      continue;
     }
     const record = row as Record<string, unknown>;
-    if (!isSocialPlatform(record.platform)) {
-      return null;
+    if (!isSocialPlatform(record.platform) || !wanted.includes(record.platform)) {
+      continue;
     }
     const title = typeof record.title === "string" ? record.title.trim() : "";
     const body = typeof record.body === "string" ? record.body.trim() : "";
@@ -710,10 +740,10 @@ export function acceptModelSpecialDayPack(
       targetUrl,
     });
   }
-  if (byPlatform.size < 4) {
+  if (byPlatform.size < wanted.length) {
     return null;
   }
-  return SOCIAL_PLATFORMS.map((platform) => byPlatform.get(platform)!);
+  return wanted.map((platform) => byPlatform.get(platform)!);
 }
 
 export function publishTextIssue(platform: SocialPlatform, body: string): string | null {
@@ -743,7 +773,17 @@ export function publishTextIssue(platform: SocialPlatform, body: string): string
   return null;
 }
 
-export function acceptModelSocialPack(module: SocialModule, raw: string): SocialDraft[] | null {
+/**
+ * Model JSON → modül taslağı. `platforms` verilirse yalnız o platformlar zorunludur:
+ * kapalı kanal (ör. X) için metin istenmez ve o satırın validasyon hatası açık
+ * platformları düşürmez. İstenmeyen platform satırları doğrulanmadan atlanır.
+ */
+export function acceptModelSocialPack(
+  module: SocialModule,
+  raw: string,
+  platforms?: readonly SocialPlatform[],
+): SocialDraft[] | null {
+  const wanted = platforms && platforms.length > 0 ? [...platforms] : [...SOCIAL_PLATFORMS];
   let parsed: unknown;
   try {
     const trimmed = raw.trim().replace(/^```(?:json)?/i, "").replace(/```$/u, "").trim();
@@ -762,11 +802,11 @@ export function acceptModelSocialPack(module: SocialModule, raw: string): Social
   const byPlatform = new Map<SocialPlatform, SocialDraft>();
   for (const row of posts) {
     if (!row || typeof row !== "object") {
-      return null;
+      continue;
     }
     const record = row as Record<string, unknown>;
-    if (!isSocialPlatform(record.platform)) {
-      return null;
+    if (!isSocialPlatform(record.platform) || !wanted.includes(record.platform)) {
+      continue;
     }
     const title = typeof record.title === "string" ? record.title.trim() : "";
     const body = typeof record.body === "string" ? record.body.trim() : "";
@@ -789,10 +829,10 @@ export function acceptModelSocialPack(module: SocialModule, raw: string): Social
       targetUrl,
     });
   }
-  if (byPlatform.size !== SOCIAL_PLATFORMS.length) {
+  if (byPlatform.size !== wanted.length) {
     return null;
   }
-  return SOCIAL_PLATFORMS.map((platform) => byPlatform.get(platform)!);
+  return wanted.map((platform) => byPlatform.get(platform)!);
 }
 
 export function detectReplyModule(inbound: string): SocialModule | null {
@@ -922,7 +962,7 @@ export function socialConnectionCards(
   report: SocialKeyReport,
   health?: SocialConnectionHealth | null,
   switches?: SocialSwitches | null,
-  tokens?: SocialTokenDates | null,
+  tokens?: (SocialTokenDates & { linkedinOrganizationId?: string | null }) | null,
 ): SocialConnectionCard[] {
   const linkedinExtra =
     report.linkedinClientPresent && report.linkedinMissing.includes("LINKEDIN_ACCESS_TOKEN")
@@ -949,7 +989,7 @@ export function socialConnectionCards(
   });
   const countdownOf = (raw: string | null | undefined): SocialTokenCountdown | null =>
     socialTokenCountdown(raw);
-  return [
+  const cards = [
     card("linkedin", "LinkedIn", report.linkedinMissing, linkedinExtra, health?.linkedin, switchOf("LINKEDIN"), countdownOf(tokens?.linkedinTokenExpiresAt)),
     card("meta", "Meta", metaMissing, metaExtra, health?.meta, switchOf("META"), countdownOf(tokens?.metaPageAccessTokenExpiresAt)),
     card("x", "X", report.xMissing, xExtra, health?.x, switchOf("X"), countdownOf(tokens?.xAccessTokenLastRotatedAt)),
@@ -962,6 +1002,18 @@ export function socialConnectionCards(
       switchOf("GEMINI"),
     ),
   ];
+  // Hedef şeffaflığı: LinkedIn yayınları kişisel profil değil organizasyon
+  // sayfasına gider — kart bunu maskeli kimlikle açıkça yazar.
+  const linkedinCard = cards[0];
+  const orgRaw = tokens?.linkedinOrganizationId?.trim() ?? "";
+  if (linkedinCard && orgRaw) {
+    const digits = orgRaw.replace(/^urn:li:organization:/u, "").replace(/\D/gu, "");
+    const tail = digits.slice(-4) || orgRaw.slice(-4);
+    linkedinCard.detail = `Hedef: LinkedIn organizasyon sayfası (…${tail}). ${linkedinCard.detail}`;
+  } else if (linkedinCard) {
+    linkedinCard.detail = `Hedef: LinkedIn organizasyon sayfası. ${linkedinCard.detail}`;
+  }
+  return cards;
 }
 
 /** Panel şalter yaması görünümü. Jeton yok; yalnız bayrak ve eşik. */
@@ -1099,12 +1151,22 @@ function card(
       daysRemaining,
     };
   }
+  // Anahtarlar duruyor ama canlı denetim yapılmadıysa kart bunu gizlemez:
+  // şalter kapalıyken health isteği atılmaz (cache'ten yeşil basılmaz).
+  const skippedLine =
+    health && health.ok === null && health.reason === "skipped_disabled"
+      ? "Canlı denetim atlandı — şalter kapalıyken health isteği yapılmaz."
+      : "";
+  // `ok: true` yanında uyarı notu taşınabilir (ör. Instagram işletme hesabı bağlı değil).
+  const noteLine = health && health.ok === true && health.note ? health.note : "";
   const base = "Yayın anahtarları duruyor.";
   return {
     id,
     label,
     state: "connected",
-    detail: withOffline(extra ? `${base} ${extra}` : base),
+    detail: withOffline(
+      [extra ? `${base} ${extra}` : base, noteLine, skippedLine].filter((part) => part.length > 0).join(" "),
+    ),
     enabled: liveSwitch?.enabled ?? true,
     switchSource: liveSwitch?.source ?? "env",
     tokenExpiresAt,

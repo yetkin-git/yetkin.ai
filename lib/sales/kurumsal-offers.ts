@@ -5,7 +5,7 @@ import { toAmountMinor } from "@/lib/kernel/money/amount-minor";
 import { SETTLEMENT_CURRENCY } from "@/lib/kernel/money/currency";
 import { formatMinorCompact } from "@/lib/kernel/money/format";
 import { createPrismaPriceCatalogStore } from "@/lib/kernel/pricing/prisma-catalog-store";
-import { PRICING_VITRINE_CACHE_TAG } from "@/lib/kernel/pricing/catalog";
+import { PRICING_VITRINE_CACHE_TAG, type PriceCatalogStore } from "@/lib/kernel/pricing/catalog";
 import { PUBLIC_PREORDER_LABEL, type PriceHonesty } from "@/lib/pricing/showcase-price";
 import { KURUMSAL_SCREENING_MODULE, KURUMSAL_SCREENING_UNIT } from "@/lib/sales/kurumsal-screening";
 
@@ -35,9 +35,13 @@ function plannedOffer(): KurumsalOfferQuote {
   return { honesty: "planned", amountMinor: null, label: PUBLIC_PREORDER_LABEL };
 }
 
-async function liveOffer(moduleKey: string, unitKey: string): Promise<KurumsalOfferQuote> {
+async function liveOffer(
+  catalog: Pick<PriceCatalogStore, "findActiveEntry">,
+  moduleKey: string,
+  unitKey: string,
+): Promise<KurumsalOfferQuote> {
   try {
-    const entry = await createPrismaPriceCatalogStore().findActiveEntry(moduleKey, unitKey);
+    const entry = await catalog.findActiveEntry(moduleKey, unitKey);
     if (!entry || !entry.isActive || entry.currencyCode !== "TRY" || entry.amountMinor <= 0) {
       return plannedOffer();
     }
@@ -60,9 +64,11 @@ async function liveOffer(moduleKey: string, unitKey: string): Promise<KurumsalOf
  * 180 sn'lik `unstable_cache` (`pricing-vitrine` etiketi) Prisma SELECT'ini
  * veri katmanına taşır; Super Admin katalog PATCH'i etiketle anında düşürür.
  */
-export async function loadKurumsalOfferPricesUncached(): Promise<KurumsalOfferPrices> {
+export async function loadKurumsalOfferPricesUncached(
+  catalog: Pick<PriceCatalogStore, "findActiveEntry"> = createPrismaPriceCatalogStore(),
+): Promise<KurumsalOfferPrices> {
   const quote = plannedOffer();
-  const jobScreening = await liveOffer(KURUMSAL_SCREENING_MODULE, KURUMSAL_SCREENING_UNIT);
+  const jobScreening = await liveOffer(catalog, KURUMSAL_SCREENING_MODULE, KURUMSAL_SCREENING_UNIT);
   return {
     teamSeat: quote,
     agency: quote,

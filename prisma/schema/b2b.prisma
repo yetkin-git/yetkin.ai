@@ -112,6 +112,10 @@ model PublicLead {
   source               String           @db.VarChar(40)
   contextJson          Json             @map("context_json")
   consentVersion       String           @map("consent_version") @db.VarChar(64)
+  /// İşlemsel özet gönderimi rızasının metin sürümü. Eski satırlar nullable kalır; yeni API zorunlu yazar.
+  transactionalConsentVersion String?   @map("transactional_consent_version") @db.VarChar(64)
+  /// Ticari ileti rızası yoksa null kalır; true ise ayrı pazarlama onayının metin sürümünü taşır.
+  marketingConsentVersion String?       @map("marketing_consent_version") @db.VarChar(64)
   marketingConsent     Boolean          @map("marketing_consent")
   status               PublicLeadStatus @default(NEW)
   duplicateFingerprint String           @map("duplicate_fingerprint") @db.VarChar(64)

@@ -6,21 +6,27 @@ import HibePage from "@/app/(public)/hibe/page";
 import { PUBLIC_SEN } from "@/lib/copy/sen-voice/public";
 import { resolveAuthCallbackNext, resolvePostLoginPath } from "@/lib/kernel/auth/redirects";
 import { toAmountMinor } from "@/lib/kernel/money/amount-minor";
+import type { PriceCatalogEntrySnapshot } from "@/lib/kernel/pricing/catalog";
 import { loadPublicPricingVitrine } from "@/lib/pricing/public-vitrine";
 import { TEZGAH_CREDIT_PACK_SIZE, TEZGAH_PATH } from "@/lib/tezgah/catalog";
-import {
-  resetTezgahEntitlementReadersForTests,
-  setTezgahEntitlementReadersForTests,
-} from "@/lib/tezgah/paid-lane";
 import { parseHibeTab } from "@/lib/yetkinhibe/os-brief";
 
 const stubs = vi.hoisted(() => ({
   findActiveEntry: vi.fn(),
+  listActiveEntriesByKeys: vi.fn(),
   getSession: vi.fn(),
+  catalogAmounts: {
+    creditPack: 12_340 as number | null,
+    grantDossier: 49_350 as number | null,
+    grantAgency: null as number | null,
+  },
 }));
 
 vi.mock("@/lib/kernel/pricing/prisma-catalog-store", () => ({
-  createPrismaPriceCatalogStore: () => ({ findActiveEntry: stubs.findActiveEntry }),
+  createPrismaPriceCatalogStore: () => ({
+    findActiveEntry: stubs.findActiveEntry,
+    listActiveEntriesByKeys: stubs.listActiveEntriesByKeys,
+  }),
 }));
 
 vi.mock("@/lib/kernel/auth/session", () => ({ getSession: stubs.getSession }));
@@ -44,58 +50,76 @@ function creditCard(html: string): string {
   return card ?? "";
 }
 
+function catalogEntry(moduleKey: string, unitKey: string): PriceCatalogEntrySnapshot | null {
+  const activeTezgahUnit = unitKey === "pro" || unitKey.startsWith("hosted-");
+  let amount: number | null = null;
+  if (moduleKey === "commerce") {
+    amount = unitKey === "growth" ? 349_000 : unitKey === "scale" ? 749_000 : 149_000;
+  } else if (moduleKey === "tezgah" && activeTezgahUnit) {
+    amount = 34_870;
+  } else if (moduleKey === "tezgah" && unitKey === "credit-pack") {
+    amount = stubs.catalogAmounts.creditPack;
+  } else if (moduleKey === "hibe" && unitKey === "dossier") {
+    amount = stubs.catalogAmounts.grantDossier;
+  } else if (moduleKey === "hibe" && unitKey === "agency") {
+    amount = stubs.catalogAmounts.grantAgency;
+  }
+  if (amount == null) {
+    return null;
+  }
+  return {
+    id: `${moduleKey}:${unitKey}`,
+    moduleKey,
+    unitKey,
+    unitType: "MINOR",
+    amountMinor: toAmountMinor(amount),
+    currencyCode: "TRY",
+    isActive: true,
+    minMinor: null,
+    maxMinor: null,
+  };
+}
+
 function setCatalogAmount(
   creditPack: number | null,
   grantDossier: number | null = 49_350,
   grantAgency: number | null = null,
 ): void {
-  setTezgahEntitlementReadersForTests({
-    catalogAmount: async (module, unit) => {
-      if (module === "tezgah" && unit === "credit-pack") return creditPack;
-      if (module === "hibe" && unit === "dossier") return grantDossier;
-      if (module === "hibe" && unit === "agency") return grantAgency;
-      return null;
-    },
-  });
+  stubs.catalogAmounts.creditPack = creditPack;
+  stubs.catalogAmounts.grantDossier = grantDossier;
+  stubs.catalogAmounts.grantAgency = grantAgency;
 }
 
 describe("public purchase next steps", () => {
   beforeEach(() => {
     stubs.getSession.mockResolvedValue(null);
-    stubs.findActiveEntry.mockImplementation(async (moduleKey: string, unitKey: string) => {
-      const activeTezgahUnit = unitKey === "pro" || unitKey.startsWith("hosted-");
-      if (moduleKey !== "commerce" && !(moduleKey === "tezgah" && activeTezgahUnit)) return null;
-      return {
-        id: `${moduleKey}:${unitKey}`,
-        moduleKey,
-        unitKey,
-        unitType: "MINOR",
-        amountMinor: toAmountMinor(34_870),
-        currencyCode: "TRY",
-        isActive: true,
-        minMinor: null,
-        maxMinor: null,
-      };
-    });
+    stubs.findActiveEntry.mockImplementation(async (moduleKey: string, unitKey: string) =>
+      catalogEntry(moduleKey, unitKey),
+    );
+    stubs.listActiveEntriesByKeys.mockImplementation(
+      async (keys: readonly { moduleKey: string; unitKey: string }[]) =>
+        keys
+          .map((key) => catalogEntry(key.moduleKey, key.unitKey))
+          .filter((row): row is PriceCatalogEntrySnapshot => row != null),
+    );
     setCatalogAmount(12_340);
   });
 
   afterEach(() => {
-    resetTezgahEntitlementReadersForTests();
     vi.resetAllMocks();
   });
 
-  it("carries explicit Commerce plans through registration, login and the member link", async () => {
+  it("carries explicit Commerce plans through login and the member link", async () => {
     const renderCommerce = async (plan?: string) =>
       renderToStaticMarkup(await CommercePage({ searchParams: Promise.resolve({ plan }) }));
 
     const anonymous = await renderCommerce("scale");
     const target = "/panel/e-ticaret?plan=scale";
-    expect(anonymous).toContain("Hesap açmak denemeyi başlatmaz; panelde VKN/TCKN ve ₺1 kart doğrulamasıyla başlar.");
+    expect(anonymous).toContain("İşletme başına tek seferlik ilk ay tanışma fiyatı");
     expect(anonymous).toContain("API anahtarların şifreli saklanır");
     expect(anonymous).toContain("Fiyat ve stok değişiklikleri senin onayın olmadan pazaryerine gönderilmez");
     expect(anonymous).toContain("Başlangıç tek pazaryeri / dört kanal Büyüme ve üzerindedir");
-    expect(resolveAuthCallbackNext({ next: nextFrom(anonymous, "register", target), type: "signup" })).toBe(target);
+    expect(anonymous).not.toContain('href="/register?next=');
     expect(resolvePostLoginPath(nextFrom(anonymous, "login", target))).toBe(target);
     expect(nextFrom(anonymous, "login", "/panel/e-ticaret?plan=starter")).toBe("/panel/e-ticaret?plan=starter");
 
@@ -225,7 +249,7 @@ describe("public purchase next steps", () => {
     expect(kurumsalCard).not.toContain(">Açık<");
   });
 
-  it("renders monthly plans as three aligned columns with one trial note and a separate credit block", async () => {
+  it("renders monthly plans as three aligned columns with first-month prices and a separate credit block", async () => {
     const html = renderToStaticMarkup(await renderPricing());
     const cards = [...html.matchAll(/<article data-vitrine-item="commerce:[a-z]+"[\s\S]*?<\/article>/gu)].map(
       (match) => match[0],
@@ -233,10 +257,18 @@ describe("public purchase next steps", () => {
     expect(cards).toHaveLength(3);
     for (const card of cards) {
       expect(card).not.toContain("data-pricing-decision");
-      expect(card.match(/otomatik yenilenir/gu)).toHaveLength(1);
-      expect(card.match(/data-vitrine-trial-headline/gu)).toHaveLength(1);
       expect(card).toContain("data-pricing-cta");
+      expect(card).toContain("data-vitrine-trial-headline");
+      expect(card).toContain("Sonraki aylar");
     }
+    expect(cards[0]).toContain("₺149");
+    expect(cards[0]).toContain("%90 ilk ay");
+    expect(cards[0]).toContain("Sonraki aylar ₺1.490 / ay");
+    expect(cards[1]).toContain("₺349");
+    expect(cards[1]).toContain("%90 ilk ay");
+    expect(cards[2]).toContain("₺3.745");
+    expect(cards[2]).toContain("%50 ilk ay");
+    expect(html.match(/data-vitrine-trial-headline/gu)).toHaveLength(3);
     const plansGrid = html.match(/data-pricing-commerce-plans=""[\s\S]*?data-pricing-micro="grid"/u)?.[0];
     expect(plansGrid).toBeDefined();
     expect(plansGrid).not.toContain("tezgah:credit-pack");
@@ -251,6 +283,30 @@ describe("public purchase next steps", () => {
     );
     expect(html).toContain("data-pricing-hosted-plans");
     expect(html).toContain("tezgah:hosted-basit");
+  });
+
+  it("keeps canonical first-month fields on commerce plans even while checkout rows are planned", async () => {
+    const withoutCommerceRows = async (moduleKey: string, unitKey: string) =>
+      moduleKey === "commerce" ? null : catalogEntry(moduleKey, unitKey);
+    stubs.findActiveEntry.mockImplementation(withoutCommerceRows);
+    stubs.listActiveEntriesByKeys.mockImplementation(
+      async (keys: readonly { moduleKey: string; unitKey: string }[]) =>
+        keys
+          .map((key) => (key.moduleKey === "commerce" ? null : catalogEntry(key.moduleKey, key.unitKey)))
+          .filter((row): row is PriceCatalogEntrySnapshot => row != null),
+    );
+
+    const vitrine = await loadPublicPricingVitrine();
+    expect(vitrine.commercePlans.map((plan) => plan.honesty)).toEqual(["planned", "planned", "planned"]);
+    expect(vitrine.commercePlans.map((plan) => plan.href)).toEqual([null, null, null]);
+    expect(vitrine.commercePlans.map((plan) => plan.introAmountMinor)).toEqual([14_900, 34_900, 374_500]);
+    expect(vitrine.commercePlans.map((plan) => plan.renewalAmountMinor)).toEqual([149_000, 349_000, 749_000]);
+    expect(vitrine.commercePlans.map((plan) => plan.introDiscountPercent)).toEqual([90, 90, 50]);
+    expect(vitrine.commercePlans.map((plan) => plan.renewalLabel)).toEqual([
+      "Sonraki aylar ₺1.490 / ay",
+      "Sonraki aylar ₺3.490 / ay",
+      "Sonraki aylar ₺7.490 / ay",
+    ]);
   });
 
   it("routes hosted package CTA through draft production for guests and Sitelerim for members", async () => {

@@ -196,7 +196,8 @@ describe("pazaryeri kâr sayfası keşfi", () => {
     expect(PUBLIC_SEN.eTicaret.profitAuditHref).toBe(MARKETPLACE_PROFIT_PATH);
     expect(PUBLIC_SEN.eTicaret.profitAuditSave).toContain("e-ticaret lisanslarını karşılaştır");
     expect(words(PUBLIC_SEN.eTicaret.profitAuditSave)).toBeLessThanOrEqual(25);
-    expect(home && "trialNote" in home ? home.trialNote : "").toBe(TRIAL_HONESTY_LINE);
+    expect(home && "trialNote" in home ? home.trialNote : "").toContain(TRIAL_HONESTY_LINE);
+    expect(home && "trialNote" in home ? home.trialNote : "").toContain("Başlangıç ve Büyüme'de %90");
     expect(read("components/commerce/marketplace-profit-audit-form.tsx")).toContain("suggestCommissionPercent");
     expect(read("components/commerce/marketplace-profit-audit-form.tsx")).toContain("CONTRIBUTION_PROFIT_CTA");
     expect(CONTRIBUTION_PROFIT_CTA).toBe("E-ticaret planlarını incele");

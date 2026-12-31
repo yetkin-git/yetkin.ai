@@ -32,15 +32,15 @@ describe("ana sayfa Hero CTA oturum yüzeyi", () => {
     const page = readSrc("app/(public)/page.tsx");
     const copy = SEN_VOICE.public.home;
     // Faz 5: birincil eylem deneme koşullarını gösteren Commerce plan bölümüne iner;
-    // "ücretsiz dene" yerine inceleme niyeti ve kart doğrulama şeffaflığı birlikte basılır.
-    expect(copy.primaryCta).toBe("Planını seç, 30 gün dene");
+    // "ücretsiz dene" yerine inceleme niyeti ve ilk ay fiyat şeffaflığı birlikte basılır.
+    expect(copy.primaryCta).toBe("Planını seç");
     expect(copy.primaryHref).toBe("/e-ticaret#eticaret-planlar");
     expect(copy.primaryTrialSteps).toBe(HOME_PRIMARY_TRIAL_STEPS);
     expect(copy.primaryTrialSteps).toEqual([
-      "Bugün ₺1 kart doğrulama",
+      "Başlangıç ve Büyüme'de ilk ay %90 indirim",
+      "Kurumsal'da ilk ay %50 indirim",
       "VKN/TCKN (vergi kimliği) gerekir",
-      "30 gün sonra planına göre aylık yenileme",
-      "Dönem sonu iptal mağaza panelinden yapılır",
+      "Sonraki aylar liste fiyatından yenilenir",
     ]);
     expect(copy.description).toContain("Trendyol, Hepsiburada, Amazon TR ve N11’de satış yapan KOBİ’ler");
     expect(page).toContain("data-home-hero-trial-note");

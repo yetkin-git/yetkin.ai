@@ -24,7 +24,7 @@ export default async function MagazamLicensePage({
   const rawPlan = Array.isArray(query.plan) ? query.plan[0] : query.plan;
   /**
    * H1: `?plan=` yoksa **`null`** kalır. Eski kod burada `growth`'a düşüp
-   * kullanıcıyı 3.990 TL'ye kilitliyordu. Artık ekran üç paketi seçtirir.
+   * kullanıcıyı 3.490 TL'ye kilitliyordu. Artık ekran üç paketi seçtirir.
    */
   const planUnit = parseCommercePlanUnit(rawPlan);
   const store = await loadOwnerStore(session.id, storeId);

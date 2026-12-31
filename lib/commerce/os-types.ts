@@ -106,7 +106,7 @@ export type EcommerceLicenseBand = {
   gate: boolean;
   /**
    * Üç kademeli güncel fiyat şeridi.
-   * Örnek: `Başlangıç ₺1.990 • Büyüme ₺3.990 • E-Ticaret Kurumsal ₺7.990 / Ay`
+   * Örnek: `Başlangıç ₺1.490 • Büyüme ₺3.490 • E-Ticaret Kurumsal ₺7.490 / Ay`
    * Eski `commerce / monthly` (₺1.490) satırı kullanılmaz.
    */
   priceLabel: string | null;
@@ -131,9 +131,9 @@ export type EcommerceLicenseBand = {
     optimizationsLimit: number;
     optimizationsRemaining: number;
   } | null;
-  /** Bu mağaza için 30 gün ücretsiz deneme açılabilir mi. */
+  /** Bu mağaza için ilk ay tanışma fiyatı açılabilir mi. */
   trialEligible: boolean;
-  /** Deneme kapalıysa gerekçe: VKN/TCKN eksik, hak tüketilmiş, açık pencere, koltuk dolu. */
+  /** Tanışma fiyatı kapalıysa gerekçe: VKN/TCKN eksik, hak tüketilmiş, açık pencere, koltuk dolu. */
   trialBlockedReason: "no_key" | "consumed" | "held" | "open_seat" | "unknown" | null;
 };
 

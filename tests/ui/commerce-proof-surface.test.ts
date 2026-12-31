@@ -14,11 +14,11 @@ function readSrc(relative: string): string {
 }
 
 describe("Commerce satış kanıtı ve alternatif karşılaştırması", () => {
-  it("e-ticaret vitrini önizleme şeridini Bugün ne çalışır ile deneme kartı arasına koyar", () => {
+  it("e-ticaret vitrini önizleme şeridini Bugün ne çalışır ile ilk ay kartı arasına koyar", () => {
     const page = readSrc("app/(public)/e-ticaret/page.tsx");
     const liveAt = page.indexOf('id="eticaret-bugun"');
     const previewAt = page.indexOf("<CommercePanelPreviewStrip />");
-    const trialAt = page.indexOf('eyebrow="Kart doğrulamalı deneme"');
+    const trialAt = page.indexOf('eyebrow="İlk ay tanışma fiyatı"');
     expect(liveAt).toBeGreaterThan(-1);
     expect(previewAt).toBeGreaterThan(liveAt);
     expect(trialAt).toBeGreaterThan(previewAt);
@@ -34,7 +34,7 @@ describe("Commerce satış kanıtı ve alternatif karşılaştırması", () => {
 
     const steps = workflowModule("ecommerce")?.steps ?? [];
     expect(steps).toHaveLength(4);
-    expect(steps[0]?.samplePreview).toContain("30 Gün Ücretsiz Başlat");
+    expect(steps[0]?.samplePreview).toContain("ilk ay tanışma tutarı");
     expect(steps[1]?.samplePreview).toContain("Ürünleri eşleştir");
     expect(steps[2]?.samplePreview).toContain("takip kodu alanı");
     expect(steps[3]?.samplePreview).toContain("Dönem Kâr Özeti");

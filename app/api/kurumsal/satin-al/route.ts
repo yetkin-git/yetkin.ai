@@ -20,10 +20,7 @@ import {
   KURUMSAL_SCREENING_MODULE,
   KURUMSAL_SCREENING_UNIT,
 } from "@/lib/sales/kurumsal-screening";
-import {
-  KURUMSAL_SCREENING_ORDER_PURPOSE,
-  KURUMSAL_SCREENING_PURCHASE_PATH,
-} from "@/lib/sales/kurumsal-screening-entitlement";
+import { KURUMSAL_SCREENING_ORDER_PURPOSE } from "@/lib/sales/kurumsal-screening-entitlement";
 
 /**
  * Kurumsal ilan / otomatik aday eleme paketi — tek seferlik PayTR tahsilatı.
@@ -98,7 +95,7 @@ export async function POST(request: Request) {
       // Katalog kapalıysa dürüst yönlendirme: self-servis kasa yok, ön talep var.
       if (placed.status === 422) {
         return jsonFail(
-          `Paket şu an katalogda satışa açık değil. Ön talep: ${KURUMSAL_SCREENING_PURCHASE_PATH}`,
+          "Paket şu an katalogda satışa açık değil. Ön talep: /kurumsal#kurumsal-teklif",
           422,
           requestId,
           request,

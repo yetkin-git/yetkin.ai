@@ -162,9 +162,23 @@ describe("ensureAutonomousModuleDrafts", () => {
       fn.mockReset();
     }
     // Saatlik tavan boş; upsert'te mevcut satır yok; rotasyon imleci boş.
+    // Aktif kuyruk sıfır (üretim freni açık); günlük üretim sayımı boş.
     count.mockResolvedValue(0);
     findFirst.mockResolvedValue(null);
+    findMany.mockResolvedValue([]);
   });
+
+  /** count ayrıştırması: PUBLISHED/PARTIAL sayımı saatlik tavan, gerisi aktif kuyruk. */
+  function mockCounts(input: { active?: number; hourlyPublished?: number }) {
+    count.mockImplementation((args: { where?: { status?: unknown } }) => {
+      const status = args?.where?.status as { in?: string[] } | string | undefined;
+      const inList = typeof status === "object" && status !== null ? status.in : undefined;
+      if (Array.isArray(inList) && inList.includes("PUBLISHED")) {
+        return Promise.resolve(input.hourlyPublished ?? 0);
+      }
+      return Promise.resolve(input.active ?? 0);
+    });
+  }
 
   it("şalter kapalıyken sıfır üretim: model çağrılmaz, satır yazılmaz", async () => {
     const { ensureAutonomousModuleDrafts } = await import(
@@ -180,7 +194,7 @@ describe("ensureAutonomousModuleDrafts", () => {
     expect(create).not.toHaveBeenCalled();
   });
 
-  it("açık şalter + boş imleç: ilk modül üretilir, META kanalları onaylı kuyruğa girer", async () => {
+  it("açık şalter + boş imleç: ilk modül üretilir; META satırları insan onayı için DRAFT doğar", async () => {
     const { ensureAutonomousModuleDrafts } = await import(
       "@/lib/kernel/admin/social-autopublish-produce"
     );
@@ -195,16 +209,25 @@ describe("ensureAutonomousModuleDrafts", () => {
     expect(generateSocialPackage).toHaveBeenCalledWith(
       expect.objectContaining({ module: "COMMERCE", geminiEnabled: true }),
     );
-    // Yalnız META açık: IG + FB onaylı, LinkedIn + X yazılmaz.
+    // Yalnız açık platformlar istenir: META açıkken IG + FB; LinkedIn/X istenmez (SM-10).
+    expect(generateSocialPackage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        platforms: expect.arrayContaining(["INSTAGRAM", "FACEBOOK"]),
+      }),
+    );
+    const packCall = generateSocialPackage.mock.calls[0]?.[0] as { platforms?: string[] };
+    expect(packCall.platforms).not.toContain("X");
+    expect(packCall.platforms).not.toContain("LINKEDIN");
+    // İnsan onayı şart (SM-22): otonom üretim hiçbir satırı onaylı yazmaz.
     expect(result.created).toBe(2);
-    expect(result.autoApproved).toBe(2);
+    expect(result.autoApproved).toBe(0);
     expect(result.disabled.sort()).toEqual(["LINKEDIN", "X"]);
     const written = create.mock.calls.map((call) => call[0].data);
     expect(written).toHaveLength(2);
     for (const data of written) {
       expect(data.status).toBe("DRAFT");
-      expect(data.autoApproved).toBe(true);
-      expect(data.scheduledAt).toBeInstanceOf(Date);
+      expect(data.autoApproved).toBe(false);
+      expect(data.scheduledAt).toBeNull();
       expect(data.lastError).toBe("");
     }
     expect(written.map((d) => d.platform).sort()).toEqual(["FACEBOOK", "INSTAGRAM"]);
@@ -229,21 +252,57 @@ describe("ensureAutonomousModuleDrafts", () => {
     );
   });
 
-  it("Gemini şalteri kapalıyken üretim şablona düşer (geminiEnabled=false)", async () => {
+  it("Gemini şalteri kapalıyken üretim yapılmaz: model çağrılmaz, şablonla otomatik üretim yok", async () => {
     const { ensureAutonomousModuleDrafts } = await import(
       "@/lib/kernel/admin/social-autopublish-produce"
     );
     generateSocialPackage.mockResolvedValue(packOf("COMMERCE"));
-    await ensureAutonomousModuleDrafts({
+    const result = await ensureAutonomousModuleDrafts({
       actorUserId: ACTOR,
       switches: switchesOf({ geminiAutoReplyEnabled: false }),
     });
-    expect(generateSocialPackage).toHaveBeenCalledWith(
-      expect.objectContaining({ geminiEnabled: false }),
-    );
+    // Üretim freni 2 (SM-03): Gemini kapalıyken şablonla otomatik üretim yapılmaz.
+    expect(result.status).toBe("skipped");
+    expect(result.reason).toBe("gemini_disabled");
+    expect(generateSocialPackage).not.toHaveBeenCalled();
+    expect(create).not.toHaveBeenCalled();
   });
 
-  it("OVERCLAIM takılan satır DRAFT + lastError kalır; temiz satırlar onaylanır", async () => {
+  it("bekleyen/aktif kuyruk satırı varken yeni üretim yığılmaz (fren 3)", async () => {
+    mockCounts({ active: 1, hourlyPublished: 0 });
+    const { ensureAutonomousModuleDrafts } = await import(
+      "@/lib/kernel/admin/social-autopublish-produce"
+    );
+    const result = await ensureAutonomousModuleDrafts({
+      actorUserId: ACTOR,
+      switches: META_ONLY,
+    });
+    expect(result.status).toBe("skipped");
+    expect(result.reason).toBe("pending_queue");
+    expect(generateSocialPackage).not.toHaveBeenCalled();
+  });
+
+  it("günlük üretim tavanı dolunca üretim durur (fren 4, yayın sayısından bağımsız)", async () => {
+    mockCounts({ active: 0, hourlyPublished: 0 });
+    // Bugün iki ayrı modül paketi üretilmiş: tavan 2 dolu.
+    findMany.mockImplementation((args: { select?: { module?: boolean } }) =>
+      Promise.resolve(
+        args?.select?.module ? [{ module: "COMMERCE" }, { module: "WEB_TETKIK" }] : [],
+      ),
+    );
+    const { ensureAutonomousModuleDrafts } = await import(
+      "@/lib/kernel/admin/social-autopublish-produce"
+    );
+    const result = await ensureAutonomousModuleDrafts({
+      actorUserId: ACTOR,
+      switches: META_ONLY,
+    });
+    expect(result.status).toBe("skipped");
+    expect(result.reason).toBe("daily_production_limit_reached");
+    expect(generateSocialPackage).not.toHaveBeenCalled();
+  });
+
+  it("OVERCLAIM takılan satır notu lastError ile taşınır; tüm satırlar insan onayı için DRAFT", async () => {
     const { ensureAutonomousModuleDrafts } = await import(
       "@/lib/kernel/admin/social-autopublish-produce"
     );
@@ -258,20 +317,21 @@ describe("ensureAutonomousModuleDrafts", () => {
       switches: META_ONLY,
     });
     expect(result.status).toBe("created");
-    // IG reddedildi → yalnız FB onaylı.
-    expect(result.autoApproved).toBe(1);
+    // Hiçbir satır otonom onay almaz (SM-22); doğrulama notu lastError ile kalır.
+    expect(result.autoApproved).toBe(0);
     const written = create.mock.calls.map((call) => call[0].data);
     const instagram = written.find((d) => d.platform === "INSTAGRAM");
     const facebook = written.find((d) => d.platform === "FACEBOOK");
     expect(instagram?.autoApproved).toBe(false);
     expect(instagram?.scheduledAt).toBeNull();
     expect(instagram?.lastError.length).toBeGreaterThan(0);
-    expect(facebook?.autoApproved).toBe(true);
-    expect(facebook?.scheduledAt).toBeInstanceOf(Date);
+    expect(facebook?.autoApproved).toBe(false);
+    expect(facebook?.scheduledAt).toBeNull();
+    expect(facebook?.lastError).toBe("");
   });
 
   it("saatlik tavan tüm açık platformlarda doluysa üretim yapılmaz", async () => {
-    count.mockResolvedValue(99);
+    mockCounts({ active: 0, hourlyPublished: 99 });
     const { ensureAutonomousModuleDrafts } = await import(
       "@/lib/kernel/admin/social-autopublish-produce"
     );
@@ -294,7 +354,7 @@ describe("özel gün autopilot yazımı", () => {
     create.mockResolvedValue({});
   });
 
-  it("autopilot + autopublish açık → özel gün satırları onaylı ve zamanı gelmiş", async () => {
+  it("autopilot olsa bile özel gün satırları insan onayı için DRAFT doğar (SM-22)", async () => {
     const { createSpecialDayDrafts } = await import("@/lib/kernel/admin/social-write");
     const day = specialDay();
     const result = await createSpecialDayDrafts(ACTOR, day, composeSpecialDayPackage(day), {
@@ -305,8 +365,9 @@ describe("özel gün autopilot yazımı", () => {
     const written = create.mock.calls.map((call) => call[0].data);
     expect(written.length).toBeGreaterThan(0);
     for (const data of written) {
-      expect(data.autoApproved).toBe(true);
-      expect(data.scheduledAt).toBeInstanceOf(Date);
+      // Otonom üretim hiçbir koşulda kendiliğinden yayına çıkmaz.
+      expect(data.autoApproved).toBe(false);
+      expect(data.scheduledAt).toBeNull();
       expect(data.imagePrompt).toContain("özel-gün:teachers-day");
     }
   });

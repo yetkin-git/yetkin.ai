@@ -31,6 +31,12 @@ import { logEvent } from "@/lib/kernel/observability/log";
 export type SocialInboundUpsertResult = {
   created: number;
   replayed: number;
+  /**
+   * Bu teslimde **yeni açılan** satırların kimlikleri (kesin liste).
+   * L1 kuyruğu yalnız bunları taşır — "en yeni NEW" taramasına düşmek bayat
+   * backlog'u LLM adayı yapıyordu (SM-09).
+   */
+  createdIds: string[];
 };
 
 /** SENDING bu süreden eski ise süpürücü FAILED'a çeker (çökme sonrası kilit açılır). */
@@ -40,16 +46,17 @@ export async function upsertSocialInboundMessages(
   seeds: readonly SocialInboundSeed[],
 ): Promise<SocialInboundUpsertResult> {
   if (seeds.length === 0) {
-    return { created: 0, replayed: 0 };
+    return { created: 0, replayed: 0, createdIds: [] };
   }
   const prisma = getPrisma();
   let created = 0;
   let replayed = 0;
+  const createdIds: string[] = [];
   for (const seed of seeds) {
     // Okuma-then-yaz yarışı: iki eşzamanlı teslim aynı satırı açmaya çalışır.
     // Tek yol `create` + tekillik hatası; ön okuma yalnız sayaç içindir.
     try {
-      await prisma.socialInboundMessage.create({
+      const row = await prisma.socialInboundMessage.create({
         data: {
           externalId: seed.externalId,
           platform: seed.platform,
@@ -59,8 +66,10 @@ export async function upsertSocialInboundMessages(
           parentExternalId: seed.parentExternalId,
           status: "NEW",
         },
+        select: { id: true },
       });
       created += 1;
+      createdIds.push(row.id);
     } catch (error) {
       if (isUnique(error)) {
         replayed += 1;
@@ -69,7 +78,7 @@ export async function upsertSocialInboundMessages(
       throw error;
     }
   }
-  return { created, replayed };
+  return { created, replayed, createdIds };
 }
 
 /** Çöken istek `SENDING` bırakırsa satır kilitli kalır; süre aşımında FAILED'a çekilir. */
@@ -106,6 +115,8 @@ export async function draftSocialInboundReply(input: {
   id: string;
   module: SocialModule | null;
   userId: string;
+  /** Panel şalterleri; verilmezse okunur. Gemini kapalıyken taslak üretilmez. */
+  switches?: SocialSwitches;
 }): Promise<{
   view: SocialInboundView;
   note: string;
@@ -128,6 +139,14 @@ export async function draftSocialInboundReply(input: {
   if (inbound.length < 2) {
     throw new BadRequestError("Gelen metin boş.");
   }
+  // Gemini şalteri kapalıyken manuel taslak da model çağırmaz: açık 409 döner,
+  // sessiz şablon/Gemini harcaması yok (SM-09).
+  const switches = input.switches ?? (await readSocialSwitches());
+  if (!switches.channels.GEMINI) {
+    throw new ConflictError(
+      "Gemini şalteri kapalı. Yanıt taslağı üretilmez; metni elle yazıp onaylayabilirsin.",
+    );
+  }
   const socialModule = resolveInboundReplyModule({
     selected: input.module,
     stored: row.replyModule && isSocialModule(row.replyModule) ? row.replyModule : null,
@@ -137,6 +156,7 @@ export async function draftSocialInboundReply(input: {
     inbound,
     module: socialModule,
     userId: input.userId,
+    geminiEnabled: true,
   });
   // Taslak üretimi eskalasyon nedenini **ezmez**: L2 işareti admin onayına kadar durur.
   const updated = await prisma.socialInboundMessage.update({
@@ -173,6 +193,12 @@ export async function processSocialInboundAutoReply(input: {
   id: string;
   switches?: SocialSwitches;
   invoke?: Parameters<typeof generateSocialReply>[0]["invoke"];
+  /**
+   * `true`: panel "L1 otomatik yanıtı dene" düğmesi — açık admin aksiyonu.
+   * Otomatik kuyruk yolunda DRAFT/FAILED satırlar atlanır (ikinci model çağrısı
+   * israfı); yeniden üretim yalnız bu bayrakla, yani açık admin aksiyonuyla olur.
+   */
+  explicitAdminAction?: boolean;
 }): Promise<{
   id: string;
   action: "skipped" | "auto_send" | "hold_l2";
@@ -185,7 +211,19 @@ export async function processSocialInboundAutoReply(input: {
   if (!row) {
     return { id: input.id, action: "skipped", escalationReason: "none", detail: "not_found" };
   }
+  // SENT/SENDING/autoReplied her yolda atlanır: çift yanıt riski.
   if (row.status === "SENT" || row.status === "SENDING" || row.autoReplied) {
+    return {
+      id: row.id,
+      action: "skipped",
+      escalationReason: row.escalationReason || "none",
+      detail: `status_${row.status}`,
+    };
+  }
+  // Otomatik yolda yalnız NEW satırlar işlenir: DRAFT zaten admin onayında bekliyor
+  // (üzerine ikinci model çağrısı israftır), FAILED insan müdahalesi ister.
+  // Yeniden üretim yalnız açık admin aksiyonuyla (`explicitAdminAction`) olur.
+  if (!input.explicitAdminAction && row.status !== "NEW") {
     return {
       id: row.id,
       action: "skipped",
@@ -210,7 +248,9 @@ export async function processSocialInboundAutoReply(input: {
     switches,
   });
   if (preflight.action === "hold_l2" && isPreflightStopReason(preflight.reason)) {
-    await holdForAdmin(row.id, preflight.reason, preflight.detail);
+    await holdForAdmin(row.id, preflight.reason, preflight.detail, undefined, {
+      explicitAdminAction: input.explicitAdminAction === true,
+    });
     return {
       id: row.id,
       action: "hold_l2",
@@ -227,7 +267,12 @@ export async function processSocialInboundAutoReply(input: {
   const generated = await generateSocialReply({
     inbound,
     module: socialModule,
-    userId: `social-inbound:${row.id}`,
+    // Sistem aktörü: sahte `social-inbound:<id>` kullanıcı FK ihlaliyle kullanım
+    // kaydını kaybettiriyordu. `null` FK-güvenli; kullanım yine yazılır (SM-11).
+    userId: null,
+    // Aggregate L1 scope: satır kimliği her mesajda yeni hız tavanı kovası açıyordu.
+    rateLimitIdentifier: "social-l1-global",
+    geminiEnabled: switches.channels.GEMINI,
     invoke: input.invoke,
   });
 
@@ -242,17 +287,27 @@ export async function processSocialInboundAutoReply(input: {
 
   if (decision.action === "hold_l2") {
     // Taslak **yine de** yazılır: admin onayı boş ekrandan değil hazır metinden başlar.
-    await holdForAdmin(row.id, decision.reason, decision.detail, {
-      replyDraft: generated.draft,
-      replyModule: socialModule,
-      aiConfidence: generated.confidence,
-    });
+    await holdForAdmin(
+      row.id,
+      decision.reason,
+      decision.detail,
+      {
+        replyDraft: generated.draft,
+        replyModule: socialModule,
+        aiConfidence: generated.confidence,
+      },
+      { explicitAdminAction: input.explicitAdminAction === true },
+    );
     return { id: row.id, action: "hold_l2", escalationReason: decision.reason, detail: decision.detail };
   }
 
   // L1 gönderimi: koşullu claim — iki eşzamanlı adım platforma tek yazma çıkarır.
+  // Açık admin aksiyonunda DRAFT/FAILED satır da claim'lenebilir (yeniden deneme
+  // yalnız oradan akar); SENT/SENDING her iki yolda da dışarıda kalır.
   const claim = await prisma.socialInboundMessage.updateMany({
-    where: { id: row.id, status: "NEW", autoReplied: false },
+    where: input.explicitAdminAction
+      ? { id: row.id, status: { in: ["NEW", "DRAFT", "FAILED"] }, autoReplied: false }
+      : { id: row.id, status: "NEW", autoReplied: false },
     data: {
       status: "SENDING",
       replyDraft: generated.draft,
@@ -341,6 +396,8 @@ export async function processSocialInboundAutoReply(input: {
  * Model çağrısından **önce** durduran nedenler (deterministik filtre).
  * `low_confidence` ve `none` burada değildir: onlar için önce taslak üretilir, sonra
  * güven/eşik kapısı bakılır — admin onayı boş ekrandan değil hazır metinden başlar.
+ * `auto_reply_disabled` ise durdurucudur: Gemini şalteri kapalıyken model harcaması
+ * yapılmaz; satır taslaksız insan onayına düşer.
  */
 function isPreflightStopReason(reason: SocialEscalationReason): boolean {
   return (
@@ -348,7 +405,8 @@ function isPreflightStopReason(reason: SocialEscalationReason): boolean {
     reason === "prompt_injection" ||
     reason === "human_request" ||
     reason === "sensitive" ||
-    reason === "sentiment"
+    reason === "sentiment" ||
+    reason === "auto_reply_disabled"
   );
 }
 
@@ -358,10 +416,15 @@ async function holdForAdmin(
   reason: SocialEscalationReason,
   detail: string,
   draft?: { replyDraft: string; replyModule: SocialModule; aiConfidence: number | null },
+  options: { explicitAdminAction?: boolean } = {},
 ): Promise<void> {
   try {
     await getPrisma().socialInboundMessage.updateMany({
-      where: { id, status: "NEW" },
+      // Otomatik yol yalnız NEW'den yazar; açık admin aksiyonu DRAFT/FAILED
+      // satırın taslağını yenileyebilir (yeniden üretim yalnız oradan akar).
+      where: options.explicitAdminAction
+        ? { id, status: { in: ["NEW", "DRAFT", "FAILED"] } }
+        : { id, status: "NEW" },
       data: {
         ...(draft
           ? {

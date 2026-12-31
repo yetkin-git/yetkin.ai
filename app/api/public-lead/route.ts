@@ -99,9 +99,10 @@ export async function POST(request: Request): Promise<Response> {
     const source: PublicLeadSource = sourceInput;
 
     const consentVersion = clip(body.consentVersion, 64);
+    const transactionalConsent = body.transactionalConsent === true;
     const marketingConsent = body.marketingConsent === true;
-    if (consentVersion !== PUBLIC_LEAD_CONSENT_VERSION || !marketingConsent) {
-      return jsonFail("Açık rıza onayı gerekli.", 400, requestId, request);
+    if (consentVersion !== PUBLIC_LEAD_CONSENT_VERSION || !transactionalConsent) {
+      return jsonFail("Araç özeti gönderimi için onay gerekli.", 400, requestId, request);
     }
 
     const contextInput = body.context !== undefined ? body.context : body.contextJson;
@@ -142,7 +143,9 @@ export async function POST(request: Request): Promise<Response> {
           source,
           contextJson: sanitizedContext.value as Prisma.InputJsonValue,
           consentVersion,
-          marketingConsent: true,
+          transactionalConsentVersion: consentVersion,
+          marketingConsentVersion: marketingConsent ? consentVersion : null,
+          marketingConsent,
           status: "NEW",
           duplicateFingerprint,
         },

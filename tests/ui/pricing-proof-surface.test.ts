@@ -159,6 +159,19 @@ describe("fiyatlandırma karşılaştırma matrisi", () => {
     expect(vitrine).toContain("YetkinCV & Yetkinlik Pasaportu");
   });
 
+  it("Faz 2B-2: kamu vitrini katalog satırlarını tek batch sorguda okur", () => {
+    const vitrine = readSrc("lib/pricing/public-vitrine.ts");
+    const store = readSrc("lib/kernel/pricing/prisma-catalog-store.ts");
+    expect(vitrine).toContain("listActiveEntriesByKeys(PUBLIC_VITRINE_CATALOG_KEYS)");
+    expect(vitrine).toContain("readTezgahPackAmount(catalogAmount)");
+    expect(vitrine).toContain("resolveHibeDossierPrice(catalogAmount)");
+    expect(vitrine).toContain("loadKurumsalOfferPricesUncached(batchedCatalog)");
+    expect(vitrine).not.toContain("catalog.findActiveEntry(");
+    expect(vitrine).not.toContain("await Promise.all([");
+    expect(store).toContain("async listActiveEntriesByKeys");
+    expect(store).toContain("findMany({");
+  });
+
   it("satın alma kararı kartın üstünde: kota, deneme, hibe ayrımı ve erişim", () => {
     const vitrine = readSrc("lib/pricing/public-vitrine.ts");
     const page = readSrc("app/(public)/fiyatlandirma/page.tsx");
@@ -276,23 +289,23 @@ describe("fiyatlandırma karşılaştırma matrisi", () => {
     expect(pricing).toContain("border-r border-[var(--border)]");
   });
 
-  it("C-05: satın alma SSS'i gerçek deneme, iptal, fatura ve iade kurallarını basar", () => {
+  it("C-05: satın alma SSS'i ilk ay, iptal, fatura ve iade kurallarını basar", () => {
     expect(PRICING_PURCHASE_FAQ.map((row) => row.question)).toEqual([
-      "30 gün ücretsiz deneme nasıl başlar?",
+      "İlk ay tanışma fiyatı nasıl başlar?",
       "VKN veya TCKN neden isteniyor?",
       "İstediğim zaman iptal edebilir miyim?",
       "İade ve cayma koşulu nedir?",
       "Faturayı nasıl alırsın?",
-      "Deneme sürerken ücretli döneme geçersem kalan günler yanar mı?",
+      "İlk ay sürerken ücretli döneme geçersem kalan günler yanar mı?",
     ]);
     const answers = PRICING_PURCHASE_FAQ.map((row) => row.answer).join("\n");
-    expect(answers).toContain("Hesap açmak denemeyi başlatmaz");
-    expect(answers).toContain("ilk 30 gün aylık ücret alınmaz");
+    expect(answers).toContain("Başlangıç ve Büyüme'de %90");
+    expect(answers).toContain("Kurumsal'da %50");
     expect(answers).toContain("vergi kimliği başına bir kez");
     expect(answers).toContain("erişim dönem sonuna kadar sürer");
-    expect(answers).toContain("iade taahhüdü yoktur");
+    expect(answers).toContain("ilk ay hizmet bedelidir");
     expect(answers).toContain("otomatik e-Arşiv paneli veya anında GİB gönderimi anlamına gelmez");
-    expect(answers).toContain("Kalan deneme günleri korunur");
+    expect(answers).toContain("Kalan günler korunur");
     expect(answers).not.toContain("koşulsuz iade");
     expect(answers).not.toContain("anında GİB gönderimi yapılır");
 

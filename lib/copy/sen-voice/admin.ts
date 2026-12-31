@@ -421,7 +421,7 @@ export const ADMIN_SEN = {
     autonomyOn: "Otonom açık",
     autonomyOff: "Otonom kapalı",
     autonomyHint:
-      "Anahtar buradan yazılır; kaynak DB satırıdır, env (SOCIAL_AUTOPUBLISH_ENABLED) yedektir. Kapalıyken ne üretim ne yayın yapılır. Açıkken onaylı vadesi gelen satır yoksa 5 modüllük rotasyondan (Junior hariç) otomatik paket üretilir; doğrulamayı geçen satır aynı turda yayınlanır.",
+      "Anahtar buradan yazılır; kaynak DB satırıdır, env (SOCIAL_AUTOPUBLISH_ENABLED) yedektir. Kapalıyken ne üretim ne yayın yapılır. Açıkken onaylı vadesi gelen satır yoksa 5 modüllük rotasyondan (Junior hariç) otomatik paket üretilir. Üretilen her satır taslak doğar; hiçbir içerik insan onayı olmadan yayına çıkmaz. Yayın, sen zamanlayınca veya tek tıkla onaylayınca başlar.",
     autonomySwitch: "Otonom yayın",
     autonomySwitchOpen: "Açık",
     autonomySwitchClosed: "Kapalı",
@@ -527,9 +527,13 @@ export const ADMIN_SEN = {
         low_confidence: "Düşük güven",
         dm_request: "Doğrudan mesaj",
         prompt_injection: "Talimat kaçırma denemesi",
+        auto_reply_disabled: "Otomatik yanıt kapalı (Gemini anahtarı)",
       };
       return `L2: ${labels[reason] ?? reason}`;
     },
+    verifyConnections: "Bağlantıyı doğrula",
+    verifyConnectionsHint:
+      "Kartlar 10 dakikalık önbellekten okunur; bu düğme canlı denetim yapar.",
     inboxModuleNote: (module: string) => `Yanıt modülü: ${module}`,
     inboxConfirmTitle: "Bu yanıt canlıya gidecek",
     inboxConfirmBody: (platform: string, preview: string) => `${platform} · ${preview}`,

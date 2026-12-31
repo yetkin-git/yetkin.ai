@@ -1,6 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SOCIAL_MAX_PUBLISH_ATTEMPTS } from "@/lib/kernel/admin/social-desk";
 import { DEFAULT_LINKEDIN_API_VERSION } from "@/lib/kernel/admin/social-env";
+import { resolveSocialSwitches, type SocialSettingsRow } from "@/lib/kernel/admin/social-policy";
+
+/** Tüm kanallar + Gemini açık (test ortamında env varsayılanı GEMINI=false'dur). */
+function openSwitches(overrides: Partial<SocialSettingsRow> = {}) {
+  return resolveSocialSwitches({
+    autopublishEnabled: true,
+    metaEnabled: true,
+    linkedinEnabled: true,
+    xEnabled: true,
+    geminiAutoReplyEnabled: true,
+    autoReplyConfidenceFloor: 80,
+    specialDaysEnabled: true,
+    ...overrides,
+  } satisfies SocialSettingsRow);
+}
 
 const findUnique = vi.fn();
 const updateMany = vi.fn();
@@ -315,7 +330,10 @@ describe("social publish durum makinesi", () => {
     publishSocialDraft.mockResolvedValueOnce({ ...OUTCOME_OK, externalPostId: "ig-1" });
 
     const { publishSocialQueueItem } = await import("@/lib/kernel/admin/social-write");
-    const result = await publishSocialQueueItem({ ...editOf(row), imageUrl: null });
+    const result = await publishSocialQueueItem(
+      { ...editOf(row), imageUrl: null },
+      { switches: openSwitches() },
+    );
     expect(publishSocialDraft).toHaveBeenCalledWith(
       expect.objectContaining({ imageUrl: "https://cdn.yetkin.ai/media/social/abc.png" }),
       expect.anything(),
@@ -323,6 +341,35 @@ describe("social publish durum makinesi", () => {
     expect(result.status).toBe("PUBLISHED");
     const patch = updateMany.mock.calls.at(-1)?.[0] as { data: { imageUrl: string } };
     expect(patch.data.imageUrl).toBe("https://cdn.yetkin.ai/media/social/abc.png");
+    // Görsel URL platform publish'ten **önce** kalıcı yazılır (SM-08): publish
+    // öncesi bir updateMany çağrısı imageUrl'i taşır.
+    const earlyPersist = updateMany.mock.calls.find(
+      (call) =>
+        call[0]?.where?.status === "PUBLISHING" &&
+        call[0]?.data?.imageUrl === "https://cdn.yetkin.ai/media/social/abc.png" &&
+        Object.keys(call[0].data).length === 1,
+    );
+    expect(earlyPersist).toBeTruthy();
+  });
+
+  it("Instagram görseli Gemini şalteri kapalıyken hiç üretilmez; satır BLOCKED kalır", async () => {
+    const row = rowOf({
+      platform: "INSTAGRAM",
+      imageUrl: null,
+      imagePrompt: "Sade masa, açık mavi ekran.",
+    });
+    findUnique.mockResolvedValueOnce(row);
+
+    const { publishSocialQueueItem } = await import("@/lib/kernel/admin/social-write");
+    const result = await publishSocialQueueItem(
+      { ...editOf(row), imageUrl: null },
+      { switches: openSwitches({ geminiAutoReplyEnabled: false }) },
+    );
+    expect(result.status).toBe("BLOCKED");
+    expect(result.reason).toContain("Gemini şalteri kapalı");
+    // 0 model çağrısı: şalter kapalıyken görsel üretimi denenmez (SM-08).
+    expect(generateSocialImage).not.toHaveBeenCalled();
+    expect(publishSocialDraft).not.toHaveBeenCalled();
   });
 
   it("Instagram görseli üretilemezse BLOCKED olur ve platforma çıkılmaz", async () => {
@@ -339,7 +386,10 @@ describe("social publish durum makinesi", () => {
     });
 
     const { publishSocialQueueItem } = await import("@/lib/kernel/admin/social-write");
-    const result = await publishSocialQueueItem({ ...editOf(row), imageUrl: null });
+    const result = await publishSocialQueueItem(
+      { ...editOf(row), imageUrl: null },
+      { switches: openSwitches() },
+    );
     expect(result.status).toBe("BLOCKED");
     expect(publishSocialDraft).not.toHaveBeenCalled();
   });
@@ -354,6 +404,49 @@ describe("social publish durum makinesi", () => {
     expect(result.reason).toContain("Görsel");
     expect(generateSocialImage).not.toHaveBeenCalled();
     expect(publishSocialDraft).not.toHaveBeenCalled();
+  });
+
+  it("403 kalıcı hatasında ilk denemede BLOCKED olur; otomatik retry yazılmaz (SM-20)", async () => {
+    const row = rowOf();
+    findUnique.mockResolvedValueOnce(row);
+    publishSocialDraft.mockResolvedValueOnce({
+      ok: false,
+      attempted: true,
+      partial: false,
+      rateLimited: false,
+      permanent: true,
+      retryAfterMs: null,
+      reason: "Facebook 403: yetki yok",
+      externalPostId: null,
+    });
+
+    const { publishSocialQueueItem } = await import("@/lib/kernel/admin/social-write");
+    const result = await publishSocialQueueItem(editOf(row), { switches: openSwitches() });
+    expect(result.status).toBe("BLOCKED");
+    expect(result.published).toBe(false);
+    const patch = updateMany.mock.calls.at(-1)?.[0] as {
+      data: { status: string; nextRetryAt: Date | null };
+    };
+    expect(patch.data.status).toBe("BLOCKED");
+    expect(patch.data.nextRetryAt).toBeNull();
+  });
+
+  it("terminal FAILED mesajı kök hatayı korur (En fazla N deneme — Son hata)", async () => {
+    const row = rowOf({
+      attempts: SOCIAL_MAX_PUBLISH_ATTEMPTS,
+      status: "FAILED",
+      lastError: "Facebook 403: sayfa yetkisi yok",
+    });
+    findUnique.mockResolvedValueOnce(row);
+
+    const { publishSocialQueueItem } = await import("@/lib/kernel/admin/social-write");
+    const result = await publishSocialQueueItem(editOf(row), { switches: openSwitches() });
+    expect(result.status).toBe("FAILED");
+    expect(result.reason).toContain("En fazla 3");
+    // Kök hata ezilmez: terminal mesaj önceki platform hatasını taşır.
+    expect(result.reason).toContain("Facebook 403: sayfa yetkisi yok");
+    const patch = update.mock.calls.at(-1)?.[0] as { data: { lastError: string } };
+    expect(patch.data.lastError).toContain("Son hata: Facebook 403");
   });
 
   it("otonom yayında SUPER_ADMIN_USER_ID tanımlıysa social.publish.auto denetim satırı yazar", async () => {

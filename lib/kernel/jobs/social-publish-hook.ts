@@ -4,12 +4,15 @@
  * Inngest cron yalnız bu kancayı çağırır. Ana şalter **panel satırından** (yoksa env
  * yedeğinden) okunur; kapalıyken platform çağrısı yapılmaz. Kanal şalteri kapalı
  * satırlar turdan düşer. Tavan dolunca `daily_limit_reached` ile temiz çıkar.
+ * Açık turda şalter satırı tek kez okunur ve aynı snapshot gate → özel gün →
+ * due → üretim adımlarına taşınır.
  */
 
 import {
   socialDailyLimit,
   socialPlatformHourlyLimit,
   type SocialAutopublishGate,
+  type SocialSwitches,
 } from "@/lib/kernel/admin/social-policy";
 import { isSupabaseUserId } from "@/lib/kernel/auth/ids";
 import { readSocialSwitches } from "@/lib/kernel/admin/social-settings";
@@ -36,6 +39,7 @@ export async function readSocialAutopublishGate(): Promise<SocialAutopublishGate
     return { skip: true, reason: "database_unconfigured" };
   }
   // Kaynak: panel satırı → env yedeği. Panelden kapatılan otonom anında durur.
+  // Açık turda bu tek okuma cron adımlarının ortak snapshot'ıdır.
   const switches = await readSocialSwitches();
   if (!switches.autopublishEnabled) {
     return { skip: true, reason: "engine_disabled" };
@@ -53,6 +57,7 @@ export async function readSocialAutopublishGate(): Promise<SocialAutopublishGate
     platformHourlyLimit: socialPlatformHourlyLimit(),
     // `remaining` kadar aday çekilir; kanal şalteri kapalı satırlar burada elenir.
     enabledChannels: switches.channels,
+    switches,
   };
 }
 
@@ -68,8 +73,11 @@ export async function countSocialDailyPublished(): Promise<number> {
   return Math.max(reserved, published);
 }
 
-export async function listDueSocialIdsForAutopublish(limit: number): Promise<string[]> {
-  return listDueSocialPublishIds(limit, await readSocialSwitches());
+export async function listDueSocialIdsForAutopublish(
+  limit: number,
+  switches?: SocialSwitches,
+): Promise<string[]> {
+  return listDueSocialPublishIds(limit, switches ?? (await readSocialSwitches()));
 }
 
 /**
@@ -85,11 +93,11 @@ function cronActorUserId(): string | null {
 
 /**
  * Zamanlı yayın turundan önce: aktif özel gün + şalter açıksa taslak sağlanır.
- * `autopilot` açıkken (cron) satırlar onaylı + zamanı gelmiş yazılır — aynı turda
- * yayınlanır; panel tek tık çağrısı `autopilot` vermez, taslak insan onayında kalır.
- * Mükerrer mühür varsa sessizce çıkar. Actor: `SUPER_ADMIN_USER_ID` (cron).
+ * Mükerrer mühür varsa model çağrılmadan çıkar. Actor: `SUPER_ADMIN_USER_ID` (cron).
  */
-export async function ensureSpecialDayDraftsForAutopublish(): Promise<{
+export async function ensureSpecialDayDraftsForAutopublish(input: {
+  switches?: SocialSwitches;
+} = {}): Promise<{
   applied: boolean;
   reason: string;
 }> {
@@ -100,6 +108,7 @@ export async function ensureSpecialDayDraftsForAutopublish(): Promise<{
   const result = await ensureSpecialDayDrafts({
     actorUserId,
     autopilot: true,
+    switches: input.switches,
   });
   if (result.status === "created") {
     return { applied: true, reason: result.day.id };
@@ -108,12 +117,14 @@ export async function ensureSpecialDayDraftsForAutopublish(): Promise<{
 }
 
 /**
- * Tam Otonom üretim adımı: vadesi gelen onaylı gönderi yokken rotasyondan
- * sıradaki modül için paket üretir. Doğrulamayı geçen satırlar `autoApproved` +
- * `scheduledAt=now` yazılır; aynı turun liste adımı onları yakalayıp yayınlar.
- * Şalter kapalıysa / tavan doluysa / kanal yoksa sessizce çıkar.
+ * Tam Otonom üretim adımı: dört fren (açık kanal, Gemini, bekleyen kuyruk,
+ * günlük üretim tavanı) açıkken rotasyondan sıradaki modül için paket üretir.
+ * Yeni satırlar insan onayı için `DRAFT` doğar; otonom üretim kendiliğinden
+ * canlıya çıkmaz.
  */
-export async function ensureAutonomousModuleDraftsForAutopublish(): Promise<{
+export async function ensureAutonomousModuleDraftsForAutopublish(input: {
+  switches?: SocialSwitches;
+} = {}): Promise<{
   applied: boolean;
   reason: string;
   module: string | null;
@@ -124,13 +135,13 @@ export async function ensureAutonomousModuleDraftsForAutopublish(): Promise<{
   if (!actorUserId) {
     return { applied: false, reason: "actor_unconfigured", module: null, created: 0, autoApproved: 0 };
   }
-  const switches = await readSocialSwitches();
+  const switches = input.switches ?? (await readSocialSwitches());
   const result = await ensureAutonomousModuleDrafts({
     actorUserId,
     switches,
   });
   return {
-    applied: result.status === "created" && result.autoApproved > 0,
+    applied: result.status === "created" && result.created > 0,
     reason: result.reason,
     module: result.module,
     created: result.created,
@@ -138,6 +149,11 @@ export async function ensureAutonomousModuleDraftsForAutopublish(): Promise<{
   };
 }
 
-export async function notifySocialPublishSingle(id: string): Promise<SocialPublishSingleView> {
-  return publishDueSocialQueueItem(id, { switches: await readSocialSwitches() });
+export async function notifySocialPublishSingle(
+  id: string,
+  input: { switches?: SocialSwitches } = {},
+): Promise<SocialPublishSingleView> {
+  return publishDueSocialQueueItem(id, {
+    switches: input.switches ?? (await readSocialSwitches()),
+  });
 }

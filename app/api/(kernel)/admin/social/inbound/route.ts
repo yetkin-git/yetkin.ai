@@ -79,9 +79,11 @@ export async function POST(request: Request) {
 
     if (action === "auto") {
       // L1 yeniden denenir: şalter DB satırından okunur (panelden yeni açılmış olabilir).
+      // Açık admin aksiyonudur: DRAFT/FAILED satırın yeniden üretimi yalnız buradan akar.
       const result = await processSocialInboundAutoReply({
         id,
         switches: await readSocialSwitches(),
+        explicitAdminAction: true,
       });
       return jsonOk(
         {

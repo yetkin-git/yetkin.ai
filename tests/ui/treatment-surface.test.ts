@@ -75,9 +75,9 @@ describe("B-02 / S-01 — Tezgâh Pro kredisi gerçek ve tek kaynaklı", () => {
 describe("B-05 — deneme metni tek doğruluk kaynağından", () => {
   it("SSOT paketi tüm yüzeyleri besler", () => {
     expect(TRIAL_COPY.periodDays).toBe(30);
-    expect(TRIAL_COPY.headline).toContain("ücretsiz");
+    expect(TRIAL_COPY.headline).toContain("İlk ay tanışma fiyatı");
     expect(TRIAL_COPY.cancelLine).toContain("Dönem sonu iptali");
-    expect(TRIAL_COPY.honestyLine).toContain("kart doğrulama bedelidir");
+    expect(TRIAL_COPY.honestyLine).toContain("kart doğrulama için ayrıca ücret alınmaz");
     expect(TRIAL_COPY.honestyLine).not.toContain("iade taahhüdü değildir");
 
     for (const file of [

@@ -1,9 +1,7 @@
 import type { CheckoutInvoiceType } from "@/lib/kernel/identity/billing-info";
 
-/** 30 gün. İlk ay ücretli çekim değildir; 1 TL kart doğrulamasıdır. */
+/** 30 gün. `TRIALING` satırı ilk ay tanışma dönemini temsil eder. */
 export const COMMERCE_TRIAL_PERIOD_MS = 30 * 24 * 60 * 60 * 1000;
-/** PayTR kart saklama için sembolik doğrulama. */
-export const COMMERCE_TRIAL_VERIFY_MINOR = 100;
 export const COMMERCE_TRIAL_QUESTION_LIMIT = 250;
 export const COMMERCE_TRIAL_OPTIMIZATION_LIMIT = 100;
 export const COMMERCE_GRACE_MS = 3 * 24 * 60 * 60 * 1000;

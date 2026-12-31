@@ -19,12 +19,22 @@ export type ListingSyncPatch = {
   lastSyncedAt: Date | null;
 };
 
+export type MarketplaceSellerBindingRow = {
+  id: string;
+  channel: CommerceChannelName;
+  sellerHash: string;
+  firstTrialStoreId: string;
+  firstBoundAt: Date;
+};
+
 export type MarketplaceRepository = {
   upsertCredential(row: MarketplaceCredentialRow): Promise<MarketplaceCredentialRow>;
   deleteCredential(storeId: string, channel: CommerceChannelName): Promise<boolean>;
   findCredential(storeId: string, channel: CommerceChannelName): Promise<MarketplaceCredentialRow | null>;
   listCredentialsByHint(supplierHint: string, channel: CommerceChannelName): Promise<MarketplaceCredentialRow[]>;
   listCredentials(channel: CommerceChannelName): Promise<MarketplaceCredentialRow[]>;
+  findSellerBinding(channel: CommerceChannelName, sellerHash: string): Promise<MarketplaceSellerBindingRow | null>;
+  insertSellerBinding(row: MarketplaceSellerBindingRow): Promise<MarketplaceSellerBindingRow | "conflict">;
   upsertListing(row: ChannelListingRow): Promise<ChannelListingRow>;
   deleteListing(storeId: string, variantId: string, channel: CommerceChannelName): Promise<boolean>;
   findListingByVariant(storeId: string, variantId: string, channel: CommerceChannelName): Promise<ChannelListingRow | null>;

@@ -7,7 +7,6 @@ import {
   moduleTotalMinutes,
   parseWorkflowModuleId,
   stepMinutes,
-  TRIAL_VERIFY_AMOUNT_LABEL,
   trialRenewalAmountLabel,
   WORKFLOW_CHAIN,
   WORKFLOW_MODULES,
@@ -15,8 +14,7 @@ import {
   workflowModule,
   workflowStepHref,
 } from "@/lib/rehber/workflows";
-import { COMMERCE_TRIAL_VERIFY_MINOR } from "@/lib/commerce/subscription-lifecycle";
-import { formatMinor } from "@/lib/kernel/money/format";
+import { commerceIntroAmountMinor } from "@/lib/commerce/intro-pricing";
 import { isProtectedCitizenPath } from "@/lib/kernel/security/edge-guard";
 
 const ROOT = process.cwd();
@@ -75,7 +73,7 @@ describe("/rehber — Görsel İş Akış ve Kurulum Merkezi", () => {
     expect(ecommerce).not.toBeNull();
     expect(ecommerce!.label).toBe("E-Ticaret");
     expect(ecommerce!.steps.map((step) => step.title)).toEqual([
-      "30 gün ücretsiz denemeyi başlat",
+      "İlk ay tanışma fiyatıyla başlat",
       "Kanalı bağla",
       "Siparişi gör, kargoya ver",
       "Kârını gör",
@@ -93,11 +91,11 @@ describe("/rehber — Görsel İş Akış ve Kurulum Merkezi", () => {
     expect(ecommerce!.steps[1]!.input).toContain("Trendyol");
     expect(ecommerce!.steps[1]!.input).toContain("Hepsiburada");
 
-    // Parasal dürüstlük: 1 TL "iade edilir" iddiası yasak; tahsil edilen bedel denir.
+    // Parasal dürüstlük: ilk ay tutarı hizmet bedeli olarak açık yazılır; iade vaadi uydurulmaz.
     const first = ecommerce!.steps[0]!;
-    expect(first.input).toContain(TRIAL_VERIFY_AMOUNT_LABEL);
-    expect(first.input).toMatch(/sadece .+ çekilir/u);
-    expect(first.output).toContain("30 gün");
+    expect(first.input).toContain("ilk ay tanışma tutarı");
+    expect(first.input).toContain("liste fiyatı");
+    expect(first.output).toContain("ilk ay");
     expect(first.output).toContain("tek tıkla iptal");
     for (const step of ecommerce!.steps) {
       expect(step.tip).not.toContain("iade edilir");
@@ -107,7 +105,7 @@ describe("/rehber — Görsel İş Akış ve Kurulum Merkezi", () => {
     }
     // VKN/TCKN zorunluluğu ve tek deneme kuralı metinde görünür.
     expect(first.tip).toContain("VKN veya TCKN");
-    expect(first.tip).toContain("kart doğrulama bedelidir");
+    expect(first.tip).toContain("hizmet bedelidir");
     expect(first.tip).not.toContain("iade taahhüdü değildir");
     expect(first.tip).toMatch(/tek tıkla iptal|İptal dönem sonunda/iu);
     // Mekanik / hukuki dil yok.
@@ -115,9 +113,10 @@ describe("/rehber — Görsel İş Akış ve Kurulum Merkezi", () => {
     expect(ecommerce!.steps[1]!.tip).not.toContain("Secret tarayıcıya değil");
   });
 
-  it("1 TL etiketi tek kaynaktan (COMMERCE_TRIAL_VERIFY_MINOR) türetilir", () => {
-    expect(TRIAL_VERIFY_AMOUNT_LABEL).toBe(formatMinor(COMMERCE_TRIAL_VERIFY_MINOR, "TRY"));
-    expect(TRIAL_VERIFY_AMOUNT_LABEL).toContain("1,00");
+  it("ilk ay tutarı tek kaynaktan dinamik hesaplanır", () => {
+    expect(commerceIntroAmountMinor("starter", 149_000)).toBe(14_900);
+    expect(commerceIntroAmountMinor("growth", 349_000)).toBe(34_900);
+    expect(commerceIntroAmountMinor("scale", 749_000)).toBe(374_500);
     // Yenileme tutarı katalogdan okunur; katalog yoksa uydurulmaz.
     expect(trialRenewalAmountLabel(null)).toBeNull();
     expect(trialRenewalAmountLabel(0)).toBeNull();

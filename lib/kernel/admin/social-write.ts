@@ -50,6 +50,7 @@ import {
 } from "@/lib/kernel/admin/social-policy";
 import { readSocialSwitches } from "@/lib/kernel/admin/social-settings";
 import {
+  SOCIAL_SPECIAL_DAY_SEAL_PREFIX,
   specialDaySeal,
   type SocialSpecialDayOccurrence,
 } from "@/lib/kernel/admin/social-special-days";
@@ -350,8 +351,9 @@ export async function createSocialDrafts(
 export type AutonomousDraftEntry = {
   draft: SocialDraft;
   /**
-   * `true` → satır `autoApproved` + `scheduledAt=now` yazılır; cron aynı turda
-   * yayınlar. `false` → `DRAFT` kalır, `lastError` sebebi taşır.
+   * Geriye uyum için kabul edilir ancak **yok sayılır**: otonom üretim hiçbir
+   * koşulda kendiliğinden yayına çıkmaz. Tüm satırlar `autoApproved: false` /
+   * `DRAFT` doğar; yayın yalnız insan onayıyla (zamanlama/tek tık) başlar (SM-22).
    */
   autoApprove: boolean;
   lastError: string;
@@ -366,8 +368,9 @@ export type AutonomousDraftCreateResult = {
 
 /**
  * Tam Otonom üretim yazımı. `createSocialDrafts`'ın aynı-gün upsert disiplinini
- * korur; fark: doğrulamayı geçen satır onaylı kuyruğa girer, kalanı `DRAFT` +
- * `lastError` ile insan onayında bekler.
+ * korur; fark: otonom üretilen her satır **`autoApproved: false` / `DRAFT`** doğar.
+ * Doğrulama notu `lastError` ile taşınır; yayın yalnız insan onayıyla başlar.
+ * Otonom içerik hiçbir koşulda kendiliğinden canlıya çıkmaz (SM-22).
  *
  * Mevcut bir onaylı/zamanlı satıra dokunulmaz: insan veya önceki otonom turun
  * planı ezilmez (aynı modül+platform aynı gün yeniden üretilirse atlanır).
@@ -380,7 +383,6 @@ export async function createAutonomousSocialDrafts(
   const prisma = getPrisma();
   const dayStart = socialDayStartUtc();
   const switches = options.switches ?? (await readSocialSwitches());
-  const now = options.now ?? new Date();
   const writable: AutonomousDraftEntry[] = [];
   const disabled: SocialPlatform[] = [];
   for (const entry of entries) {
@@ -401,7 +403,6 @@ export async function createAutonomousSocialDrafts(
       prisma.$transaction(
         async (tx) => {
           let created = 0;
-          let autoApproved = 0;
           for (const entry of writable) {
             const { draft } = entry;
             const existing = await tx.socialPostQueueItem.findFirst({
@@ -427,8 +428,9 @@ export async function createAutonomousSocialDrafts(
               actorUserId,
               nextRetryAt: null,
               attempts: 0,
-              autoApproved: entry.autoApprove,
-              scheduledAt: entry.autoApprove ? now : null,
+              // İnsan onayı şart: otonom üretim hiçbir satırı yayına hazır yazmaz.
+              autoApproved: false,
+              scheduledAt: null,
               externalPostId: null,
               publishedAt: null,
             };
@@ -444,11 +446,8 @@ export async function createAutonomousSocialDrafts(
               });
             }
             created += 1;
-            if (entry.autoApprove) {
-              autoApproved += 1;
-            }
           }
-          return { created, autoApproved };
+          return { created, autoApproved: 0 };
         },
         { maxWait: 10_000, timeout: 20_000 },
       ),
@@ -515,10 +514,9 @@ export async function createSpecialDayDrafts(
   if (!switches.specialDaysEnabled) {
     return { status: "skipped", reason: "disabled", day, created: 0, disabled: [] };
   }
-  // Tam Otonom: cron üretimi onaylı + zamanı gelmiş yazar; panel tek tık `autopilot`
-  // vermez → taslak insan onayı bekler (mevcut kapı korunur).
-  const autoPublish = options.autopilot === true && switches.autopublishEnabled;
-  const scheduledAt = autoPublish ? new Date() : null;
+  // İnsan onayı şart (SM-22): `autopilot` dahil hiçbir üretim yolu satırları
+  // onaylı/zamanı gelmiş yazmaz. Özel gün taslağı da DRAFT doğar; yayın yalnız
+  // admin zamanlaması/tek tık onayıyla başlar.
   if (await hasSpecialDayDraftToday(day.id)) {
     return { status: "skipped", reason: "already_exists", day, created: 0, disabled: [] };
   }
@@ -564,8 +562,8 @@ export async function createSpecialDayDrafts(
                 targetUrl: draft.targetUrl,
                 status: "DRAFT",
                 actorUserId,
-                autoApproved: autoPublish,
-                scheduledAt,
+                autoApproved: false,
+                scheduledAt: null,
               },
             });
           }
@@ -788,7 +786,15 @@ export async function publishSocialQueueItem(
   }
 
   if (row.attempts >= SOCIAL_MAX_PUBLISH_ATTEMPTS) {
-    const reason = `En fazla ${SOCIAL_MAX_PUBLISH_ATTEMPTS} yayın denemesi aşıldı.`;
+    // Kök hata ezilmez: önceki `lastError` (son platform hatası) terminal mesajın
+    // ekine taşınır. İkinci girişte tekrar önek eklenmez.
+    const prior = row.lastError.trim();
+    const alreadyTerminal = prior.startsWith(`En fazla ${SOCIAL_MAX_PUBLISH_ATTEMPTS}`);
+    const reason = (
+      prior && !alreadyTerminal
+        ? `En fazla ${SOCIAL_MAX_PUBLISH_ATTEMPTS} yayın denemesi aşıldı — Son hata: ${prior}`
+        : prior || `En fazla ${SOCIAL_MAX_PUBLISH_ATTEMPTS} yayın denemesi aşıldı.`
+    ).slice(0, 500);
     await prisma.socialPostQueueItem.update({
       where: { id: edit.id },
       data: { status: "FAILED", lastError: reason, nextRetryAt: null },
@@ -959,9 +965,34 @@ export async function publishSocialQueueItem(
   let imageNote = "";
   // Instagram görselsiz yayınlanmaz. imagePrompt varsa görsel üretilip kovaya yazılır.
   if (row.platform === "INSTAGRAM" && !publishImageUrl) {
+    if (!switches.channels.GEMINI) {
+      // Gemini şalteri kapalıyken görsel üretimi hiç denenmez (SM-08): satır net
+      // BLOCKED + açık mesajla insan müdahalesine düşer, sessiz model çağrısı yok.
+      const reason =
+        "Gemini şalteri kapalı; Instagram görseli üretilemez. Görselsiz Instagram yayını yazılmaz — şalteri aç veya görsel URL gir.";
+      await prisma.socialPostQueueItem.updateMany({
+        where: { id: edit.id, status: "PUBLISHING" },
+        data: {
+          status: "BLOCKED",
+          lastError: reason,
+          nextRetryAt: null,
+        },
+      });
+      logPublishAttempt({
+        requestId,
+        platform: row.platform,
+        status: "BLOCKED",
+        published: false,
+        attempted: false,
+        reason: "instagram_image_gemini_disabled",
+      });
+      return { published: false, status: "BLOCKED", reason, externalPostId: resumeExternalId };
+    }
     const generated = await generateSocialImage({
       prompt: edit.imagePrompt,
-      actorId: options.actorUserId ?? process.env.SUPER_ADMIN_USER_ID ?? "social-desk",
+      // Otonom yayında kullanıcı kimliği yoktur: sahte `social-desk` kimliği FK
+      // ihlaliyle kullanım kaydını kaybettiriyordu. `null` FK-güvenli (SM-11).
+      actorId: options.actorUserId ?? process.env.SUPER_ADMIN_USER_ID ?? null,
     });
     if (!generated.ok) {
       const reason = generated.reason.slice(0, 500);
@@ -985,6 +1016,12 @@ export async function publishSocialQueueItem(
     }
     publishImageUrl = generated.imageUrl;
     imageNote = ` Görsel üretildi (${generated.model}).`;
+    // Görsel URL platform publish'ten **önce** kalıcı yazılır (SM-08): publish
+    // throw ederse retry ikinci kez görsel üretmez — maliyet ve hız tavanı korunur.
+    await prisma.socialPostQueueItem.updateMany({
+      where: { id: edit.id, status: "PUBLISHING" },
+      data: { imageUrl: publishImageUrl },
+    });
   }
 
   let outcome: SocialPublishOutcome;
@@ -1093,6 +1130,36 @@ export async function publishSocialQueueItem(
       status: "PARTIAL",
       reason: outcome.reason,
       externalPostId: outcome.externalPostId,
+    };
+  }
+
+  // Kalıcı izin/kimlik/obje hatası (400/401/403): otomatik retry anlamsızdır —
+  // satır BLOCKED olur, `nextRetryAt` yazılmaz, insan müdahalesi gerekir (SM-20).
+  if (outcome.permanent) {
+    const reason = `${outcome.reason.slice(0, 400)}${imageNote}`.slice(0, 500);
+    await prisma.socialPostQueueItem.updateMany({
+      where: { id: edit.id, status: "PUBLISHING" },
+      data: {
+        status: "BLOCKED",
+        lastError: reason,
+        externalPostId: outcome.externalPostId ?? resumeExternalId,
+        imageUrl: publishImageUrl,
+        nextRetryAt: null,
+      },
+    });
+    logPublishAttempt({
+      requestId,
+      platform: row.platform,
+      status: "BLOCKED",
+      published: false,
+      attempted: outcome.attempted,
+      reason: outcome.reason,
+    });
+    return {
+      published: false,
+      status: "BLOCKED",
+      reason,
+      externalPostId: outcome.externalPostId ?? resumeExternalId,
     };
   }
 
@@ -1338,6 +1405,48 @@ export async function countSocialPlatformPublishedSinceHour(
   platform: SocialPlatform,
 ): Promise<number> {
   return countPlatformPublishedSince(platform, socialHourStartUtc());
+}
+
+/**
+ * Üretim freni: terminal olmayan kuyruk satırı sayısı.
+ * DRAFT/PUBLISHING/RETRY/PARTIAL/BLOCKED aktiftir; FAILED ise deneme hakkı
+ * kaldıysa hâlâ insan/otomasyon ilgisi ister. Tek satır bile varsa yeni otonom
+ * üretim yapılmaz — önce insan onayı/temizliği (SM-03).
+ */
+export async function countActiveSocialQueueRows(): Promise<number> {
+  const prisma = getPrisma();
+  const [openRows, retryableFailures] = await Promise.all([
+    prisma.socialPostQueueItem.count({
+      where: {
+        status: { in: ["DRAFT", "PUBLISHING", "RETRY", "PARTIAL", "BLOCKED"] },
+      },
+    }),
+    prisma.socialPostQueueItem.count({
+      where: {
+        status: "FAILED",
+        attempts: { lt: SOCIAL_MAX_PUBLISH_ATTEMPTS },
+      },
+    }),
+  ]);
+  return openRows + retryableFailures;
+}
+
+/**
+ * Günlük **üretim** tavanı sayacı — yayın sayısından bağımsız.
+ * Bugün (TRT) açılan kuyruk satırlarının tekil modül sayısı; özel gün mühürlü
+ * satırlar modül paketi sayımına girmez (rotasyon imleciyle aynı ayrım).
+ * Migration'sız yaklaşım: `createdAt` + gün başlangıcı + tekil modül.
+ */
+export async function countProducedModulePackagesToday(): Promise<number> {
+  const rows = await getPrisma().socialPostQueueItem.findMany({
+    where: {
+      createdAt: { gte: socialDayStartUtc() },
+      module: { in: ["AI_TEZGAH", "COMMERCE", "TUBITAK_1507", "WEB_TETKIK", "CAREER_COACH"] },
+      NOT: { imagePrompt: { contains: SOCIAL_SPECIAL_DAY_SEAL_PREFIX } },
+    },
+    select: { module: true },
+  });
+  return new Set(rows.map((row) => row.module)).size;
 }
 
 async function countPlatformPublishedSince(

@@ -25,13 +25,20 @@ import {
 } from "@/lib/copy/pilot-program";
 import { PUBLIC_SEN } from "@/lib/copy/sen-voice/public";
 import { buildCitizenRegisterHref } from "@/lib/kernel/auth/redirects";
+import { parseCommercePlanUnit } from "@/lib/commerce/plan-offer";
 import { getSession } from "@/lib/kernel/auth/session";
 import { isProtectedCitizenPath } from "@/lib/kernel/security/edge-guard";
 import { loadPublicPricingVitrine, type PublicVitrineItem } from "@/lib/pricing/public-vitrine";
 import { loadVerifiedGuestPurchase } from "@/lib/kernel/payments/verified-purchase";
 import { FREE_QUOTA_PUBLIC_LINE } from "@/lib/copy/free-quota";
 import { PRICING_PURCHASE_FAQ } from "@/lib/pricing/pricing-faq";
-import { TRIAL_CARD_MICRO, TRIAL_PLAN_NOTE, YETKINCV_SCORE_MICRO } from "@/lib/pricing/trial-copy";
+import {
+  TRIAL_CARD_MICRO,
+  TRIAL_INTRO_NOTE,
+  TRIAL_PLAN_NOTE,
+  YETKINCV_SCORE_MICRO,
+  commercePlanCheckoutCta,
+} from "@/lib/pricing/trial-copy";
 import { TEZGAH_CREDIT_PACK_SIZE, TEZGAH_PRO_MONTHLY_CREDITS } from "@/lib/tezgah/catalog";
 
 export const metadata: Metadata = pageMetadata(PAGE_SEO.pricing);
@@ -110,6 +117,9 @@ function plannedFallbackHref(item: PublicVitrineItem): Route {
 }
 
 function plannedCtaLabel(item: PublicVitrineItem): string {
+  if (item.id.startsWith("commerce:")) {
+    return "E-ticaret planlarını incele";
+  }
   if (item.id === "kurumsal") {
     return "Kurumsal teklife git";
   }
@@ -117,6 +127,13 @@ function plannedCtaLabel(item: PublicVitrineItem): string {
     return "Ücretsiz YetkinCV sınavına git";
   }
   return PLANNED_SOFT_CTA;
+}
+
+function plannedPriceLine(item: PublicVitrineItem): string {
+  if (item.id.startsWith("commerce:")) {
+    return "Liste açılınca ilk ay tanışma ve yenileme tutarı burada görünür.";
+  }
+  return "Liste açılınca fiyat burada görünür. Şimdilik ücretsiz başla.";
 }
 
 type CompareCell = boolean | string;
@@ -342,10 +359,24 @@ function PlanCard({ item, cta }: { item: PublicVitrineItem; cta: string }) {
         {featured ? <Badge tone="safir">Önerilen</Badge> : null}
       </header>
       <div className="mt-4">
-        <PriceMark item={item} />
+        {!planned && item.introPriceLabel ? (
+          <div className="flex flex-wrap items-end gap-2">
+            <p
+              className="text-3xl font-semibold tracking-tight text-[var(--foreground)]"
+              data-price-honesty={item.honesty}
+            >
+              {item.introPriceLabel}
+            </p>
+            {item.introDiscountPercent ? (
+              <Badge tone="emerald">{`%${item.introDiscountPercent} ilk ay`}</Badge>
+            ) : null}
+          </div>
+        ) : (
+          <PriceMark item={item} />
+        )}
       </div>
       <p className="mt-1 min-h-6 text-sm text-[var(--muted)]">
-        {planned ? "Liste açılınca fiyat burada görünür. Şimdilik ücretsiz başla." : (item.trial?.renewalLabel ?? item.statusLabel)}
+        {planned ? plannedPriceLine(item) : (item.renewalLabel ?? item.trial?.renewalLabel ?? item.statusLabel)}
       </p>
       <FeatureList lines={itemLines(item)} className="mt-4" />
       {item.trial ? (
@@ -806,6 +837,12 @@ export default async function PricingPage({
           >
             {COMMERCE_PLAN_BOUNDARY_NOTE}
           </p>
+          <p
+            className="mt-2 max-w-2xl text-sm font-medium leading-6 text-[var(--foreground)]"
+            data-commerce-trial-intro=""
+          >
+            {TRIAL_INTRO_NOTE}
+          </p>
           <div className="mt-4">
             <CommercePanelPreviewStrip compact />
           </div>
@@ -823,11 +860,14 @@ export default async function PricingPage({
             className="mt-4 grid items-stretch gap-x-6 gap-y-6 md:grid-cols-3"
             data-pricing-commerce-plans=""
           >
-            {vitrine.commercePlans.map((plan) => (
-              <li key={plan.id} className="contents">
-                <PlanCard item={plan} cta="Seçili e-ticaret planını incele" />
-              </li>
-            ))}
+            {vitrine.commercePlans.map((plan) => {
+              const unit = parseCommercePlanUnit(plan.id.slice("commerce:".length));
+              return (
+                <li key={plan.id} className="contents">
+                  <PlanCard item={plan} cta={unit ? commercePlanCheckoutCta(unit) : "E-ticaret planını incele"} />
+                </li>
+              );
+            })}
           </ul>
           <p className="mt-3 text-xs leading-5 text-[var(--muted)]" data-pricing-micro="grid">
             {TRIAL_CARD_MICRO}
@@ -1050,7 +1090,7 @@ export default async function PricingPage({
       <section className="mt-12 max-w-3xl rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-5" data-pricing-micro="">
         <p className="text-xs leading-5 text-[var(--muted)]">{TRIAL_CARD_MICRO}</p>
         <p className="mt-1 text-xs leading-5 text-[var(--muted)]">
-          Deneme hukuku, cayma istisnası ve iade koşulları{" "}
+          İlk ay tanışma, cayma istisnası ve iade koşulları{" "}
           <Link
               href="/legal/mesafeli-satis"
               className="inline-flex min-h-11 items-center font-medium text-[var(--safir-deep)] hover:underline"

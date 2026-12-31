@@ -85,7 +85,7 @@ describe("e-ticaret kokpit kuralları", () => {
   it("katalog kapalıyken plan ücreti yalnız mevcut sipariş mutabakatı için açılış tutarına düşer", async () => {
     const closedCatalog = { findActiveEntry: async () => null };
     await expect(resolveCommerceLicenseCharge(closedCatalog, "commerce-license:growth")).resolves.toMatchObject({
-      amountMinor: 399_000,
+      amountMinor: 349_000,
       unit: "growth",
       honesty: "planned",
       legacyMonthly: false,
@@ -116,17 +116,18 @@ describe("e-ticaret kokpit kuralları", () => {
     expect(bridge).toContain('reason: "catalog_closed"');
   });
 
-  it("lisans şeridi üç kademeli güncel fiyatı basar; eski ₺1.490 / monthly yok", () => {
+  it("lisans şeridi üç kademeli güncel fiyatı basar; eski tekil monthly yüzeyi yok", () => {
     const amounts = commercePlanOpenAmounts();
-    expect(amounts).toEqual({ starter: 199_000, growth: 399_000, scale: 799_000 });
+    expect(amounts).toEqual({ starter: 149_000, growth: 349_000, scale: 749_000 });
     const ribbon = formatCommercePlanPriceRibbon(amounts);
-    expect(ribbon).toBe("Başlangıç ₺1.990 • Büyüme ₺3.990 • E-Ticaret Kurumsal ₺7.990 / Ay");
-    expect(ribbon).not.toContain("1.490");
+    expect(ribbon).toBe("Başlangıç ₺1.490 • Büyüme ₺3.490 • E-Ticaret Kurumsal ₺7.490 / Ay");
+    expect(ribbon).not.toContain("E-Ticaret İşletme Lisansı");
     expect(commerceLicenseActivateHref("store_1")).toBe("/magazam/store_1/lisans");
     expect(commerceLicenseActivateHref("store_1", "growth")).toBe("/magazam/store_1/lisans?plan=growth");
     expect(commerceLicenseActivateHref(null)).toBe("/magazam/yeni");
     const ui = readFileSync(join(ROOT, "components/commerce/os-cockpit.tsx"), "utf8");
-    expect(ui).toContain("İlk 30 gün ücretsiz, ardından");
+    expect(ui).toContain("TRIAL_INTRO_NOTE");
+    expect(ui).toContain("İlk ay fiyatını gör");
     expect(ui).toContain("Paket seç ve aktifleştir →");
     expect(ui).toContain("data-license-activate");
     expect(ui).not.toContain("149000");

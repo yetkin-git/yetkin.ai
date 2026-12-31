@@ -130,11 +130,11 @@ export default async function TetkikReportPage({
             data-sem-item="commerce:plan-picker"
             data-sem-intent="choose_plan"
           >
-            Planını seç, 30 gün dene
+            Planını seç
             <IconArrow className="h-3.5 w-3.5" />
           </LinkButton>
           <p className="basis-full text-sm leading-6 text-slate-200">
-            Denemeye uygunsan: {TRIAL_HEADLINE}.
+            İlk ay tanışma fiyatı hakkın varsa: {TRIAL_HEADLINE}.
           </p>
         </div>
       </aside>

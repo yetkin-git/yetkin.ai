@@ -17,6 +17,7 @@ import {
   toKurumsalQuotaPanel,
 } from "@/lib/sales/kurumsal-screening-entitlement";
 import type { KurumsalQuotaPanel, OwnerJobView } from "@/lib/sales/kurumsal-screening";
+import { readKurumsalCheckoutBillingSeed } from "@/lib/sales/kurumsal-checkout-billing";
 import { kurumsalSkillCatalog, loadOwnerKurumsalBoard } from "@/lib/sales/kurumsal-screening-load";
 
 export const metadata: Metadata = pageMetadata({
@@ -69,6 +70,7 @@ export default async function KurumsalJobsPage({
   } catch {
     quota = { state: "unknown", used: 0, remaining: 0, quota: 0 };
   }
+  const { initialBilling, billingHadSaved } = await readKurumsalCheckoutBillingSeed(session.id);
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-4 px-4 py-4 sm:px-6">
@@ -95,6 +97,8 @@ export default async function KurumsalJobsPage({
         initialCriteria={suggested}
         criteriaSuggested={Boolean(suggested && suggested.keys.length >= 3)}
         quota={quota}
+        initialBilling={initialBilling}
+        billingHadSaved={billingHadSaved}
       />
     </div>
   );

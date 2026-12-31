@@ -83,7 +83,7 @@ function deps(repo: CommerceRepository, market = createMemoryMarketplaceReposito
     env: ENV,
     // P0.4 — kimlik yazan yol lisans ister. Bu suite lisanslı satıcıyı taklit eder;
     // lisanssız 403 kapısı `os-channel-license.test.ts` ve bu dosyanın sonunda sınanır.
-    license: { allowsOutgoing: async () => true },
+    license: { allowsOutgoing: async () => true, subscriptionStatus: async () => "ACTIVE" as const },
   };
 }
 
@@ -93,7 +93,7 @@ function ports(repo: CommerceRepository, market: ReturnType<typeof createMemoryM
     marketplace: market,
     env: ENV,
     fetchImpl,
-    license: { allowsOutgoing: async () => true },
+    license: { allowsOutgoing: async () => true, subscriptionStatus: async () => "ACTIVE" as const },
   };
 }
 

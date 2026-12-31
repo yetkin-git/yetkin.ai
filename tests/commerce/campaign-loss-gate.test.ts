@@ -38,7 +38,7 @@ describe("N6 — zarar yazan kampanya kaydı", () => {
       storeId: STORE,
       ownerUserId: OWNER,
       status: "ACTIVE",
-      listPriceMinor: 399_000,
+      listPriceMinor: 349_000,
       appliedMerchantOids: [],
       expiresAt: new Date("2099-01-01T00:00:00.000Z"),
       trialEndsAt: null,

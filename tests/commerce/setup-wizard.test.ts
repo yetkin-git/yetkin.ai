@@ -82,7 +82,7 @@ function deps(
     marketplace: market,
     env: ENV,
     fetchImpl: okFetch(),
-    license: { allowsOutgoing: async () => true },
+    license: { allowsOutgoing: async () => true, subscriptionStatus: async () => "ACTIVE" as const },
     ...extra,
   };
 }
@@ -165,7 +165,7 @@ describe("kurulum sihirbazı servisi", () => {
       commerce: () => repo,
       marketplace: () => market,
       env: ENV,
-      license: { allowsOutgoing: async () => true },
+      license: { allowsOutgoing: async () => true, subscriptionStatus: async () => "ACTIVE" as const },
     };
     await putTrendyolCredentialRoute(
       depsHttp,
@@ -209,7 +209,7 @@ describe("kurulum sihirbazı servisi", () => {
       commerce: () => repo,
       marketplace: () => market,
       env: ENV,
-      license: { allowsOutgoing: async () => true },
+      license: { allowsOutgoing: async () => true, subscriptionStatus: async () => "ACTIVE" as const },
     };
     const putCred = await putTrendyolCredentialRoute(
       depsHttp,
@@ -241,7 +241,7 @@ describe("kurulum sihirbazı servisi", () => {
         fetchCalled = true;
         return new Response("{}", { status: 200 });
       },
-      license: { allowsOutgoing: async () => true },
+      license: { allowsOutgoing: async () => true, subscriptionStatus: async () => "ACTIVE" as const },
       channelPaused: async () => true,
     };
     const result = await pushTrendyolListingStock(ports, {
@@ -388,7 +388,7 @@ describe("kurulum endpoint hız tavanı", () => {
       commerce: () => repo,
       marketplace: () => market,
       env: ENV,
-      service: { fetchImpl: okFetch(), license: { allowsOutgoing: async () => true } },
+      service: { fetchImpl: okFetch(), license: { allowsOutgoing: async () => true, subscriptionStatus: async () => "ACTIVE" as const } },
     };
     const post = () =>
       postSetupRoute(

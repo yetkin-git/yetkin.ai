@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { AuthRequiredError, sessionUserNotInDatabaseMessage } from "@/lib/kernel/auth/require-session";
 import { GENERIC_INTERNAL_ERROR, jsonFromUnknown } from "@/lib/kernel/http/json";
 import { BadRequestError, ForbiddenError, ServiceUnavailableError } from "@/lib/kernel/http/errors";
@@ -36,6 +36,37 @@ describe("jsonFromUnknown ham hata sızıntısı", () => {
     const body = (await jsonFromUnknown(error).json()) as { error?: string };
     expect(body.error).not.toContain("Prisma");
     expect(body.error).not.toContain("secret_table");
+  });
+
+  it("unhandled Prisma hatasında yalnız P kodu loglanır; mesaj ve SQL loglanmaz", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      const error = new Error(
+        "column supplier_profiles.displayName does not exist; SQL=SELECT contact_email='secret@example.com'",
+      );
+      error.name = "PrismaClientKnownRequestError";
+      (error as unknown as { code: string }).code = "P2022";
+      const response = jsonFromUnknown(error, 400, "11111111-1111-4111-8111-111111111111");
+      expect(response.status).toBe(500);
+      expect(spy).toHaveBeenCalledTimes(1);
+      const line = spy.mock.calls[0]?.[0];
+      expect(typeof line).toBe("string");
+      const parsed = JSON.parse(String(line)) as Record<string, unknown>;
+      expect(parsed.event).toBe("http.unhandled_error");
+      expect(parsed.errorName).toBe("PrismaClientKnownRequestError");
+      expect(parsed.prismaCode).toBe("P2022");
+      expect(line).not.toContain("secret@example.com");
+      expect(line).not.toContain("SELECT");
+      expect(line).not.toContain("displayName does not exist");
+
+      spy.mockClear();
+      (error as unknown as { code: string }).code = "P2022;DROP";
+      jsonFromUnknown(error, 400, "11111111-1111-4111-8111-111111111111");
+      const unsafeLine = String(spy.mock.calls[0]?.[0]);
+      expect(JSON.parse(unsafeLine)).not.toHaveProperty("prismaCode");
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it("P2024 havuz kilidi 503 + vatandaş cümlesi; SQL sızmaz", async () => {

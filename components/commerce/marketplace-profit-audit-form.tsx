@@ -284,7 +284,7 @@ export function MarketplaceProfitAuditForm({
                 {CONTRIBUTION_PROFIT_CTA}
               </LinkButton>
               <p className="basis-full text-sm leading-6 text-slate-200">
-                Denemeye uygunsan: {TRIAL_HEADLINE}. Sonrasında onayladığın aylık ücret geçerli.
+                İlk ay tanışma fiyatı hakkın varsa: {TRIAL_HEADLINE}. Sonrasında onayladığın aylık ücret geçerli.
               </p>
             </div>
           </aside>

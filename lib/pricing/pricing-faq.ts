@@ -1,19 +1,16 @@
 import {
   TRIAL_CANCEL_LINE,
-  TRIAL_PERIOD_DAYS,
-  TRIAL_VERIFY_AMOUNT_LABEL,
+  TRIAL_INTRO_NOTE,
 } from "@/lib/pricing/trial-copy";
-
-const VERIFY_SHORT_LABEL = TRIAL_VERIFY_AMOUNT_LABEL.replace(",00", "");
 
 export const PRICING_PURCHASE_FAQ = [
   {
-    question: "30 gün ücretsiz deneme nasıl başlar?",
-    answer: `Hesap açmak denemeyi başlatmaz. Panelde planını seçer, VKN/TCKN girer ve ${VERIFY_SHORT_LABEL} kart doğrulamasını onaylarsın; ilk ${TRIAL_PERIOD_DAYS} gün aylık ücret alınmaz. Deneme bitince onayladığın aylık yenileme başlar.`,
+    question: "İlk ay tanışma fiyatı nasıl başlar?",
+    answer: `${TRIAL_INTRO_NOTE} Hesap açmak tek başına ödeme başlatmaz. Panelde planını seçer, VKN/TCKN girer ve ödeme ekranında gördüğün ilk ay tutarıyla sonraki ay liste fiyatını açıkça onaylarsın.`,
   },
   {
     question: "VKN veya TCKN neden isteniyor?",
-    answer: "Deneme vergi kimliği başına bir kez açılır. VKN veya TCKN, aynı işletmeyle mükerrer deneme açılmasını engeller.",
+    answer: "İlk ay tanışma fiyatı vergi kimliği başına bir kez açılır. VKN veya TCKN, aynı işletmeyle mükerrer indirim açılmasını engeller.",
   },
   {
     question: "İstediğim zaman iptal edebilir miyim?",
@@ -21,14 +18,14 @@ export const PRICING_PURCHASE_FAQ = [
   },
   {
     question: "İade ve cayma koşulu nedir?",
-    answer: `${VERIFY_SHORT_LABEL} kart doğrulama bedeli doğrulama işleminin karşılığıdır; iade taahhüdü yoktur. Dijital erişim açıldıktan sonra cayma hakkı istisna kapsamında değerlendirilir; kullanılan üretim kredileri iade kapsamı dışında kalır.`,
+    answer: "İlk ay tanışma tutarı dijital lisansın ilk ay hizmet bedelidir. Dijital erişim açıldıktan sonra cayma hakkı istisna kapsamında değerlendirilir; kullanılan üretim kredileri iade kapsamı dışında kalır.",
   },
   {
     question: "Faturayı nasıl alırsın?",
     answer: "Fatura kayıtlı e-posta adresine iletilir. Bu iletim otomatik e-Arşiv paneli veya anında GİB gönderimi anlamına gelmez; ilan edilen fiyatlara KDV dahildir.",
   },
   {
-    question: "Deneme sürerken ücretli döneme geçersem kalan günler yanar mı?",
-    answer: "Kalan deneme günleri korunur. Erken dönem satın alımında yeni dönem, deneme bitiminin üzerine eklenir.",
+    question: "İlk ay sürerken ücretli döneme geçersem kalan günler yanar mı?",
+    answer: "Kalan günler korunur. Erken dönem satın alımında yeni dönem, ilk ay bitiminin üzerine eklenir.",
   },
 ] as const;

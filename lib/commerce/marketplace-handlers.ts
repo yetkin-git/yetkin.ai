@@ -16,6 +16,7 @@ import {
 } from "@/lib/commerce/marketplace-service";
 import type { CommerceResult } from "@/lib/commerce/types";
 import { liveStoreLicense } from "@/lib/commerce/store-license";
+import type { CommerceOutgoingLicense } from "@/lib/commerce/sync-license";
 import { readHepsiburadaOrderPackages } from "@/lib/commerce/hepsiburada-client";
 import { intakeHepsiburadaPackages, type HepsiburadaPorts } from "@/lib/commerce/hepsiburada-sync";
 import { readTrendyolOrderPackages } from "@/lib/commerce/trendyol-client";
@@ -31,7 +32,7 @@ export type MarketplaceHandlerDeps = {
    * lisansı olmayan kullanıcı kimlik yazamaz. Verilmezse `env` üzerinden
    * varsayılan okuma yapılır.
    */
-  license?: { allowsOutgoing: (storeId: string, now: Date) => Promise<boolean> };
+  license?: CommerceOutgoingLicense;
 };
 
 function timingSafeTextEqual(left: string, right: string): boolean {

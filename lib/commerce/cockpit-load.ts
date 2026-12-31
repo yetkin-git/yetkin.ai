@@ -366,7 +366,14 @@ export async function loadOwnerLicense(
     }
     const openSeat =
       row?.status === "ACTIVE" || row?.status === "TRIALING" || row?.status === "PAST_DUE";
-    const offer = await readCommerceTrialOffer({ billing, storeId, openSeat, now });
+    const offer = await readCommerceTrialOffer({
+      billing,
+      storeId,
+      openSeat,
+      planCode: planUnit,
+      listPriceMinor: planOffer.amountMinor,
+      now,
+    });
     const trialEndsAt = row?.trialEndsAt ?? null;
     const trialDaysLeft =
       trialEndsAt == null

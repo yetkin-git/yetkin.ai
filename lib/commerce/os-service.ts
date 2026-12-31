@@ -32,6 +32,8 @@ import {
   supplierHint,
 } from "@/lib/commerce/credential-seal";
 import { commerceSimulationAllowed } from "@/lib/commerce/simulation-gate";
+import { createPrismaMarketplaceRepository } from "@/lib/commerce/marketplace-prisma";
+import { ensureMarketplaceTrialSellerBinding } from "@/lib/commerce/seller-binding";
 import { consumeCommerceTrialQuota } from "@/lib/commerce/subscription-fair-use";
 import { ecommerceCardToDraftProduct } from "@/lib/commerce/ecommerce-bridge";
 import { postCommerceInventory, createCommerceProduct, createCommerceStore } from "@/lib/commerce/service";
@@ -623,6 +625,19 @@ export async function connectChannel(
     });
     if (!verified.ok) {
       return commerceFail(422, verified.error);
+    }
+  }
+  if (isMarketplaceChannel(kind)) {
+    const binding = await ensureMarketplaceTrialSellerBinding({
+      marketplace: createPrismaMarketplaceRepository(db),
+      channel: kind,
+      sellerId: credential.supplierId,
+      storeId,
+      trialing: subscription?.status === "TRIALING",
+      env: process.env,
+    });
+    if (!binding.ok) {
+      return commerceFail(binding.status, binding.error);
     }
   }
   let apiKeySeal = "";

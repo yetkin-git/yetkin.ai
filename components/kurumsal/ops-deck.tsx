@@ -8,6 +8,7 @@ import type {
   OwnerJobView,
 } from "@/lib/sales/kurumsal-screening";
 import type { BridgeKaynak } from "@/lib/kernel/contextual-bridge-params";
+import type { CheckoutBillingFormState } from "@/lib/kernel/identity/billing-info";
 
 export function KurumsalOpsDeck({
   jobs,
@@ -23,6 +24,8 @@ export function KurumsalOpsDeck({
   initialCriteria = null,
   criteriaSuggested = false,
   quota = null,
+  initialBilling,
+  billingHadSaved = false,
 }: {
   jobs: OwnerJobView[];
   skills: KurumsalSkillCatalog;
@@ -37,6 +40,8 @@ export function KurumsalOpsDeck({
   initialCriteria?: { keys: string[]; weights: Record<string, string> } | null;
   criteriaSuggested?: boolean;
   quota?: KurumsalQuotaPanel | null;
+  initialBilling?: CheckoutBillingFormState;
+  billingHadSaved?: boolean;
 }) {
   return (
     <div className="grid items-start gap-4 xl:grid-cols-3" data-kurumsal-ops="center">
@@ -53,6 +58,8 @@ export function KurumsalOpsDeck({
         initialCriteria={initialCriteria}
         criteriaSuggested={criteriaSuggested}
         quota={quota}
+        initialBilling={initialBilling}
+        billingHadSaved={billingHadSaved}
       />
       <KurumsalRoadmapCards offerHref={offerHref} />
     </div>

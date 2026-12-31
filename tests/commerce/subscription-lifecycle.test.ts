@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { commerceLicenseActive, addCommerceLicenseMonth } from "@/lib/commerce/subscription";
+import { commerceLicenseActive, addCommerceLicenseMonth, commerceLicenseMerchantOid } from "@/lib/commerce/subscription";
 import { buildPaytrStoredCardToken } from "@/lib/commerce/paytr-stored-card";
 import {
   classifyTrialReservation,
@@ -17,13 +17,14 @@ import {
   COMMERCE_TRIAL_OPTIMIZATION_LIMIT,
   COMMERCE_TRIAL_PERIOD_MS,
   COMMERCE_TRIAL_QUESTION_LIMIT,
-  COMMERCE_TRIAL_VERIFY_MINOR,
   decideCommerceRenewal,
   trialQuotaAllows,
 } from "@/lib/commerce/subscription-lifecycle";
 import { createMemoryCommerceSubscriptionStore } from "@/lib/commerce/subscription-memory";
 import { fulfillCommerceLicenseFromClearedOrder, readCommerceMonthlyAmount } from "@/lib/commerce/paytr-license-bridge";
 import { createMemoryCommerceRepository } from "@/lib/commerce/memory-repository";
+import { commerceIntroAmountMinor } from "@/lib/commerce/intro-pricing";
+import { createCommerceStore } from "@/lib/commerce/service";
 import { createMemoryLedgerStore } from "../helpers/memory-money";
 import type { PriceCatalogStore } from "@/lib/kernel/pricing/catalog";
 import { toAmountMinor } from "@/lib/kernel/money/amount-minor";
@@ -41,13 +42,14 @@ function readSrc(relative: string): string {
 function catalog(amount: number | null): PriceCatalogStore {
   return {
     async findActiveEntry(moduleKey, unitKey) {
-      if (amount == null || moduleKey !== "commerce" || unitKey !== "monthly") {
+      const commerceUnit = unitKey === "monthly" || unitKey === "starter" || unitKey === "growth" || unitKey === "scale";
+      if (amount == null || moduleKey !== "commerce" || !commerceUnit) {
         return null;
       }
       return {
-        id: "pce_commerce_monthly",
+        id: `pce_commerce_${unitKey}`,
         moduleKey: "commerce",
-        unitKey: "monthly",
+        unitKey,
         unitType: "MINOR",
         amountMinor: toAmountMinor(amount),
         currencyCode: "TRY",
@@ -59,10 +61,13 @@ function catalog(amount: number | null): PriceCatalogStore {
     async listActiveEntries() {
       return [];
     },
+    async listActiveEntriesByKeys() {
+      return [];
+    },
   };
 }
 
-function order(merchantOid: string, amountMinor: number): PaymentOrderSnapshot {
+function order(merchantOid: string, amountMinor: number, purpose = "commerce-license:monthly"): PaymentOrderSnapshot {
   return {
     id: `po_${merchantOid}`,
     userId: OWNER,
@@ -71,7 +76,7 @@ function order(merchantOid: string, amountMinor: number): PaymentOrderSnapshot {
     currencyCode: "TRY",
     status: "CLEARED",
     createdAt: NOW,
-    purpose: "commerce-license:monthly",
+    purpose,
     consentVersion: "v1",
     distanceContractAccepted: true,
     digitalImmediatePerformanceAccepted: true,
@@ -79,11 +84,10 @@ function order(merchantOid: string, amountMinor: number): PaymentOrderSnapshot {
 }
 
 describe("e-ticaret abonelik yaşam döngüsü", () => {
-  it("vergi kimliği bir kez deneme anahtarı olur ve 30 gün 1 TL ile açılır", () => {
+  it("vergi kimliği bir kez tanışma anahtarı olur ve ilk ay 30 gün açılır", () => {
     expect(commerceMerchantTrialKey({ invoiceType: "corporate", vkn: "1234567890" })).toBe("1234567890");
     expect(commerceMerchantTrialKey({ invoiceType: "individual", tckn: "10000000146" })).toBe("10000000146");
     expect(commerceMerchantTrialKey({ invoiceType: "corporate", vkn: "123" })).toBeNull();
-    expect(COMMERCE_TRIAL_VERIFY_MINOR).toBe(100);
     const window = commerceTrialWindow(NOW);
     expect(window.trialEndsAt.getTime() - NOW.getTime()).toBe(COMMERCE_TRIAL_PERIOD_MS);
     expect(window.currentPeriodEnd).toEqual(window.trialEndsAt);
@@ -226,13 +230,61 @@ describe("e-ticaret abonelik yaşam döngüsü", () => {
       repo,
       subscriptions,
       catalog(PRICE),
-      order(`CM${"a".repeat(32)}${"B".repeat(12)}`, COMMERCE_TRIAL_VERIFY_MINOR),
+      order(`CM${"a".repeat(32)}${"B".repeat(12)}`, commerceIntroAmountMinor("starter", PRICE)),
       ledger,
       NOW,
     );
     expect(orphan.reason).toBe("store");
     expect(orphan.applied).toBe(false);
     expect(await readCommerceMonthlyAmount(catalog(null))).toBeNull();
+  });
+
+  it.each([
+    { unit: "starter" as const, listPrice: 149_000 },
+    { unit: "growth" as const, listPrice: 349_000 },
+    { unit: "scale" as const, listPrice: 749_000 },
+  ])("TRIALING köprüsü $unit için dinamik ilk ay tutarını plan kataloğundan doğrular", async ({ unit, listPrice }) => {
+    const repo = createMemoryCommerceRepository();
+    const created = await createCommerceStore(repo, OWNER, { name: "Tanışma Mağazası" });
+    if (!created.ok) throw new Error("mağaza açılmadı");
+    const storeId = created.data.store.id;
+    if (typeof storeId !== "string") throw new Error("mağaza yok");
+    const introAmount = commerceIntroAmountMinor(unit, listPrice);
+    const subscriptions = createMemoryCommerceSubscriptionStore();
+    await subscriptions.save({
+      id: "quote-intro",
+      storeId,
+      ownerUserId: OWNER,
+      status: "PENDING",
+      listPriceMinor: listPrice,
+      appliedMerchantOids: [],
+      expiresAt: null,
+      trialPending: true,
+      createdAt: NOW,
+      updatedAt: NOW,
+    });
+    const ledger = createMemoryLedgerStore([{ userId: OWNER, amountMinor: introAmount }]);
+    const merchantOid = commerceLicenseMerchantOid(storeId, `intro-dynamic-${unit}`);
+    if (!merchantOid) throw new Error("merchant oid yok");
+
+    const fulfilled = await fulfillCommerceLicenseFromClearedOrder(
+      repo,
+      subscriptions,
+      catalog(listPrice),
+      order(merchantOid, introAmount, `commerce-license:${unit}`),
+      ledger,
+      NOW,
+    );
+
+    expect(fulfilled).toMatchObject({ applied: true, reason: "extended" });
+    const row = await subscriptions.findByStoreId(storeId);
+    expect(row?.status).toBe("TRIALING");
+    expect(row?.trialPending).toBe(false);
+    if (!row?.trialEndsAt) throw new Error("tanışma bitişi yazılmadı");
+    expect(row.trialEndsAt.getTime() - NOW.getTime()).toBe(COMMERCE_TRIAL_PERIOD_MS);
+    expect(ledger.listEntries(OWNER).some((entry) => (
+      entry.direction === "DEBIT" && entry.amountMinor === introAmount && entry.purpose === "commerce-license"
+    ))).toBe(true);
   });
 
   it("iptal dönem sonuna kadar çekmez, başarısız çekim PAST_DUE olur", () => {
@@ -345,15 +397,15 @@ describe("e-ticaret abonelik yaşam döngüsü", () => {
   });
 });
 
-describe("e-ticaret deneme ürün yüzeyi", () => {
+describe("e-ticaret ilk ay tanışma ürün yüzeyi", () => {
   /**
    * B-05 (Tedavi): aynı teklifin dört yüzeyde dört farklı tonu vardı. Artık tek
    * doğruluk kaynağı var: `lib/pricing/trial-copy.ts`. Test bu yüzden **dizgi
    * dondurmaz**, SSOT bağını doğrular: yüzeyler metni kendileri yazmaz, okur.
    */
-  it("vitrin kartı ve lisans ekranı deneme metnini tek SSOT'tan okur", () => {
+  it("vitrin kartı ve lisans ekranı ilk ay metnini tek SSOT'tan okur", () => {
     const trial = readSrc("lib/pricing/trial-copy.ts");
-    // SSOT sözleşmesi: süre, doğrulama etiketi, yenileme, iptal, dürüstlük, kart mikro-metni.
+    // SSOT sözleşmesi: süre, ilk ay etiketi, yenileme, iptal, dürüstlük, kart mikro-metni.
     expect(trial).toContain("TRIAL_PERIOD_DAYS = 30");
     expect(trial).toContain("TRIAL_HEADLINE");
     expect(trial).toContain("TRIAL_VERIFY_LINE");
@@ -362,7 +414,7 @@ describe("e-ticaret deneme ürün yüzeyi", () => {
     expect(trial).toContain("TRIAL_HONESTY_LINE");
     expect(trial).toContain("TRIAL_CARD_MICRO");
     expect(trial).toContain("YETKINCV_SCORE_MICRO");
-    expect(trial).toContain("otomatik yenilenir");
+    expect(trial).toContain("liste fiyatından yenilenir");
     expect(trial).toContain("Dönem sonu iptali tek tıkla");
 
     const vitrine = readSrc("lib/pricing/public-vitrine.ts");
@@ -393,12 +445,12 @@ describe("e-ticaret deneme ürün yüzeyi", () => {
     const ui = readSrc("components/commerce/license-checkout.tsx");
     expect(ui).toContain("data-license-trial-offer");
     expect(ui).toContain("data-license-trial-amount");
-    expect(ui).toContain("COMMERCE_TRIAL_VERIFY_MINOR");
+    expect(ui).toContain("commerceIntroAmountMinor");
     // B-05: deneme metni SSOT'tan gelir; ekran kendi cümlesini yazmaz.
     expect(ui).toContain("from \"@/lib/pricing/trial-copy\"");
     expect(ui).toContain("TRIAL_VERIFY_LINE");
     expect(ui).toContain("TRIAL_HONESTY_LINE");
-    expect(ui).toContain("copy.trialCta");
+    expect(ui).toContain("commercePlanCheckoutCta");
     expect(ui).toContain("copy.trialRenewalLabel");
     // TRIALING: "Lisans açık" değil kalan gün.
     expect(ui).toContain("data-license-trial-state");
@@ -408,11 +460,13 @@ describe("e-ticaret deneme ürün yüzeyi", () => {
     expect(ui).toContain("data-license-trial-blocked");
     // Kopya sözlüğünde dürüst buton metni.
     const copy = readSrc("lib/copy/sen-voice/magazam.ts");
-    expect(copy).toContain("30 Gün Ücretsiz Başlat (1 TL Doğrulama)");
-    expect(copy).toContain("Ücretsiz Deneme Aktif — Kalan ${days} Gün");
+    expect(copy).toContain("TRIAL_CTA");
+    expect(copy).toContain("İlk Ay Tanışması Aktif — Kalan ${days} Gün");
     // Sadeleştirme turu: "sembolik" ve VKN/TCKN hane sayısı kamu kartından çıktı.
-    expect(copy).toContain("kart doğrulama bedeli");
-    expect(copy).toContain("vergi kimliği başına bir kez");
+    expect(copy).toContain("trialHonestyLine: TRIAL_HONESTY_LINE");
+    const pricingCopy = readSrc("lib/pricing/trial-copy.ts");
+    expect(pricingCopy).toContain("hizmet bedelidir");
+    expect(pricingCopy).toContain("vergi kimliği (VKN veya TCKN) başına bir kez");
     expect(copy).not.toContain("VKN 10 hane");
   });
 
@@ -420,7 +474,7 @@ describe("e-ticaret deneme ürün yüzeyi", () => {
     const cockpit = readSrc("components/commerce/os-cockpit.tsx");
     expect(cockpit).toContain("data-license-band-trial");
     expect(cockpit).toContain("Kalan ${trialDays} Gün");
-    expect(cockpit).toContain("30 Gün Ücretsiz Başlat →");
+    expect(cockpit).toContain("İlk ay fiyatını gör →");
     const band = readSrc("lib/commerce/os-license-band.ts");
     expect(band).toContain("trial:");
     expect(band).toContain("trialDaysLeft");
@@ -437,13 +491,13 @@ describe("e-ticaret deneme ürün yüzeyi", () => {
     }
   });
 
-  it("hukuk metni 'iade edilir' vaadi vermez; 1 TL'nin akıbetini açıklar", () => {
+  it("hukuk metni ilk ay bedelini ve erken dönüş kuralını açıklar", () => {
     const legal = readSrc("lib/copy/legal-launch.ts");
-    expect(legal).toContain("1,00 TL sembolik kart doğrulama bedeli tahsil edilir");
-    expect(legal).toContain("bu bedel bakiyeye yazılmaz");
-    expect(legal).toContain("iadesi taahhüt edilmez");
-    expect(legal).not.toContain("1 TL kart doğrulama ile");
+    expect(legal).toContain("liste fiyatının %10'u (%90 indirim)");
+    expect(legal).toContain("liste fiyatının %50'si (%50 indirim)");
+    expect(legal).toContain("ilk ay hizmet bedelidir");
+    expect(legal).not.toContain("1,00 TL sembolik kart doğrulama bedeli");
     // Erken dönüş kuralı da hukuk metninde.
-    expect(legal).toContain("kalan deneme günleri yanmaz");
+    expect(legal).toContain("kalan günler yanmaz");
   });
 });

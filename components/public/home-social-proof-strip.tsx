@@ -14,7 +14,7 @@ const HEADING_CLASS =
  * Ana sayfa güven + canlı kanıt şeridi — `data-home-trust-strip` / `data-home-social-proof`.
  *
  * D5: sosyal kanıt eşiği (`HOME_PROOF_MIN_COUNT`) altında boşluk kalmaz;
- * PayTR / ücretsiz deneme / fatura / yerli altyapı rozetleri ve desteklenen
+ * PayTR / açık araçlar / fatura / yerli altyapı rozetleri ve desteklenen
  * pazaryeri kanalları her zaman basılır. Eşiği aşan gerçek sayaçlar ayrıca
  * eklenir; sahte metin üretilmez.
  */

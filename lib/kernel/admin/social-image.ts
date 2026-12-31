@@ -76,8 +76,13 @@ export function socialImageObjectKey(prompt: string, mimeType: string): string {
 export async function generateSocialImage(
   input: {
     prompt: string;
-    /** Ölçüm kimliği — hız tavanı ve fatura kaydı bu kimliğe yazılır. */
-    actorId: string;
+    /**
+     * Ölçüm kimliği — hız tavanı ve fatura kaydı bu kimliğe yazılır.
+     * `null` geçerli: sistem/otonom üretimde kullanıcı FK'si yoktur; kullanım
+     * `user_id = null` ile yine kayda düşer. Sahte kimlik (`social-desk`) FK
+     * ihlaliyle kayıt kaybettiriyordu (SM-11).
+     */
+    actorId: string | null;
     aspectRatio?: string;
   },
   deps: SocialImageDeps = {},
@@ -106,14 +111,14 @@ export async function generateSocialImage(
       timeoutMs: 90_000,
       maxAttempts: 1,
       rateLimit: {
-        identifier: input.actorId,
+        identifier: input.actorId ?? "social-image-global",
         scope: "admin-social-image",
         limit: 6,
         windowMs: 60 * 60_000,
       },
       billing: {
         userId: input.actorId,
-        source: AI_TOKEN_SOURCES.SUPPORT,
+        source: AI_TOKEN_SOURCES.SOCIAL,
         recordUsage: true,
       },
     },

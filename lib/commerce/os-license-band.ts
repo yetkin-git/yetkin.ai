@@ -35,7 +35,7 @@ async function readCommercePlanAmounts(): Promise<CommercePlanUnitAmounts> {
 
 /**
  * Kokpit şeridi. Üç kademeli katalog tutarını, havuz mağazasının lisans fazını ve
- * deneme durumunu okur; yazmaz. Eski `commerce / monthly` (₺1.490) satırı kullanılmaz.
+ * ilk ay tanışma durumunu okur; yazmaz. Eski `commerce / monthly` (₺1.490) satırı kullanılmaz.
  * `TRIALING` satırda şerit "Lisans açık" demez, kalan günü basar.
  */
 export async function readEcommerceLicenseBand(

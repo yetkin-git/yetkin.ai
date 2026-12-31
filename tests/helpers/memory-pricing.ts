@@ -65,6 +65,16 @@ export function createMemoryPriceCatalogStore(seeds: MemoryCatalogSeed[] = []): 
       }
       return rows;
     },
+    async listActiveEntriesByKeys(keys) {
+      const rows: PriceCatalogEntrySnapshot[] = [];
+      for (const key of keys) {
+        const row = entries.get(`${key.moduleKey}:${key.unitKey}`);
+        if (row?.isActive) {
+          rows.push({ ...row });
+        }
+      }
+      return rows;
+    },
   };
 }
 

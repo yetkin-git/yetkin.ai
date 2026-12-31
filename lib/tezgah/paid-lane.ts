@@ -69,6 +69,8 @@ type EntitlementReaders = {
   catalogAmount(moduleKey: string, unitKey: string): Promise<number | null>;
 };
 
+type CatalogAmountReader = EntitlementReaders["catalogAmount"];
+
 function testRuntime(): boolean {
   return process.env.NODE_ENV === "test" || process.env.VITEST === "true";
 }
@@ -171,8 +173,10 @@ export async function readTezgahCreditRemaining(
   return readers.credits(userId);
 }
 
-export async function readTezgahPackAmount(): Promise<number | null> {
-  const amount = await readers.catalogAmount(TEZGAH_PRO_MODULE, TEZGAH_CREDIT_UNIT);
+export async function readTezgahPackAmount(
+  catalogAmount: CatalogAmountReader = readers.catalogAmount,
+): Promise<number | null> {
+  const amount = await catalogAmount(TEZGAH_PRO_MODULE, TEZGAH_CREDIT_UNIT);
   if (amount == null || perCreditMinor(amount) == null) {
     return null;
   }
@@ -187,26 +191,32 @@ export async function readTezgahPackAmount(): Promise<number | null> {
  * `hibe/dossier` satırı yoksa eski `tezgah/grant-dossier` satırına düşer (geriye dönük uyum).
  * Böylece vitrin, kokpit ve checkout **tek** kaynaktan beslenir (Ş6 / B-09).
  */
-export async function readTezgahCatalogAmount(unitKey: string): Promise<number | null> {
+export async function readTezgahCatalogAmount(
+  unitKey: string,
+  catalogAmount: CatalogAmountReader = readers.catalogAmount,
+): Promise<number | null> {
   const slash = unitKey.indexOf("/");
   if (slash <= 0) {
-    return readers.catalogAmount(TEZGAH_PRO_MODULE, unitKey);
+    return catalogAmount(TEZGAH_PRO_MODULE, unitKey);
   }
   const moduleKey = unitKey.slice(0, slash);
   const unit = unitKey.slice(slash + 1);
-  const live = await readers.catalogAmount(moduleKey, unit);
+  const live = await catalogAmount(moduleKey, unit);
   if (live != null) {
     return live;
   }
   if (moduleKey === HIBE_DOSSIER_PRIMARY_MODULE && unit === HIBE_DOSSIER_PRIMARY_UNIT) {
-    return readers.catalogAmount(TEZGAH_PRO_MODULE, TEZGAH_GRANT_UNIT);
+    return catalogAmount(TEZGAH_PRO_MODULE, TEZGAH_GRANT_UNIT);
   }
   return null;
 }
 
 /** Hibe ürün fiyatı — tek kaynak (Ş6 / B6). Satır yoksa `null`; tutar uydurulmaz. */
-export async function readHibeCatalogAmount(unit: "dossier" | "agency"): Promise<number | null> {
-  return readTezgahCatalogAmount(`hibe/${unit}`);
+export async function readHibeCatalogAmount(
+  unit: "dossier" | "agency",
+  catalogAmount: CatalogAmountReader = readers.catalogAmount,
+): Promise<number | null> {
+  return readTezgahCatalogAmount(`hibe/${unit}`, catalogAmount);
 }
 
 /**
@@ -217,14 +227,14 @@ export async function readHibeCatalogAmount(unit: "dossier" | "agency"): Promise
  * Artık **iki yüzey de** bu fonksiyonu çağırır: birincil `hibe/dossier`, yedek
  * `tezgah/grant-dossier`.
  */
-export async function resolveHibeDossierPrice(): Promise<
-  { amountMinor: number; sourceKey: string } | null
-> {
-  const primary = await readers.catalogAmount(HIBE_DOSSIER_PRIMARY_MODULE, HIBE_DOSSIER_PRIMARY_UNIT);
+export async function resolveHibeDossierPrice(
+  catalogAmount: CatalogAmountReader = readers.catalogAmount,
+): Promise<{ amountMinor: number; sourceKey: string } | null> {
+  const primary = await catalogAmount(HIBE_DOSSIER_PRIMARY_MODULE, HIBE_DOSSIER_PRIMARY_UNIT);
   if (primary != null) {
     return { amountMinor: primary, sourceKey: HIBE_DOSSIER_CATALOG_KEYS.primary };
   }
-  const fallback = await readers.catalogAmount(TEZGAH_PRO_MODULE, TEZGAH_GRANT_UNIT);
+  const fallback = await catalogAmount(TEZGAH_PRO_MODULE, TEZGAH_GRANT_UNIT);
   if (fallback != null) {
     return { amountMinor: fallback, sourceKey: HIBE_DOSSIER_CATALOG_KEYS.fallback };
   }

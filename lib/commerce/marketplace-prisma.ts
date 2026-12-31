@@ -2,7 +2,7 @@ import "server-only";
 
 import type { PrismaClient } from "@/generated/prisma/client";
 import { getPrisma } from "@/lib/kernel/db";
-import { MarketplaceConflict, type ListingSyncPatch, type MarketplaceRepository } from "@/lib/commerce/marketplace-repository";
+import { MarketplaceConflict, type ListingSyncPatch, type MarketplaceRepository, type MarketplaceSellerBindingRow } from "@/lib/commerce/marketplace-repository";
 import type {
   ChannelListingRow,
   CommerceChannelName,
@@ -14,6 +14,7 @@ import type {
 
 type MarketplaceDb = {
   commerceMarketplaceCredential: PrismaClient["commerceMarketplaceCredential"];
+  commerceMarketplaceSellerBinding: PrismaClient["commerceMarketplaceSellerBinding"];
   commerceChannelListing: PrismaClient["commerceChannelListing"];
   commerceMarketplaceWebhookReceipt: PrismaClient["commerceMarketplaceWebhookReceipt"];
 };
@@ -79,6 +80,10 @@ function listingFrom(row: {
   updatedAt: Date;
 }): ChannelListingRow {
   return { ...row, priceMinor: row.priceMinor ?? null };
+}
+
+function sellerBindingFrom(row: MarketplaceSellerBindingRow): MarketplaceSellerBindingRow {
+  return row;
 }
 
 function receiptFrom(row: {
@@ -178,6 +183,31 @@ export function createPrismaMarketplaceRepository(db: MarketplaceDb = getPrisma(
     async listCredentials(channel) {
       const rows = await db.commerceMarketplaceCredential.findMany({ where: { channel } });
       return rows.map(credentialFrom);
+    },
+    async findSellerBinding(channel, sellerHash) {
+      const row = await db.commerceMarketplaceSellerBinding.findUnique({
+        where: { channel_sellerHash: { channel, sellerHash } },
+      });
+      return row ? sellerBindingFrom(row) : null;
+    },
+    async insertSellerBinding(row) {
+      try {
+        const created = await db.commerceMarketplaceSellerBinding.create({
+          data: {
+            id: row.id,
+            channel: row.channel,
+            sellerHash: row.sellerHash,
+            firstTrialStoreId: row.firstTrialStoreId,
+            firstBoundAt: row.firstBoundAt,
+          },
+        });
+        return sellerBindingFrom(created);
+      } catch (error) {
+        if (isUniqueViolation(error)) {
+          return "conflict";
+        }
+        throw error;
+      }
     },
     async upsertListing(row) {
       const current = await db.commerceChannelListing.findUnique({

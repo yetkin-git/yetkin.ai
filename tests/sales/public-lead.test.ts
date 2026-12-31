@@ -61,6 +61,7 @@ function validBody(overrides: Record<string, unknown> = {}) {
     email: "Owner@Example.com",
     source: "profit-audit",
     consentVersion: PUBLIC_LEAD_CONSENT_VERSION,
+    transactionalConsent: true,
     marketingConsent: true,
     context: {
       marketplace: "trendyol",
@@ -233,6 +234,8 @@ describe("Faz 3 public lead API", () => {
     expect(createArgs.data.email).toBe("owner@example.com");
     expect(createArgs.data.source).toBe("profit-audit");
     expect(createArgs.data.consentVersion).toBe(PUBLIC_LEAD_CONSENT_VERSION);
+    expect(createArgs.data.transactionalConsentVersion).toBe(PUBLIC_LEAD_CONSENT_VERSION);
+    expect(createArgs.data.marketingConsentVersion).toBe(PUBLIC_LEAD_CONSENT_VERSION);
     expect(createArgs.data.marketingConsent).toBe(true);
     expect(createArgs.data.status).toBe("NEW");
     expect(String(createArgs.data.duplicateFingerprint)).toMatch(/^[0-9a-f]{64}$/);
@@ -271,15 +274,29 @@ describe("Faz 3 public lead API", () => {
     expect(body.data.lead.id).toBe("cleadtest12345678901234");
   });
 
-  it("açık rıza veya güncel izin sürümü yoksa 400 döner", async () => {
+  it("ticari ileti rızası olmadan işlemsel kaydı kabul eder ve false değerini olduğu gibi yazar", async () => {
+    const response = await POST(leadRequest(validBody({ marketingConsent: false })));
+
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.data.received).toBe(true);
+    expect(mocks.create).toHaveBeenCalledTimes(1);
+    const createArgs = mocks.create.mock.calls[0]?.[0] as { data: Record<string, unknown> };
+    expect(createArgs.data.marketingConsent).toBe(false);
+    expect(createArgs.data.transactionalConsentVersion).toBe(PUBLIC_LEAD_CONSENT_VERSION);
+    expect(createArgs.data.marketingConsentVersion).toBeNull();
+  });
+
+  it("işlemsel gönderim onayı veya güncel izin sürümü yoksa 400 döner", async () => {
     for (const bodyInput of [
-      validBody({ marketingConsent: false }),
+      validBody({ transactionalConsent: false }),
+      validBody({ transactionalConsent: undefined }),
       validBody({ consentVersion: "eski-surum" }),
     ]) {
       const response = await POST(leadRequest(bodyInput));
       expect(response.status).toBe(400);
       const body = await response.json();
-      expect(body.error).toBe("Açık rıza onayı gerekli.");
+      expect(body.error).toBe("Araç özeti gönderimi için onay gerekli.");
     }
     expect(mocks.transaction).not.toHaveBeenCalled();
   });
@@ -342,6 +359,15 @@ describe("Faz 3 public lead — sicil ve yüzey mühürleri", () => {
     expect(migration).toContain("public_leads_marketing_consent_state");
     expect(migration).toContain("\"marketing_consent\" = true OR \"status\" = 'UNSUBSCRIBED'");
     expect(migration).toContain("public_leads_context_object");
+
+    const dualConsentMigration = readSrc("prisma/migrations/20261229130000_public_leads_dual_consent/migration.sql");
+    expect(dualConsentMigration).toContain('ADD COLUMN IF NOT EXISTS "transactional_consent_version"');
+    expect(dualConsentMigration).toContain('ADD COLUMN IF NOT EXISTS "marketing_consent_version"');
+    expect(dualConsentMigration).toContain("\"marketing_consent\" = true OR \"status\" IN ('NEW', 'UNSUBSCRIBED')");
+    expect(dualConsentMigration).not.toContain("DROP TABLE");
+    expect(dualConsentMigration).not.toContain("DROP COLUMN");
+    expect(schema).toContain("transactionalConsentVersion String?");
+    expect(schema).toContain("marketingConsentVersion String?");
     expect(RLS_FORCE_TABLES).toContain("public_leads");
   });
 
@@ -435,9 +461,14 @@ describe("Faz 3 public lead — sicil ve yüzey mühürleri", () => {
 
   it("izin copy'si unchecked checkbox taşır ve hukuk metni açık rıza modeliyle uyumludur", () => {
     const component = readSrc("components/public/lead-capture-inline.tsx");
-    expect(component).toContain("checked={consent}");
+    expect(component).toContain("checked={transactionalConsent}");
+    expect(component).toContain("checked={marketingConsent}");
     expect(component).toContain("useState(false)");
-    expect(component).toContain("marketingConsent: consent");
+    expect(component).toContain("transactionalConsent,");
+    expect(component).toContain("marketingConsent,");
+    expect(component).toContain("Araç özetimin e-posta adresime gönderilmesini onaylıyorum.");
+    expect(component).toContain("Benzer ürün ve içerikler için ticari elektronik ileti almak istiyorum.");
+    expect(component).not.toContain("setMarketingConsent(true)");
     expect(component).toContain("KVKK aydınlatması");
 
     const legal = readSrc("lib/copy/legal-launch.ts");

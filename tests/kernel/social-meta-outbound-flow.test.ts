@@ -178,9 +178,21 @@ describe("Meta giden akış — paket → taslak → onay → yayın", () => {
     });
     publishSocialDraft.mockResolvedValueOnce({ ...PUBLISHED_OK, externalPostId: "ig-42" });
 
+    const switches = (
+      await import("@/lib/kernel/admin/social-policy")
+    ).resolveSocialSwitches({
+      autopublishEnabled: true,
+      metaEnabled: true,
+      linkedinEnabled: true,
+      xEnabled: true,
+      geminiAutoReplyEnabled: true,
+      autoReplyConfidenceFloor: 80,
+      specialDaysEnabled: true,
+    });
     const { publishSocialQueueItem } = await import("@/lib/kernel/admin/social-write");
     const result = await publishSocialQueueItem(editOf(row), {
       actorUserId: "00000000-0000-4000-8000-000000000001",
+      switches,
     });
 
     expect(generateSocialImage).toHaveBeenCalledWith(
@@ -208,8 +220,19 @@ describe("Meta giden akış — paket → taslak → onay → yayın", () => {
       reason: "Görsel kovası yapılandırılmamış.",
     });
 
+    const switches = (
+      await import("@/lib/kernel/admin/social-policy")
+    ).resolveSocialSwitches({
+      autopublishEnabled: true,
+      metaEnabled: true,
+      linkedinEnabled: true,
+      xEnabled: true,
+      geminiAutoReplyEnabled: true,
+      autoReplyConfidenceFloor: 80,
+      specialDaysEnabled: true,
+    });
     const { publishSocialQueueItem } = await import("@/lib/kernel/admin/social-write");
-    const result = await publishSocialQueueItem(editOf(row));
+    const result = await publishSocialQueueItem(editOf(row), { switches });
 
     expect(result.published).toBe(false);
     expect(result.status).toBe("BLOCKED");

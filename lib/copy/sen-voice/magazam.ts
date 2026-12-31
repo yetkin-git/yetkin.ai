@@ -1,3 +1,15 @@
+import {
+  TRIAL_BADGE,
+  TRIAL_CANCEL_LINE,
+  TRIAL_CTA,
+  TRIAL_HONESTY_LINE,
+  TRIAL_INTRO_NOTE,
+  TRIAL_RENEWAL_FIELD_LABEL,
+  TRIAL_TITLE,
+  TRIAL_VERIFY_FIELD_LABEL,
+  TRIAL_VERIFY_LINE,
+} from "@/lib/pricing/trial-copy";
+
 export const MAGAZAM_SEN = {
   eyebrow: "Yetkin Commerce",
   listTitle: "Mağazam",
@@ -191,11 +203,11 @@ export const MAGAZAM_SEN = {
   lastError: "Son hata",
   licenseTitle: "Lisans",
   licenseDescription:
-    "İlk 30 gün ücretsizdir (1,00 TL kart doğrulama bedeli). Ardından aylık ücret listeden yenilenir. Pazaryeri cirosu bu akışa girmez.",
+    `${TRIAL_INTRO_NOTE} Pazaryeri cirosu bu akışa girmez.`,
   /** H1: paket seçici. Plansız açılışta hiçbir paket sessizce seçili sayılmaz. */
   licensePlanPickerTitle: "Paketini seç",
   licensePlanPickerLead:
-    "Üç kademe de aynı işi farklı sınırla yapar. Fiyat ödeme ekranında güncel listeden görünür.",
+    `${TRIAL_INTRO_NOTE} Üç kademe de aynı işi farklı sınırla yapar. Fiyat ödeme ekranında güncel listeden görünür.`,
   licensePlanSelect: "Bu paketi seç",
   licensePlanSelected: "Seçili",
   licensePlanPopular: "En çok seçilen",
@@ -205,8 +217,9 @@ export const MAGAZAM_SEN = {
   billingMissing: "Fatura künyesi gerekli.",
   /** Eski alan; canlı UI `COMMERCE_TRIAL_KEY_REQUIRED_MESSAGE` basar (sessiz tam fiyat yok). */
   billingMissingTrial:
-    "Ücretsiz deneme için fatura künyesinde VKN (kurumsal, 10 hane) veya TCKN (bireysel, 11 hane) dolu olmalı. Fatura künyesini tamamla; eksik kimlikle tam tutar çekilmez.",
+    "İlk ay tanışma fiyatı için fatura künyesinde VKN (kurumsal, 10 hane) veya TCKN (bireysel, 11 hane) dolu olmalı. Fatura künyesini tamamla; eksik kimlikle tam tutar çekilmez.",
   billingLink: "Fatura künyesine git",
+  billingRefreshOffer: "Kimliği kaydet ve teklifi kontrol et",
   pay: "Aylık lisansı aç",
   renew: "Bir ay uzat",
   cancel: "Aboneliği İptal Et",
@@ -219,24 +232,22 @@ export const MAGAZAM_SEN = {
   amount: "Aylık tutar",
   iframeTitle: "Güvenli ödeme",
   network: "Bağlantı kurulamadı.",
-  /** Deneme teklifi — lisans ekranının üst şeridi. */
-  trialBadge: "İlk 30 Gün Ücretsiz",
-  trialTitle: "30 gün ücretsiz deneme",
-  trialBody:
-    "Bugün yalnız kart doğrulama bedeli tahsil edilir; 30 gün boyunca aylık ücret alınmaz. Dönem bitince aylık ücret otomatik yenilenir.",
-  trialVerifyLabel: "Bugün çekilecek tutar (kart doğrulama)",
-  trialRenewalLabel: "30 gün sonra aylık yenileme",
-  trialCancelLine: "Dönem sonu iptali tek tıkla mağaza panelinden yapılır; erken iptal cezası yoktur.",
-  trialHonestyLine:
-    "1,00 TL kart doğrulama bedelidir. Deneme, vergi kimliği başına bir kez açılır.",
-  trialCta: "30 Gün Ücretsiz Başlat (1 TL Doğrulama)",
+  /** İlk ay tanışma teklifi — lisans ekranının üst şeridi. */
+  trialBadge: TRIAL_BADGE,
+  trialTitle: TRIAL_TITLE,
+  trialBody: TRIAL_VERIFY_LINE,
+  trialVerifyLabel: TRIAL_VERIFY_FIELD_LABEL,
+  trialRenewalLabel: TRIAL_RENEWAL_FIELD_LABEL,
+  trialCancelLine: TRIAL_CANCEL_LINE,
+  trialHonestyLine: TRIAL_HONESTY_LINE,
+  trialCta: TRIAL_CTA,
   trialCtaPending: "Ödeme penceresi açılıyor…",
-  /** TRIALING durumu — "Lisans açık" yerine kalan gün. */
-  licenseTrial: "Ücretsiz Deneme Aktif",
-  trialRemaining: (days: number) => `Ücretsiz Deneme Aktif — Kalan ${days} Gün`,
-  trialEnded: "Ücretsiz Deneme Aktif — son gün",
+  /** TRIALING durumu — "Lisans açık" yerine ilk ay ve kalan gün. */
+  licenseTrial: "İlk Ay Tanışması Aktif",
+  trialRemaining: (days: number) => `İlk Ay Tanışması Aktif — Kalan ${days} Gün`,
+  trialEnded: "İlk Ay Tanışması Aktif — son gün",
   trialKeepNote:
-    "Deneme sürerken erken dönem satın alırsan yeni dönem bugünden başlamaz; kalan deneme günlerinin üzerine eklenir.",
+    "İlk ay sürerken erken dönem satın alırsan yeni dönem bugünden başlamaz; kalan günlerin üzerine eklenir.",
   /** Kurulum sihirbazı (dry-run → onay → aktivasyon). */
   setup: {
     title: "Pazaryeri Kurulumu",

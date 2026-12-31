@@ -266,6 +266,23 @@ describe("açık tedarikçi dizini", () => {
     }
   });
 
+  it("şema mühürü: SupplierProfile camelCase alanları canlı snake_case kolonlara maplenir", () => {
+    const schema = readFileSync(join(ROOT, "prisma/schema/commerce.prisma"), "utf8");
+    for (const [field, column] of [
+      ["displayName", "display_name"],
+      ["contactEmail", "contact_email"],
+      ["contactPhone", "contact_phone"],
+      ["feedFormat", "feed_format"],
+      ["feedAuthSeal", "feed_auth_seal"],
+      ["feedAuthHint", "feed_auth_hint"],
+      ["orderNotifyEmail", "order_notify_email"],
+      ["orderWebhookUrl", "order_webhook_url"],
+      ["orderWebhookSeal", "order_webhook_seal"],
+    ] as const) {
+      expect(schema).toMatch(new RegExp(`${field}\\s+[^\\n]*@map\\("${column}"\\)`));
+    }
+  });
+
   it("yüzey mühürü: dizin rotası session + gizli alan sızdırmaz", () => {
     const route = readFileSync(join(ROOT, "app/api/commerce/suppliers/directory/route.ts"), "utf8");
     expect(route).toContain('export const auth = "session"');

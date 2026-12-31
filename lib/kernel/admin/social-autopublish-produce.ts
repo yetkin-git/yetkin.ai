@@ -10,17 +10,20 @@ import "server-only";
  * - `autopublishEnabled` kapalıysa tek satır yazılmaz.
  * - Rotasyon `SOCIAL_AUTOPUBLISH_MODULES` ile sınırlıdır — Junior hiçbir koşulda
  *   girmez; özel gün taslakları `özel-gün:{id}` mührüyle imleç sayımının dışındadır.
- * - Gemini şalteri (`channels.GEMINI`) kapalıysa üretim şablona düşer (R-1).
- * - `OVERCLAIM` + `publishTextIssue` geçen satır `autoApproved` + `scheduledAt=now`
- *   yazılır; kalanı `DRAFT` + `lastError` ile insan onayında bekler.
+ * - Dört üretim freni (SM-03): açık kanal, Gemini şalteri, bekleyen kuyruk yok,
+ *   günlük üretim tavanı. Gemini kapalıyken şablonla otomatik üretim yapılmaz.
+ * - İnsan onayı şart (SM-22): üretilen her satır `autoApproved: false` / `DRAFT`
+ *   doğar. `OVERCLAIM` + `publishTextIssue` notu `lastError` ile taşınır; yayın
+ *   yalnız admin zamanlaması/tek tık onayıyla başlar.
  */
 
 import { getPrisma } from "@/lib/kernel/db";
 import { generateSocialPackage } from "@/lib/kernel/admin/social-generate";
 import {
+  enabledSocialPublishPlatforms,
   isSocialPlatformEnabled,
-  isSocialGeminiEnabled,
   readSocialEnvSwitches,
+  socialDailyProductionLimit,
   socialPlatformHourlyLimit,
   type SocialSwitches,
 } from "@/lib/kernel/admin/social-policy";
@@ -36,6 +39,8 @@ import {
 import { readSocialSwitches } from "@/lib/kernel/admin/social-settings";
 import { SOCIAL_SPECIAL_DAY_SEAL_PREFIX } from "@/lib/kernel/admin/social-special-days";
 import {
+  countActiveSocialQueueRows,
+  countProducedModulePackagesToday,
   countSocialPlatformPublishedSinceHour,
   createAutonomousSocialDrafts,
   type AutonomousDraftEntry,
@@ -44,18 +49,7 @@ import { logEvent } from "@/lib/kernel/observability/log";
 
 /** Kanal şalterinin kapsadığı yayın platformları (META → IG + FB). */
 function enabledPublishPlatforms(switches: SocialSwitches): SocialPlatform[] {
-  const platforms = new Set<SocialPlatform>();
-  if (switches.channels.LINKEDIN) {
-    platforms.add("LINKEDIN");
-  }
-  if (switches.channels.META) {
-    platforms.add("INSTAGRAM");
-    platforms.add("FACEBOOK");
-  }
-  if (switches.channels.X) {
-    platforms.add("X");
-  }
-  return [...platforms];
+  return enabledSocialPublishPlatforms(switches);
 }
 
 /**
@@ -131,10 +125,53 @@ export async function ensureAutonomousModuleDrafts(input: {
   if (!switches.autopublishEnabled) {
     return SKIPPED("engine_disabled");
   }
+
+  // ── Üretim frenleri (SM-03): dördü birlikte sağlanmadan model çağrısı yok ──
+  // Fren 1: en az bir yayın kanalı açık olmalı.
   const platforms = enabledPublishPlatforms(switches);
   if (platforms.length === 0) {
     return SKIPPED("no_channels");
   }
+  // Fren 2: Gemini şalteri kapalıyken şablonla otomatik üretim **yapılmaz**.
+  // Şablon paketler marka sesini sulandırır ve yine insan onayında biter; açık log
+  // ile atlanır — israf edilen tek çağrı bile yok.
+  if (!switches.channels.GEMINI) {
+    logEvent({
+      level: "info",
+      event: "social.autopublish.produce_skipped",
+      reason: "gemini_disabled",
+      applied: false,
+    });
+    return SKIPPED("gemini_disabled");
+  }
+  // Fren 3: bekleyen/aktif kuyruk satırı (DRAFT, RETRY, zamanlanmış, onaylı,
+  // BLOCKED, PARTIAL, deneme hakkı kalmış FAILED) varken yeni üretim yığılmaz —
+  // önce insan onayı/temizliği.
+  const activeRows = await countActiveSocialQueueRows();
+  if (activeRows > 0) {
+    logEvent({
+      level: "info",
+      event: "social.autopublish.produce_skipped",
+      reason: "pending_queue",
+      applied: false,
+    });
+    return SKIPPED("pending_queue");
+  }
+  // Fren 4: günlük **üretim** tavanı (yayın sayısından bağımsız). Bugün üretilen
+  // tekil modül paketi sayısı `SOCIAL_DAILY_PRODUCTION_LIMIT` (varsayılan 2)
+  // dolunca üretim durur; migration'sız sayım `createdAt` + TRT gün başlangıcı.
+  const producedToday = await countProducedModulePackagesToday();
+  const productionLimit = socialDailyProductionLimit();
+  if (producedToday >= productionLimit) {
+    logEvent({
+      level: "info",
+      event: "social.autopublish.produce_skipped",
+      reason: "daily_production_limit_reached",
+      applied: false,
+    });
+    return SKIPPED("daily_production_limit_reached");
+  }
+
   // Saatlik tavan: açık olan **her** platform doluysa üretimin anlamı yok —
   // yazılan satırlar zaten RETRY'a düşerdi. En az bir platformun payı varsa üret.
   const hourlyLimit = socialPlatformHourlyLimit();
@@ -151,7 +188,10 @@ export async function ensureAutonomousModuleDrafts(input: {
     module: moduleId,
     userId: input.actorUserId,
     invoke: input.invoke,
-    geminiEnabled: isSocialGeminiEnabled(switches),
+    geminiEnabled: true,
+    // Yalnız açık/istenen platformlar için metin istenir: X kapalıyken X metni
+    // üretilmez ve X validasyon hatası açık platformları düşürmez (SM-10).
+    platforms,
   });
 
   const entries: AutonomousDraftEntry[] = [];
@@ -180,7 +220,7 @@ export async function ensureAutonomousModuleDrafts(input: {
     level: "info",
     event: "social.autopublish.produce",
     reason: moduleId,
-    applied: written.autoApproved > 0,
+    applied: written.created > 0,
     purpose: pack.source,
   });
   return {

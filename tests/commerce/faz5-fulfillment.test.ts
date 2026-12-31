@@ -134,7 +134,7 @@ describe("Faz 5 — barkod, sipariş masası ve plan kapısı", () => {
     expect(normalizeCommercePlan(null)).toBe("STARTER");
     // Fail-closed: tanınmayan kod ücretli yetki açmaz.
     expect(normalizeCommercePlan("growth")).toBe("STARTER");
-    expect(COMMERCE_PLANS.map((plan) => plan.listPriceMinor)).toEqual([199_000, 399_000, 799_000]);
+    expect(COMMERCE_PLANS.map((plan) => plan.listPriceMinor)).toEqual([149_000, 349_000, 749_000]);
   });
 
   it("rota, RLS ve göç kapıları sipariş masasını taşır", () => {
@@ -159,9 +159,9 @@ describe("Faz 5 — barkod, sipariş masası ve plan kapısı", () => {
     expect(sql).toContain("FORCE ROW LEVEL SECURITY");
     expect(sql).toContain("rls_deny_unscoped");
     expect(sql).toContain("USING (false)");
-    expect(sql).toContain("199000");
-    expect(sql).toContain("399000");
-    expect(sql).toContain("799000");
+    expect(sql).toContain("cat_commerce_starter");
+    expect(sql).toContain("cat_commerce_growth");
+    expect(sql).toContain("cat_commerce_scale");
     const handlers = readFileSync(join(ROOT, "lib/commerce/fulfillment-handlers.ts"), "utf8");
     expect(handlers).toContain("requireRailV1IdempotencyKey");
     const orders = readFileSync(join(ROOT, "app/api/commerce/stores/[storeId]/orders/route.ts"), "utf8");

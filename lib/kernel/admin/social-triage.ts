@@ -142,7 +142,9 @@ export function decideSocialReply(input: SocialReplyDecisionInput): SocialReplyD
   }
 
   if (!input.switches.channels.GEMINI) {
-    return { action: "hold_l2", reason: "none", detail: "auto_reply_disabled" };
+    // Durdurucu sebep: preflight'ta model hiç çağrılmaz. Eski `none` dönüşü
+    // isPreflightStopReason'dan geçemediği için model yine çağrılıyordu (SM-09).
+    return { action: "hold_l2", reason: "auto_reply_disabled", detail: "auto_reply_disabled" };
   }
 
   if (input.source !== "gemini" || input.confidence == null || !Number.isFinite(input.confidence)) {

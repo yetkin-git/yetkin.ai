@@ -208,6 +208,7 @@ model CommerceStore {
   variants        CommerceVariant[]
   movements       InventoryTransaction[]
   credentials     CommerceMarketplaceCredential[]
+  sellerBindings  CommerceMarketplaceSellerBinding[]
   channelListings CommerceChannelListing[]
   webhookReceipts CommerceMarketplaceWebhookReceipt[]
   subscription      CommerceSubscription?
@@ -355,6 +356,23 @@ model InventoryTransaction {
 
 /// Pazaryeri satıcı kimliği. Düz `supplierId`, `apiKey` ve `apiSecret` kolonu yoktur.
 /// Mühür `ccred1:` ve AAD `alan:storeId:KANAL`. Okuma `supplier_hint` ile maskelenir.
+/// Deneme suiistimali kilidi. Satıcı kimliği düz veya saltsız hash saklanmaz;
+/// uygulama HMAC-SHA256(secret, channel + ":" + normalizedSellerId) yazar.
+/// İlk deneme bağlantısı silinse bile bu satır kalır; mağaza silme Restrict ile kapanır.
+model CommerceMarketplaceSellerBinding {
+  id               String          @id @default(cuid())
+  channel          CommerceChannel
+  sellerHash       String          @map("seller_hash") @db.VarChar(64)
+  firstTrialStoreId String         @map("first_trial_store_id")
+  firstBoundAt     DateTime        @default(now()) @map("first_bound_at")
+
+  firstTrialStore CommerceStore @relation(fields: [firstTrialStoreId], references: [id], onDelete: Restrict)
+
+  @@unique([channel, sellerHash], map: "commerce_seller_binding_channel_hash_uidx")
+  @@index([firstTrialStoreId], map: "commerce_seller_binding_first_store_idx")
+  @@map("commerce_marketplace_seller_bindings")
+}
+
 model CommerceMarketplaceCredential {
   id            String          @id @default(cuid())
   storeId       String          @map("store_id")
@@ -888,9 +906,9 @@ model CommerceRepriceLog {
 model SupplierProfile {
   id               String             @id @default(cuid())
   ownerUserId      String             @map("owner_user_id")
-  displayName      String             @db.VarChar(120)
-  contactEmail     String             @db.VarChar(160)
-  contactPhone     String?            @db.VarChar(20)
+  displayName      String             @map("display_name") @db.VarChar(120)
+  contactEmail     String             @map("contact_email") @db.VarChar(160)
+  contactPhone     String?            @map("contact_phone") @db.VarChar(20)
   /// Feed URL (https). Boşsa yalnız manuel / yükleme.
   feedUrl          String?            @map("feed_url") @db.VarChar(500)
   feedFormat       SupplierFeedFormat @default(CSV) @map("feed_format")

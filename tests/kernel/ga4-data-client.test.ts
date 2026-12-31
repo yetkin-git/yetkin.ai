@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ADMIN_SEN } from "@/lib/copy/sen-voice/admin";
 import { GA4_BREAKDOWN_LIMIT, GA4_CACHE_FAILURE_MS, GA4_CACHE_SUCCESS_MS } from "@/lib/kernel/telemetry/ga4-admin-types";
 import {
@@ -27,6 +27,35 @@ const CITIZEN = {
   emailConfirmedAt: "2026-01-01T00:00:00.000Z",
 };
 const NOW = new Date("2026-09-12T12:00:00.000Z");
+
+const sdkMocks = vi.hoisted(() => ({
+  jwtOptions: [] as unknown[],
+  clientOptions: [] as unknown[],
+}));
+
+vi.mock("google-auth-library", () => ({
+  JWT: class {
+    constructor(options?: unknown) {
+      sdkMocks.jwtOptions.push(options);
+    }
+  },
+}));
+
+vi.mock("@google-analytics/data", () => ({
+  BetaAnalyticsDataClient: class {
+    constructor(options?: unknown) {
+      sdkMocks.clientOptions.push(options);
+    }
+
+    async runRealtimeReport() {
+      return [{ rows: [{ metricValues: [{ value: "2" }] }] }];
+    }
+
+    async runReport() {
+      return [{ rows: [] }];
+    }
+  },
+}));
 
 function pem(): string {
   return ["-----BEGIN ", "PRIVATE KEY-----", "\nnot-a-real-key\n", "-----END ", "PRIVATE KEY-----"].join("");
@@ -85,6 +114,8 @@ function options(port: Ga4DataPort, extra: Partial<Ga4ReadOptions> = {}): Ga4Rea
 
 afterEach(() => {
   clearGa4DataCache();
+  sdkMocks.jwtOptions.length = 0;
+  sdkMocks.clientOptions.length = 0;
 });
 
 describe("GA4 Data API okuyucusu", () => {
@@ -309,6 +340,25 @@ describe("GA4 Data API okuyucusu", () => {
     expect(right).toEqual(left);
   });
 
+  it("soğuk yönetici panosu tek SDK istemcisi açar ve deprecated credentials kullanmaz", async () => {
+    const board = await loadAdminGa4Board(ADMIN, "today", {
+      env: baseEnv(),
+      now: NOW,
+      memory: createGa4ReadMemory(),
+    });
+    expect(board.access).toBe("ok");
+    expect(sdkMocks.jwtOptions).toHaveLength(1);
+    expect(sdkMocks.clientOptions).toHaveLength(1);
+    expect(sdkMocks.jwtOptions[0]).toMatchObject({
+      email: "ga4-reader@example.iam.gserviceaccount.com",
+      key: pem(),
+      scopes: ["https://www.googleapis.com/auth/analytics.readonly"],
+    });
+    expect(sdkMocks.clientOptions[0]).toMatchObject({ fallback: true });
+    expect(sdkMocks.clientOptions[0]).toHaveProperty("authClient");
+    expect(JSON.stringify(sdkMocks.clientOptions[0])).not.toContain("credentials");
+  });
+
   it("Base64 JSON ve PEM kaçışlı anahtar kapıyı açar; dosya yolu okunmaz", async () => {
     let calls = 0;
     const port: Ga4DataPort = {
@@ -402,8 +452,10 @@ describe("GA4 Data API okuyucusu", () => {
     expect(client).toContain("fallback: true");
     const sdkPort = client.slice(client.indexOf("async function createSdkPort"), client.indexOf("function plainReport"));
     expect(sdkPort).toContain('await import("google-auth-library")');
-    expect(sdkPort).toContain("new GoogleAuth");
-    expect(sdkPort).toContain("auth,");
+    expect(sdkPort).toContain("new JWT");
+    expect(sdkPort).toContain("authClient,");
+    expect(sdkPort).not.toContain("new GoogleAuth");
+    expect(sdkPort).not.toContain("credentials: {");
     expect(sdkPort).toContain("https://www.googleapis.com/auth/analytics.readonly");
     expect(sdkPort).not.toMatch(/new BetaAnalyticsDataClient\(\{\s*credentials:/);
     expect(JSON.parse(readSrc("package.json")).dependencies["google-auth-library"]).toMatch(/^\^?11\./);

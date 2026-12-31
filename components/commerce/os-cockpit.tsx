@@ -21,6 +21,7 @@ import { CAREER_DESK_KINDS, careerDeskStatusLabel } from "@/lib/career/desk-brie
 import { formatTryMinor } from "@/lib/commerce/storefront";
 import { adPackageHref, grantDossierHrefForStore } from "@/lib/commerce/os-growth";
 import { OS_CHANNEL_CATALOG, pickPoolStore, type OsTab } from "@/lib/commerce/os-rules";
+import { TRIAL_INTRO_NOTE } from "@/lib/pricing/trial-copy";
 import type {
   EcommerceLicenseBand,
   OsChannelView,
@@ -129,15 +130,15 @@ function LicenseStatusBand({ license }: { license: EcommerceLicenseBand }) {
               open ? (trialing ? "text-amber-800" : "text-emerald-800") : "text-blue-200",
             )}
           >
-            {trialing ? "Ücretsiz Deneme" : "Lisans & Paket Durumu"}
+            {trialing ? "İlk Ay Tanışması" : "Lisans & Paket Durumu"}
           </p>
           <p className={cn("mt-1 text-sm leading-6", open ? "text-[var(--foreground)]" : "text-white")}>
             {trialing ? (
               <>
                 <strong className="font-semibold">
                   {trialDays != null && trialDays > 0
-                    ? `Ücretsiz Deneme Aktif — Kalan ${trialDays} Gün`
-                    : "Ücretsiz Deneme Aktif — son gün"}
+                    ? `İlk Ay Tanışması Aktif — Kalan ${trialDays} Gün`
+                    : "İlk Ay Tanışması Aktif — son gün"}
                 </strong>
                 {renewalSuffix ? <> ({renewalSuffix.trim()})</> : null}
               </>
@@ -150,7 +151,7 @@ function LicenseStatusBand({ license }: { license: EcommerceLicenseBand }) {
                   </>
                 ) : (
                   <>
-                    İlk 30 gün ücretsiz, ardından{" "}
+                    {TRIAL_INTRO_NOTE} Aylık planlar:{" "}
                     <strong className="font-semibold">{license.priceLabel}</strong>
                   </>
                 )}{" "}
@@ -166,7 +167,7 @@ function LicenseStatusBand({ license }: { license: EcommerceLicenseBand }) {
             <p
               className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs font-medium text-amber-900"
               data-trial-quota=""
-              aria-label="Deneme kota özeti"
+              aria-label="İlk ay kullanım özeti"
             >
               <span data-trial-quota-questions="">
                 Soru: {quota.questionsRemaining}/{quota.questionsLimit} kalan
@@ -178,14 +179,14 @@ function LicenseStatusBand({ license }: { license: EcommerceLicenseBand }) {
           ) : null}
           {!open && license.trialEligible ? (
             <p className="mt-1 text-xs font-medium text-blue-100">
-              Bugün yalnız 1,00 TL kart doğrulama bedeli tahsil edilir. Dönem sonu iptali tek tıkla mağaza panelinde.
+              İlk ay tanışma fiyatı işletme başına bir kez açılır. Dönem sonu iptali tek tıkla mağaza panelinde.
             </p>
           ) : null}
         </div>
       </div>
       {open ? (
         <LinkButton href={cockpitHref(license.activateHref)} size="sm" variant="outline" className="shrink-0">
-          {trialing ? "Denemeyi yönet" : "Lisans ayrıntısı"}
+          {trialing ? "İlk ayı yönet" : "Lisans ayrıntısı"}
         </LinkButton>
       ) : (
         <LinkButton
@@ -196,7 +197,7 @@ function LicenseStatusBand({ license }: { license: EcommerceLicenseBand }) {
           data-license-activate=""
           data-license-plan-picker=""
         >
-          {license.trialEligible ? "30 Gün Ücretsiz Başlat →" : "Paket seç ve aktifleştir →"}
+          {license.trialEligible ? "İlk ay fiyatını gör →" : "Paket seç ve aktifleştir →"}
         </LinkButton>
       )}
     </section>

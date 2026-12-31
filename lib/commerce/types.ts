@@ -98,7 +98,7 @@ export type MoveResult =
 
 export type CommerceFailure = {
   ok: false;
-  status: 400 | 403 | 404 | 409 | 422;
+  status: 400 | 403 | 404 | 409 | 422 | 503;
   error: string;
 };
 

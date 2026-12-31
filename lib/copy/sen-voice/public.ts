@@ -3,8 +3,7 @@ import { ANASAYFA_ENTER_CTA } from "@/lib/copy/platform-discovery";
 import {
   TRIAL_BADGE,
   TRIAL_HONESTY_LINE,
-  TRIAL_PERIOD_DAYS,
-  TRIAL_VERIFY_AMOUNT_LABEL,
+  TRIAL_INTRO_NOTE,
 } from "@/lib/pricing/trial-copy";
 
 /**
@@ -41,12 +40,12 @@ const HIBE_AGENCY_SECTION_ID = "hibe-ajans-paketi" as const;
 /** Panel ajans masası — `mod=agency` sekme yokken ajans sekmesini açar. */
 const HIBE_AGENCY_PANEL_HREF = "/panel/hibe?mod=agency" as const;
 
-/** Hero deneme koşulları — tek uzun satır yerine taranabilir kısa maddeler. */
+/** Hero ilk ay koşulları — tek uzun satır yerine taranabilir kısa maddeler. */
 export const HOME_PRIMARY_TRIAL_STEPS = [
-  `Bugün ${TRIAL_VERIFY_AMOUNT_LABEL.replace(",00", "")} kart doğrulama`,
+  "Başlangıç ve Büyüme'de ilk ay %90 indirim",
+  "Kurumsal'da ilk ay %50 indirim",
   "VKN/TCKN (vergi kimliği) gerekir",
-  `${TRIAL_PERIOD_DAYS} gün sonra planına göre aylık yenileme`,
-  "Dönem sonu iptal mağaza panelinden yapılır",
+  "Sonraki aylar liste fiyatından yenilenir",
 ] as const;
 
 /** Rail SEN aksı — kamu yüzeyi (iniş, hata, 404). Müze sen-voice kopyalanmaz. */
@@ -72,12 +71,12 @@ export const PUBLIC_SEN = {
     tezgahCta: "Tezgâhı Aç",
     /**
      * Kök iniş — vitrin odağı: birincil eylem Yetkin Commerce vitrinini açar
-     * (`/e-ticaret`: 30 gün deneme, kart doğrulamalı); ikincil eylem kurulum
+     * (`/e-ticaret`: ilk ay tanışma fiyatı); ikincil eylem kurulum
      * akışını anlatan Rehber'i açar. Genel Tezgâh girişi `tezgahHubHref`.
      * Ürün açıklaması kısayolu `productDescriptionHref` pricing yüzeyinde durur.
      */
     primaryHref: "/e-ticaret#eticaret-planlar",
-    primaryCta: "Planını seç, 30 gün dene",
+    primaryCta: "Planını seç",
     buildHref: PROFIT_AUDIT_HREF,
     buildCta: "Kartsız kâr hesapla",
     /** Hero sağ vitrin kartı: rozet + her aksiyon için tek satırlık açıklama. */
@@ -162,7 +161,7 @@ export const PUBLIC_SEN = {
         body: "Sipariş ve stok tek panelde durur; komisyon ve kargo sonrası kârını da görürsün.",
         href: "/e-ticaret",
         cta: "E-ticaret paketlerini gör",
-        trialNote: TRIAL_HONESTY_LINE,
+        trialNote: `${TRIAL_INTRO_NOTE} ${TRIAL_HONESTY_LINE}`,
         quickTry: {
           href: PROFIT_AUDIT_HREF,
           label: PROFIT_AUDIT_LINK_LABEL,
@@ -285,11 +284,11 @@ export const PUBLIC_SEN = {
     ],
     steps: [
       "Paket seç. Hesap aç veya mevcut hesabınla giriş yap.",
-      "Panelde mağazanı ekle. Denemeye uygunsan kart doğrulama bedelini ve yenileme koşullarını gör.",
+      "Panelde mağazanı ekle. İlk ay tanışma fiyatı hakkın varsa bugün çekilecek tutarı ve sonraki ay liste fiyatını gör.",
       "Trendyol, Hepsiburada, Amazon TR veya N11 bağlantını panelde tanımla.",
       "Ürünlerini eşleştir, stoğunu onayla. Müşteri soruları akıllı taslakla gelir.",
     ],
-    choosePlanCta: "Planını seç, 30 gün dene",
+    choosePlanCta: "Planını seç",
     registerCta: "Hesap aç ve devam et",
     memberCta: "Seçili planla panele geç",
     loginCta: "Giriş yap ve devam et",

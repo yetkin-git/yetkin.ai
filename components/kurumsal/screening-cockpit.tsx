@@ -96,6 +96,8 @@ export function KurumsalScreeningCockpit({
   initialCriteria = null,
   criteriaSuggested = false,
   quota = null,
+  initialBilling = EMPTY_CHECKOUT_BILLING_FORM,
+  billingHadSaved = false,
 }: {
   jobs: OwnerJobView[];
   skills: KurumsalSkillCatalog;
@@ -113,6 +115,10 @@ export function KurumsalScreeningCockpit({
   initialCriteria?: { keys: string[]; weights: Record<string, string> } | null;
   criteriaSuggested?: boolean;
   quota?: KurumsalQuotaPanel | null;
+  /** Sunucunun `user_billing_info` + profil tohumundan hazırladığı ilk künye. */
+  initialBilling?: CheckoutBillingFormState;
+  /** Gerçek kayıtlı künye varsa true; ops fixture ve profil tohumu kayıt sayılmaz. */
+  billingHadSaved?: boolean;
 }) {
   const router = useRouter();
   const createJobIdempotency = useIdempotencyKey();
@@ -142,7 +148,7 @@ export function KurumsalScreeningCockpit({
    * F2.12 — fatura künyesi. Sunucu `billing` alanını zorunlu tutar; burada
    * toplanmazsa satın alma düğmesi her zaman 422 alırdı ("Fatura künyesi gerekli").
    */
-  const [billing, setBilling] = useState<CheckoutBillingFormState>(EMPTY_CHECKOUT_BILLING_FORM);
+  const [billing, setBilling] = useState<CheckoutBillingFormState>(initialBilling);
   const [iframeUrl, setIframeUrl] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [needsPurchase, setNeedsPurchase] = useState(false);
@@ -429,7 +435,7 @@ export function KurumsalScreeningCockpit({
           ) : null}
           {signedIn && purchaseLive ? (
             <div className="mt-4 grid gap-3" id="kurumsal-paket" data-kurumsal-purchase="">
-              <CheckoutBillingFields value={billing} onChange={setBilling} />
+              <CheckoutBillingFields value={billing} onChange={setBilling} hadSaved={billingHadSaved} collapsible />
               <CheckoutConsentFields
                 distanceAccepted={distanceAccepted}
                 digitalAccepted={digitalAccepted}
@@ -457,9 +463,14 @@ export function KurumsalScreeningCockpit({
             </div>
           ) : null}
           {signedIn && !purchaseLive ? (
-            <p className="mt-3 text-sm text-[var(--muted)]">
-              Paket şu an satışa kapalı. Ön talep formundan yazabilirsin.
-            </p>
+            <div className="mt-3 grid gap-2" id="kurumsal-paket" data-kurumsal-purchase-closed="">
+              <p className="text-sm text-[var(--muted)]">
+                Paket şu an satışa kapalı. Ön talep formundan yazabilirsin.
+              </p>
+              <a href="/kurumsal#kurumsal-teklif" className="text-sm font-semibold text-[var(--safir)] hover:underline">
+                Ön talep bırak
+              </a>
+            </div>
           ) : null}
           {showMissingGuide ? (
             <section

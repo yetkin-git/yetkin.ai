@@ -2,7 +2,6 @@ import { randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/commerce/stores/[storeId]/subscription/route";
 import { readRefreshedCommerceOffer } from "@/lib/commerce/subscription-checkout-contract";
-import { COMMERCE_TRIAL_VERIFY_MINOR } from "@/lib/commerce/subscription-lifecycle";
 import { commerceLicenseMerchantOid } from "@/lib/commerce/subscription";
 import { CHECKOUT_BILLING_PAYLOAD } from "@/lib/kernel/identity/billing-info";
 import { CHECKOUT_AUTO_RENEWAL_CONSENT_PAYLOAD } from "@/lib/kernel/legal/checkout-consent";
@@ -74,13 +73,15 @@ vi.mock("@/lib/commerce/paytr-license-bridge", () => ({
 }));
 
 const STORE_ID = "aaaa0000-0000-4000-8000-000000000001";
-const PRICE = 199_000;
+const PRICE = 149_000;
+const PLAN_PRICE = { starter: PRICE, growth: 349_000, scale: 749_000 } as const;
+const INTRO_PRICE = { starter: 14_900, growth: 34_900, scale: 374_500 } as const;
 const CONSUMED = { id: "old-checkout", consumedAt: new Date(), sealedAt: new Date() };
 const TRIAL_REQUEST = {
   ...CHECKOUT_AUTO_RENEWAL_CONSENT_PAYLOAD,
   planCode: "starter",
   expectedTrial: true,
-  expectedInitialAmountMinor: COMMERCE_TRIAL_VERIFY_MINOR,
+  expectedInitialAmountMinor: INTRO_PRICE.starter,
   expectedRenewalAmountMinor: PRICE,
 };
 const PAID_REQUEST = { ...TRIAL_REQUEST, expectedTrial: false, expectedInitialAmountMinor: PRICE };
@@ -109,7 +110,12 @@ beforeEach(() => {
   mocks.deleteTrial.mockResolvedValue({ count: 1 });
   mocks.findSubscription.mockResolvedValue(null);
   mocks.findStore.mockResolvedValue({ id: STORE_ID, ownerUserId: "owner" });
-  mocks.findActiveEntry.mockResolvedValue({ isActive: true, unitType: "MINOR", currencyCode: "TRY", amountMinor: PRICE });
+  mocks.findActiveEntry.mockImplementation(async (_moduleKey: string, unitKey: string) => ({
+    isActive: true,
+    unitType: "MINOR",
+    currencyCode: "TRY",
+    amountMinor: PLAN_PRICE[unitKey as keyof typeof PLAN_PRICE] ?? PRICE,
+  }));
   mocks.readBilling.mockResolvedValue(CHECKOUT_BILLING_PAYLOAD);
   mocks.beginCheckout.mockResolvedValue({ ok: true, token: "checkout-test-token" });
   const slots = new Map<string, HttpIdempotencyRecord>();
@@ -187,23 +193,22 @@ describe("Commerce checkout confirmed offer", () => {
     assertNoPayment();
   });
 
-  it("checks the trial flag independently even if both amounts happen to match", async () => {
-    mocks.findActiveEntry.mockResolvedValue({
-      isActive: true, unitType: "MINOR", currencyCode: "TRY", amountMinor: COMMERCE_TRIAL_VERIFY_MINOR,
-    });
-    const stale = await request({
-      ...TRIAL_REQUEST, expectedTrial: false, expectedRenewalAmountMinor: COMMERCE_TRIAL_VERIFY_MINOR,
-    });
+  it("checks the trial flag independently even when the introductory amount is correct", async () => {
+    const stale = await request({ ...TRIAL_REQUEST, expectedTrial: false });
     expect(stale.status).toBe(409);
-    expect(readRefreshedCommerceOffer(stale.headers)).toMatchObject({ trial: true });
+    expect(readRefreshedCommerceOffer(stale.headers)).toMatchObject({
+      trial: true,
+      initialAmountMinor: INTRO_PRICE.starter,
+      renewalAmountMinor: PRICE,
+    });
     assertNoPayment();
   });
 
-  it("rejects a stale renewal price even when the trial verification amount did not change", async () => {
+  it("rejects a stale renewal price even when the introductory amount did not change", async () => {
     const stale = await request({ ...TRIAL_REQUEST, expectedRenewalAmountMinor: PRICE - 100 });
     expect(stale.status).toBe(409);
     expect(readRefreshedCommerceOffer(stale.headers)).toMatchObject({
-      trial: true, initialAmountMinor: COMMERCE_TRIAL_VERIFY_MINOR, renewalAmountMinor: PRICE,
+      trial: true, initialAmountMinor: INTRO_PRICE.starter, renewalAmountMinor: PRICE,
     });
     assertNoPayment();
     expect(mocks.deleteTrial).not.toHaveBeenCalled();
@@ -247,7 +252,7 @@ describe("Commerce checkout confirmed offer", () => {
       listPriceMinor: PRICE, trialPending: true, autoRenewalAccepted: true,
     }));
     expect(mocks.beginCheckout).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
-      paymentAmountMinor: COMMERCE_TRIAL_VERIFY_MINOR, storeCard: true,
+      paymentAmountMinor: INTRO_PRICE.starter, storeCard: true,
     }));
     expect(mocks.deleteTrial).not.toHaveBeenCalled();
   });
@@ -266,6 +271,81 @@ describe("Commerce checkout confirmed offer", () => {
     });
     expect(mocks.failOrder).toHaveBeenCalledTimes(failure === "order" ? 0 : 1);
     if (failure === "order" || failure === "quote") expect(mocks.beginCheckout).not.toHaveBeenCalled();
+  });
+
+  it.each(["starter", "growth", "scale"] as const)("sells the correct first-month intro price for %s", async (planCode) => {
+    const paidAmount = PLAN_PRICE[planCode];
+    const introAmount = INTRO_PRICE[planCode];
+    const response = await request({
+      ...TRIAL_REQUEST,
+      planCode,
+      expectedInitialAmountMinor: introAmount,
+      expectedRenewalAmountMinor: paidAmount,
+    });
+    expect(response.status).toBe(200);
+    expect(mocks.createOrder).toHaveBeenCalledWith({ data: expect.objectContaining({ amountMinor: introAmount }) });
+    expect(mocks.beginCheckout).toHaveBeenCalledWith(expect.objectContaining({
+      paymentAmountMinor: introAmount,
+      storeCard: true,
+    }));
+    expect(mocks.reserveTrial).toHaveBeenCalledTimes(1);
+    expect(mocks.saveSubscription).toHaveBeenCalledWith(expect.objectContaining({
+      listPriceMinor: paidAmount,
+      trialPending: true,
+    }));
+  });
+
+  it("derives the intro amount from the live catalog base instead of a hard-coded price", async () => {
+    mocks.findActiveEntry.mockImplementation(async (_moduleKey: string, unitKey: string) => ({
+      isActive: true,
+      unitType: "MINOR",
+      currencyCode: "TRY",
+      amountMinor: unitKey === "growth" ? 350_001 : PLAN_PRICE[unitKey as keyof typeof PLAN_PRICE] ?? PRICE,
+    }));
+
+    const response = await request({
+      ...TRIAL_REQUEST,
+      planCode: "growth",
+      expectedInitialAmountMinor: 35_000,
+      expectedRenewalAmountMinor: 350_001,
+    });
+    expect(response.status).toBe(200);
+    expect(mocks.createOrder).toHaveBeenCalledWith({ data: expect.objectContaining({ amountMinor: 35_000 }) });
+    expect(mocks.beginCheckout).toHaveBeenCalledWith(expect.objectContaining({ paymentAmountMinor: 35_000 }));
+  });
+
+  it.each(["starter", "growth", "scale"] as const)("uses the full list price for %s when the intro right was consumed", async (planCode) => {
+    const paidAmount = PLAN_PRICE[planCode];
+    mocks.findTrial.mockResolvedValue(CONSUMED);
+    const stale = await request({
+      ...TRIAL_REQUEST,
+      planCode,
+      expectedInitialAmountMinor: INTRO_PRICE[planCode],
+      expectedRenewalAmountMinor: paidAmount,
+    });
+    expect(stale.status).toBe(409);
+    expect(readRefreshedCommerceOffer(stale.headers)).toEqual({
+      planCode,
+      trial: false,
+      initialAmountMinor: paidAmount,
+      renewalAmountMinor: paidAmount,
+      blockedReason: "consumed",
+    });
+    assertNoPayment();
+
+    const paid = await request({
+      ...PAID_REQUEST,
+      planCode,
+      expectedInitialAmountMinor: paidAmount,
+      expectedRenewalAmountMinor: paidAmount,
+    });
+    expect(paid.status).toBe(200);
+    expect(mocks.createOrder).toHaveBeenCalledWith({ data: expect.objectContaining({ amountMinor: paidAmount }) });
+    expect(mocks.beginCheckout).toHaveBeenCalledWith(expect.objectContaining({
+      paymentAmountMinor: paidAmount,
+      storeCard: false,
+    }));
+    expect(mocks.reserveTrial).not.toHaveBeenCalled();
   });
 
   it("does not reopen PayTR if the same key already produced a paid order", async () => {
@@ -287,7 +367,7 @@ describe("Commerce checkout confirmed offer", () => {
     const key = randomUUID();
     mocks.findOrder.mockResolvedValue({
       userId: "owner", purpose: "commerce-license:starter", status: "PENDING",
-      amountMinor: COMMERCE_TRIAL_VERIFY_MINOR, autoRenewalConsentAt: new Date(),
+      amountMinor: INTRO_PRICE.starter, autoRenewalConsentAt: new Date(),
     });
     mocks.findTrial.mockResolvedValue({
       id: commerceLicenseMerchantOid(STORE_ID, key), consumedAt: new Date(), sealedAt: null,

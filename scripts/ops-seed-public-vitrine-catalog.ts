@@ -27,9 +27,9 @@ dotenv.config({ path: resolve(process.cwd(), ".env") });
 
 /** Yerel lansman anlığıyla uyumlu varsayılan tutarlar (kuruş). */
 export const PUBLIC_VITRINE_CATALOG_SEEDS = [
-  { id: "cat_commerce_starter", moduleKey: "commerce", unitKey: "starter", seedAmountMinor: 199_000 },
-  { id: "cat_commerce_growth", moduleKey: "commerce", unitKey: "growth", seedAmountMinor: 399_000 },
-  { id: "cat_commerce_scale", moduleKey: "commerce", unitKey: "scale", seedAmountMinor: 799_000 },
+  { id: "cat_commerce_starter", moduleKey: "commerce", unitKey: "starter", seedAmountMinor: 149_000 },
+  { id: "cat_commerce_growth", moduleKey: "commerce", unitKey: "growth", seedAmountMinor: 349_000 },
+  { id: "cat_commerce_scale", moduleKey: "commerce", unitKey: "scale", seedAmountMinor: 749_000 },
   // commerce/agency: tohum edilmez (V3/V4 — checkout yok; Scale kapsar).
   { id: "cat_tezgah_pro", moduleKey: "tezgah", unitKey: "pro", seedAmountMinor: 59_000 },
   { id: "cat_tezgah_credit_pack", moduleKey: "tezgah", unitKey: "credit-pack", seedAmountMinor: 19_000 },

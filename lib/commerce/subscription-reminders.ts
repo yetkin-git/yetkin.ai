@@ -114,7 +114,7 @@ export function buildCommerceSubscriptionReminderMail(input: {
 }): { subject: string; text: string } {
   const dateLabel = commerceReminderIstanbulDateLabel(input.periodEnd);
   const panelUrl = commerceLicensePanelUrl(input.storeId);
-  const periodLabel = input.status === "TRIALING" ? "deneme dönemin" : "abonelik dönemin";
+  const periodLabel = input.status === "TRIALING" ? "ilk ay tanışma dönemin" : "abonelik dönemin";
   const subject = `Yetkin Commerce yenileme hatırlatması — ${input.band} gün kaldı`;
 
   if (input.kind === "renewal_charge") {

@@ -5,10 +5,11 @@ import { isPrismaUniqueViolation } from "@/lib/kernel/db-errors";
 import { logEvent } from "@/lib/kernel/observability/log";
 import type { CheckoutBillingInfo } from "@/lib/kernel/identity/billing-info";
 import {
-  COMMERCE_TRIAL_VERIFY_MINOR,
   commerceMerchantTrialKey,
   type CommerceRenewalStatus,
 } from "@/lib/commerce/subscription-lifecycle";
+import { commerceIntroAmountMinor } from "@/lib/commerce/intro-pricing";
+import type { CommercePlanUnit } from "@/lib/commerce/plan-gates";
 
 /**
  * Deneme hakkı rezervasyonu.
@@ -241,41 +242,69 @@ export async function sealCommerceTrialConsumptionForStore(
 }
 
 export type CommerceTrialOffer = {
-  /** Deneme bu mağaza için açılabilir mi. */
+  /** İlk ay tanışma fiyatı bu mağaza için açılabilir mi. */
   eligible: boolean;
-  /** Bugün çekilecek tutar (kuruş) — denemede sembolik doğrulama bedeli. */
-  verifyAmountMinor: number;
-  /** Deneme kapalıysa kısa gerekçe; açıksa null. */
+  /** Uygunsa bugün çekilecek indirimli ilk ay tutarı (kuruş). */
+  initialAmountMinor: number;
+  /** Tanışma fiyatı kapalıysa kısa gerekçe; açıksa null. */
   blockedReason: "no_key" | "consumed" | "held" | "open_seat" | "unknown" | null;
 };
 
-/** Lisans ekranı için teklif özeti. Yazmaz. */
+/**
+ * İlk ay tanışma fiyatı üç e-ticaret planında da açılabilir.
+ * Plan uygunluğu burada kalır: gelecekte bir plan dışlanırsa yüzeyler değil,
+ * bu tek kapı değişir.
+ */
+export function commerceTrialPlanEligible(planCode: CommercePlanUnit): boolean {
+  return planCode === "starter" || planCode === "growth" || planCode === "scale";
+}
+
+function introOffer(
+  input: { planCode: CommercePlanUnit; listPriceMinor: number },
+  blockedReason: CommerceTrialOffer["blockedReason"],
+  eligible = false,
+): CommerceTrialOffer {
+  return {
+    eligible,
+    initialAmountMinor: commerceIntroAmountMinor(input.planCode, input.listPriceMinor),
+    blockedReason,
+  };
+}
+
+/** Lisans ekranı için ilk ay teklif özeti. Yazmaz. */
 export async function readCommerceTrialOffer(input: {
   billing: CheckoutBillingInfo | null;
   storeId: string;
-  /** ACTIVE / TRIALING / PAST_DUE koltuk doluysa deneme konuşulmaz. */
+  /** ACTIVE / TRIALING / PAST_DUE koltuk doluysa tanışma fiyatı konuşulmaz. */
   openSeat: boolean;
+  /** Teklif edilen plan. */
+  planCode: CommercePlanUnit;
+  /** Sunucuda çözülen tam aylık yenileme tutarı (kuruş). */
+  listPriceMinor: number;
   now?: Date;
   ownedCheckout?: string;
 }): Promise<CommerceTrialOffer> {
+  if (!commerceTrialPlanEligible(input.planCode)) {
+    return introOffer(input, "unknown");
+  }
   if (input.openSeat) {
-    return { eligible: false, verifyAmountMinor: COMMERCE_TRIAL_VERIFY_MINOR, blockedReason: "open_seat" };
+    return introOffer(input, "open_seat");
   }
   const key = input.billing ? trialMerchantKey(input.billing) : null;
   if (!key) {
-    return { eligible: false, verifyAmountMinor: COMMERCE_TRIAL_VERIFY_MINOR, blockedReason: "no_key" };
+    return introOffer(input, "no_key");
   }
   const state = await readTrialReservationState(key, input.storeId, input.now ?? new Date(), input.ownedCheckout);
   if (state === null) {
-    return { eligible: false, verifyAmountMinor: COMMERCE_TRIAL_VERIFY_MINOR, blockedReason: "unknown" };
+    return introOffer(input, "unknown");
   }
   if (state === "consumed") {
-    return { eligible: false, verifyAmountMinor: COMMERCE_TRIAL_VERIFY_MINOR, blockedReason: "consumed" };
+    return introOffer(input, "consumed");
   }
   if (state === "held") {
-    return { eligible: false, verifyAmountMinor: COMMERCE_TRIAL_VERIFY_MINOR, blockedReason: "held" };
+    return introOffer(input, "held");
   }
-  return { eligible: true, verifyAmountMinor: COMMERCE_TRIAL_VERIFY_MINOR, blockedReason: null };
+  return introOffer(input, null, true);
 }
 
 /** Durum adı lisans bandında TRIALING ayrımı için kullanılır. */

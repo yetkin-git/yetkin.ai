@@ -229,7 +229,8 @@ describe("L1/L2 karar tablosu — fail-closed", () => {
         source: "gemini",
         switches: resolveSocialSwitches(openRow({ geminiAutoReplyEnabled: false })),
       }),
-    ).toEqual({ action: "hold_l2", reason: "none", detail: "auto_reply_disabled" });
+    // Durdurucu sebep (SM-09): `none` kapıdan geçemiyor, model yine çağrılıyordu.
+    ).toEqual({ action: "hold_l2", reason: "auto_reply_disabled", detail: "auto_reply_disabled" });
 
     // Şablon yanıt (model yok): güven null → canlıya gitmez.
     expect(

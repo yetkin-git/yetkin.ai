@@ -164,7 +164,7 @@ describe("L1 otomatik yanıt işleyici", () => {
     );
   });
 
-  it("Gemini şalteri kapalıyken gönderim yok; satır admin onayında kalır", async () => {
+  it("Gemini şalteri kapalıyken model hiç çağrılmaz; satır auto_reply_disabled ile L2'de kalır", async () => {
     findUnique.mockResolvedValue(rowOf());
     generateSocialReply.mockResolvedValue({
       draft: DRAFT_OK,
@@ -182,14 +182,21 @@ describe("L1 otomatik yanıt işleyici", () => {
     });
 
     expect(result.action).toBe("hold_l2");
-    expect(result.escalationReason).toBe("none");
+    // Durdurucu sebep: preflight'ta model hiç çağrılmaz (SM-09). Eskisi `none`
+    // döndürüyor, kapıdan geçemediği için model yine çağrılıyordu.
+    expect(result.escalationReason).toBe("auto_reply_disabled");
+    expect(generateSocialReply).not.toHaveBeenCalled();
     expect(publishSocialInboundReply).not.toHaveBeenCalled();
-    // Taslak yine yazılır: admin boş ekrandan başlamaz.
+    // Taslak yazılmaz: şalter kapalıyken üretim yok; satır taslaksız insan onayına düşer.
     expect(updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ status: "DRAFT", replyDraft: DRAFT_OK }),
+        data: expect.objectContaining({ escalationReason: "auto_reply_disabled" }),
       }),
     );
+    const draftWrites = updateMany.mock.calls.filter(
+      (call) => call[0]?.data?.replyDraft !== undefined,
+    );
+    expect(draftWrites).toHaveLength(0);
   });
 
   it("şablon yanıt (model yok) canlıya gitmez; düşük güvenle L2", async () => {

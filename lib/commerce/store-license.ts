@@ -21,4 +21,17 @@ export const liveStoreLicense: CommerceOutgoingLicense = {
       return false;
     }
   },
+  async subscriptionStatus(storeId) {
+    try {
+      return (await createPrismaCommerceSubscriptionStore().findByStoreId(storeId))?.status ?? null;
+    } catch (error) {
+      logEvent({
+        level: "warn",
+        event: "commerce.license.read",
+        reason: "subscription_status_unreadable",
+        errorName: error instanceof Error ? error.name : "Error",
+      });
+      return null;
+    }
+  },
 };

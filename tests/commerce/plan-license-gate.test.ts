@@ -44,7 +44,7 @@ function subscriptionRow(overrides: Record<string, unknown> = {}) {
     storeId: STORE,
     ownerUserId: OWNER,
     status: "ACTIVE",
-    listPriceMinor: 399_000,
+    listPriceMinor: 349_000,
     appliedMerchantOids: [],
     expiresAt: FUTURE,
     trialEndsAt: null,

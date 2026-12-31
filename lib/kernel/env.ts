@@ -102,6 +102,7 @@ const envSchema = z.object({
   JUNIOR_CHECKOUT_OPEN: z.string().optional(),
   JUNIOR_INVOICE_SEAL_KEY: z.string().optional(),
   COMMERCE_CREDENTIAL_ENCRYPTION_KEY: z.string().optional(),
+  COMMERCE_SELLER_BINDING_HMAC_SECRET: z.string().optional(),
   COMMERCE_WEBHOOK_SECRET_TRENDYOL: z.string().optional(),
   COMMERCE_OS_WEBHOOK_SECRET: z.string().optional(),
   COMMERCE_ALLOW_SIMULATION: z.string().optional(),

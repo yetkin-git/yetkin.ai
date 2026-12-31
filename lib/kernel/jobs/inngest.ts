@@ -23,11 +23,11 @@ export const inngest = new Inngest({ id: "yetkin-rail" });
 export const OUTREACH_STEP_GAP = "45s";
 
 /**
- * Sosyal otonom yayın turu penceresi. Cron 10 dk'da bir çalışır; olay kimliği
+ * Sosyal otonom yayın turu penceresi. Cron saatte bir çalışır; olay kimliği
  * bu pencereyle birlikte üretilir ki Inngest idempotency'si yeniden denemeyi
  * kalıcı olarak kilitlemesin.
  */
-const SOCIAL_DISPATCH_WINDOW_MS = 10 * 60 * 1000;
+const SOCIAL_DISPATCH_WINDOW_MS = 60 * 60 * 1000;
 
 export const INNGEST_EVENTS = {
   PAYTR_CLEARING_REQUESTED: "payments/paytr.clearing-requested",
@@ -1054,7 +1054,9 @@ export const socialPublishDue = inngest.createFunction(
   {
     id: "social-publish-due",
     name: "Sosyal otonom zamanlı yayın",
-    triggers: [{ cron: "TZ=Europe/Istanbul */10 * * * *" }],
+    // Saatlik tur (24/gün): günlük yayın tavanı 4, saatlik platform tavanı 1 iken
+    // 10 dk'lık frekans (144/gün) boşa CPU ve tur gürültüsüydü (SM-01).
+    triggers: [{ cron: "TZ=Europe/Istanbul 0 * * * *" }],
   },
   async ({ step }) => {
     const gate = await step.run("read-social-gate", async () => {
@@ -1075,36 +1077,42 @@ export const socialPublishDue = inngest.createFunction(
       return { skipped: true as const, reason: gate.reason, considered: 0, published: 0 };
     }
 
-    // Aktif özel gün varsa birleştirici taslak sağlanır (mükerrer mühür basılmaz).
-    // `autopilot`: şalter açıkken satırlar onaylı + zamanı gelmiş yazılır.
+    // Tek şalter snapshot'ı: gate bir kez okur; özel gün, liste ve üretim adımları
+    // aynı tur içinde `social_settings` tablosunu yeniden okumaz (SM-01).
+    const switches = gate.switches;
+
+    // Aktif özel gün varsa birleştirici taslak sağlanır (mükerrer mühür basılmaz;
+    // mühür kontrolü model çağrısından **önce** yapılır). Satırlar insan onayı için
+    // DRAFT doğar — otonom üretim kendiliğinden yayına çıkmaz.
     await step.run("ensure-special-day", async () => {
       const { ensureSpecialDayDraftsForAutopublish } = await import(
         "@/lib/kernel/jobs/social-publish-hook"
       );
-      return ensureSpecialDayDraftsForAutopublish();
+      return ensureSpecialDayDraftsForAutopublish({ switches });
     });
 
     let ids = await step.run("list-due-social", async () => {
       const { listDueSocialIdsForAutopublish } = await import(
         "@/lib/kernel/jobs/social-publish-hook"
       );
-      return listDueSocialIdsForAutopublish(Math.min(gate.remaining, 10));
+      return listDueSocialIdsForAutopublish(Math.min(gate.remaining, 10), switches);
     });
 
     // Tam Otonom: vadesi gelen onaylı gönderi yoksa rotasyondan üret.
-    // Üretilen onaylı satırlar aynı turun ikinci liste adımında yakalanır.
+    // Üretim dört frenlidir: açık kanal, Gemini şalteri, bekleyen kuyruk yok,
+    // günlük üretim tavanı. Yeni satırlar DRAFT + insan onayı ister.
     if (ids.length === 0) {
       await step.run("ensure-autonomous-module", async () => {
         const { ensureAutonomousModuleDraftsForAutopublish } = await import(
           "@/lib/kernel/jobs/social-publish-hook"
         );
-        return ensureAutonomousModuleDraftsForAutopublish();
+        return ensureAutonomousModuleDraftsForAutopublish({ switches });
       });
       ids = await step.run("list-due-social-after-produce", async () => {
         const { listDueSocialIdsForAutopublish } = await import(
           "@/lib/kernel/jobs/social-publish-hook"
         );
-        return listDueSocialIdsForAutopublish(Math.min(gate.remaining, 10));
+        return listDueSocialIdsForAutopublish(Math.min(gate.remaining, 10), switches);
       });
     }
 
@@ -1163,7 +1171,10 @@ export const socialPublishSingle = inngest.createFunction(
       const { notifySocialPublishSingle } = await import(
         "@/lib/kernel/jobs/social-publish-hook"
       );
-      return notifySocialPublishSingle(id);
+      // Gate bu turda zaten okundu: tekil yayın aynı snapshot ile çalışır,
+      // `social_settings` ikinci kez okunmaz. Şalter kapatma araya girerse bir
+      // sonraki recheck (yeni olay/tur) yakalar.
+      return notifySocialPublishSingle(id, { switches: gate.switches });
     });
 
     // Ayrıntılı social.publish.ok/failed satırı publishSocialQueueItem içinde düşer.
@@ -1183,6 +1194,8 @@ export const socialPublishSingle = inngest.createFunction(
 /**
  * Her 15 dk — X mention poller (`X_BEARER_TOKEN`).
  * Bearer yoksa Inngest step'i, DB turu ve ağ çağrısı açılmaz; aynı mention.id ikinci kez satır açmaz.
+ * X kanal şalteri (veya Gemini/L1 şalteri) kapalıysa `/2/users/me` dahil hiçbir
+ * dış çağrı yapılmaz — şalter preflight'ta okunur (SM-05).
  */
 export const socialXMentionsPoll = inngest.createFunction(
   {
@@ -1192,7 +1205,12 @@ export const socialXMentionsPoll = inngest.createFunction(
   },
   async ({ step }) => {
     const hook = await import("@/lib/kernel/jobs/social-inbound-hook");
-    const skipped = hook.socialXMentionsPreflight();
+    const keySkip = hook.socialXMentionsKeyPreflight();
+    if (keySkip) {
+      return hook.socialXMentionsSkippedResult(keySkip);
+    }
+    // Şalter okuması async: anahtar var ama kanal kapalıysa step hiç açılmaz.
+    const skipped = await hook.socialXMentionsPreflight();
     if (skipped) {
       return hook.socialXMentionsSkippedResult(skipped);
     }

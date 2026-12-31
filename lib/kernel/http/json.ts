@@ -37,6 +37,14 @@ import { RAIL_PATHNAME_HEADER } from "@/lib/kernel/security/edge-guard";
 
 export const GENERIC_INTERNAL_ERROR = "İşlem tamamlanamadı.";
 
+function prismaLogCode(error: unknown): string | undefined {
+  if (typeof error !== "object" || error === null || !("code" in error)) {
+    return undefined;
+  }
+  const code = (error as { code?: unknown }).code;
+  return typeof code === "string" && /^P\d{4}$/.test(code) ? code : undefined;
+}
+
 function mergeHeaders(...parts: Array<HeadersInit | undefined>): Headers {
   const headers = new Headers();
   for (const part of parts) {
@@ -195,6 +203,7 @@ export function jsonFromUnknown(
     event: "http.unhandled_error",
     requestId: id,
     errorName: error instanceof Error ? error.name : "unknown",
+    prismaCode: prismaLogCode(error),
     status: 500,
     route: "jsonFromUnknown",
   });

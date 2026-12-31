@@ -1,8 +1,9 @@
-import { MarketplaceConflict, type ListingSyncPatch, type MarketplaceRepository } from "@/lib/commerce/marketplace-repository";
+import { MarketplaceConflict, type ListingSyncPatch, type MarketplaceRepository, type MarketplaceSellerBindingRow } from "@/lib/commerce/marketplace-repository";
 import type { ChannelListingRow, MarketplaceCredentialRow, WebhookReceiptRow } from "@/lib/commerce/marketplace-types";
 
 type MemoryState = {
   credentials: MarketplaceCredentialRow[];
+  sellerBindings: MarketplaceSellerBindingRow[];
   listings: ChannelListingRow[];
   receipts: WebhookReceiptRow[];
 };
@@ -12,7 +13,7 @@ function clone<T>(value: T): T {
 }
 
 export function createMemoryMarketplaceRepository(): MarketplaceRepository {
-  const state: MemoryState = { credentials: [], listings: [], receipts: [] };
+  const state: MemoryState = { credentials: [], sellerBindings: [], listings: [], receipts: [] };
   return {
     async upsertCredential(row) {
       const index = state.credentials.findIndex(
@@ -49,6 +50,18 @@ export function createMemoryMarketplaceRepository(): MarketplaceRepository {
     },
     async listCredentials(channel) {
       return state.credentials.filter((item) => item.channel === channel).map((item) => clone(item));
+    },
+    async findSellerBinding(channel, sellerHash) {
+      const row = state.sellerBindings.find((item) => item.channel === channel && item.sellerHash === sellerHash);
+      return row ? clone(row) : null;
+    },
+    async insertSellerBinding(row) {
+      const existing = state.sellerBindings.find((item) => item.channel === row.channel && item.sellerHash === row.sellerHash);
+      if (existing) {
+        return "conflict";
+      }
+      state.sellerBindings.push(clone(row));
+      return clone(row);
     },
     async upsertListing(row) {
       const sameRemote = state.listings.find(

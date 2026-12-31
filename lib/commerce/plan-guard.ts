@@ -28,7 +28,7 @@ import { logEvent } from "@/lib/kernel/observability/log";
 
 /** Yükseltme mesajı. Ödeme yolu tek: lisans ekranı → PayTR → CLEARED. */
 export const COMMERCE_LICENSE_REQUIRED_MESSAGE =
-  "Ücretli özellikler için açık lisans veya deneme gerekir. Lisans ekranından paket seçip PayTR ile aç.";
+  "Ücretli özellikler için açık e-ticaret lisansı gerekir. Lisans ekranından paket seçip PayTR ile aç.";
 
 /**
  * Mağazanın lisansı **şu anda** açık mı. Okuma hatası kapıyı kapatır (fail-closed):

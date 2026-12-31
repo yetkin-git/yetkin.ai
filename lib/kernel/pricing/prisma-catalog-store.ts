@@ -52,5 +52,29 @@ export function createPrismaPriceCatalogStore(): PriceCatalogStore {
       });
       return rows.map(toEntry);
     },
+    async listActiveEntriesByKeys(keys) {
+      const byModule = new Map<string, Set<string>>();
+      for (const key of keys) {
+        if (!key.moduleKey || !key.unitKey) {
+          continue;
+        }
+        const units = byModule.get(key.moduleKey) ?? new Set<string>();
+        units.add(key.unitKey);
+        byModule.set(key.moduleKey, units);
+      }
+      if (byModule.size === 0) {
+        return [];
+      }
+      const rows = await prisma.priceCatalogEntry.findMany({
+        where: {
+          isActive: true,
+          OR: [...byModule.entries()].map(([moduleKey, units]) => ({
+            moduleKey,
+            unitKey: { in: [...units] },
+          })),
+        },
+      });
+      return rows.map(toEntry);
+    },
   };
 }

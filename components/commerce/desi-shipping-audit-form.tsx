@@ -157,7 +157,7 @@ export function DesiShippingAuditForm({
                 {DESI_SHIPPING_CTA}
               </LinkButton>
               <p className="basis-full text-sm leading-6 text-slate-200">
-                Denemeye uygunsan: {TRIAL_HEADLINE}.
+                İlk ay tanışma fiyatı hakkın varsa: {TRIAL_HEADLINE}.
               </p>
             </div>
           </aside>

@@ -109,9 +109,10 @@ describe("lansman hukuk yüzeyi (O13)", () => {
     expect(body).toContain(LEGAL_WALLET_BALANCE_IS_CREDIT);
     expect(body).toContain(LEGAL_WALLET_UNUSED_BALANCE_REFUND_RULE);
     expect(body).not.toContain("self-servis kart iadesiyle");
-    expect(body).toContain("30 gün ücretsiz deneme ardından otomatik yenilenen aylık abonelik");
-    expect(body).toContain("1,00 TL sembolik kart doğrulama bedeli tahsil edilir");
-    expect(body).toContain("bu bedel bakiyeye yazılmaz");
+    expect(body).toContain("tek seferlik ilk ay tanışma fiyatı");
+    expect(body).toContain("Başlangıç ve Büyüme planlarında ilk ay liste fiyatının %10'u (%90 indirim)");
+    expect(body).toContain("Kurumsal planda liste fiyatının %50'si (%50 indirim)");
+    expect(body).toContain("ilk ay hizmet bedelidir");
     expect(body).toContain("30 günlük erişim paketi");
     expect(body).toContain("Tezgâh Üretim Kredisi");
     expect(body).toContain("YetkinHibe Dosyası");
@@ -241,8 +242,9 @@ describe("lansman hukuk yüzeyi (O13)", () => {
     expect(copy).toContain("Platform bakiyesi banka hesabına çekilmez");
     expect(copy).toContain("Junior bölümü");
     expect(copy).toContain("velinin açık aydınlatma onayıyla");
-    expect(copy).toContain("30 gün ücretsiz deneme ardından otomatik yenilenen aylık abonelik");
-    expect(copy).toContain("1,00 TL sembolik kart doğrulama bedeli tahsil edilir");
+    expect(copy).toContain("tek seferlik ilk ay tanışma fiyatı");
+    expect(copy).toContain("Başlangıç ve Büyüme planlarında ilk ay liste fiyatının %10'u (%90 indirim)");
+    expect(copy).toContain("Kurumsal planda liste fiyatının %50'si (%50 indirim)");
     expect(copy).toContain(LEGAL_WALLET_UNUSED_BALANCE_REFUND_RULE);
     expect(copy).not.toContain("self-servis kart iadesiyle");
     expect(copy).toContain("LEGAL_RETENTION_SUMMARY");

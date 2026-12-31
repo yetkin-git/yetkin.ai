@@ -15,6 +15,7 @@ export type SocialInboundStatus = (typeof SOCIAL_INBOUND_STATUSES)[number];
  * uyumludur; sosyal yüzeye özgü iki neden eklenir:
  * - `dm_request`: kanal DM'i; her zaman insan onayına düşer.
  * - `prompt_injection`: yorum metni modeli yönlendirmeye çalışıyor.
+ * - `auto_reply_disabled`: Gemini/L1 şalteri kapalı; model çağrılmadan insan onayına düşer.
  */
 export const SOCIAL_ESCALATION_REASONS = [
   "human_request",
@@ -24,6 +25,7 @@ export const SOCIAL_ESCALATION_REASONS = [
   "low_confidence",
   "dm_request",
   "prompt_injection",
+  "auto_reply_disabled",
   "none",
 ] as const;
 

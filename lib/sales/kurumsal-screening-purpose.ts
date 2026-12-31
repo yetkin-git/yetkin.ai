@@ -17,7 +17,7 @@ export const KURUMSAL_QUOTA_LOCK_NAMESPACE = 74_210_001 as const;
  */
 export const KURUMSAL_TAX_LOCK_NAMESPACE = 74_210_003 as const;
 
-export const KURUMSAL_SCREENING_PURCHASE_PATH = "/kurumsal#kurumsal-teklif" as const;
+export const KURUMSAL_SCREENING_PURCHASE_PATH = "/kurumsal/ilanlar#kurumsal-paket" as const;
 
 /**
  * Tanımlı çoklu paket önekleri. Gevşek `contains` yok — yalnız kesin purpose veya
