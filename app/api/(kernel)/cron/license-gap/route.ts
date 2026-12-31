@@ -15,8 +15,8 @@ import {
  * `CRON_SECRET` boşsa 503.
  *
  * Zaman: `vercel.json` `15 3 * * *` (UTC, günde bir).
- * Hobby planı on beş dakikalık cron ifadesini dağıtımda reddeder.
- * On beş dakika Inngest `license-gap-scan` işidir.
+ * Hobby planı saatlik cron ifadesini dağıtımda reddeder.
+ * Saatlik tarama Inngest `license-gap-scan` işidir.
  * Eksik lisans > 0 ise gövde 500 döner; log `license.gap` error basar.
  * SUCCEEDED kart iadesi alarm sayılmaz. Cüzdan düzeltilmez.
  */

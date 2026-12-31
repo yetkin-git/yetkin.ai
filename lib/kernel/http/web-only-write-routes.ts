@@ -352,7 +352,7 @@ const NAMED_ROUTES: readonly WebBffRouteRecord[] = [
     "/api/cron/license-gap",
     "inngest",
     true,
-    "CLEARED lisans sapma alarmı. Günde bir Vercel yedeği. On beş dakika Inngest license-gap-scan. Native hop değildir.",
+    "CLEARED lisans sapma alarmı. Günde bir Vercel yedeği. Saatlik Inngest license-gap-scan. Native hop değildir.",
   ),
   ...verbs(
     "cookie-auth-register",

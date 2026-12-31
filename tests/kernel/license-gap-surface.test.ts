@@ -10,10 +10,11 @@ function readSrc(relative: string): string {
 }
 
 describe("CLEARED lisans alarmı yüzeyi", () => {
-  it("on beş dakika Inngest'te, Hobby yedeği günde bir, dört valör girişi durur", () => {
+  it("saatlik tarama Inngest'te, Hobby yedeği günde bir, dört valör girişi durur", () => {
     const scan = readSrc("app/api/(kernel)/jobs/license-gap-scan.ts");
     expect(scan).toContain('id: "license-gap-scan"');
-    expect(scan).toContain("*/15 * * * *");
+    expect(scan).toContain("0 * * * *");
+    expect(scan).not.toContain("*/15 * * * *");
     expect(scan).toContain("runLicenseGapScan");
     const route = readSrc("app/api/(kernel)/jobs/inngest/route.ts");
     expect(route).toContain("licenseGapScan");

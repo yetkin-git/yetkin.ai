@@ -12,13 +12,16 @@ import {
   formatCatalogBand,
   formatCatalogValue,
   groupCatalogEntriesByModule,
+  isCollapsedCatalogModule,
   isHoldBpsInCodeBand,
+  partitionCommerceCatalogEntries,
   selectLiveCatalogEntries,
 } from "@/lib/kernel/admin/display";
 import {
   ADMIN_ACADEMY_SHELTER_PATH,
   ADMIN_DASHBOARD_SHELTER_PATH,
   type AcademyCoursePublishRow,
+  type CatalogModuleGroup,
   type SealedCatalogEntry,
 } from "@/lib/kernel/admin/types";
 import { courseRegistryBySlug } from "@yetkin/kernel/catalog-ids/course-registry";
@@ -42,9 +45,11 @@ function coursePublishFor(
 function CatalogEntryTable({
   entries,
   coursePublish,
+  readOnly = false,
 }: {
   entries: SealedCatalogEntry[];
   coursePublish: readonly AcademyCoursePublishRow[];
+  readOnly?: boolean;
 }) {
   const copy = ADMIN_SEN;
   return (
@@ -58,7 +63,7 @@ function CatalogEntryTable({
             <th className="px-4 py-3 text-right">Taban → tavan</th>
             <th className="px-4 py-3">Durum</th>
             <th className="px-4 py-3">{copy.publishColumn}</th>
-            <th className="px-4 py-3 text-right">Fiyat değiştir</th>
+            {readOnly ? null : <th className="px-4 py-3 text-right">Fiyat değiştir</th>}
           </tr>
         </thead>
         <tbody>
@@ -108,20 +113,72 @@ function CatalogEntryTable({
                     <span className="text-[var(--muted)]">{ADMIN_UNSET_LABEL}</span>
                   )}
                 </td>
-                <td className="px-4 py-3">
-                  <AdminCatalogAmountForm
-                    entryId={entry.id}
-                    unitKey={entry.unitKey}
-                    unitType={entry.unitType}
-                    initialAmountMinor={entry.amountMinor}
-                  />
-                </td>
+                {readOnly ? null : (
+                  <td className="px-4 py-3">
+                    <AdminCatalogAmountForm
+                      entryId={entry.id}
+                      unitKey={entry.unitKey}
+                      unitType={entry.unitType}
+                      initialAmountMinor={entry.amountMinor}
+                    />
+                  </td>
+                )}
               </tr>
             );
           })}
         </tbody>
       </table>
     </div>
+  );
+}
+
+function CatalogModuleCard({
+  group,
+  coursePublish,
+}: {
+  group: CatalogModuleGroup;
+  coursePublish: readonly AcademyCoursePublishRow[];
+}) {
+  const copy = ADMIN_SEN;
+  if (group.moduleKey === "commerce") {
+    const { primary, legacy } = partitionCommerceCatalogEntries(group.entries);
+    return (
+      <>
+        {primary.length > 0 ? (
+          <Card
+            title={catalogModuleLabel(group.moduleKey)}
+            eyebrow={group.moduleKey}
+            action={<Badge tone="neutral">{copy.unitCount(primary.length)}</Badge>}
+            bodyClassName="text-[var(--foreground)]"
+          >
+            <p className="mb-4 text-sm text-[var(--muted)]">{copy.catalogIntro}</p>
+            <CatalogEntryTable entries={primary} coursePublish={coursePublish} />
+          </Card>
+        ) : null}
+        {legacy.length > 0 ? (
+          <Card
+            title={copy.legacyTitle}
+            eyebrow={copy.legacyEyebrow}
+            action={<Badge tone="neutral">{copy.unitCount(legacy.length)}</Badge>}
+            bodyClassName="text-[var(--foreground)]"
+          >
+            <p className="mb-4 text-sm text-[var(--muted)]">{copy.legacyIntro}</p>
+            <CatalogEntryTable entries={legacy} coursePublish={coursePublish} readOnly />
+          </Card>
+        ) : null}
+      </>
+    );
+  }
+  return (
+    <Card
+      title={catalogModuleLabel(group.moduleKey)}
+      eyebrow={group.moduleKey}
+      action={<Badge tone="neutral">{copy.unitCount(group.entries.length)}</Badge>}
+      bodyClassName="text-[var(--foreground)]"
+    >
+      <p className="mb-4 text-sm text-[var(--muted)]">{copy.catalogIntro}</p>
+      <CatalogEntryTable entries={group.entries} coursePublish={coursePublish} />
+    </Card>
   );
 }
 
@@ -154,6 +211,8 @@ export function AdminCatalogList({
   showEmptyActions?: boolean;
 }) {
   const groups = groupCatalogEntriesByModule(selectLiveCatalogEntries(entries));
+  const visibleGroups = groups.filter((group) => !isCollapsedCatalogModule(group.moduleKey));
+  const collapsedGroups = groups.filter((group) => isCollapsedCatalogModule(group.moduleKey));
   const copy = ADMIN_SEN;
 
   return (
@@ -171,18 +230,36 @@ export function AdminCatalogList({
           {showEmptyActions ? <EmptyCatalogActions /> : null}
         </Card>
       ) : (
-        groups.map((group) => (
-          <Card
-            key={group.moduleKey}
-            title={catalogModuleLabel(group.moduleKey)}
-            eyebrow={group.moduleKey}
-            action={<Badge tone="neutral">{copy.unitCount(group.entries.length)}</Badge>}
-            bodyClassName="text-[var(--foreground)]"
-          >
-            <p className="mb-4 text-sm text-[var(--muted)]">{copy.catalogIntro}</p>
-            <CatalogEntryTable entries={group.entries} coursePublish={coursePublish} />
-          </Card>
-        ))
+        <>
+          {visibleGroups.map((group) => (
+            <CatalogModuleCard key={group.moduleKey} group={group} coursePublish={coursePublish} />
+          ))}
+          {collapsedGroups.length > 0 ? (
+            <section className="grid grid-cols-[auto_1fr] items-start gap-x-3 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
+              <input
+                id="admin-catalog-passive-modules"
+                type="checkbox"
+                role="switch"
+                aria-describedby="admin-catalog-passive-modules-hint"
+                className="peer mt-1 h-4 w-4 accent-[var(--safir)]"
+              />
+              <label
+                htmlFor="admin-catalog-passive-modules"
+                className="cursor-pointer text-sm font-semibold text-[var(--foreground)]"
+              >
+                {copy.passiveModulesToggle}
+              </label>
+              <p id="admin-catalog-passive-modules-hint" className="col-start-2 mt-1 text-xs text-[var(--muted)]">
+                {copy.passiveModulesHint}
+              </p>
+              <div className="col-span-2 mt-4 hidden space-y-4 peer-checked:block">
+                {collapsedGroups.map((group) => (
+                  <CatalogModuleCard key={group.moduleKey} group={group} coursePublish={coursePublish} />
+                ))}
+              </div>
+            </section>
+          ) : null}
+        </>
       )}
     </div>
   );

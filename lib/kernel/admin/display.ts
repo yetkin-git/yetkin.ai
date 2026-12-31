@@ -43,6 +43,49 @@ export function selectLiveCatalogEntries(
   return entries.filter((entry) => isLiveCatalogModule(entry.moduleKey));
 }
 
+export const ADMIN_CATALOG_COLLAPSED_MODULE_KEYS = ["academy"] as const;
+
+const ADMIN_CATALOG_COLLAPSED_MODULE_KEY_SET = new Set<string>(ADMIN_CATALOG_COLLAPSED_MODULE_KEYS);
+
+export function isCollapsedCatalogModule(moduleKey: string): boolean {
+  return ADMIN_CATALOG_COLLAPSED_MODULE_KEY_SET.has(moduleKey);
+}
+
+export const LEGACY_COMMERCE_CATALOG_UNIT_KEYS = ["monthly", "agency"] as const;
+
+const LEGACY_COMMERCE_CATALOG_UNIT_KEY_SET = new Set<string>(LEGACY_COMMERCE_CATALOG_UNIT_KEYS);
+const COMMERCE_PRIMARY_UNIT_ORDER = ["starter", "growth", "scale"] as const;
+
+export function isLegacyCommerceCatalogEntry(
+  entry: Pick<SealedCatalogEntry, "moduleKey" | "unitKey">,
+): boolean {
+  return entry.moduleKey === "commerce" && LEGACY_COMMERCE_CATALOG_UNIT_KEY_SET.has(entry.unitKey);
+}
+
+function compareByUnitOrder(order: readonly string[]) {
+  return (left: SealedCatalogEntry, right: SealedCatalogEntry) => {
+    const leftIndex = order.indexOf(left.unitKey);
+    const rightIndex = order.indexOf(right.unitKey);
+    const leftRank = leftIndex === -1 ? order.length : leftIndex;
+    const rightRank = rightIndex === -1 ? order.length : rightIndex;
+    if (leftRank !== rightRank) {
+      return leftRank - rightRank;
+    }
+    return left.unitKey.localeCompare(right.unitKey);
+  };
+}
+
+export function partitionCommerceCatalogEntries(entries: readonly SealedCatalogEntry[]): {
+  primary: SealedCatalogEntry[];
+  legacy: SealedCatalogEntry[];
+} {
+  const primary = entries.filter((entry) => !isLegacyCommerceCatalogEntry(entry));
+  const legacy = entries.filter((entry) => isLegacyCommerceCatalogEntry(entry));
+  primary.sort(compareByUnitOrder(COMMERCE_PRIMARY_UNIT_ORDER));
+  legacy.sort(compareByUnitOrder(LEGACY_COMMERCE_CATALOG_UNIT_KEYS));
+  return { primary, legacy };
+}
+
 const UNIT_TYPE_LABEL: Record<PriceCatalogUnitType, string> = {
   MINOR: "Minor",
   BPS: "Hold bps",

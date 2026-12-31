@@ -14,7 +14,10 @@ import {
   formatCatalogBps,
   formatCatalogValue,
   groupCatalogEntriesByModule,
+  isCollapsedCatalogModule,
   isHoldBpsInCodeBand,
+  isLegacyCommerceCatalogEntry,
+  partitionCommerceCatalogEntries,
   selectLiveCatalogEntries,
 } from "@/lib/kernel/admin/display";
 import type { SealedCatalogEntry } from "@/lib/kernel/admin/types";
@@ -129,6 +132,27 @@ describe("admin katalog yüzeyi", () => {
     expect(groups.map((group) => group.moduleKey)).toEqual([...live]);
   });
 
+  it("commerce miras satırlarını birincil plandan ayırır; academy tahtada kapalı başlar", () => {
+    const rows = ["scale", "monthly", "starter", "agency", "growth"].map((unitKey) => ({
+      ...SAMPLE,
+      id: `cat_commerce_${unitKey}`,
+      moduleKey: "commerce",
+      unitKey,
+    }));
+    expect(rows.map((row) => isLegacyCommerceCatalogEntry(row))).toEqual([
+      false,
+      true,
+      false,
+      true,
+      false,
+    ]);
+    const { primary, legacy } = partitionCommerceCatalogEntries(rows);
+    expect(primary.map((row) => row.unitKey)).toEqual(["starter", "growth", "scale"]);
+    expect(legacy.map((row) => row.unitKey)).toEqual(["monthly", "agency"]);
+    expect(isCollapsedCatalogModule("academy")).toBe(true);
+    expect(isCollapsedCatalogModule("commerce")).toBe(false);
+  });
+
   it("SUPER_ADMIN_USER_ID eşleşmezse reddeder; boş env kimseyi admin yapmaz", () => {
     const previous = process.env.SUPER_ADMIN_USER_ID;
     try {
@@ -198,6 +222,12 @@ describe("admin katalog yüzeyi", () => {
     expect(load).not.toContain("findActiveEntry");
     expect(load).not.toMatch(/\.(create|update|upsert)\(/);
     expect(list).toContain("selectLiveCatalogEntries");
+    expect(list).toContain("partitionCommerceCatalogEntries");
+    expect(list).toContain("isCollapsedCatalogModule");
+    expect(list).toContain("readOnly");
+    expect(list).toContain('type="checkbox"');
+    expect(list).toContain('role="switch"');
+    expect(list).toContain("peer-checked:block");
     expect(list).toContain("AdminCatalogAmountForm");
     expect(list).toContain("Fiyat değiştir");
     expect(list).toContain("ADMIN_SEN");
@@ -225,6 +255,9 @@ describe("admin katalog yüzeyi", () => {
     expect(sen).toContain("ledgerTitle");
     expect(sen).toContain("reasonCodes");
     expect(sen).toContain("academyCta");
+    expect(sen).toContain("Kullanılmayan / pasif modülleri göster");
+    expect(sen).toContain("Eski Kayıtlar (Salt-okuma)");
+    expect(sen).toContain("LEGACY");
     expect(sen).not.toContain("freelancerCta");
     expect(sen).toContain("audit:");
     expect(sen).toContain("confirm");

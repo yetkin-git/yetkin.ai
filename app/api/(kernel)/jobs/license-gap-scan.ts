@@ -3,7 +3,7 @@ import { inngest } from "@/lib/kernel/jobs/inngest";
 import { runLicenseGapScan } from "@/lib/kernel/payments/license-gap";
 
 /**
- * On beş dakikada bir CLEARED lisans sapması.
+ * Saatte bir CLEARED lisans sapması.
  * Vercel Hobby günde birden sık cron ifadesini reddeder; bu iş Inngest takvimindedir.
  * Inngest yokken yedek `GET /api/cron/license-gap` (günde bir).
  */
@@ -11,7 +11,7 @@ export const licenseGapScan = inngest.createFunction(
   {
     id: "license-gap-scan",
     name: "CLEARED lisans sapma alarmı",
-    triggers: [{ cron: "TZ=Europe/Istanbul */15 * * * *" }],
+    triggers: [{ cron: "TZ=Europe/Istanbul 0 * * * *" }],
   },
   async ({ step }) => {
     return step.run("scan-cleared-license-gaps", async () => {

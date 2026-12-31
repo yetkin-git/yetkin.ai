@@ -152,6 +152,13 @@ export const ADMIN_SEN = {
   catalogTitle: "Fiyat listesi",
   catalogIntro:
     "Satırlar PriceCatalogEntry kayıtlarıdır. amountMinor tamsayıdır; Super Admin gerekçeyle günceller. Sessiz zam yok. Kurs satırının yanında Yayında / Pasif anahtarı durur. Anahtar fiyat tutarını değiştirmez.",
+  passiveModulesToggle: "Kullanılmayan / pasif modülleri göster",
+  passiveModulesHint:
+    "Akademi grubu kapalı başlar. Anahtar yalnız bu listedeki görünümü açar. Fiyat ve yayın satırları kendi onay akışında kalır.",
+  legacyEyebrow: "LEGACY",
+  legacyTitle: "Eski Kayıtlar (Salt-okuma)",
+  legacyIntro:
+    "monthly ve agency satırları korunur. Bu bölümde fiyat yazımı kapalıdır. Birincil satırlar starter, growth ve scale olarak üstte kalır.",
   publishOn: "Yayında",
   publishOff: "Pasif",
   publishColumn: "Yayın",
