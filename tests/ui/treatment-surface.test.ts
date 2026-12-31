@@ -156,6 +156,8 @@ describe("B-03 — kayıt sonrası ilk değer anı", () => {
     const page = readSrc("app/tezgah/page.tsx");
     expect(page).toContain("SIGNUP_FIRST_VALUE_PARAM");
     expect(page).toContain("data-tezgah-first-visit");
+    expect(page).toContain('href="/e-ticaret#eticaret-planlar"');
+    expect(page).toContain("tüm fiyatları karşılaştır");
   });
 
   it("yeni kullanıcının sıradaki eylemi kilitli hibe odası değildir", () => {
@@ -481,15 +483,25 @@ describe("Faz 1 genel tedavi — P0/P1 geri dönüş mühürleri", () => {
       expect(source, file).toContain("JsRequiredFormNotice");
       expect(source, file).toContain("disabled={!jsReady");
     }
-    expect(readSrc("components/ui/js-required-form-notice.tsx")).toContain("LEGAL_SUPPORT_MAILTO");
-    expect(readSrc("app/(auth)/loading.tsx")).toContain("<noscript>");
-    expect(readSrc("app/loading.tsx")).toContain("<noscript>");
+    const notice = readSrc("components/ui/js-required-form-notice.tsx");
+    expect(notice).toContain("LEGAL_SUPPORT_MAILTO");
+    expect(notice).toContain("<noscript>");
+    expect(readSrc("app/(auth)/loading.tsx")).toContain("JsRequiredFormNotice");
+    expect(readSrc("app/loading.tsx")).toContain("JsRequiredFormNotice");
   });
 
   it("çerez şeridi yapışkan akışta kendi yükseklik payını basar", () => {
     const banner = readSrc("components/legal/cookie-consent-banner.tsx");
     expect(banner).toContain('className="sticky bottom-0 z-50');
     expect(banner).not.toContain("fixed inset-x-0");
+    expect(banner).toContain("COOKIE_CONSENT_OPEN_EVENT");
+    expect(banner).toContain("compactBody");
+    expect(banner).toContain("necessaryCompact");
+    expect(banner).toContain("acceptCompact");
+    expect(readSrc("app/layout.tsx")).toContain("<CookieConsentBanner initialChoice={consent} />");
+    expect(readSrc("components/legal/legal-site-footer.tsx")).toContain("CookiePreferencesButton");
+    expect(readSrc("components/legal/cookie-preferences-button.tsx")).toContain("openCookieConsentPreferences");
+    expect(readSrc("app/globals.css")).toContain("scroll-padding-bottom: 4.5rem");
   });
 
   it("ürün açıklaması niyeti ecommerce aracına bağlıdır", () => {

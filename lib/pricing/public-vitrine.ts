@@ -99,6 +99,20 @@ export type PublicVitrineItem = {
   };
 };
 
+/**
+ * İlk ekran fiyat çapası. Tutarlar canlı katalogdan çözülmüş plandan okunur;
+ * satır yoksa açılış/yedek tutar kamuya fiyat gibi basılmaz.
+ */
+export function commerceStarterPriceAnchorLine(
+  plan: Pick<PublicVitrineItem, "honesty" | "introPriceLabel" | "renewalAmountMinor"> | null | undefined,
+): string | null {
+  const renewal = plan?.renewalAmountMinor;
+  if (plan?.honesty !== "live" || !plan.introPriceLabel || renewal == null || renewal <= 0) {
+    return null;
+  }
+  return `Başlangıç: ilk ay ${plan.introPriceLabel}, sonrasında ayda ${formatMinorCompact(renewal, SETTLEMENT_CURRENCY)} (KDV dahil).`;
+}
+
 export type PublicPricingVitrine = {
   freeStart: PublicVitrineItem;
   tezgahPro: PublicVitrineItem;

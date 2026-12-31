@@ -132,6 +132,10 @@ export const COOKIE_CONSENT_COPY = {
   necessaryLegend: "Zorunlu çerezler",
   accept: "Analitik Çerezleri Kabul Et",
   necessaryOnly: "Sadece Zorunlu",
+  compactTitle: "Çerez",
+  compactBody: "Analitik yalnız onayla yüklenir.",
+  acceptCompact: "Kabul",
+  necessaryCompact: "Zorunlu",
   policyHref: "/legal/cerez",
   policyLabel: "Çerez politikası",
 } as const;

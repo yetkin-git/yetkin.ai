@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { PublicTetkikForm } from "@/components/tezgah/public-tetkik-form";
+import { ContentNextStepBridge } from "@/components/public/content-next-step-bridge";
 import { PublicHero, TipPanel } from "@/components/ui/public-hero";
 import { TETKIK_FREE_RULE_LINE } from "@/lib/copy/free-quota";
+import { TETKIK_PAGE_NEXT_STEP } from "@/lib/copy/content-next-step";
 import { PAGE_SEO, pageMetadata } from "@/lib/copy/seo";
 
 export const metadata: Metadata = pageMetadata({
@@ -37,6 +39,7 @@ export default function TetkikPage() {
           </ul>
         </TipPanel>
       </div>
+      <ContentNextStepBridge step={TETKIK_PAGE_NEXT_STEP} />
     </div>
   );
 }

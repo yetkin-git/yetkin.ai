@@ -96,7 +96,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <JsonLd data={siteGraphJsonLd()} />
         <NavigationProgressBar />
         {children}
-        {!consent ? <CookieConsentBanner initialChoice={consent} /> : null}
+        <CookieConsentBanner initialChoice={consent} />
         <Ga4Bootstrap initialChoice={consent} />
       </body>
     </html>

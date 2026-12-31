@@ -152,9 +152,9 @@ export function GrantEligibilityWidget({ dossierHref }: { dossierHref: Route }) 
   }
 
   return (
-    <section id="home-grant" className="relative mt-8 scroll-mt-24" aria-labelledby="home-grant-heading" data-home-grant="">
-      <div className="grid rounded-2xl border border-indigo-100 bg-white shadow-sm lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <div className="flex flex-col rounded-t-2xl bg-gradient-to-br from-indigo-50 via-indigo-50/60 to-white p-6 sm:p-8 lg:rounded-l-2xl lg:rounded-tr-none">
+    <section id="home-grant" className="relative mt-5 scroll-mt-24" aria-labelledby="home-grant-heading" data-home-grant="">
+      <div className="grid rounded-2xl border border-indigo-100 bg-white shadow-sm md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <div className="flex flex-col rounded-t-2xl bg-gradient-to-br from-indigo-50 via-indigo-50/60 to-white p-5 sm:p-6 md:rounded-l-2xl md:rounded-tr-none">
           <span
             aria-hidden
             className="flex size-11 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm"
@@ -173,7 +173,7 @@ export function GrantEligibilityWidget({ dossierHref }: { dossierHref: Route }) 
           <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
             İş fikrini, sektörünü, ilini ve ölçeğini yaz; açık çağrılarla ön uyumunu gör. Tarama ücretsizdir ve hesap gerektirmez.
           </p>
-          <ul className="mt-5 flex flex-wrap gap-2" aria-label="Taranan destek kurumları" data-grant-institutions="">
+          <ul className="mt-4 flex flex-wrap gap-2" aria-label="Taranan destek kurumları" data-grant-institutions="">
             {GRANT_INSTITUTION_BADGES.map((label) => (
               <li
                 key={label}
@@ -183,7 +183,7 @@ export function GrantEligibilityWidget({ dossierHref }: { dossierHref: Route }) 
               </li>
             ))}
           </ul>
-          <ul className="mt-6 space-y-3 text-sm leading-6 text-[var(--foreground)]" data-grant-highlights="">
+          <ul className="mt-4 space-y-2 text-sm leading-6 text-[var(--foreground)]" data-grant-highlights="">
             {GRANT_HIGHLIGHTS.map((line) => (
               <li key={line} className="flex items-start gap-2.5">
                 <CheckCircle2 aria-hidden className="mt-0.5 size-4 shrink-0 text-indigo-600" strokeWidth={2.25} />
@@ -192,7 +192,7 @@ export function GrantEligibilityWidget({ dossierHref }: { dossierHref: Route }) 
             ))}
           </ul>
         </div>
-        <div className="p-6 sm:p-8">
+        <div className="p-5 sm:p-6">
       <form
         className="grid gap-3"
         onSubmit={(event) => void onSubmit(event)}

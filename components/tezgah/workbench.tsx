@@ -2558,8 +2558,8 @@ export function TezgahWorkbench({
       <div className="grid gap-4 lg:grid-cols-12 lg:items-start print:block">
         <div className="min-w-0 lg:col-span-5 print:hidden">
           <Card title={active.label} eyebrow="Girdi" snug bodyClassName="leading-5">
-            <p className="mb-2 text-sm leading-5 text-[var(--muted)]">{active.blurb}</p>
-            <div className="mb-2">
+            <p className="mb-1 text-sm leading-5 text-[var(--muted)]">{active.blurb}</p>
+            <div className="mb-1">
               <Button
                 type="button"
                 variant="outline"
@@ -2618,7 +2618,7 @@ export function TezgahWorkbench({
                 ) : null}
               </p>
             ) : null}
-            <form className="space-y-3" onSubmit={onSubmit}>
+            <form className="space-y-2" onSubmit={onSubmit}>
               {dukkan ? (
                 (() => {
                   const dukkanLevel = (values.level ?? "").trim();

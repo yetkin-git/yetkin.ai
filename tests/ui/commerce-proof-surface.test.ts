@@ -22,6 +22,8 @@ describe("Commerce satış kanıtı ve alternatif karşılaştırması", () => {
     expect(liveAt).toBeGreaterThan(-1);
     expect(previewAt).toBeGreaterThan(liveAt);
     expect(trialAt).toBeGreaterThan(previewAt);
+    expect(page).toContain("commerceStarterPriceAnchorLine");
+    expect(page).toContain("data-commerce-price-anchor");
     expect(page).toContain("<CommerceAlternativeComparisonTable />");
   });
 
@@ -65,16 +67,16 @@ describe("Commerce satış kanıtı ve alternatif karşılaştırması", () => {
     expect(COMMERCE_ALTERNATIVE_COMPARISON_ROWS[4]?.[4]).toContain("sen onaylamadan");
   });
 
-  it("fiyatlandırma Commerce grubu kanıtı plan kartlarından öne çıkarır", () => {
+  it("fiyatlandırma Commerce grubunda plan kartları açıklama ve kanıt bloklarından önce gelir", () => {
     const page = readSrc("app/(public)/fiyatlandirma/page.tsx");
     const boundaryAt = page.indexOf('data-commerce-plan-boundary=""');
     const previewAt = page.indexOf("<CommercePanelPreviewStrip compact />");
     const profitAt = page.indexOf('data-pricing-cta="profit-audit"');
     const plansAt = page.indexOf('data-pricing-commerce-plans=""');
-    expect(boundaryAt).toBeGreaterThan(-1);
+    expect(plansAt).toBeGreaterThan(-1);
+    expect(boundaryAt).toBeGreaterThan(plansAt);
     expect(previewAt).toBeGreaterThan(boundaryAt);
     expect(profitAt).toBeGreaterThan(previewAt);
-    expect(plansAt).toBeGreaterThan(profitAt);
   });
 
   it("rehber dürüstlük notu gerçek ekran iddiası yerine örnek akışı söyler", () => {

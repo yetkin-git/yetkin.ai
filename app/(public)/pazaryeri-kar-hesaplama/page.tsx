@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { JsonLd } from "@/components/seo/json-ld";
+import { ContentNextStepBridge } from "@/components/public/content-next-step-bridge";
 import { MarketplaceProfitAuditForm } from "@/components/commerce/marketplace-profit-audit-form";
 import { PublicHero, TipPanel } from "@/components/ui/public-hero";
 import { breadcrumbListJsonLd, jsonLdDocument } from "@/lib/copy/json-ld";
 import { PAGE_SEO, pageMetadata } from "@/lib/copy/seo";
 import { CONTRIBUTION_FORMULA_LINE } from "@/lib/commerce/marketplace-profit-audit";
 import { PUBLIC_SEN } from "@/lib/copy/sen-voice/public";
+import { CALCULATOR_NEXT_STEPS } from "@/lib/copy/content-next-step";
 
 export const metadata: Metadata = pageMetadata({
   ...PAGE_SEO.pazaryeriKar,
@@ -55,6 +57,7 @@ export default function PazaryeriKarHesaplamaPage() {
           </ul>
         </TipPanel>
       </div>
+      <ContentNextStepBridge step={CALCULATOR_NEXT_STEPS.profit} />
     </div>
   );
 }

@@ -36,7 +36,11 @@ export const PILOT_CONTACT_HREF = "/iletisim?konu=pilot" as const;
 
 export const PILOT_CONTACT_CTA = "Başvuru formunu aç" as const;
 
+/** WhatsApp ön metni boş alanla bitmez; mağaza adını kullanıcı kendi yazar. */
+export const PILOT_WHATSAPP_MESSAGE =
+  "Merhaba, erken erişim pilot programına başvurmak istiyorum." as const;
+
 export const PILOT_WHATSAPP_HREF =
-  `https://wa.me/${LEGAL_ENTITY.whatsappE164}?text=${encodeURIComponent(PILOT_CONTACT_MESSAGE)}` as const;
+  `https://wa.me/${LEGAL_ENTITY.whatsappE164}?text=${encodeURIComponent(PILOT_WHATSAPP_MESSAGE)}` as const;
 
 export const PILOT_WHATSAPP_CTA = `WhatsApp'tan ulaş (${LEGAL_ENTITY.whatsappDisplay})` as const;

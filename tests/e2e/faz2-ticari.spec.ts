@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 async function dismissCookieBanner(page: Page) {
-  const necessary = page.getByRole("button", { name: "Sadece Zorunlu" });
+  const necessary = page.getByRole("button", { name: /^(Sadece )?Zorunlu$/u });
   if ((await necessary.count()) > 0) {
     await necessary.click();
   }

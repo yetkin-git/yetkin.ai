@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { JsonLd } from "@/components/seo/json-ld";
+import { ContentNextStepBridge } from "@/components/public/content-next-step-bridge";
 import { DesiShippingAuditForm } from "@/components/commerce/desi-shipping-audit-form";
 import { PublicHero, TipPanel } from "@/components/ui/public-hero";
 import { breadcrumbListJsonLd, jsonLdDocument } from "@/lib/copy/json-ld";
 import { PAGE_SEO, pageMetadata } from "@/lib/copy/seo";
 import { DESI_SHIPPING_FORMULA_LINE } from "@/lib/commerce/desi-shipping-audit";
 import { PUBLIC_SEN } from "@/lib/copy/sen-voice/public";
+import { CALCULATOR_NEXT_STEPS } from "@/lib/copy/content-next-step";
 
 export const metadata: Metadata = pageMetadata({
   ...PAGE_SEO.kargoDesi,
@@ -52,6 +54,7 @@ export default function KargoDesiHesaplamaPage() {
           </ul>
         </TipPanel>
       </div>
+      <ContentNextStepBridge step={CALCULATOR_NEXT_STEPS.cargo} />
     </div>
   );
 }

@@ -88,7 +88,7 @@ describe("SEN yayılımı ve verify:sen-axis", () => {
     expect(SEN_VOICE.public.home.description).toBe(
       "Trendyol, Hepsiburada, Amazon TR ve N11’de satış yapan KOBİ’ler ve e-ticaret satıcıları için: siparişleri ve stokları tek panelden yönet. Komisyon, kargo ve indirim sonrası gerçek kârını gör; zarar ettiren fiyatlara geçmeden müdahale et.",
     );
-    expect(SEN_VOICE.public.home.tracksKicker).toBe("Hızlı giriş");
+    expect(SEN_VOICE.public.home.tracksKicker).toBe("İhtiyacına göre başla");
     expect(SEN_VOICE.public.home.tracksTitle).toBe("Ne yapmak istiyorsun?");
     expect(SEN_VOICE.public.home.tracks.map((track) => track.title)).toEqual([
       "Pazaryerlerimi yönet",

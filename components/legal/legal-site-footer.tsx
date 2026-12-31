@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CookiePreferencesButton } from "@/components/legal/cookie-preferences-button";
 import {
   LEGAL_FOOTER_LINKS,
   LEGAL_PAGE_TITLE,
@@ -44,6 +45,7 @@ export function LegalSiteFooter() {
           aria-label={LEGAL_PAGE_TITLE}
           className="flex max-w-full flex-wrap items-center justify-center gap-x-0.5 gap-y-1 sm:gap-x-1"
         >
+          <CookiePreferencesButton className={linkClassName} />
           <Link
             href="/kurumsal"
             title="Kurumsal teklif"

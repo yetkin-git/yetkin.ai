@@ -292,12 +292,31 @@ function DecisionFacts({ id, lines }: { id: string; lines: readonly string[] }) 
   );
 }
 
-function FeatureList({ lines, className }: { lines: readonly string[]; className?: string }) {
+function FeatureList({
+  lines,
+  className,
+  compact = false,
+}: {
+  lines: readonly string[];
+  className?: string;
+  compact?: boolean;
+}) {
   return (
-    <ul className={cn("grid content-start gap-2", className)}>
+    <ul className={cn("grid content-start", compact ? "gap-1" : "gap-2", className)}>
       {lines.map((line) => (
-        <li key={line} className="flex items-start gap-2 text-sm leading-6">
-          <IconCheck className="mt-1 h-4 w-4 shrink-0 text-emerald-500" />
+        <li
+          key={line}
+          className={cn(
+            "flex items-start",
+            compact ? "gap-1.5 text-[13px] leading-[1.1875rem]" : "gap-2 text-sm leading-6",
+          )}
+        >
+          <IconCheck
+            className={cn(
+              "shrink-0 text-emerald-500",
+              compact ? "mt-0.5 h-3.5 w-3.5" : "mt-1 h-4 w-4",
+            )}
+          />
           <span className="text-[var(--foreground)]">{line}</span>
         </li>
       ))}
@@ -342,7 +361,7 @@ function PlanCard({ item, cta }: { item: PublicVitrineItem; cta: string }) {
     <article
       data-vitrine-item={item.id}
       className={cn(
-        "flex flex-col rounded-[var(--radius-card)] bg-[var(--surface)] p-6 shadow-sm",
+        "flex flex-col rounded-[var(--radius-card)] bg-[var(--surface)] p-5 shadow-sm",
         PLAN_ROWS,
         featured
           ? "border border-blue-500 ring-2 ring-blue-500/30"
@@ -358,7 +377,7 @@ function PlanCard({ item, cta }: { item: PublicVitrineItem; cta: string }) {
         </div>
         {featured ? <Badge tone="safir">Önerilen</Badge> : null}
       </header>
-      <div className="mt-4">
+      <div className="mt-3">
         {!planned && item.introPriceLabel ? (
           <div className="flex flex-wrap items-end gap-2">
             <p
@@ -378,10 +397,10 @@ function PlanCard({ item, cta }: { item: PublicVitrineItem; cta: string }) {
       <p className="mt-1 min-h-6 text-sm text-[var(--muted)]">
         {planned ? plannedPriceLine(item) : (item.renewalLabel ?? item.trial?.renewalLabel ?? item.statusLabel)}
       </p>
-      <FeatureList lines={itemLines(item)} className="mt-4" />
+      <FeatureList lines={itemLines(item)} className="mt-3" compact />
       {item.trial ? (
         <p
-          className="mt-4 text-xs font-medium leading-5 text-[var(--emerald)]"
+          className="mt-3 text-xs font-medium leading-4 text-[var(--emerald)]"
           data-vitrine-trial-headline={item.id}
         >
           {TRIAL_PLAN_NOTE}
@@ -390,7 +409,7 @@ function PlanCard({ item, cta }: { item: PublicVitrineItem; cta: string }) {
         <span aria-hidden />
       )}
       {href ? (
-        <div className="mt-4 grid gap-2">
+        <div className="mt-3 grid gap-2">
           <LinkButton
             href={href}
             size="md"
@@ -756,7 +775,7 @@ export default async function PricingPage({
           purchase={guestVerified ? { amountMinor: guestVerified.amountMinor, currencyCode: guestVerified.currencyCode } : null}
         />
       ) : null}
-      <section className="relative overflow-hidden rounded-[var(--radius-card)] bg-gradient-to-br from-slate-50 via-blue-50/80 to-white px-6 py-8 ring-1 ring-blue-100">
+      <section className="relative overflow-hidden rounded-[var(--radius-card)] bg-gradient-to-br from-slate-50 via-blue-50/80 to-white px-6 py-6 ring-1 ring-blue-100">
         <div
           aria-hidden
           className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-[radial-gradient(circle,rgba(37,99,235,0.22),transparent_68%)]"
@@ -765,13 +784,31 @@ export default async function PricingPage({
         <h1 className="mt-2 max-w-3xl text-3xl font-semibold tracking-tight text-[var(--foreground)] sm:text-4xl">
           Ücretsiz başla, seçenekleri karşılaştır.
         </h1>
+
+        <ul
+          id="pricing-commerce"
+          className="mt-2 scroll-mt-24 grid items-stretch gap-x-6 gap-y-6 md:grid-cols-3"
+          data-pricing-group="commerce"
+          data-pricing-commerce-plans=""
+        >
+          {vitrine.commercePlans.map((plan) => {
+            const unit = parseCommercePlanUnit(plan.id.slice("commerce:".length));
+            return (
+              <li key={plan.id} className="contents">
+                <PlanCard item={plan} cta={unit ? commercePlanCheckoutCta(unit) : "E-ticaret planını incele"} />
+              </li>
+            );
+          })}
+        </ul>
+        <p className="mt-3 text-xs leading-5 text-[var(--muted)]" data-pricing-micro="grid">
+          {TRIAL_CARD_MICRO}
+        </p>
         <p className="mt-3 max-w-2xl text-base leading-7 text-[var(--muted)]">
           Yetkin Commerce aylık e-ticaret lisansları ana üründür. AI Tezgâh tarafında ücretsiz kota,
           30 günlük Pro ve tek seferlik üretim kredisi vardır. Hibe ön taraması ve YetkinCV sınavı
           ücretsizdir; site yayınlama lisansları Ek Hizmetler şeridinde, diğer tek seferlik paketler
           ayrı bölümde listelenir.
         </p>
-        <TrustBadgeList />
         <p className="mt-4 text-sm font-medium">
           <Link href="/" className="inline-flex min-h-6 items-center text-[var(--safir-deep)] hover:underline">
             Ana sayfa
@@ -793,37 +830,12 @@ export default async function PricingPage({
         ) : null}
       </section>
 
-      <section
-        className="mt-8 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-5"
-        aria-labelledby="pricing-decision-guide-heading"
-        data-pricing-decision-guide=""
-      >
-        <h2 id="pricing-decision-guide-heading" className="text-base font-semibold tracking-tight">
-          Hangi plan bana göre?
-        </h2>
-        <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {PRICING_DECISION_LINKS.map((item) => (
-            <li key={item.href}>
-              <LinkButton
-                href={item.href}
-                size="sm"
-                variant="outline"
-                className="!h-full !w-full !items-start !justify-start whitespace-normal text-left"
-                data-pricing-guide-link={item.href.slice(1)}
-              >
-                {item.label}
-              </LinkButton>
-            </li>
-          ))}
-        </ul>
-      </section>
-
       <section className="mt-10" aria-label="Paketler ve fiyatlar">
         <h2 id="pricing-packages-heading" className="text-xl font-semibold tracking-tight">
           Paketler
         </h2>
 
-        <div id="pricing-commerce" className="mt-6 scroll-mt-24" data-pricing-group="commerce">
+        <div className="mt-6" data-pricing-group="commerce-detail">
           <h3 className="text-base font-semibold tracking-tight">
             Yetkin Commerce — ana ürün, aylık e-ticaret lisansı
           </h3>
@@ -843,7 +855,10 @@ export default async function PricingPage({
           >
             {TRIAL_INTRO_NOTE}
           </p>
-          <div className="mt-4">
+          <div className="mt-5">
+            <TrustBadgeList />
+          </div>
+          <div className="mt-5">
             <CommercePanelPreviewStrip compact />
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -856,23 +871,32 @@ export default async function PricingPage({
               Ücretsiz kâr hesaplama aracıyla dene
             </LinkButton>
           </div>
-          <ul
-            className="mt-4 grid items-stretch gap-x-6 gap-y-6 md:grid-cols-3"
-            data-pricing-commerce-plans=""
-          >
-            {vitrine.commercePlans.map((plan) => {
-              const unit = parseCommercePlanUnit(plan.id.slice("commerce:".length));
-              return (
-                <li key={plan.id} className="contents">
-                  <PlanCard item={plan} cta={unit ? commercePlanCheckoutCta(unit) : "E-ticaret planını incele"} />
-                </li>
-              );
-            })}
-          </ul>
-          <p className="mt-3 text-xs leading-5 text-[var(--muted)]" data-pricing-micro="grid">
-            {TRIAL_CARD_MICRO}
-          </p>
         </div>
+
+        <section
+          className="mt-10 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-5"
+          aria-labelledby="pricing-decision-guide-heading"
+          data-pricing-decision-guide=""
+        >
+          <h2 id="pricing-decision-guide-heading" className="text-base font-semibold tracking-tight">
+            Hangi plan bana göre?
+          </h2>
+          <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {PRICING_DECISION_LINKS.map((item) => (
+              <li key={item.href}>
+                <LinkButton
+                  href={item.href}
+                  size="sm"
+                  variant="outline"
+                  className="!h-full !w-full !items-start !justify-start whitespace-normal text-left"
+                  data-pricing-guide-link={item.href.slice(1)}
+                >
+                  {item.label}
+                </LinkButton>
+              </li>
+            ))}
+          </ul>
+        </section>
 
         <div id="pricing-tezgah" className="mt-10 scroll-mt-24" data-pricing-group="tezgah">
           <h3 className="text-base font-semibold tracking-tight">AI Tezgâh — üretim araçları</h3>

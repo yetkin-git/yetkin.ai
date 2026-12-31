@@ -18,7 +18,7 @@ describe("Faz 2 ticari tedavi mühürleri", () => {
     expect(PUBLIC_SEN.home.primaryTrialSteps).toEqual([
       "Başlangıç ve Büyüme'de ilk ay %90 indirim",
       "Kurumsal'da ilk ay %50 indirim",
-      "VKN/TCKN (vergi kimliği) gerekir",
+      "TCKN veya VKN ile bireysel ya da kurumsal başvuru",
       "Sonraki aylar liste fiyatından yenilenir",
     ]);
     expect(PUBLIC_SEN.home.primaryTrialSteps.join(" ")).not.toMatch(/₺1\.990|₺3\.990|₺7\.990/u);

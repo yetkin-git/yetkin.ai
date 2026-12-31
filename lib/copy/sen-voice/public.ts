@@ -44,7 +44,7 @@ const HIBE_AGENCY_PANEL_HREF = "/panel/hibe?mod=agency" as const;
 export const HOME_PRIMARY_TRIAL_STEPS = [
   "Başlangıç ve Büyüme'de ilk ay %90 indirim",
   "Kurumsal'da ilk ay %50 indirim",
-  "VKN/TCKN (vergi kimliği) gerekir",
+  "TCKN veya VKN ile bireysel ya da kurumsal başvuru",
   "Sonraki aylar liste fiyatından yenilenir",
 ] as const;
 
@@ -152,7 +152,7 @@ export const PUBLIC_SEN = {
         cta: "Fiyatlandırmayı aç",
       },
     ],
-    tracksKicker: "Hızlı giriş",
+    tracksKicker: "İhtiyacına göre başla",
     tracksTitle: "Ne yapmak istiyorsun?",
     tracks: [
       {

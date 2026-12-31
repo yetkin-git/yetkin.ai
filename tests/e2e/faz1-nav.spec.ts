@@ -57,7 +57,7 @@ test.describe("Faz 1 kamu navigasyonu", () => {
     );
     await expect(page.getByRole("link", { name: "Kayıt Ol", exact: true })).toHaveAttribute(
       "href",
-      "/register?next=%2Fpanel%2Fe-ticaret",
+      "/register?next=%2Ftezgah%3Ftool%3Dtetkik%26ilk%3D1",
     );
     await expect(page.getByRole("link", { name: "Panele geç" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Anasayfaya geç" })).toHaveCount(0);

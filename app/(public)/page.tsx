@@ -25,6 +25,7 @@ import { HOME_LANDING_FAQ } from "@/lib/copy/sem-keywords";
 import { HomeSocialProofStrip } from "@/components/public/home-social-proof-strip";
 import { PilotBanner } from "@/components/pricing/pilot-banner";
 import { buildHomeProofLines, loadHomeSocialProof } from "@/lib/pricing/home-social-proof";
+import { commerceStarterPriceAnchorLine, loadPublicPricingVitrine } from "@/lib/pricing/public-vitrine";
 import { loadTalentDirectoryListed } from "@/lib/career/talent-directory-load";
 import { TALENT_DIRECTORY_PATH } from "@/lib/career/talent-directory";
 
@@ -63,6 +64,24 @@ export const metadata: Metadata = pageMetadata({
 async function HomeSocialProofSlot() {
   const proofLines = buildHomeProofLines(await loadHomeSocialProof());
   return <HomeSocialProofStrip lines={proofLines} />;
+}
+
+/** Hero fiyat çapası canlı katalogdan akar; satır kapalıysa uydurma tutar basılmaz. */
+async function HomeHeroPriceAnchor() {
+  const vitrine = await loadPublicPricingVitrine().catch(() => null);
+  const starter = vitrine?.commercePlans.find((plan) => plan.id === "commerce:starter");
+  const line = commerceStarterPriceAnchorLine(starter);
+  if (!line) {
+    return null;
+  }
+  return (
+    <p
+      className="mt-3 rounded-xl bg-white/70 px-3 py-1.5 text-sm font-semibold leading-5 text-[var(--foreground)] ring-1 ring-emerald-100 sm:mt-4 sm:py-2 sm:leading-6"
+      data-home-hero-price-anchor=""
+    >
+      {line}
+    </p>
+  );
 }
 
 /**
@@ -251,7 +270,7 @@ export default function PublicHomePage() {
             </p>
           </div>
           <aside
-            className="relative overflow-hidden rounded-[var(--radius-card)] border border-emerald-200/80 bg-gradient-to-br from-emerald-50/80 via-white to-blue-50/60 p-5 shadow-[0_18px_40px_-20px_rgba(16,185,129,0.45)] ring-1 ring-white/70"
+            className="relative overflow-hidden rounded-[var(--radius-card)] border border-emerald-200/80 bg-gradient-to-br from-emerald-50/80 via-white to-blue-50/60 p-4 shadow-[0_18px_40px_-20px_rgba(16,185,129,0.45)] ring-1 ring-white/70 sm:p-5"
             aria-label={copy.showcaseBadge}
             data-home-hero-showcase=""
           >
@@ -265,7 +284,7 @@ export default function PublicHomePage() {
               <span aria-hidden className="text-emerald-400">·</span>
               {copy.showcaseKicker}
             </p>
-            <div className="mt-4 space-y-4" data-home-hero-actions="">
+            <div className="mt-3 space-y-3 sm:mt-4 sm:space-y-4" data-home-hero-actions="">
               <div>
                 <LinkButton
                   href={copy.primaryHref} size="lg" variant="wixBlue"
@@ -301,6 +320,9 @@ export default function PublicHomePage() {
                 <p className="mt-1.5 text-sm leading-6 text-[var(--muted)]">{copy.buildHint}</p>
               </div>
             </div>
+            <Suspense fallback={null}>
+              <HomeHeroPriceAnchor />
+            </Suspense>
           </aside>
         </div>
         <Suspense fallback={null}>

@@ -4,16 +4,19 @@ import { LinkButton } from "@/components/ui/link-button";
 import { SEN_VOICE } from "@/lib/copy/sen-voice";
 import { getSession } from "@/lib/kernel/auth/session";
 import {
+  AUTH_SIGNUP_FIRST_VALUE_NEXT,
   buildCitizenLoginHref,
   buildCitizenRegisterHref,
+  markSignupFirstValueLanding,
 } from "@/lib/kernel/auth/redirects";
 
 /**
- * Kamu üst menü hesap CTA'ları için varsayılan ilk-değer niyeti.
- * Ana sayfanın ticari önceliği Yetkin Commerce'dir; çıplak login/register
- * boş kokpite düşürmez. Kayıt/giriş dönüşü mağaza panelinin plan seçimine iner.
+ * Genel giriş bağlantısı mevcut kullanıcıyı ticari kokpite döndürür.
+ * Genel kayıt bağlantısı ise B-03 ilk-değer sözleşmesini izler: yeni hesap
+ * boş panele değil Tezgâh'ın ilk üretim akışına iner. Ürün/plan kartlarındaki
+ * özel CTA'lar kendi `next` hedeflerini ayrıca taşır.
  */
-const PUBLIC_AUTH_FIRST_VALUE_NEXT = "/panel/e-ticaret" as const;
+const PUBLIC_AUTH_LOGIN_NEXT = "/panel/e-ticaret" as const;
 
 /**
  * Ana sayfa hesap nav’ı — `getSession` HTML kabuğunu (LCP AVIF) bloklamasın.
@@ -34,8 +37,10 @@ async function HomeAccountNavResolved() {
 
 function HomeAccountNavLinks({ session }: { session: boolean | null }) {
   const copy = SEN_VOICE.public.home;
-  const loginHref = buildCitizenLoginHref(PUBLIC_AUTH_FIRST_VALUE_NEXT) as Route;
-  const registerHref = buildCitizenRegisterHref(PUBLIC_AUTH_FIRST_VALUE_NEXT) as Route;
+  const loginHref = buildCitizenLoginHref(PUBLIC_AUTH_LOGIN_NEXT) as Route;
+  const registerHref = buildCitizenRegisterHref(
+    markSignupFirstValueLanding({ next: AUTH_SIGNUP_FIRST_VALUE_NEXT, type: "signup" }),
+  ) as Route;
   return (
     <nav
       aria-label="Hesap"

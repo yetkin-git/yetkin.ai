@@ -1,15 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/seo/json-ld";
-import { IconArrow } from "@/components/ui/icons";
-import { LinkButton } from "@/components/ui/link-button";
+import { ContentNextStepBridge } from "@/components/public/content-next-step-bridge";
 import { PublicHero } from "@/components/ui/public-hero";
 import { GLOSSARY_PATH, GLOSSARY_TERMS } from "@/lib/copy/glossary";
-import { GUIDE_TEZGAH_CTA_HREF, GUIDE_TEZGAH_CTA_LABEL } from "@/lib/copy/guides";
+import { glossaryContentNextStep } from "@/lib/copy/content-next-step";
 import { breadcrumbListJsonLd, guideArticleJsonLd, jsonLdDocument } from "@/lib/copy/json-ld";
 import { DEFAULT_OG_IMAGE, pageMetadata } from "@/lib/copy/seo";
 import { glossaryEntryPath, loadGlossaryTerm } from "@/lib/content/public-content";
-import type { Route } from "next";
 
 export function generateStaticParams(): { terim: string }[] {
   return GLOSSARY_TERMS.map((term) => ({ terim: term.slug }));
@@ -81,16 +79,7 @@ export default async function SozlukTermPage({
         </h2>
         <p className="mt-2 text-sm leading-6 text-slate-600">{term.tezgahExample}</p>
       </section>
-      <div className="mt-6 flex flex-wrap gap-3">
-        <LinkButton href={term.toolHref as Route}>
-          {term.toolLabel}
-          <IconArrow className="h-3.5 w-3.5" />
-        </LinkButton>
-        <LinkButton href={GUIDE_TEZGAH_CTA_HREF as Route} variant="success">
-          {GUIDE_TEZGAH_CTA_LABEL}
-          <IconArrow className="h-3.5 w-3.5" />
-        </LinkButton>
-      </div>
+      <ContentNextStepBridge step={glossaryContentNextStep(term)} />
     </div>
   );
 }

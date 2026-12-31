@@ -5,8 +5,10 @@ import { YETKIN_BRAND } from "@/lib/copy/brand";
 import { SEN_VOICE } from "@/lib/copy/sen-voice";
 import { readStyleBundle } from "../helpers/style-bundle";
 import {
+  AUTH_SIGNUP_FIRST_VALUE_NEXT,
   buildCitizenLoginHref,
   buildCitizenRegisterHref,
+  markSignupFirstValueLanding,
   resolvePostLoginPath,
 } from "@/lib/kernel/auth/redirects";
 import { isProtectedCitizenPath } from "@/lib/kernel/security/edge-guard";
@@ -39,11 +41,13 @@ describe("ana sayfa Hero CTA oturum yüzeyi", () => {
     expect(copy.primaryTrialSteps).toEqual([
       "Başlangıç ve Büyüme'de ilk ay %90 indirim",
       "Kurumsal'da ilk ay %50 indirim",
-      "VKN/TCKN (vergi kimliği) gerekir",
+      "TCKN veya VKN ile bireysel ya da kurumsal başvuru",
       "Sonraki aylar liste fiyatından yenilenir",
     ]);
     expect(copy.description).toContain("Trendyol, Hepsiburada, Amazon TR ve N11’de satış yapan KOBİ’ler");
     expect(page).toContain("data-home-hero-trial-note");
+    expect(page).toContain("data-home-hero-price-anchor");
+    expect(page).toContain("commerceStarterPriceAnchorLine");
     expect(page).toContain("copy.primaryTrialSteps.map");
     expect(copy.buildCta).toBe("Kartsız kâr hesapla");
     expect(copy.buildHref).toBe("/pazaryeri-kar-hesaplama");
@@ -100,6 +104,14 @@ describe("ana sayfa Hero CTA oturum yüzeyi", () => {
     expect(nav).toContain("copy.loginCta");
     expect(nav).toContain("copy.registerCta");
     expect(nav).toContain("copy.cockpitCta");
+    expect(nav).toContain("AUTH_SIGNUP_FIRST_VALUE_NEXT");
+    expect(nav).toContain("markSignupFirstValueLanding");
+    expect(
+      buildCitizenRegisterHref(
+        markSignupFirstValueLanding({ next: AUTH_SIGNUP_FIRST_VALUE_NEXT, type: "signup" }),
+      ),
+    ).toBe("/register?next=%2Ftezgah%3Ftool%3Dtetkik%26ilk%3D1");
+    expect(nav).toContain('PUBLIC_AUTH_LOGIN_NEXT = "/panel/e-ticaret"');
     expect(page).toContain("href={copy.primaryHref}");
     expect(page).not.toContain("aria-describedby");
     // Hero'da ikincil "Paketleri İncele" bağı yok; fiyat hunisi zincir 3. adım + üst menüde.
@@ -201,7 +213,7 @@ describe("ana sayfa Hero CTA oturum yüzeyi", () => {
     expect(page).not.toContain("buildCitizenRegisterHref");
     // V2 Halka 6 — 4. kart (Kurumsal) hızlı girişten kaldırıldı; üst menü ve footer'da durur.
     expect(copy.tracks.some((track) => track.href === "/kurumsal")).toBe(false);
-    // Oturumsuz ziyaretçi kokpite `next=/panel/e-ticaret` ile kayda gider; `/login` çıplak kalmaz.
+    // Özel ticari bağ kurucu panel hedefini korur; genel üst-nav kaydı ayrıca Tezgâh'a iner.
     expect(buildCitizenRegisterHref("/panel/e-ticaret")).toBe("/register?next=%2Fpanel%2Fe-ticaret");
     expect(buildCitizenLoginHref("/panel/e-ticaret")).toBe("/login?next=%2Fpanel%2Fe-ticaret");
     // Açık yön (open redirect) kapalı: dış adres ve protokol-göreli yol reddedilir.

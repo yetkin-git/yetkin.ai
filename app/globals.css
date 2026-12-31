@@ -9,6 +9,10 @@
 @source "../lib/**/*.{js,ts,jsx,tsx}";
 
 
+html {
+  scroll-padding-bottom: 4.5rem;
+}
+
 html,
 body {
   min-height: 100%;

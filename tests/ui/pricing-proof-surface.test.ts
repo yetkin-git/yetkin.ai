@@ -15,6 +15,7 @@ import {
   PILOT_CONTACT_MESSAGE,
   PILOT_CONTACT_SUBJECT,
   PILOT_WHATSAPP_HREF,
+  PILOT_WHATSAPP_MESSAGE,
 } from "@/lib/copy/pilot-program";
 import { HOME_PROOF_FALLBACK_LINES } from "@/lib/pricing/home-trust-badges";
 import { PRICING_PURCHASE_FAQ } from "@/lib/pricing/pricing-faq";
@@ -235,8 +236,10 @@ describe("fiyatlandırma karşılaştırma matrisi", () => {
     const whatsapp = new URL(PILOT_WHATSAPP_HREF);
     expect(whatsapp.origin).toBe("https://wa.me");
     expect(whatsapp.pathname).toBe("/905516751674");
-    expect(whatsapp.searchParams.get("text")).toBe(PILOT_CONTACT_MESSAGE);
-    expect(PILOT_CONTACT_MESSAGE).toContain("erken erişim pilot programına başvurmak istiyorum");
+    expect(whatsapp.searchParams.get("text")).toBe(PILOT_WHATSAPP_MESSAGE);
+    expect(PILOT_WHATSAPP_MESSAGE).toBe("Merhaba, erken erişim pilot programına başvurmak istiyorum.");
+    expect(PILOT_WHATSAPP_MESSAGE).not.toContain("Mağazam:");
+    expect(PILOT_CONTACT_MESSAGE).toContain("Mağazam:");
     expect(PILOT_BODY).toContain("Erken erişim dönemi");
     expect(PILOT_BODY).not.toContain("kontenjan");
 

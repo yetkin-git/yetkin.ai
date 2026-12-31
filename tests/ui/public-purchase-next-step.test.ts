@@ -7,7 +7,7 @@ import { PUBLIC_SEN } from "@/lib/copy/sen-voice/public";
 import { resolveAuthCallbackNext, resolvePostLoginPath } from "@/lib/kernel/auth/redirects";
 import { toAmountMinor } from "@/lib/kernel/money/amount-minor";
 import type { PriceCatalogEntrySnapshot } from "@/lib/kernel/pricing/catalog";
-import { loadPublicPricingVitrine } from "@/lib/pricing/public-vitrine";
+import { commerceStarterPriceAnchorLine, loadPublicPricingVitrine } from "@/lib/pricing/public-vitrine";
 import { TEZGAH_CREDIT_PACK_SIZE, TEZGAH_PATH } from "@/lib/tezgah/catalog";
 import { parseHibeTab } from "@/lib/yetkinhibe/os-brief";
 
@@ -285,6 +285,15 @@ describe("public purchase next steps", () => {
     expect(html).toContain("tezgah:hosted-basit");
   });
 
+  it("builds the first-viewport price anchor only from a live starter catalog row", async () => {
+    const vitrine = await loadPublicPricingVitrine();
+    const starter = vitrine.commercePlans.find((plan) => plan.id === "commerce:starter");
+    expect(commerceStarterPriceAnchorLine(starter)).toBe(
+      "Başlangıç: ilk ay ₺149, sonrasında ayda ₺1.490 (KDV dahil).",
+    );
+    expect(commerceStarterPriceAnchorLine({ ...starter!, honesty: "planned" })).toBeNull();
+  });
+
   it("keeps canonical first-month fields on commerce plans even while checkout rows are planned", async () => {
     const withoutCommerceRows = async (moduleKey: string, unitKey: string) =>
       moduleKey === "commerce" ? null : catalogEntry(moduleKey, unitKey);
@@ -323,11 +332,11 @@ describe("public purchase next steps", () => {
     expect(member).toContain("Sitelerime git");
   });
 
-  it("renders the static decision guide and commerce plan boundary before package groups", async () => {
+  it("renders commerce plan cards before the static decision guide", async () => {
     const html = renderToStaticMarkup(await renderPricing());
     expect(html).toContain('data-pricing-decision-guide=""');
-    expect(html.indexOf('data-pricing-decision-guide=""')).toBeLessThan(
-      html.indexOf('data-pricing-group="commerce"'),
+    expect(html.indexOf('data-pricing-commerce-plans=""')).toBeLessThan(
+      html.indexOf('data-pricing-decision-guide=""'),
     );
     for (const label of [
       "Pazaryerlerimi yönetmek istiyorum",

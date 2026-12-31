@@ -72,7 +72,15 @@ export default async function TezgahPage({
           className="rounded-[var(--radius-card)] border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm leading-6 text-emerald-950 print:hidden"
         >
           Hoş geldin. Site adresini yaz, «Analizi Başlat»a bas: SEO ve satış performansını
-          hazır alacaksın. Hiçbir şeyi elle kurman gerekmez.
+          hazır alacaksın. Hiçbir şeyi elle kurman gerekmez. Ticari panel için{" "}
+          <Link href="/e-ticaret#eticaret-planlar" className="font-semibold underline underline-offset-2">
+            e-ticaret planlarını gör
+          </Link>{" "}
+          veya{" "}
+          <Link href="/fiyatlandirma" className="font-semibold underline underline-offset-2">
+            tüm fiyatları karşılaştır
+          </Link>
+          .
         </p>
       ) : null}
       <Suspense

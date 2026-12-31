@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { JsonLd } from "@/components/seo/json-ld";
+import { ContentNextStepBridge } from "@/components/public/content-next-step-bridge";
 import { PosFeeAuditForm } from "@/components/commerce/pos-fee-audit-form";
 import { PublicHero, TipPanel } from "@/components/ui/public-hero";
 import { breadcrumbListJsonLd, jsonLdDocument } from "@/lib/copy/json-ld";
 import { PAGE_SEO, pageMetadata } from "@/lib/copy/seo";
 import { POS_FEE_FORMULA_LINE } from "@/lib/commerce/pos-fee-audit";
 import { PUBLIC_SEN } from "@/lib/copy/sen-voice/public";
+import { CALCULATOR_NEXT_STEPS } from "@/lib/copy/content-next-step";
 
 export const metadata: Metadata = pageMetadata({
   ...PAGE_SEO.sanalPosKomisyon,
@@ -52,6 +54,7 @@ export default function SanalPosKomisyonHesaplamaPage() {
           </ul>
         </TipPanel>
       </div>
+      <ContentNextStepBridge step={CALCULATOR_NEXT_STEPS.pos} />
     </div>
   );
 }

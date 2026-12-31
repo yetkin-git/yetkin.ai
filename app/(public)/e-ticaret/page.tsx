@@ -20,7 +20,11 @@ import { CommercePlanAnchorScroll } from "@/components/commerce/plan-anchor-scro
 import { PilotBanner } from "@/components/pricing/pilot-banner";
 import { COMMERCE_TRUST_LINES } from "@/lib/copy/pilot-program";
 import { parseBridgeKaynak } from "@/lib/kernel/contextual-bridge-params";
-import { loadPublicPricingVitrine, type PublicVitrineItem } from "@/lib/pricing/public-vitrine";
+import {
+  commerceStarterPriceAnchorLine,
+  loadPublicPricingVitrine,
+  type PublicVitrineItem,
+} from "@/lib/pricing/public-vitrine";
 import {
   TRIAL_CARD_MICRO,
   TRIAL_COPY,
@@ -113,6 +117,7 @@ export default async function ETicaretVitrinePage({
   const panelPath = selectedPlan ? `/panel/e-ticaret?plan=${selectedPlan}` : "/panel/e-ticaret";
   const [session, vitrine] = await Promise.all([getSession(), loadCommerceVitrine()]);
   const plans = vitrine?.commercePlans ?? [];
+  const starterPriceAnchor = commerceStarterPriceAnchorLine(plans.find((plan) => plan.id === "commerce:starter"));
   const selectedOffer = plans.find((plan) => plan.id === `commerce:${selectedPlan}`);
   const renewalLabel = selectedOffer?.trial?.renewalLabel ?? null;
   const loginHref = buildCitizenLoginHref(panelPath) as Route;
@@ -192,6 +197,14 @@ export default async function ETicaretVitrinePage({
             </>
           )}
         </div>
+        {starterPriceAnchor ? (
+          <p
+            className="mt-4 max-w-2xl rounded-xl border border-emerald-200 bg-emerald-50/80 px-3 py-2 text-sm font-semibold leading-6 text-emerald-950"
+            data-commerce-price-anchor=""
+          >
+            {starterPriceAnchor}
+          </p>
+        ) : null}
         <p
           className="mt-3 inline-flex rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-800 shadow-sm ring-1 ring-slate-200"
           data-commerce-plan-boundary=""
@@ -207,6 +220,9 @@ export default async function ETicaretVitrinePage({
           </Link>
         </p>
       </section>
+
+      {/* P1-1: pilot programı ve WhatsApp kanalı vitrin hero'sunun altında. */}
+      <PilotBanner />
 
       <section
         aria-labelledby="eticaret-guven-heading"
@@ -229,9 +245,6 @@ export default async function ETicaretVitrinePage({
           ))}
         </ul>
       </section>
-
-      {/* P1-1: pilot programı ve WhatsApp kanalı vitrin hero'sunun altında. */}
-      <PilotBanner />
 
       <section aria-labelledby="eticaret-fark" className="space-y-4">
         <div>

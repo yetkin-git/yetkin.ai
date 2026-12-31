@@ -359,6 +359,7 @@ describe("lansman hukuk yüzeyi (O13)", () => {
     expect(slug).toContain("loadLegalSection");
     expect(slug).toContain("dynamicParams = false");
     expect(footer).toContain("LEGAL_FOOTER_LINKS");
+    expect(footer).toContain("CookiePreferencesButton");
     expect(footer).toContain("PLATFORM_DISCOVERY_LINKS");
     expect(footer).toContain("PLATFORM_DISCOVERY_NAV_LABEL");
     // P1-04: alt bilgi sabit (fixed) değil, akış düzenindedir.

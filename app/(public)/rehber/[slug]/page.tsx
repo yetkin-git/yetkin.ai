@@ -1,16 +1,12 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import type { Route } from "next";
 import { JsonLd } from "@/components/seo/json-ld";
 import { LandingFaq } from "@/components/seo/landing-faq";
-import { LinkButton } from "@/components/ui/link-button";
+import { ContentNextStepBridge } from "@/components/public/content-next-step-bridge";
+import { guideContentNextStep } from "@/lib/copy/content-next-step";
 import {
   GUIDE_HUB_PATH,
-  GUIDE_TEZGAH_CTA_HREF,
-  GUIDE_TEZGAH_CTA_LABEL,
   PUBLIC_GUIDES,
-  guideRelatedProduct,
 } from "@/lib/copy/guides";
 import { breadcrumbListJsonLd, guideArticleJsonLd, jsonLdDocument } from "@/lib/copy/json-ld";
 import { DEFAULT_OG_IMAGE, pageMetadata } from "@/lib/copy/seo";
@@ -58,7 +54,6 @@ export default async function GuideArticlePage({
     notFound();
   }
   const path = guideEntryPath(guide.slug);
-  const related = guideRelatedProduct(guide.slug);
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col px-6 pb-16 pt-12">
       <JsonLd
@@ -99,22 +94,8 @@ export default async function GuideArticlePage({
           ))}
         </ol>
       </section>
-      <div className="mt-6 flex flex-wrap gap-3">
-        <LinkButton href={guide.toolHref as Route}>{guide.toolLabel}</LinkButton>
-        <LinkButton href={GUIDE_TEZGAH_CTA_HREF as Route} variant="success">
-          {GUIDE_TEZGAH_CTA_LABEL}
-        </LinkButton>
-      </div>
-      <p className="mt-6 text-sm leading-6 text-[var(--muted)]">
-        İlgili ürün:{" "}
-        <Link
-          href={related.href as Route}
-          className="font-medium text-[var(--safir-deep)] hover:underline"
-        >
-          {related.label}
-        </Link>
-      </p>
       <LandingFaq heading="Sık sorulanlar" items={guide.faqs} includeJsonLd />
+      <ContentNextStepBridge step={guideContentNextStep(guide)} />
     </div>
   );
 }
