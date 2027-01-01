@@ -46,6 +46,7 @@ const platform = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/kernel/db", () => ({
+  markPrismaBoundStore: <T extends object>(store: T) => store,
   getPrisma: () => ({
     commerceStore: { findFirst: mocks.storeFindFirst },
     // B1: radar ücretli özelliktir. Plan kapısı artık **aktif lisans** da ister

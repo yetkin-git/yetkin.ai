@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/kernel/db", () => ({
+  markPrismaBoundStore: <T extends object>(store: T) => store,
   getPrisma: () => ({
     commerceStore: { findFirst: mocks.storeFindFirst },
     // B1: kampanya simülatörü ücretli özelliktir; plan kapısı aktif lisans ister.
