@@ -148,6 +148,7 @@ export function GoogleContinueButton({ nextPath }: { nextPath?: string }) {
       <Button
         type="button"
         variant="outline"
+        size="lg"
         className="w-full"
         disabled={pending}
         data-testid="google-continue"

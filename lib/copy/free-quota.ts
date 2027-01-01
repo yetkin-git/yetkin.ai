@@ -21,7 +21,7 @@ export const MEMBER_QUOTA_EMPTY_LINE =
  * Genel Tezgâh kotası (`FREE_QUOTA_PUBLIC_LINE`) bu iki araç için geçerli değildir.
  */
 export const WEB_STARS_RULE_LINE =
-  "Web site analizi hesap ve alan adı başına 1 kez ücretsizdir. Basit site önizlemesi ücretsizdir; Standart ve Kurumsal paketler satın almayla açılır.";
+  "Web Site Analizi hesap ve alan adı başına 1 kez ücretsizdir. Basit site önizlemesi ücretsizdir; Standart ve Kurumsal paketler satın almayla açılır.";
 
 /** `/tetkik` kamu sayfasındaki çift kilit özeti. Sınır aşılınca çıkış yolu tekil üretim kredisidir. */
 export const TETKIK_FREE_RULE_LINE =

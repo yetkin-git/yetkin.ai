@@ -275,6 +275,14 @@ const NAMED_ROUTES: readonly WebBffRouteRecord[] = [
     "Admin huni okuması. Native hop değildir.",
   ),
   ...verbs(
+    "admin-health",
+    ["GET"],
+    "/api/admin/health",
+    "admin",
+    true,
+    "Super Admin ayrıntılı sağlık okuması. Bileşen durumları yalnız kimlikli operatöre döner. Native hop değildir.",
+  ),
+  ...verbs(
     "admin-ops-grant",
     ["POST"],
     "/api/admin/ops/grant",
@@ -608,7 +616,7 @@ const NAMED_ROUTES: readonly WebBffRouteRecord[] = [
     "/api/tezgah/generate",
     "product-write",
     true,
-    "AI Tezgâh üretimi. Misafir günde 3, ücretsiz üye ayda 30. Cüzdan yazılmaz. v1 hop satırı yoktur.",
+    "Tezgâh üretimi. Misafir günde 3, ücretsiz üye ayda 30. Cüzdan yazılmaz. v1 hop satırı yoktur.",
   ),
   ...verbs(
     "product-tezgah-grant",
@@ -1604,6 +1612,14 @@ const NAMED_ROUTES: readonly WebBffRouteRecord[] = [
     "Ücretsiz araçlardan izinli lead kaydı. Honeypot, IP rate limit ve 24 saatlik mükerrer penceresi vardır. v1 hop satırı yoktur.",
   ),
   ...verbs(
+    "product-metrics-event",
+    ["POST"],
+    "/api/metrics/event",
+    "product-write",
+    true,
+    "Anonim günlük dönüşüm sayacı. Sıkı enum allowlist; PII, çerez ve kullanıcı kimliği yazılmaz. IP yalnız geçici rate-limit güvenlik kovasındadır. v1 hop satırı yoktur.",
+  ),
+  ...verbs(
     "product-support-contact",
     ["POST"],
     "/api/support/contact",
@@ -1681,7 +1697,7 @@ const NAMED_ROUTES: readonly WebBffRouteRecord[] = [
     "/api/tezgah/quota",
     "web-read",
     false,
-    "AI Tezgâh günlük hak okuması. Hak düşmez. v1 hop satırı yoktur.",
+    "Tezgâh günlük hak okuması. Hak düşmez. v1 hop satırı yoktur.",
   ),
   route(
     "read-tezgah-outputs",

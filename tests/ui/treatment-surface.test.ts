@@ -452,7 +452,7 @@ describe("Ticari huni Faz 2 — H-01…H-11 geri dönüş mühürleri", () => {
     expect(page).not.toContain('variant="ghost" size="lg">{COPY.choosePlanCta}');
   });
 
-  it("ticari huni hedef dosyalarında 12 px altı metin kalmadı; ana sayfa bağı 24 px hedefe çıktı", () => {
+  it("ticari huni hedef dosyalarında 12 px altı metin kalmadı; ana sayfa bağı 44 px hedefe çıktı", () => {
     for (const file of [
       "app/(public)/fiyatlandirma/page.tsx",
       "app/(public)/e-ticaret/page.tsx",
@@ -463,7 +463,7 @@ describe("Ticari huni Faz 2 — H-01…H-11 geri dönüş mühürleri", () => {
       expect(source, file).not.toContain("text-[10px]");
     }
     expect(readSrc("app/(public)/fiyatlandirma/page.tsx")).toContain(
-      '<Link href="/" className="inline-flex min-h-6 items-center text-[var(--safir-deep)] hover:underline">',
+      '<Link href="/" className="inline-flex min-h-11 items-center text-[var(--safir-deep)] hover:underline">',
     );
   });
 });

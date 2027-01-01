@@ -9,7 +9,7 @@ PayTR tek düğme değildir. Birinin açılması diğerini yeşile boyamaz. **Ka
 | **Merchant Port** | Akademi / üye işyeri (iFrame API) | Cüzdan CREDIT → kurs DEBIT → sınav → mühür | `paymentsPort.merchant` | Mağaza paneli + üçlü env |
 | **Pazaryeri Split Port** | Freelancer emaneti | `beginHold` / `settle`; usta IBAN’ına kuruluş dağıtır | `paymentsPort.split` | Alt satıcı onboard + lisanslı sözleşme. Gün 0 **kasıtlı stub** |
 
-Health `checks.payments=configured` yalnız **Merchant** üçlüsünün dolu olduğunu söyler.
+Super Admin `GET /api/admin/health` yanıtında `checks.payments=configured` yalnız **Merchant** üçlüsünün dolu olduğunu söyler; kamu `GET /api/health` bu envanterı basmaz.
 
 Kanonik bildirim yolu: `{NEXT_PUBLIC_APP_URL}/api/payments/webhooks/paytr`. PayTR Mağaza Paneli Bildirim URL: `https://yetkin.ai/api/paytr/callback` (aynı handler).
 

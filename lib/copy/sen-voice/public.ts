@@ -106,8 +106,8 @@ export const PUBLIC_SEN = {
       },
       {
         id: "tezgah",
-        title: "AI Tezgâh",
-        body: "Ürün kartı, teklif ve ürün metni, site analizi ve vitrin çıktısını dene; misafir kotası ve üretim haklarınla çalış.",
+        title: "Tezgâh",
+        body: "Ürün kartı, teklif ve ürün metni, Web Site Analizi ve vitrin çıktısını dene; misafir kotası ve üretim haklarınla çalış.",
         href: TEZGAH_HUB_HREF,
       },
       {

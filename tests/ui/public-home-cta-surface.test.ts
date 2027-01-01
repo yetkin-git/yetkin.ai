@@ -78,7 +78,7 @@ describe("ana sayfa Hero CTA oturum yüzeyi", () => {
     expect(page).not.toContain("home-production-quota");
     expect(page).not.toContain("border-t border-emerald-100");
     expect(WEB_STARS_RULE_LINE).toBe(
-      "Web site analizi hesap ve alan adı başına 1 kez ücretsizdir. Basit site önizlemesi ücretsizdir; Standart ve Kurumsal paketler satın almayla açılır.",
+      "Web Site Analizi hesap ve alan adı başına 1 kez ücretsizdir. Basit site önizlemesi ücretsizdir; Standart ve Kurumsal paketler satın almayla açılır.",
     );
     expect(WEB_STARS_RULE_LINE).not.toContain(FREE_QUOTA_PUBLIC_LINE);
     expect(WEB_STARS_RULE_LINE).not.toContain("Kayıt veya ödeme gerekmez");

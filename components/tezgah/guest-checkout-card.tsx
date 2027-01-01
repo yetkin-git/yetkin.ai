@@ -116,7 +116,7 @@ export function TezgahGuestCheckoutCard() {
   if (!open) {
     return (
       <div data-tezgah-guest-checkout-cta="">
-        <Button type="button" variant="success" onClick={() => void loadOffer()}>
+        <Button type="button" variant="success" size="lg" onClick={() => void loadOffer()}>
           Kayıt Olmadan Hemen Pro&apos;ya Geç
         </Button>
         <p className="mt-2 text-xs leading-5 text-[var(--muted)]">

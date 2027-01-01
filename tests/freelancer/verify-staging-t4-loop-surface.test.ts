@@ -66,6 +66,7 @@ describe("Staging T4 saha runner + Closed Testing paket izolasyonu", () => {
     expect(script).toContain("E2E_T4_CLIENT");
     expect(script).toContain("STAGING_APP_URL");
     expect(script).toContain("AbortSignal.timeout");
+    expect(script).toContain("assertLoopPaymentsRegistry");
     expect(script).not.toContain("auth.signUp");
     expect(script).not.toContain("LOCAL_MOCK_AUTH");
     expect(script).not.toContain("PAYTR_ALLOW_MOCK_CHECKOUT=true");

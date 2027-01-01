@@ -173,9 +173,15 @@ describe("Rail İş (Diyar B) /api/v1 lab sözleşmesi", () => {
     const health = readSrc("app/api/(kernel)/health/route.ts");
     expect(health).toContain("buildV1OkBody");
     expect(health).toContain("buildV1FailBody");
-    expect(health).toContain("probeReadiness");
-    expect(health).toContain("checks:");
+    expect(health).toContain("probeRuntimeReadiness");
+    expect(health).toContain("buildV1OkBody({ status: \"ok\" }, requestId)");
+    expect(health).toContain("/api/admin/health");
+    expect(health).not.toContain("checks:");
     expect(health).not.toContain("isV1JsonRequest");
+
+    const adminHealth = readSrc("app/api/(kernel)/admin/health/route.ts");
+    expect(adminHealth).toContain("requireSuperAdmin");
+    expect(adminHealth).toContain("checks: result.body.checks");
 
     const session = readSrc("app/api/(kernel)/auth/session/route.ts");
     expect(session).toContain("jsonOk({ user }, 200, undefined, request)");

@@ -159,7 +159,7 @@ export function formatRuntimeReadiness(report: RuntimeReadinessReport): string {
       lines.push(`- ${row}`);
     }
   } else if (report.production) {
-    lines.push("Üretim bloğu yok. GET /api/health checks.inngest=configured doğrula.");
+    lines.push("Üretim bloğu yok. Kamu GET /api/health status=ok; ayrıntı için Super Admin GET /api/admin/health checks.inngest=configured doğrula.");
   } else {
     lines.push("Geliştirme: Cloud yoksa INNGEST_DEV=1. Çıkış kodu 0 (uyarı).");
     if (report.inngest === "unconfigured" && !report.inngestServeFailClosed) {

@@ -7,6 +7,7 @@ import { NextResponse } from "next/server";
 
 export const auth = "public" as const;
 
+/** Liveness yalnız sürecin ayakta olduğunu söyler; bağımlılık/env envanteri sızdırmaz. */
 export async function GET(request: Request) {
   const requestId = resolveRequestId(request);
   const result = probeLiveness(process.env);
@@ -25,20 +26,14 @@ export async function GET(request: Request) {
     ...v1EnvelopeHeaders(),
   };
 
-  const data = {
-    service: result.body.service,
-    probe: result.body.probe,
-    status: result.body.status,
-    checks: result.body.checks,
-  };
   if (result.statusCode >= 200 && result.statusCode < 300) {
-    return NextResponse.json(buildV1OkBody(data, requestId), {
+    return NextResponse.json(buildV1OkBody({ status: "ok" }, requestId), {
       status: result.statusCode,
       headers,
     });
   }
   return NextResponse.json(
-    buildV1FailBody(result.body.error ?? "Omurga hazır değil.", requestId),
+    buildV1FailBody("Omurga hazır değil.", requestId),
     { status: result.statusCode, headers },
   );
 }

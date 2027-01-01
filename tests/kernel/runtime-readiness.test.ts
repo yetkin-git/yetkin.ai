@@ -343,7 +343,7 @@ describe("ops:runtime-readiness Direct / PayTR / health ek sicili", () => {
     expect(lab.body).toContain("jwtFallback=jwks-only");
     expect(lab.body).toContain("noticeSmtp=honest-skip");
     expect(lab.body).toContain("authRedirects=/auth/callback /sifre-yenile");
-    expect(lab.body).toContain("GET /api/health simülasyon");
+    expect(lab.body).toContain("OPS-3 readiness env simülasyonu");
     expect(lab.body).toContain("in-process-single-node");
     expect(lab.body).toContain("beklenen mod");
     expect(lab.body).not.toContain("sessiz delik");

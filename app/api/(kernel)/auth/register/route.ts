@@ -19,6 +19,7 @@ import { jsonFail, jsonOk } from "@/lib/kernel/http/json";
 import { resolveRequestId } from "@/lib/kernel/http/request-id";
 import { DISPLAY_NAME_MAX_LENGTH } from "@/lib/kernel/identity/types";
 import { logEvent } from "@/lib/kernel/observability/log";
+import { recordAnonymousConversionEvent } from "@/lib/kernel/sem/conversion-counter";
 import { z } from "zod";
 
 export const auth = "public" as const;
@@ -111,6 +112,7 @@ export async function POST(request: NextRequest) {
       status: 200,
     });
     if (result.outcome === "accepted") {
+      await recordAnonymousConversionEvent({ eventName: "sign_up", surface: "auth" });
       logEvent({
         level: "info",
         event: "sem.conversion",

@@ -32,7 +32,7 @@
           "Kernel"
         ],
         "summary": "/api/v1/health",
-        "description": "Kanonik yol: /api/health. Auth: public. Çerez oturumu yok sayılır (cookieAuth=false). Idempotency-Key yok. Yayınlanmış data kökleri: service, probe, status, checks.",
+        "description": "Kanonik yol: /api/health. Auth: public. Çerez oturumu yok sayılır (cookieAuth=false). Idempotency-Key yok. Yayınlanmış data kökleri: status.",
         "security": [],
         "parameters": [
           {
@@ -91,80 +91,15 @@
                     "data": {
                       "type": "object",
                       "properties": {
-                        "service": {
-                          "type": "string",
-                          "enum": [
-                            "yetkin-rail"
-                          ]
-                        },
-                        "probe": {
-                          "type": "string",
-                          "enum": [
-                            "readiness"
-                          ]
-                        },
                         "status": {
                           "type": "string",
                           "enum": [
-                            "ok",
-                            "unhealthy"
+                            "ok"
                           ]
-                        },
-                        "checks": {
-                          "type": "object",
-                          "properties": {
-                            "db": {
-                              "type": "string",
-                              "enum": [
-                                "ok",
-                                "down",
-                                "unconfigured"
-                              ]
-                            },
-                            "supabaseAuth": {
-                              "type": "string",
-                              "enum": [
-                                "configured",
-                                "unconfigured"
-                              ]
-                            },
-                            "inngest": {
-                              "type": "string",
-                              "enum": [
-                                "configured",
-                                "unconfigured"
-                              ]
-                            },
-                            "payments": {
-                              "type": "string",
-                              "enum": [
-                                "configured",
-                                "unconfigured"
-                              ]
-                            },
-                            "examSitting": {
-                              "type": "string",
-                              "enum": [
-                                "configured",
-                                "unconfigured"
-                              ]
-                            }
-                          },
-                          "required": [
-                            "db",
-                            "supabaseAuth",
-                            "inngest",
-                            "payments",
-                            "examSitting"
-                          ],
-                          "additionalProperties": false
                         }
                       },
                       "required": [
-                        "service",
-                        "probe",
-                        "status",
-                        "checks"
+                        "status"
                       ],
                       "additionalProperties": false
                     }
@@ -216,15 +151,7 @@
         "x-rail-idempotency": false,
         "x-rail-route-auth": "public",
         "x-rail-published-data-paths": [
-          "service",
-          "probe",
-          "status",
-          "checks",
-          "checks.db",
-          "checks.supabaseAuth",
-          "checks.inngest",
-          "checks.payments",
-          "checks.examSitting"
+          "status"
         ]
       }
     },

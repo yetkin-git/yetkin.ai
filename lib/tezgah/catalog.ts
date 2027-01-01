@@ -106,21 +106,21 @@ export const TEZGAH_PRO_QUOTA_MESSAGE =
  * paketi analizde ek hak vermez, bu yüzden hiçbir kapanış metni "Pro pakete geç" demez.
  */
 export const TEZGAH_TETKIK_GUEST_QUOTA_MESSAGE =
-  "Ücretsiz web site analizi hakkın (hesap başına ömür boyu 1) kullanıldı. Giriş yapıp tekil üretim kredisiyle yeni analiz alabilirsin.";
+  "Ücretsiz Web Site Analizi hakkın (hesap başına ömür boyu 1) kullanıldı. Giriş yapıp tekil üretim kredisiyle yeni analiz alabilirsin.";
 
 export const TEZGAH_TETKIK_MEMBER_QUOTA_MESSAGE =
-  "Ücretsiz web site analizi hakkın (hesap başına ömür boyu 1) kullanıldı.";
+  "Ücretsiz Web Site Analizi hakkın (hesap başına ömür boyu 1) kullanıldı.";
 
 /** Kredi satışı açıkken üye kapanış metni. "Aylık" havuz dili taşımaz. */
 export const TEZGAH_TETKIK_MEMBER_PAID_MESSAGE =
-  "Ücretsiz web site analizi hakkın (hesap başına ömür boyu 1) kullanıldı. Yeni analiz için tekil üretim kredisiyle devam edebilirsin.";
+  "Ücretsiz Web Site Analizi hakkın (hesap başına ömür boyu 1) kullanıldı. Yeni analiz için tekil üretim kredisiyle devam edebilirsin.";
 
 export const TEZGAH_TETKIK_DOMAIN_CLAIMED_MESSAGE =
   "Bu alan adı için ücretsiz analiz hakkı daha önce kullanıldı (alan adı başına 1 kez). Yeni analiz için hesabınla tekil üretim kredisiyle devam edebilirsin.";
 
 /** `/tetkik` kamu hattı kredi kullanmaz; hak bittiyse analiz Tezgâh’ta tekil krediyle sürer. */
 export const TEZGAH_TETKIK_PUBLIC_CREDIT_MESSAGE =
-  "Ücretsiz web site analizi hakkın bitti. Tekil üretim kredisiyle analize Tezgâh’ta devam edebilirsin.";
+  "Ücretsiz Web Site Analizi hakkın bitti. Tekil üretim kredisiyle analize Tezgâh’ta devam edebilirsin.";
 
 /**
  * Şablon araçları (Web Site Oluşturucu `dukkan`, Mobil Vitrin `mobil`) ticari kuralı:

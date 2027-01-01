@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { academyQrSvg } from "@/lib/academy/qr-matrix";
+import { safeGeneratedInlineSvg } from "@/lib/ui/inline-svg";
 
 /**
  * Anında taranabilir QR + tek tıkla bağlantı kopyalama.
@@ -26,7 +27,7 @@ export function ShareLinkQr({
       setQr("");
       return;
     }
-    setQr(academyQrSvg(trimmed, { cell: 3, margin: 1, dark: "#0f172a", light: "#ffffff" }));
+    setQr(safeGeneratedInlineSvg(academyQrSvg(trimmed, { cell: 3, margin: 1, dark: "#0f172a", light: "#ffffff" })) ?? "");
   }, [url]);
 
   async function copyLink() {

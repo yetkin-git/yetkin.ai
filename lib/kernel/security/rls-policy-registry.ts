@@ -73,6 +73,7 @@ export const RLS_FORCE_TABLES = [
   "commerce_trial_consumptions",
   "commerce_unit_economics",
   "commerce_variants",
+  "conversion_daily_counters",
   "escrow_holds",
   "freelancer_bids",
   "freelancer_contract_messages",

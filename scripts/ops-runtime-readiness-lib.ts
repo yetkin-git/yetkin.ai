@@ -89,7 +89,7 @@ export type HealthSimulation = {
   checks: HealthSimChecks;
   inngestServeFailClosed: boolean;
   inngestServeMode: ReturnType<typeof resolveInngestServeMode>;
-  /** DB ping yok: HTTP 200 iddia edilmez. Inngest sicili health JSON `checks.inngest` ile aynıdır. */
+  /** DB ping yok: HTTP 200 iddia edilmez. Inngest sicili admin health `checks.inngest` ile aynı anlamdadır; kamu yanıtı bu alanı basmaz. */
   note: string;
 };
 
@@ -269,7 +269,7 @@ export function simulateHealthEnv(env: Record<string, string | undefined>): Heal
     },
     inngestServeFailClosed: resolveInngestServeMode(env) === "fail-closed",
     inngestServeMode: resolveInngestServeMode(env),
-    note: "Canlı SELECT 1 yok. checks.payments bilgi alanıdır (unconfigured ≠ HTTP 503). HTTP 200 readiness DB ping + Auth + Inngest sicili ister; liveness /api/health/live.",
+    note: "Canlı SELECT 1 yok. Bu tablo operatör env simülasyonudur; kamu /api/health bileşen envanteri basmaz, yalnız status döner. Liveness /api/health/live.",
   };
 }
 
@@ -529,7 +529,7 @@ export function formatPaytrLines(paytr: PaytrOps): string[] {
 
 export function formatHealthSimLines(sim: HealthSimulation): string[] {
   return [
-    `GET /api/health simülasyon (ping=${sim.ping}):`,
+    `OPS-3 readiness env simülasyonu (ping=${sim.ping}; kamu /api/health bileşen basmaz):`,
     `  checks.db=${sim.checks.db}`,
     `  checks.supabaseAuth=${sim.checks.supabaseAuth}`,
     `  checks.inngest=${sim.checks.inngest}`,

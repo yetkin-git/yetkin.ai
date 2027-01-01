@@ -15,6 +15,7 @@ import { tezgahSystemPrompt, tezgahUserPrompt } from "@/lib/tezgah/prompts";
 import { recordSignedTezgahOutputWithMeta } from "@/lib/tezgah/record-output";
 import { tezgahRequestHash } from "@/lib/tezgah/paid-lane";
 import { consumeTezgahQuota, peekTezgahQuota, refundTezgahQuota, settleTezgahSlot } from "@/lib/tezgah/quota";
+import { recordAnonymousConversionEvent } from "@/lib/kernel/sem/conversion-counter";
 import {
   tezgahGenerateRequestSchema,
   type TezgahGenerateRequest,
@@ -217,6 +218,10 @@ export async function generateTezgahOutput(
     outputContent: delivered,
   });
   const outputId = recorded.id;
+
+  if (recorded.firstForUser) {
+    await recordAnonymousConversionEvent({ eventName: "tezgah_first_output", surface: "tezgah" });
+  }
 
   return {
     ok: true,

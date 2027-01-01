@@ -16,6 +16,7 @@ import { notifyTezgahLicenseHook } from "@/lib/kernel/payments/tezgah-license-ho
 import { notifyGuestClaimHook } from "@/lib/kernel/payments/guest-claim-hook";
 import { notifyJuniorLicenseHook } from "@/lib/kernel/payments/junior-license-hook";
 import { logEvent } from "@/lib/kernel/observability/log";
+import { recordAnonymousConversionEvent } from "@/lib/kernel/sem/conversion-counter";
 
 export type PaytrWebhookSettlePorts = ClearPaymentOrderPorts & {
   anomalies: PaymentAnomalyStore;
@@ -140,6 +141,9 @@ export async function settlePaytrWebhookSuccess(
   const cleared = await clearSuccessfulPaymentOrder(ports, input.merchantOid, now, {
     expectedAmountMinor: input.amountMinor,
   });
+  if (cleared.becameCleared) {
+    await recordAnonymousConversionEvent({ eventName: "purchase", surface: "checkout" });
+  }
   await notifyAcademyLicenseHook(cleared.order);
   await notifyJuniorLicenseHook(cleared.order);
   await notifyCommerceLicenseHook(cleared.order);

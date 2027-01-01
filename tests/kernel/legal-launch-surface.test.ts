@@ -5,6 +5,7 @@ import {
   LEGAL_ACTIVITY_SCOPE_BODY,
   LEGAL_CHECKOUT_CONSENT_COPY,
   LEGAL_CLOUDFLARE_ANALYTICS_NOTE,
+  LEGAL_COOKIE_TABLE,
   LEGAL_ENTITY,
   LEGAL_ENTITY_COLOPHON,
   LEGAL_ENTITY_IDS,
@@ -289,7 +290,7 @@ describe("lansman hukuk yüzeyi (O13)", () => {
     // Faaliyet konusu şeffaflığı — unvan/faaliyet hizası tek kaynaktan beslenir.
     expect(LEGAL_ACTIVITY_SCOPE_BODY).toContain(LEGAL_ENTITY.tradeName);
     expect(LEGAL_ACTIVITY_SCOPE_BODY).toContain("AI tabanlı iş ve operasyon işletim platformudur");
-    expect(LEGAL_ACTIVITY_SCOPE_BODY).toContain("E-Ticaret OS, YetkinHibe OS, Tezgâh, YetkinCV");
+    expect(LEGAL_ACTIVITY_SCOPE_BODY).toContain("Yetkin Commerce (E-Ticaret İşletme Lisansı), YetkinHibe, Tezgâh, YetkinCV");
     expect(LEGAL_ACTIVITY_SCOPE_BODY).not.toContain("dijital eğitim ve yetkinlik platformudur");
     expect(LEGAL_ACTIVITY_SCOPE_BODY).not.toContain("B2C");
     expect(LEGAL_ACTIVITY_SCOPE_BODY).not.toContain("freelancer");
@@ -315,6 +316,22 @@ describe("lansman hukuk yüzeyi (O13)", () => {
         ?.articles.flatMap((article) => article.paragraphs)
         .join("\n") ?? "";
     expect(cookiesBody).toContain(LEGAL_CLOUDFLARE_ANALYTICS_NOTE);
+    expect(LEGAL_COOKIE_TABLE.columns).toEqual(["Ad", "Sağlayıcı", "Amaç", "Süre", "Tür"]);
+    const cookieNames = LEGAL_COOKIE_TABLE.rows.map((row) => row[0]);
+    expect(cookieNames).toEqual([
+      "sb-<proje-ref>-auth-token (ve .0, .1 parçaları)",
+      "sb-<proje-ref>-auth-token-code-verifier",
+      "yetkin_cookie_consent",
+      "yetkin_yuzey",
+      "guest_question_count",
+      "guest_device_id",
+      "_ga",
+      "_ga_<ölçüm-kimliği>",
+    ]);
+    for (const row of LEGAL_COOKIE_TABLE.rows) {
+      expect(row).toHaveLength(5);
+      expect(["Zorunlu", "Analitik"]).toContain(row[4]);
+    }
     const commerceBody = ["iade", "mesafeli-satis", "kullanim"]
       .map(
         (slug) =>
@@ -584,12 +601,12 @@ describe("lansman hukuk yüzeyi (O13)", () => {
       expect(url.startsWith("/")).toBe(false);
     }
     expect(robots().sitemap).toBe("https://yetkin.ai/sitemap.xml");
-    expect(robots().rules).toMatchObject({
+    const rules = robots().rules;
+    const rule = Array.isArray(rules) ? rules[0] : rules;
+    expect(rule).toMatchObject({
       allow: expect.arrayContaining(["/career", "/vize", "/legal", "/fiyatlandirma"]),
       disallow: expect.arrayContaining(["/login", "/api/"]),
     });
-    const rules = robots().rules;
-    const rule = Array.isArray(rules) ? rules[0] : rules;
     expect(rule?.disallow ?? []).not.toContain("/freelancer");
     expect(rule?.disallow ?? []).not.toContain("/dashboard");
     expect(rule?.disallow ?? []).not.toContain("/kariyer");

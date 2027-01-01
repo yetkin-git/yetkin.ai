@@ -41,6 +41,7 @@ import {
   withPgLibpqSslCompat,
 } from "./ops-migrate-lib";
 import { flattenRailV1Record } from "./rail-v1-ops-json";
+import { assertLoopPaymentsRegistry } from "./ops-loop-health";
 
 const ROOT = process.cwd();
 dotenv.config({ path: resolve(ROOT, ".env.local") });
@@ -89,17 +90,12 @@ async function waitForHealth(base: string, timeoutMs = 90_000): Promise<void> {
       const response = await fetch(`${base}/api/health`);
       const body = flattenRailV1Record((await response.json()) as Record<string, unknown>) as {
         ok?: boolean;
-        checks?: { db?: string; payments?: string; inngest?: string };
+        status?: string;
       };
-      last = `HTTP ${response.status} db=${body.checks?.db ?? "?"} payments=${body.checks?.payments ?? "?"} inngest=${body.checks?.inngest ?? "?"}`;
-      if (response.status === 200 && body.ok === true && body.checks?.db === "ok") {
-        if (body.checks.payments !== "configured") {
-          fail(`checks.payments=${body.checks.payments ?? "yok"} — anahtar fail-closed; sahte CREDIT yok.`);
-        }
-        console.log(`→ health ${last}`);
-        if (body.checks.inngest !== "configured") {
-          console.log("→ checks.inngest unconfigured — Cloud cron yok; nakit HTTP webhook ile yürür");
-        }
+      last = `HTTP ${response.status} status=${body.status ?? "?"}`;
+      if (response.status === 200 && body.ok === true && body.status === "ok") {
+        console.log(`→ health ${last} (bileşen ayrıntısı kamu yüzeyinde yok)`);
+        await assertLoopPaymentsRegistry(base, fail);
         return;
       }
     } catch (error) {

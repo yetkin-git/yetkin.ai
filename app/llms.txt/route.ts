@@ -9,8 +9,8 @@ import { CANONICAL_SITE_ORIGIN, PAGE_SEO } from "@/lib/copy/seo";
  *
  * 2026'da AI tarayıcıları (GPTBot, ClaudeBot, PerplexityBot, Google-Extended)
  * için `llms.txt` fiilî standarttır: site hakkında **yapılandırılmış, alıntılanabilir**
- * bir özet. Uygulamanın `robots.ts` kuralı bu botlara özel `Disallow` yazmaz;
- * canlı `/robots.txt` üzerinde Cloudflare yönetilen blok etkindir ve
+ * bir özet. Uygulamanın `robots.ts` kuralı genel arama için tek wildcard taşır;
+ * AI-training crawler gruplarına `Disallow` yazar ve
  * `search=yes, ai-train=no, use=reference` yönünde seçici arama/atıf politikası hedeflenir.
  *
  * Kurallar:
@@ -63,9 +63,9 @@ export async function GET() {
     "## Ne yapar",
     "",
     `- **Tezgâh**: ${FREE_QUOTA_PUBLIC_LINE}.`,
-    "  Teklif, ürün kartı, hibe proje dosyası, site analizi, reklam paketi, pazaryeri listesi.",
+    "  Teklif, ürün kartı, hibe proje dosyası, Web Site Analizi, reklam paketi, pazaryeri listesi.",
     `- **Tezgâh Pro**: 30 günlük erişim paketi · ${TEZGAH_PRO_MONTHLY_CREDITS} kredi (otomatik yenileme yok). Ücretsiz ay içi kullanım bu paketten düşülmez.`,
-    "- **E-Ticaret İşletme**: Trendyol, Hepsiburada, Amazon TR ve N11 tek panelde; stok, sipariş, müşteri sorusu.",
+    "- **Yetkin Commerce**: Trendyol, Hepsiburada, Amazon TR ve N11 tek panelde; stok, sipariş, müşteri sorusu.",
     "- **YetkinHibe**: firma uygunluk analizi ve kurum proje dosyası.",
     "- **YetkinCV**: uygulamalı vaka testi, puan, SWOT ve 30/60/90 planı ücretsizdir. Kamuya açık kariyer kartı ve uzman dizini görünürlüğü tek seferlik ücretlidir. Puanı uygulamalı test belirler.",
     "- **Kurumsal İK**: ilan, ağırlıklı yetkinlik testi ve kısa liste.",
@@ -100,7 +100,7 @@ export async function GET() {
     `- YetkinCV: ${CANONICAL_SITE_ORIGIN}${PAGE_SEO.career.path}`,
     `- Kurumsal: ${CANONICAL_SITE_ORIGIN}${PAGE_SEO.kurumsal.path}`,
     `- Sözlük: ${CANONICAL_SITE_ORIGIN}${PAGE_SEO.sozluk.path}`,
-    `- Web site analizi: ${CANONICAL_SITE_ORIGIN}${PAGE_SEO.tetkik.path}`,
+    `- Web Site Analizi: ${CANONICAL_SITE_ORIGIN}${PAGE_SEO.tetkik.path}`,
     "",
     "## İlkeler",
     "",

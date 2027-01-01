@@ -10,7 +10,7 @@ import { guardTezgahGenerateRate } from "@/lib/tezgah/generate-guard";
 import { tezgahGenerateRequestSchema } from "@/lib/tezgah/schema";
 
 /**
- * AI Tezgâh üretimi. Kenar `public`; günlük/aylık hak handler'dadır.
+ * Tezgâh üretimi. Kenar `public`; günlük/aylık hak handler'dadır.
  * Yol `/generate` ile bittiği için kenar ayrıca `llmIp` patlama kalkanını uygular.
  * S-01: kenar IP tavanına ek olarak **aktör başına** `tezgahGenerateUser` tavanı vardır
  * (30/10dk). Cüzdan yazılmaz. Token maliyeti AiTokenUsage defterine düşer (`recordUsage: true`).

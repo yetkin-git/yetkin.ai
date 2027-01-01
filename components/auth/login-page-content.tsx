@@ -52,13 +52,13 @@ export function LoginPageContent({
             <LinkButton
               href="/register"
               variant="secondary"
-              size="md"
+              size="lg"
               className="w-full"
               suppressHydrationWarning={true}
             >
               {copy.registerCta}
             </LinkButton>
-            <LinkButton href="/" variant="outline" size="md" className="w-full" suppressHydrationWarning={true}>
+            <LinkButton href="/" variant="outline" size="lg" className="w-full" suppressHydrationWarning={true}>
               {copy.homeCta}
             </LinkButton>
           </div>

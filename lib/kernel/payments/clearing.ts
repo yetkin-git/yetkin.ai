@@ -91,6 +91,8 @@ export type ClearPaymentOrderResult = {
    * yazılacak. Bu bayrak `true` iken çağıran "para cüzdana düştü" demez.
    */
   awaitingClaim: boolean;
+  /** Bu çağrı durumu ilk kez CLEARED'a taşıdıysa true; replay/CLEARED kısa devrede false. */
+  becameCleared: boolean;
 };
 
 export type ClearSuccessfulPaymentOrderOptions = {
@@ -140,7 +142,7 @@ export async function clearSuccessfulPaymentOrder(
       throw new Error("Ödeme emri bulunamadı.");
     }
     if (order.status === "CLEARED") {
-      return { order, applied: false, awaitingClaim: order.userId === null };
+      return { order, applied: false, awaitingClaim: order.userId === null, becameCleared: false };
     }
     if (options.expectedAmountMinor != null) {
       assertPaymentOrderAmountMatches(order.amountMinor, options.expectedAmountMinor);
@@ -150,7 +152,7 @@ export async function clearSuccessfulPaymentOrder(
       // Misafir: defter sahipsiz satır yazmaz. Yalnız durum kapanır.
       const guestPaid = order.status === "PAID" ? order : await tx.orders.markPaid(order.id, now);
       const guestCleared = await tx.orders.markCleared(guestPaid.id, now);
-      return { order: guestCleared, applied: false, awaitingClaim: true };
+      return { order: guestCleared, applied: false, awaitingClaim: true, becameCleared: true };
     }
 
     const amountMinor = toPositiveAmountMinor(order.amountMinor);
@@ -207,7 +209,7 @@ export async function clearSuccessfulPaymentOrder(
         applied: true,
       });
     }
-    return { order: cleared, applied: true, awaitingClaim: false };
+    return { order: cleared, applied: true, awaitingClaim: false, becameCleared: true };
   });
 }
 

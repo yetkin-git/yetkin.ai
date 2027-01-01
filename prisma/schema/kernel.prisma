@@ -499,3 +499,17 @@ model FunnelDailyCounter {
   @@id([day, step])
   @@map("funnel_daily_counters")
 }
+
+/// COM-05 — rızadan bağımsız anonim dönüşüm sayacı.
+/// Satır = UTC gün × sabit olay × sabit yüzey/plan boyutu. Kişisel veri yok;
+/// boş string boyut yok demektir. Hit başına satır açılmaz, count artar.
+model ConversionDailyCounter {
+  dayUtc   DateTime @db.Date @map("day_utc")
+  eventName String   @map("event_name")
+  surface  String   @default("")
+  planSlug String   @default("") @map("plan_slug")
+  count    Int      @default(0)
+
+  @@id([dayUtc, eventName, surface, planSlug])
+  @@map("conversion_daily_counters")
+}

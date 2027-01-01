@@ -162,6 +162,8 @@ export const RAIL_CONTEXT_PRISMA_MODELS: Readonly<Record<string, RailBoundedCont
   yetkinCvSeal: "proof",
   /** `/vize` kart sayacı. Kişisel satır yok; kanıt çıkışının hacmidir. */
   funnelDailyCounter: "proof",
+  /** COM-05 anonim dönüşüm sayacı. Kimliksiz günlük toplam; iş kabulü kanıtı değildir. */
+  conversionDailyCounter: "proof",
   freelancerJob: "marketplace",
   freelancerBid: "marketplace",
   freelancerContract: "marketplace",

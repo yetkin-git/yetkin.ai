@@ -284,7 +284,7 @@ async function loadPublicPricingVitrineUncached(): Promise<PublicPricingVitrine>
       facts: [
         "Önce Tezgâh’ta site taslağını üretirsin; yayın paketi bu taslağa bağlanır.",
         "yetkin.ai/v/adres canlı yayını bu pakettedir; ZIP indirme ayrı üründür.",
-        "Web Site Analizi (tetkik) bu paketten hak almaz.",
+        "Web Site Analizi bu paketten hak almaz.",
         entry
           ? `Tek seferlik ${HOSTED_SITE_PERIOD_DAYS} günlük yayın.`
           : "Liste açılınca tutar burada görünür.",
@@ -399,7 +399,7 @@ async function loadPublicPricingVitrineUncached(): Promise<PublicPricingVitrine>
           `30 günlük pencerede ${TEZGAH_PRO_MONTHLY_CREDITS} üretim hakkı`,
           "Ücretsiz ay içi kullanım bu paketten düşülmez",
           "Standart ve Kurumsal web siteleri bu paketle (veya tekil üretim kredisiyle) üretilir ve ZIP olarak indirilir",
-          "Web Site Analizi (tetkik): hesap ve alan adı başına 1 ücretsiz analiz; Pro ek hak açmaz, devamı üretim kredisiyledir",
+          "Web Site Analizi: hesap ve alan adı başına 1 ücretsiz analiz; Pro ek hak açmaz, devamı üretim kredisiyledir",
           "Canlı site yayını (yetkin.ai/v/adres, özel alan) bu pakette yoktur — Sitelerim'den ayrı yayın paketi gerekir",
           "Word ve PDF indirmeleri hesap açmadan da açıktır; site ve mobil vitrin HTML/ZIP indirmesi üretim hakkı veya kredi harcar",
           "Tek seferlik ödeme · 30 gün · aylık otomatik yenileme yok",
@@ -504,7 +504,7 @@ async function loadPublicPricingVitrineUncached(): Promise<PublicPricingVitrine>
       ...catalogItem({
         id: "commerce:monthly",
         code: "COMMERCE",
-        title: "E-Ticaret İşletme Lisansı",
+        title: "Yetkin Commerce",
         // Y-01: yalnız bugün canlı kanallar yazılır (Trendyol, Hepsiburada, Amazon TR, N11).
         summary: "Trendyol, Hepsiburada, Amazon TR ve N11 çift yönlü stok ve sipariş yönetimi.",
         lines: [

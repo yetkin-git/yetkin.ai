@@ -12,6 +12,9 @@ describe("health ve gözlem yüzeyi", () => {
   it("health rotası phase: 11 taşımaz; Prisma ping ve 503 basar", () => {
     const route = readSrc("app/api/(kernel)/health/route.ts");
     const probe = readSrc("lib/kernel/health/probe.ts");
+    const runtimeProbe = readSrc("lib/kernel/health/runtime-probe.ts");
+    const live = readSrc("app/api/(kernel)/health/live/route.ts");
+    const admin = readSrc("app/api/(kernel)/admin/health/route.ts");
     expect(route).not.toContain('phase: "11"');
     expect(route).not.toContain("phase");
     expect(probe).not.toContain('phase: "11"');
@@ -23,12 +26,18 @@ describe("health ve gözlem yüzeyi", () => {
     expect(probe).toContain("unconfigured");
     expect(probe).toContain("INNGEST_EVENT_KEY");
     expect(probe).toContain("PAYTR_MERCHANT_SALT");
-    expect(route).toContain("pingPrisma");
-    expect(route).toContain("pingRuntimePool");
-    expect(route).toContain("ensurePrismaQueryEngine");
-    expect(route).toContain("refreshPrismaConnection");
+    expect(runtimeProbe).toContain("pingPrisma");
+    expect(runtimeProbe).toContain("pingRuntimePool");
+    expect(runtimeProbe).toContain("ensurePrismaQueryEngine");
+    expect(runtimeProbe).toContain("refreshPrismaConnection");
     expect(route).toContain("resolveRequestId");
-    expect(readSrc("app/api/(kernel)/health/live/route.ts")).toContain("probeLiveness");
+    expect(route).toContain('buildV1OkBody({ status: "ok" }, requestId)');
+    expect(route).not.toContain("const data =");
+    expect(live).toContain("probeLiveness");
+    expect(live).toContain('buildV1OkBody({ status: "ok" }, requestId)');
+    expect(live).not.toContain("checks: result.body.checks");
+    expect(admin).toContain("requireSuperAdmin");
+    expect(admin).toContain("checks: result.body.checks");
     expect(readSrc("lib/kernel/health/probe.ts")).toContain("HEALTH_PROBE_LIVE");
     expect(readSrc("lib/kernel/health/probe.ts")).toContain("areReadinessDependenciesReady");
   });

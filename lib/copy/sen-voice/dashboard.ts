@@ -64,7 +64,7 @@ export const DASHBOARD_SEN = {
       },
       {
         title: "Tezgâh",
-        body: "Ürün açıklaması, site analizi ve satış metni araçlarını açık kotayla denersin.",
+        body: "Ürün açıklaması, Web Site Analizi ve satış metni araçlarını açık kotayla denersin.",
         href: "/tezgah",
         cta: "Tezgâhı aç",
       },

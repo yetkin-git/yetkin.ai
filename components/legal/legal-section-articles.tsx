@@ -74,6 +74,35 @@ export function LegalSectionArticles({
               {paragraph}
             </p>
           ))}
+          {article.table ? (
+            <div className="overflow-x-auto rounded-xl border border-slate-200" data-legal-cookie-table="">
+              <table className="w-full min-w-[44rem] border-collapse text-left text-sm leading-6 text-slate-700">
+                <caption className="border-b border-slate-200 bg-slate-50 px-3 py-2 text-left text-xs font-medium text-slate-600">
+                  {article.table.caption}
+                </caption>
+                <thead>
+                  <tr className="border-b border-slate-200 bg-white">
+                    {article.table.columns.map((column) => (
+                      <th key={column} scope="col" className="px-3 py-2 font-semibold text-zinc-800">
+                        {column}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {article.table.rows.map((row, rowIndex) => (
+                    <tr key={`${article.id}-row-${rowIndex}`} className="border-b border-slate-100 last:border-b-0">
+                      {row.map((cell, cellIndex) => (
+                        <td key={`${article.id}-cell-${rowIndex}-${cellIndex}`} className="px-3 py-2 align-top">
+                          {cell}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
         </section>
       ))}
     </div>

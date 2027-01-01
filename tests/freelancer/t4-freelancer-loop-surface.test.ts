@@ -37,7 +37,12 @@ describe("T4 freelancer canlı emanet/hakediş yüzeyi", () => {
     expect(script).toContain("sealUstaFourRing");
     expect(script).toContain("escrow-hold");
     expect(script).toContain("PENDING sızıntısı");
-    expect(script).toContain("checks.payments");
+    expect(script).toContain("bileşen ayrıntısı kamu yüzeyinde yok");
+    expect(script).toContain("assertLoopPaymentsRegistry");
+    const helper = readSrc("scripts/ops-loop-health.ts");
+    expect(helper).toContain("/api/admin/health");
+    expect(helper).toContain("E2E_SUPER_ADMIN_EMAIL");
+    expect(helper).toContain("PAYTR_MERCHANT_ID, PAYTR_MERCHANT_KEY ve PAYTR_MERCHANT_SALT");
     expect(script).not.toMatch(/confirmed_at = COALESCE\(confirmed_at, NOW\(\)\)/);
     expect(script).not.toMatch(/FROM public\.users WHERE id = \$1::uuid/);
     expect(script).not.toContain("auth.signUp");

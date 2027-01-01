@@ -17,9 +17,10 @@ import { notifyTezgahLicenseHook } from "@/lib/kernel/payments/tezgah-license-ho
 import { notifyGuestClaimHook } from "@/lib/kernel/payments/guest-claim-hook";
 import { notifyJuniorLicenseHook } from "@/lib/kernel/payments/junior-license-hook";
 import { logEvent } from "@/lib/kernel/observability/log";
+import { recordAnonymousConversionEvent } from "@/lib/kernel/sem/conversion-counter";
+import { PAYTR_PENDING_TIMEOUT_MS } from "@/lib/kernel/payments/paytr/pending-window";
 
-/** iframe `timeout_limit` 30 dk; webhook gecikmesi için 2 saat PENDING tavanı. */
-export const PAYTR_PENDING_TIMEOUT_MS = 2 * 60 * 60 * 1000;
+export { PAYTR_PENDING_TIMEOUT_MS } from "@/lib/kernel/payments/paytr/pending-window";
 
 export type PaytrReconcileResult = {
   action: "cleared" | "failed" | "skipped";
@@ -175,6 +176,9 @@ export async function reconcilePaytrPaymentOrder(
     const result = await clearSuccessfulPaymentOrder(ports, merchantOid, now, {
       expectedAmountMinor: psp.amountMinor,
     });
+    if (result.becameCleared) {
+      await recordAnonymousConversionEvent({ eventName: "purchase", surface: "checkout" });
+    }
     await notifyAcademyLicenseHook(result.order);
     await notifyJuniorLicenseHook(result.order);
     await notifyCommerceLicenseHook(result.order);

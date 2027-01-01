@@ -94,9 +94,9 @@ describe("teknik çizim", () => {
     expect(pack?.svg).toContain("120 mm");
     expect(pack?.svg).toContain("80 mm");
     expect(pack?.svg).toContain("40 mm");
-    expect(pack?.svg).toContain("Ön Görünüş");
-    expect(pack?.svg).toContain("Yan Görünüş");
-    expect(pack?.svg).toContain("Üst Görünüş");
+    expect(pack?.svg).toContain("Ön — Genişlik × Yükseklik");
+    expect(pack?.svg).toContain("Yan — Derinlik × Yükseklik");
+    expect(pack?.svg).toContain("Üst — Genişlik × Derinlik");
     expect(pack?.svg).toContain("Montaj / İşlem Adımları");
     expect(pack?.svg).toContain("1. Ayağı yuvaya oturt");
     expect(pack?.svg).toContain("&lt;script&gt;");

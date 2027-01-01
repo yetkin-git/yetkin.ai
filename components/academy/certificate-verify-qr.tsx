@@ -1,12 +1,13 @@
 import { academyQrSvg } from "@/lib/academy/qr-matrix";
 import { academyVerifyUrl } from "@/lib/academy/lesson-note-paths";
 import { ACADEMY_SEN } from "@/lib/copy/sen-voice/academy";
+import { safeGeneratedInlineSvg } from "@/lib/ui/inline-svg";
 
 /** Kamu doğrulama QR — kullanıcı girdisi değil; hash'ten üretilir. */
 export function CertificateVerifyQr({ hash }: { hash: string }) {
   const copy = ACADEMY_SEN.verify;
   const url = academyVerifyUrl(hash, process.env.NEXT_PUBLIC_APP_URL);
-  const qr = academyQrSvg(url, { cell: 3, margin: 1, dark: "#0f172a", light: "#ffffff" });
+  const qr = safeGeneratedInlineSvg(academyQrSvg(url, { cell: 3, margin: 1, dark: "#0f172a", light: "#ffffff" }));
   if (!qr) {
     return null;
   }

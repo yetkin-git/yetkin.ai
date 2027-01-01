@@ -197,7 +197,7 @@ const COMPARE_ROWS: readonly CompareRow[] = [
   },
   {
     id: "tetkik",
-    label: "Web Site Analizi (tetkik)",
+    label: "Web Site Analizi",
     values: [
       "Hesap ve alan adı başına 1 ücretsiz",
       "Ek hak yok — devamı krediyle",
@@ -412,7 +412,7 @@ function PlanCard({ item, cta }: { item: PublicVitrineItem; cta: string }) {
         <div className="mt-3 grid gap-2">
           <LinkButton
             href={href}
-            size="md"
+            size="lg"
             variant={planned ? "outline" : "primary"}
             data-pricing-cta={item.id}
             data-pricing-intent={planned ? "try_free_while_planned" : pricingCtaIntent(item.id)}
@@ -486,7 +486,7 @@ function VitrineCard({ item, cta }: { item: PublicVitrineItem; cta: string }) {
         <div className="mt-5 grid gap-2">
           <LinkButton
             href={href}
-            size="md"
+            size="lg"
             variant={planned ? "outline" : "primary"}
             data-pricing-cta={item.id}
             data-pricing-intent={planned ? "try_free_while_planned" : pricingCtaIntent(item.id)}
@@ -598,7 +598,7 @@ function CreditPackBlock({ item, cta }: { item: PublicVitrineItem; cta: string }
         <div className="grid gap-2">
           <LinkButton
             href={href}
-            size="md"
+            size="lg"
             variant={planned ? "outline" : "primary"}
             data-pricing-cta={item.id}
             data-pricing-intent={planned ? "try_free_while_planned" : pricingCtaIntent(item.id)}
@@ -804,13 +804,13 @@ export default async function PricingPage({
           {TRIAL_CARD_MICRO}
         </p>
         <p className="mt-3 max-w-2xl text-base leading-7 text-[var(--muted)]">
-          Yetkin Commerce aylık e-ticaret lisansları ana üründür. AI Tezgâh tarafında ücretsiz kota,
+          Yetkin Commerce aylık e-ticaret lisansları ana üründür. Tezgâh tarafında ücretsiz kota,
           30 günlük Pro ve tek seferlik üretim kredisi vardır. Hibe ön taraması ve YetkinCV sınavı
           ücretsizdir; site yayınlama lisansları Ek Hizmetler şeridinde, diğer tek seferlik paketler
           ayrı bölümde listelenir.
         </p>
         <p className="mt-4 text-sm font-medium">
-          <Link href="/" className="inline-flex min-h-6 items-center text-[var(--safir-deep)] hover:underline">
+          <Link href="/" className="inline-flex min-h-11 items-center text-[var(--safir-deep)] hover:underline">
             Ana sayfa
           </Link>
         </p>
@@ -899,7 +899,7 @@ export default async function PricingPage({
         </section>
 
         <div id="pricing-tezgah" className="mt-10 scroll-mt-24" data-pricing-group="tezgah">
-          <h3 className="text-base font-semibold tracking-tight">AI Tezgâh — üretim araçları</h3>
+          <h3 className="text-base font-semibold tracking-tight">Tezgâh — üretim araçları</h3>
           <p className="mt-1 text-sm text-[var(--muted)]">
             Ücretsiz kota, 30 günlük tek seferlik Pro (abonelik yok) ve tek seferlik üretim kredisi.
           </p>
@@ -996,7 +996,7 @@ export default async function PricingPage({
           <table className="w-full min-w-[46rem] border-collapse text-left text-sm">
             <caption className="sr-only">
               Yetkin paketlerinin özellik karşılaştırması: üretim hakkı, DOCX/ZIP indirme,
-              pazaryeri entegrasyonu, hibe dosyası, YetkinCV pasaportu, web site analizi,
+              pazaryeri entegrasyonu, hibe dosyası, YetkinCV pasaportu, Web Site Analizi,
               canlı site yayını ve öncelikli destek.
             </caption>
             <thead>

@@ -181,7 +181,7 @@ export function LoginForm({ nextPath }: { nextPath?: string }) {
         </Button>
       ) : null}
       {!jsReady ? <div className="mt-2 shrink-0"><JsRequiredFormNotice /></div> : null}
-      <Button type="submit" className="mt-2 w-full shrink-0" disabled={!jsReady || pending || resendPending} suppressHydrationWarning={true}>
+      <Button type="submit" size="lg" className="mt-2 w-full shrink-0" disabled={!jsReady || pending || resendPending} suppressHydrationWarning={true}>
         {pending ? copy.pending : copy.submit}
       </Button>
     </form>

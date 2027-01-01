@@ -95,6 +95,8 @@ describe("HTTP hız tavanı", () => {
       HTTP_RATE_LIMITS.financialMutationIp.keyPrefix,
     );
     expect(matchEdgeRateLimit("/api/studio/generate", "GET")).toBeNull();
+    expect(matchEdgeRateLimit("/api/metrics/event", "POST")).toBeNull();
+    expect(HTTP_RATE_LIMITS.metricsEventIpHash.keyPrefix).toBe("metrics-event-ip-hash");
     expect(matchEdgeRateLimit("/api/admin/funnel", "GET")?.keyPrefix).toBe(
       HTTP_RATE_LIMITS.adminIp.keyPrefix,
     );

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { Route } from "next";
+import { ProductProofFigure } from "@/components/public/product-proof";
 import { cn } from "@/components/ui/cn";
+import { productProofById } from "@/lib/copy/product-proof";
 import { workflowModule } from "@/lib/rehber/workflows";
 
 const COMMERCE_WORKFLOW = workflowModule("ecommerce");
@@ -37,7 +39,7 @@ export function CommercePanelPreviewStrip({ compact = false }: { compact?: boole
         </div>
         <Link
           href={"/rehber?modul=ecommerce" as Route}
-          className="text-sm font-semibold text-[var(--safir-deep)] underline-offset-4 hover:underline"
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--safir-deep)] underline-offset-4 hover:underline"
         >
           Akışı rehberde incele
         </Link>
@@ -60,6 +62,11 @@ export function CommercePanelPreviewStrip({ compact = false }: { compact?: boole
           </li>
         ))}
       </ol>
+      {compact ? null : (
+        <div className="mt-5 max-w-3xl" data-commerce-panel-proof="">
+          <ProductProofFigure item={productProofById("commerce")} />
+        </div>
+      )}
     </section>
   );
 }

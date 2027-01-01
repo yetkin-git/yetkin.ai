@@ -81,7 +81,7 @@ function tetkikContentNextStep(id: string, subject: string): ContentNextStep {
     href: "/tetkik",
     title: "Açık sayfanın durumunu ölç",
     body: `${subject} için ilk bulguyu ücretsiz analizle gör. Üretim adımını sonra Tezgâh’ta açarsın.`,
-    cta: "Site analizini ücretsiz dene",
+    cta: "Web Site Analizi’ni ücretsiz dene",
   };
 }
 

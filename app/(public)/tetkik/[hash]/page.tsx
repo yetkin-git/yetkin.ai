@@ -34,8 +34,8 @@ export async function generateMetadata({
   const report = id ? await loadPublicTetkikReport(id) : null;
   const path = id ? publicTetkikPath(id) : "/tetkik";
   return pageMetadata({
-    title: report ? `${report.score}/100 web site analizi` : "Web Site Analizi raporu",
-    description: report?.disclaimer ?? "Paylaşılabilir web site analizi. Skor kodda hesaplanır.",
+    title: report ? `${report.score}/100 Web Site Analizi` : "Web Site Analizi raporu",
+    description: report?.disclaimer ?? "Paylaşılabilir Web Site Analizi. Skor kodda hesaplanır.",
     path,
     robots: { index: false, follow: true },
   });

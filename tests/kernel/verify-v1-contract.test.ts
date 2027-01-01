@@ -156,18 +156,7 @@ describe("/api/v1 sözleşme mührü", () => {
     expect(isRailV1Envelope(mixed)).toBe(false);
     expect(railV1OkEnvelopeSchema.safeParse(mixed).success).toBe(false);
 
-    const healthOk = {
-      service: "yetkin-rail",
-      probe: "readiness",
-      status: "ok",
-      checks: {
-        db: "ok",
-        supabaseAuth: "configured",
-        inngest: "configured",
-        payments: "configured",
-        examSitting: "unconfigured",
-      },
-    } as const;
+    const healthOk = { status: "ok" } as const;
     const fromJson = jsonOk(healthOk, 200, REQUEST_ID, v1Request("/api/v1/health"));
     const enveloped = await fromJson.json();
     expect(parseRailV1Envelope(enveloped)).toMatchObject({

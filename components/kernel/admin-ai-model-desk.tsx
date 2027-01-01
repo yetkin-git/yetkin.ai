@@ -247,7 +247,7 @@ export function AdminAiModelDesk() {
       }
     >
       <p className="text-sm text-[var(--muted)]">
-        Metin yuvaları teklif, reklam, form koçu, asistan ve web site analizini çağrı anında bağlar.
+        Metin yuvaları teklif, reklam, form koçu, asistan ve Web Site Analizi çıktısını çağrı anında bağlar.
         Görsel ve ses yuvaları bu satıra yazılır. Akademi fırın mühürleri (görsel ve ses fabrikası) bu
         masadan okunmaz.
       </p>

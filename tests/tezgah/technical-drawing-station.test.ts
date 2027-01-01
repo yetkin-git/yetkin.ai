@@ -44,11 +44,17 @@ describe("Masa 7 — technical-drawing istasyonu (62 → 89+)", () => {
     expect(pack.svg).toContain('data-view="side"');
     expect(pack.svg).toContain('data-view="top"');
     expect(pack.svg).toContain('data-depth-mm="400"');
-    expect(pack.svg).toContain("Ön Görünüş");
-    expect(pack.svg).toContain("Yan Görünüş");
-    expect(pack.svg).toContain("Üst Görünüş");
+    expect(pack.svg).toContain("Ön — Genişlik × Yükseklik");
+    expect(pack.svg).toContain("Yan — Derinlik × Yükseklik");
+    expect(pack.svg).toContain("Üst — Genişlik × Derinlik");
     expect(pack.svg).toContain("400 mm");
     expect(pack.svg).toContain("Ölçek 1:");
+    const scaleLabel = pack.svg.match(/<text x="(\d+)" y="(\d+)" font-size="11"[^>]*>Ölçek 1:/);
+    if (!scaleLabel) {
+      throw new Error("ölçek cetveli etiketi üretilmedi");
+    }
+    expect(Number(scaleLabel[1])).toBeGreaterThanOrEqual(600);
+    expect(Number(scaleLabel[2])).toBeLessThanOrEqual(56);
     expect(pack.svg).toContain("Genel tolerans notu: ±0.2 mm");
     expect(pack.svg).toContain("Teknik Çizim Anteti");
     expect(pack.svg).toContain("Malzeme &amp; Kalınlık Özeti");
@@ -110,7 +116,7 @@ describe("Masa 7 — technical-drawing istasyonu (62 → 89+)", () => {
     }
     expect(built.pack.body).toContain(TECHNICAL_DRAWING_ARCHIVE_KIND);
     expect(built.pack.body).not.toBe(built.pack.markdown);
-    expect(built.pack.svg).toContain("Ön Görünüş");
+    expect(built.pack.svg).toContain("Ön — Genişlik × Yükseklik");
     expect(built.pack.dxf).toContain("ENTITIES");
     expect(built.pack.pdf?.[0]).toBe(0x25); // %
     expect(built.pack.zip).not.toBeNull();

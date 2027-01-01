@@ -24,7 +24,7 @@ describe("ana sayfa dört ürün vitrini", () => {
     expect(home.products.map((item) => item.href)).toEqual(hrefs);
     expect(home.products.map((item) => item.title)).toEqual([
       "Yetkin Commerce",
-      "AI Tezgâh",
+      "Tezgâh",
       "YetkinHibe",
       "YetkinCV",
     ]);
@@ -113,7 +113,7 @@ describe("ana sayfa dört ürün vitrini", () => {
     expect(commerce?.body).toContain("N11");
     expect(commerce?.body).toContain("kâr");
     const tezgah = home.products.find((item) => item.id === "tezgah");
-    expect(tezgah).toMatchObject({ title: "AI Tezgâh", href: "/tezgah" });
+    expect(tezgah).toMatchObject({ title: "Tezgâh", href: "/tezgah" });
     expect(tezgah?.body).toContain("misafir kotası");
     const hibe = home.products.find((item) => item.id === "hibe");
     expect(hibe).toMatchObject({ title: "YetkinHibe", href: "/hibe" });

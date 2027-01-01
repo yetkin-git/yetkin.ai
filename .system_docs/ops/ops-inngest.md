@@ -6,7 +6,7 @@
 - Cloud: `INNGEST_EVENT_KEY` + `INNGEST_SIGNING_KEY` (çift anahtar).
 - Üretimde **ikisinden biri** boşsa `serve()` açılmaz. `/api/jobs/inngest` **503**.
 - `INNGEST_DEV` üretimde bypass etmez.
-- `GET /api/health` `checks.inngest` yalnız Cloud sicilidir.
+- Kamu `GET /api/health` bileşen envanteri basmaz; `checks.inngest` yalnız Super Admin `GET /api/admin/health` altında Cloud sicilidir.
 
 İşler: PayTR valör (30 dk), emanet TTL (14 gün PENDING iade), emanet TTL yaklaşım (48 saat kala). `paytr-clearing-scan`: port unconfigured ise no-op.
 
@@ -21,7 +21,7 @@ npm run ops:runtime-readiness
 1. Inngest Cloud → App `yetkin-rail` → Event Key + Signing Key.
 2. Üretim secret store: her iki anahtar dolu. `INNGEST_DEV` yazılmaz.
 3. Süreç yeniden.
-4. `GET /api/health` → `checks.inngest = "configured"`.
+4. Super Admin oturumuyla `GET /api/admin/health` → `checks.inngest = "configured"`; kamu `GET /api/health` yalnız `status` ve HTTP kodu verir.
 5. Serve URL: `{NEXT_PUBLIC_APP_URL}/api/jobs/inngest`.
 
 Webhook clearing Inngest’e defer ederken event key boşsa **503** (`deferred_unacked`). Sahte ACK yok.

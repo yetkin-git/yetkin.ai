@@ -624,7 +624,7 @@ const GUIDE_RELATED_PRODUCT: Readonly<Record<string, { href: string; label: stri
   "e-ticaret-seo": { href: "/e-ticaret", label: "E-ticaret lisansını incele" },
   "kosgeb-is-plani": { href: "/hibe", label: "Hibe dosyası paketini incele" },
   "hibe-proje-dosyasi": { href: "/hibe", label: "Hibe dosyası paketini incele" },
-  "web-sitesi-tetkik": { href: "/tetkik", label: "Site analizini ücretsiz dene" },
+  "web-sitesi-tetkik": { href: "/tetkik", label: "Web Site Analizi’ni ücretsiz dene" },
   "dijital-dukkan": { href: "/fiyatlandirma", label: "Yayın paketlerini incele" },
   "kobi-whatsapp-chatbot": { href: "/tezgah", label: "Chatbot metnini Tezgâh’ta üret" },
   "freelancer-teklif": { href: "/tezgah", label: "Teklif metnini Tezgâh’ta üret" },

@@ -23,6 +23,7 @@ import { LinkButton } from "@/components/ui/link-button";
 import { LandingFaq } from "@/components/seo/landing-faq";
 import { HOME_LANDING_FAQ } from "@/lib/copy/sem-keywords";
 import { HomeSocialProofStrip } from "@/components/public/home-social-proof-strip";
+import { ProductProofGallery } from "@/components/public/product-proof";
 import { PilotBanner } from "@/components/pricing/pilot-banner";
 import { buildHomeProofLines, loadHomeSocialProof } from "@/lib/pricing/home-social-proof";
 import { commerceStarterPriceAnchorLine, loadPublicPricingVitrine } from "@/lib/pricing/public-vitrine";
@@ -223,7 +224,7 @@ function HomeResourceCard({ resource }: { resource: HomeResource }) {
             <ResourceIcon className="size-[18px]" strokeWidth={2} />
           </span>
           <h4 className="pt-1.5 text-base font-semibold text-[var(--foreground)]">
-            <Link href={resource.href as Route} className={`inline-flex min-h-6 items-center ${STRETCHED_LINK_CLASS}`}>
+            <Link href={resource.href as Route} className={`inline-flex min-h-11 items-center ${STRETCHED_LINK_CLASS}`}>
               {resource.title}
             </Link>
           </h4>
@@ -325,9 +326,10 @@ export default function PublicHomePage() {
             </Suspense>
           </aside>
         </div>
-        <Suspense fallback={null}>
+        <Suspense fallback={<HomeSocialProofStrip lines={[]} />}>
           <HomeSocialProofSlot />
         </Suspense>
+        <ProductProofGallery />
         <section className="relative mt-8 min-h-0" aria-labelledby="home-tracks-heading" data-home-tasks="">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">
             {copy.tracksKicker}
@@ -361,7 +363,7 @@ export default function PublicHomePage() {
                     </p>
                   </div>
                   <h3 className="mt-3 text-base font-semibold text-[var(--foreground)]">
-                    <Link href={track.href} className={`inline-flex min-h-6 items-center ${STRETCHED_LINK_CLASS}`}>
+                    <Link href={track.href} className={`inline-flex min-h-11 items-center ${STRETCHED_LINK_CLASS}`}>
                       {track.title}
                     </Link>
                   </h3>
@@ -380,7 +382,7 @@ export default function PublicHomePage() {
                     <p className="mt-3 text-sm leading-6">
                       <Link
                         href={track.quickTry.href as Route}
-                        className="relative z-10 font-semibold text-[var(--safir-deep)] hover:underline"
+                        className="relative z-10 inline-flex min-h-11 items-center font-semibold text-[var(--safir-deep)] hover:underline"
                       >
                         {track.quickTry.label}
                       </Link>
@@ -455,7 +457,7 @@ export default function PublicHomePage() {
                     {"href" in step ? (
                       <Link
                         href={step.href}
-                        className={`mt-3 inline-flex min-h-6 items-center text-sm font-semibold text-[var(--safir-deep)] ${STRETCHED_LINK_CLASS}`}
+                        className={`mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-[var(--safir-deep)] ${STRETCHED_LINK_CLASS}`}
                       >
                         {"cta" in step && step.cta ? step.cta : copy.tezgahCta}
                       </Link>
@@ -539,7 +541,7 @@ export default function PublicHomePage() {
                         </p>
                       </div>
                       <h3 className="mt-3 text-base font-semibold text-[var(--foreground)]">
-                        <Link href={item.href} className={`inline-flex min-h-6 items-center ${STRETCHED_LINK_CLASS}`}>
+                        <Link href={item.href} className={`inline-flex min-h-11 items-center ${STRETCHED_LINK_CLASS}`}>
                           {item.title}
                         </Link>
                       </h3>

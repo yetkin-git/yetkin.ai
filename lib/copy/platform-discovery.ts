@@ -53,7 +53,7 @@ export const PLATFORM_DISCOVERY_LINKS = [
   {
     href: "/rehber",
     label: REHBER_NAV_LABEL,
-    title: "Görsel iş akışı ve süreç şeması",
+    title: "Kurulum ve uygulama rehberleri",
   },
   {
     href: "/fiyatlandirma",

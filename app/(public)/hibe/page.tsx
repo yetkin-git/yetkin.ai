@@ -110,11 +110,11 @@ export default async function HibeVitrinePage({
         {priceLabel ? (
           <div className="mt-4 flex flex-wrap gap-2">
             {session ? (
-              <LinkButton href={COPY.dossierPanelHref}>{COPY.memberCta}</LinkButton>
+              <LinkButton href={COPY.dossierPanelHref} size="lg">{COPY.memberCta}</LinkButton>
             ) : (
               <>
-                <LinkButton href={buildCitizenRegisterHref(COPY.dossierPanelHref) as Route}>{COPY.registerCta}</LinkButton>
-                <LinkButton href={buildCitizenLoginHref(COPY.dossierPanelHref) as Route} variant="outline">
+                <LinkButton href={buildCitizenRegisterHref(COPY.dossierPanelHref) as Route} size="lg">{COPY.registerCta}</LinkButton>
+                <LinkButton href={buildCitizenLoginHref(COPY.dossierPanelHref) as Route} variant="outline" size="lg">
                   {COPY.loginCta}
                 </LinkButton>
               </>
@@ -122,7 +122,7 @@ export default async function HibeVitrinePage({
           </div>
         ) : (
           <div className="mt-4 flex flex-wrap gap-2" data-hibe-price-fallback="">
-            <LinkButton href="/iletisim" variant="outline">
+            <LinkButton href="/iletisim" variant="outline" size="lg">
               Fiyat listesi açıldığında haber ver
             </LinkButton>
           </div>
@@ -141,13 +141,13 @@ export default async function HibeVitrinePage({
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             {session ? (
-              <LinkButton href={COPY.agencyPanelHref as Route}>{COPY.agencyMemberCta}</LinkButton>
+              <LinkButton href={COPY.agencyPanelHref as Route} size="lg">{COPY.agencyMemberCta}</LinkButton>
             ) : (
               <>
-                <LinkButton href={buildCitizenRegisterHref(COPY.agencyPanelHref) as Route}>
+                <LinkButton href={buildCitizenRegisterHref(COPY.agencyPanelHref) as Route} size="lg">
                   {COPY.agencyRegisterCta}
                 </LinkButton>
-                <LinkButton href={buildCitizenLoginHref(COPY.agencyPanelHref) as Route} variant="outline">
+                <LinkButton href={buildCitizenLoginHref(COPY.agencyPanelHref) as Route} variant="outline" size="lg">
                   {COPY.agencyLoginCta}
                 </LinkButton>
               </>

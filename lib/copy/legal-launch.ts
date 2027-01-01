@@ -84,8 +84,11 @@ export const LEGAL_HONESTY_PRINCIPLES = {
  * uyumsuzluğu riski, uydurma unvan icat etmek yerine dürüst anlatımla bertaraf
  * edilir. /iletisim kartı ve yasal metinler tek kaynaktan okur.
  */
+export const LEGAL_COMMERCE_PRODUCT_LEGAL_NAME =
+  "Yetkin Commerce (E-Ticaret İşletme Lisansı)" as const;
+
 export const LEGAL_ACTIVITY_SCOPE_BODY =
-  `${LEGAL_ENTITY.brandName}, ${LEGAL_ENTITY.tradeName} bünyesinde KOBİ’ler, girişimciler, danışmanlar ve kurumsal şirketler için yürütülen AI tabanlı iş ve operasyon işletim platformudur. Sunulan hizmetler E-Ticaret OS, YetkinHibe OS, Tezgâh, YetkinCV ve kurumsal ilan ile eleme modülleridir.`;
+  `${LEGAL_ENTITY.brandName}, ${LEGAL_ENTITY.tradeName} bünyesinde KOBİ’ler, girişimciler, danışmanlar ve kurumsal şirketler için yürütülen AI tabanlı iş ve operasyon işletim platformudur. Sunulan hizmetler ${LEGAL_COMMERCE_PRODUCT_LEGAL_NAME}, YetkinHibe, Tezgâh, YetkinCV ve kurumsal ilan ile eleme modülleridir.`;
 
 /**
  * Cüzdan bakiyesi platform içi ön ödemeli dijital üretim kredisidir.
@@ -116,7 +119,7 @@ export const LEGAL_DATA_CONTROLLER_SUMMARY =
 
 /** Cloudflare edge ölçümü aydınlatması. Kişisel veri işlemez hükmü kurulmaz. */
 export const LEGAL_CLOUDFLARE_ANALYTICS_NOTE =
-  "Cloudflare Web Analytics çerezsiz çalışan altyapı ve performans ölçümüdür; açtığın sayfanın hızı ile bağlantı ve cihaz düzeyinde teknik metrik üretebilir. GA4 rıza öncesi yüklenmez.";
+  "GA4 çerezli analitik ölçümüdür ve yalnız açık rızanla yüklenir; Cloudflare Web Analytics çerezsiz, edge altyapısı tarafından yapılan teknik performans ölçümüdür.";
 
 /**
  * Saklama ve imha özeti. Yıl sayısı uydurulmaz; mali defter kanuni süreye bağlanır.
@@ -128,7 +131,7 @@ export const LEGAL_RETENTION_SUMMARY =
 /** Çerez tercihi bandı — politika metni ile aynı tercih adları. */
 export const COOKIE_CONSENT_COPY = {
   title: "Çerez tercihi",
-  body: "Zorunlu çerezler oturumu açık tutar. Analitik çerezler (Google Analytics) yalnız onay verirsen yüklenir.",
+  body: "Zorunlu çerezler oturumu açık tutar; GA4 çerezli analitiktir ve yalnız açık onayla yüklenir, Cloudflare Web Analytics ise çerezsiz teknik performans ölçümüdür.",
   necessaryLegend: "Zorunlu çerezler",
   accept: "Analitik Çerezleri Kabul Et",
   necessaryOnly: "Sadece Zorunlu",
@@ -138,6 +141,70 @@ export const COOKIE_CONSENT_COPY = {
   necessaryCompact: "Zorunlu",
   policyHref: "/legal/cerez",
   policyLabel: "Çerez politikası",
+} as const;
+
+/** Gerçek tarayıcı çerezi envanteri. Yerel depolama anahtarları çerez sayılmaz; GA4 satırları rızaya bağlıdır. */
+export const LEGAL_COOKIE_TABLE: LegalLaunchTable = {
+  caption: "yetkin.ai çerez tablosu — reklam ve yeniden hedefleme çerezi yoktur.",
+  columns: ["Ad", "Sağlayıcı", "Amaç", "Süre", "Tür"],
+  rows: [
+    [
+      "sb-<proje-ref>-auth-token (ve .0, .1 parçaları)",
+      "Supabase Auth / yetkin.ai",
+      "Oturum açma, kimlik doğrulama ve oturum yenileme",
+      "En çok 400 gün; çıkışta silinir",
+      "Zorunlu",
+    ],
+    [
+      "sb-<proje-ref>-auth-token-code-verifier",
+      "Supabase Auth / yetkin.ai",
+      "OAuth/PKCE kod değişimini doğrulamak için geçici anahtar saklamak",
+      "Kod değişiminde silinir; yazım üst sınırı 400 gün",
+      "Zorunlu",
+    ],
+    [
+      "yetkin_cookie_consent",
+      "yetkin.ai",
+      "«Sadece Zorunlu» veya analitik çerez tercihini saklamak",
+      "180 gün",
+      "Zorunlu",
+    ],
+    [
+      "yetkin_yuzey",
+      "yetkin.ai",
+      "Vitrin/panel arayüz kipini işaretlemek; oturumlu kullanıcıda kabuk tercihini saklamak",
+      "24 saat",
+      "Zorunlu",
+    ],
+    [
+      "guest_question_count",
+      "yetkin.ai",
+      "Misafir AI asistanında günlük kullanım hakkını saymak",
+      "24 saat",
+      "Zorunlu",
+    ],
+    [
+      "guest_device_id",
+      "yetkin.ai",
+      "Misafir Tezgâh ve kasa kullanımında kotayı aynı cihazda tutarlı saymak; imzalı rastgele kimliktir",
+      "En çok 400 gün",
+      "Zorunlu",
+    ],
+    [
+      "_ga",
+      "Google Analytics 4",
+      "Rıza verildiğinde kullanım ve dönüşüm ölçümü",
+      "2 yıl",
+      "Analitik",
+    ],
+    [
+      "_ga_<ölçüm-kimliği>",
+      "Google Analytics 4",
+      "Rıza verildiğinde GA4 oturum ve sayaç durumunu korumak",
+      "2 yıl",
+      "Analitik",
+    ],
+  ],
 } as const;
 
 /** Satılan ürünler. Kapalı Akademi bu listede yoktur. */
@@ -208,10 +275,17 @@ export const LEGAL_PAGE_SLUGS = {
   terms: "kullanim",
 } as const;
 
+export type LegalLaunchTable = {
+  caption: string;
+  columns: readonly string[];
+  rows: readonly (readonly string[])[];
+};
+
 export type LegalLaunchArticle = {
   id: string;
   heading: string;
   paragraphs: readonly string[];
+  table?: LegalLaunchTable;
 };
 
 export type LegalLaunchSection = {
@@ -247,7 +321,7 @@ export const LEGAL_LAUNCH_SECTIONS: readonly LegalLaunchSection[] = [
         heading: "2. Gizlilik politikası — Ne toplanır, ne toplanmaz?",
         paragraphs: [
           "İşlenen başlıca veriler: Hesap e-postası, görünen ad, oturum çerezleri, bakiye bilgisi, değiştirilemez hesap hareketleri (işlem tutarları ve para birimi), YetkinCV vaka oturumu ve puanı ile kamu kanıt sayfasındaki doğrulama kodlarıdır. Ücretsiz araç lead formlarında e-posta, minimize edilmiş araç özeti, izin sürümü ve izin zamanı işlenir.",
-          "Modül bazında işlenen veriler: (1) E-Ticaret OS — mağaza ürün, stok ve pazaryeri entegrasyon verileri. (2) YetkinHibe OS — firma profil bilgileri ve proje taslak verileri. (3) Tezgâh — kullanıcının üretim için girdiği metin ve ürün girdileri ile oluşturulan çıktılar. (4) YetkinCV ve kurumsal ilan — adayların sınav puanları, SHA-256 doğrulama özetleri ve yalnızca ilanı açan yetkili şirketle paylaşılan başvuru bilgileri.",
+          "Modül bazında işlenen veriler: (1) Yetkin Commerce — mağaza ürün, stok ve pazaryeri entegrasyon verileri. (2) YetkinHibe — firma profil bilgileri ve proje taslak verileri. (3) Tezgâh — kullanıcının üretim için girdiği metin ve ürün girdileri ile oluşturulan çıktılar. (4) YetkinCV ve kurumsal ilan — adayların sınav puanları, SHA-256 doğrulama özetleri ve yalnızca ilanı açan yetkili şirketle paylaşılan başvuru bilgileri.",
           "Kişiselleştirilmiş reklam takibi ve çerezle yeniden hedefleme yoktur. Google Analytics (GA4) yalnız «Analitik Çerezleri Kabul Et» tercihi verildiğinde yüklenir. «Sadece Zorunlu» seçilince analitik çerez yazılmaz. Bu ölçüm birinci taraf dönüşüm ve performans ölçümüdür; reklam profili kurulmaz. Kredi kartı numaranız platform sunucularımızda asla tutulmaz; kart tahsilatları Yetkili Ödeme Kuruluşu altyapısı üzerinden güvenle yürütülür.",
           LEGAL_CLOUDFLARE_ANALYTICS_NOTE,
         ],
@@ -256,7 +330,7 @@ export const LEGAL_LAUNCH_SECTIONS: readonly LegalLaunchSection[] = [
         id: "amac-hukuki-sebep",
         heading: "3. Veriler neden işlenir?",
         paragraphs: [
-          "Verilerinizi şu amaçlarla işleriz: hesap açmak, satın alınan dijital erişim paketini, aylık işletme lisansını ve tek seferlik dijital çıktıyı sunmak, E-Ticaret OS, YetkinHibe OS, Tezgâh, YetkinCV ve kurumsal ilan modüllerini işletmek, YetkinCV puanı ve SHA-256 doğrulamasını sağlamak ve güvenliği (sahtecilik, mükerrer ödeme, oturum) korumak.",
+          "Verilerinizi şu amaçlarla işleriz: hesap açmak, satın alınan dijital erişim paketini, aylık işletme lisansını ve tek seferlik dijital çıktıyı sunmak, Yetkin Commerce, YetkinHibe, Tezgâh, YetkinCV ve kurumsal ilan modüllerini işletmek, YetkinCV puanı ve SHA-256 doğrulamasını sağlamak ve güvenliği (sahtecilik, mükerrer ödeme, oturum) korumak.",
           "Hukuki sebepler: sözleşmenin yerine getirilmesi (satın alma ve YetkinCV doğrulaması), meşru menfaat (oturum ve sahtecilik önleme), analitik çerez ve ücretsiz araç lead iletişimi için açık rıza ve kanuni yükümlülüktür. Açık rıza verilmeden pazarlama amaçlı ileti gönderilmez.",
         ],
       },
@@ -305,6 +379,7 @@ export const LEGAL_LAUNCH_SECTIONS: readonly LegalLaunchSection[] = [
           "Oturumunuzu açık tutmak için zorunlu kimlik çerezleri kullanılır. Reklam ve yeniden hedefleme çerezi yoktur. Google Analytics (GA4) yalnız «Analitik Çerezleri Kabul Et» denilince yüklenir. «Sadece Zorunlu» analitik çerezi kapalı tutar. Tercih cihazında saklanır. Bu ölçüm birinci taraftır; reklam profili oluşturmaz.",
           LEGAL_CLOUDFLARE_ANALYTICS_NOTE,
         ],
+        table: LEGAL_COOKIE_TABLE,
       },
       {
         id: "odeme-cerez",
@@ -426,7 +501,7 @@ export const LEGAL_LAUNCH_SECTIONS: readonly LegalLaunchSection[] = [
         id: "kapsam",
         heading: "1. Kapsam ve odalar",
         paragraphs: [
-          `${LEGAL_ACTIVITY_SCOPE_BODY} Çalışan modüller E-Ticaret OS, YetkinHibe OS, Tezgâh, YetkinCV ve kurumsal ilandır. Kapalı bölümler vitrinde yer almaz ve satışa sunulmaz. Tahsilatın tek kanalı Yetkili Ödeme Kuruluşudur. Platform bakiyesi banka hesabına çekilmez.`,
+          `${LEGAL_ACTIVITY_SCOPE_BODY} Çalışan modüller Yetkin Commerce, YetkinHibe, Tezgâh, YetkinCV ve kurumsal ilandır. Kapalı bölümler vitrinde yer almaz ve satışa sunulmaz. Tahsilatın tek kanalı Yetkili Ödeme Kuruluşudur. Platform bakiyesi banka hesabına çekilmez.`,
           "Vatandaş hesap e-posta ve şifre ile açılır; oturum çerezi kimlik ipucudur, para işlemi sunucuda JWT ile bağlanır. Native mağaza (IAP) tahsilat kanalı değildir. Havale veya EFT ile tahsilat yapılmaz.",
         ],
       },
@@ -434,7 +509,7 @@ export const LEGAL_LAUNCH_SECTIONS: readonly LegalLaunchSection[] = [
         id: "hizmet-sorumluluk",
         heading: "2. Hizmet niteliği ve sorumluluk",
         paragraphs: [
-          `Platform E-Ticaret OS, YetkinHibe OS, Tezgâh, YetkinCV ve kurumsal ilan ile eleme hizmeti sunar. ${LEGAL_TEZGAH_PRO_ACCESS_BODY} ${LEGAL_COMMERCE_SUBSCRIPTION_BODY} Tek seferlik dijital çıktı, YetkinHibe Dosyası ve Tezgâh üretimleridir. Tezgâh Üretim Kredisi katalogdaki pakettir. ${YETKIN_BRAND} bir ödeme veya finans kuruluşu değildir. Kurumsal ilan ücretli kamu ilan tahtası değildir. Platform, hibe alınmasını, işe yerleşmeyi veya ticari geliri garanti etmez.`,
+          `Platform Yetkin Commerce, YetkinHibe, Tezgâh, YetkinCV ve kurumsal ilan ile eleme hizmeti sunar. ${LEGAL_TEZGAH_PRO_ACCESS_BODY} ${LEGAL_COMMERCE_SUBSCRIPTION_BODY} Tek seferlik dijital çıktı, YetkinHibe Dosyası ve Tezgâh üretimleridir. Tezgâh Üretim Kredisi katalogdaki pakettir. ${YETKIN_BRAND} bir ödeme veya finans kuruluşu değildir. Kurumsal ilan ücretli kamu ilan tahtası değildir. Platform, hibe alınmasını, işe yerleşmeyi veya ticari geliri garanti etmez.`,
           "Azami sorumluluk, ilgili dijital hizmet bedelinin net tutarı ve defter kaydı ile sınırlıdır; dolaylı, kâr kaybı veya manevi tazminat talep edilemez.",
         ],
       },
@@ -474,8 +549,8 @@ export const LEGAL_ABOUT_LEAD =
   `${LEGAL_ENTITY.tradeName} (${LEGAL_ENTITY_IDS}) bünyesinde yürütülen ${LEGAL_ENTITY.brandName}, KOBİ’ler, girişimciler, danışmanlar ve kurumsal şirketler için geliştirilmiş AI tabanlı iş ve operasyon işletim platformudur.`;
 
 export const LEGAL_ABOUT_STORY = [
-  "Şirket sicil unvanı gayrimenkul ve e-ticaret faaliyetlerini taşır. yetkin.ai üzerindeki faaliyet, KOBİ’ler, girişimciler, danışmanlar ve kurumsal şirketler için AI tabanlı iş ve operasyon işletimidir: E-Ticaret OS, YetkinHibe OS, Tezgâh, YetkinCV ve kurumsal ilan ile eleme. Sicildeki unvan ile platformdaki faaliyet bu sayfada açıkça yazılır.",
-  "Kayıt olan kişi tek hesapla modülleri kullanır. E-Ticaret OS stok, kanal ve siparişi toplar. YetkinHibe OS firma uygunluğunu ve proje dosyasını hazırlar. Tezgâh üretim kotasıyla dijital çıktı üretir. YetkinCV SHA-256 doğrulama özeti sunar. Kurumsal ilan, başvuru bilgisini yalnız ilanı açan yetkili şirketle paylaşır. Platform, işe yerleşmeyi, hibe alınmasını veya ticari geliri garanti etmez.",
+  "Şirket sicil unvanı gayrimenkul ve e-ticaret faaliyetlerini taşır. yetkin.ai üzerindeki faaliyet, KOBİ’ler, girişimciler, danışmanlar ve kurumsal şirketler için AI tabanlı iş ve operasyon işletimidir: Yetkin Commerce, YetkinHibe, Tezgâh, YetkinCV ve kurumsal ilan ile eleme. Sicildeki unvan ile platformdaki faaliyet bu sayfada açıkça yazılır.",
+  "Kayıt olan kişi tek hesapla modülleri kullanır. Yetkin Commerce stok, kanal ve siparişi toplar. YetkinHibe firma uygunluğunu ve proje dosyasını hazırlar. Tezgâh üretim kotasıyla dijital çıktı üretir. YetkinCV SHA-256 doğrulama özeti sunar. Kurumsal ilan, başvuru bilgisini yalnız ilanı açan yetkili şirketle paylaşır. Platform, işe yerleşmeyi, hibe alınmasını veya ticari geliri garanti etmez.",
   `Platform bir ödeme veya finans kuruluşu değildir. Kart tahsilatı Yetkili Ödeme Kuruluşu altyapısı üzerinden yürür; kart numarası platform sunucularında tutulmaz. Platform bakiyesi banka hesabına çekilmez. ${LEGAL_AGE_POLICY_ADULT_BODY}`,
 ] as const;
 

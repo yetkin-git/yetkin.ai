@@ -128,7 +128,7 @@ export const GLOSSARY_TERMS: readonly GlossaryTerm[] = [
     slug: "tezgah",
     term: "Tezgâh",
     definition:
-      "Tezgâh, ürün kartı, teklif, hibe dosyası, reklam metni ve web site analizi üreten çalışma masasıdır.",
+      "Tezgâh, ürün kartı, teklif, hibe dosyası, reklam metni ve Web Site Analizi üreten çalışma masasıdır.",
     tezgahExample:
       "Misafir günde üç üretim yapar. Çıktıyı kaydetmek için ücretsiz hesap yeter.",
     toolHref: "/tezgah",

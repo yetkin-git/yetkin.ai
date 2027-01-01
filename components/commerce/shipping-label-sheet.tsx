@@ -1,6 +1,7 @@
 "use client";
 
 import { renderCode128Svg } from "@/lib/commerce/barcode-svg";
+import { safeGeneratedInlineSvg } from "@/lib/ui/inline-svg";
 
 export type ShippingLabelItem = {
   logoUrl: string | null;
@@ -28,7 +29,7 @@ function logoSrc(url: string | null): string | null {
 
 function LabelCard({ label }: { label: ShippingLabelItem }) {
   const code = label.trackingCode.trim() || label.orderNo.trim();
-  const svg = code ? renderCode128Svg(code, { module: 2, height: 64 }) : null;
+  const svg = code ? safeGeneratedInlineSvg(renderCode128Svg(code, { module: 2, height: 64 })) : null;
   const logo = logoSrc(label.logoUrl);
   return (
     <article className="shipping-label">

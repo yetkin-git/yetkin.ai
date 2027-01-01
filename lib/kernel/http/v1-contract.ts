@@ -170,10 +170,7 @@ export const railV1HealthChecksSchema = z.strictObject({
 });
 
 export const railV1HealthDataSchema = z.strictObject({
-  service: z.literal("yetkin-rail"),
-  probe: z.literal("readiness"),
-  status: z.enum(["ok", "unhealthy"]),
-  checks: railV1HealthChecksSchema,
+  status: z.literal("ok"),
 });
 
 export const railV1SessionUserSchema = z.strictObject({
@@ -1186,20 +1183,10 @@ const RAIL_V1_HOP_CONTRACTS = {
     idempotency: false,
     minVersionHeaderRequired: false,
     successStatus: 200,
-    dataKeys: ["service", "probe", "status", "checks"],
-    publishedDataPaths: [
-      "service",
-      "probe",
-      "status",
-      "checks",
-      "checks.db",
-      "checks.supabaseAuth",
-      "checks.inngest",
-      "checks.payments",
-      "checks.examSitting",
-    ],
+    dataKeys: ["status"],
+    publishedDataPaths: ["status"],
     dataSchema: railV1HealthDataSchema,
-    errors: ["Veritabanı bağlı değil.", "Veritabanı erişilemez.", "Omurga hazır değil."],
+    errors: ["Omurga hazır değil."],
   },
   "academy-certificate": {
     canonicalPathTemplate: "/api/academy/certificates/{hash}",

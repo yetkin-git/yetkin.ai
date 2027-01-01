@@ -126,7 +126,7 @@ export default async function ETicaretVitrinePage({
    * Tutar yoksa satır şemaya girmez (`productsJsonLd` null'ları sessizce düşürür).
    */
   const productNodes = productsJsonLd({
-    name: "E-Ticaret İşletme Lisansı",
+    name: "Yetkin Commerce",
     path: PAGE_SEO.eTicaret.path,
     items: plans.map((plan) => ({
       id: plan.id,
@@ -214,7 +214,7 @@ export default async function ETicaretVitrinePage({
         <p className="mt-4 text-sm text-slate-700">
           <Link
             href={PUBLIC_SEN.eTicaret.profitAuditHref as Route}
-            className="font-semibold text-[var(--safir-deep)] underline-offset-4 hover:underline"
+            className="inline-flex min-h-11 items-center font-semibold text-[var(--safir-deep)] underline-offset-4 hover:underline"
           >
             {PUBLIC_SEN.eTicaret.profitAuditLabel}
           </Link>
@@ -377,6 +377,7 @@ export default async function ETicaretVitrinePage({
                       data-sem-surface="ecommerce_plan_card"
                       data-sem-item={"commerce:" + unit}
                       data-sem-intent={session ? "member_continue" : "login_continue"}
+                      size="lg"
                     >
                       {planCta}
                     </LinkButton>

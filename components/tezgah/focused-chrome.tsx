@@ -63,7 +63,7 @@ export function TezgahFocusedChrome({
           href="/tezgah"
           aria-label="Tüm Tezgâh araçlarına dön"
           data-tezgah-hub-return=""
-          className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-[var(--muted)] transition hover:bg-[var(--surface-muted)] hover:text-[var(--foreground)]"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-[var(--muted)] transition hover:bg-[var(--surface-muted)] hover:text-[var(--foreground)]"
         >
           ← Tüm Araçlar
         </Link>
@@ -73,7 +73,7 @@ export function TezgahFocusedChrome({
         <div className="relative">
           <button
             type="button"
-            className="inline-flex items-center gap-1 rounded-lg bg-[var(--surface-muted)] px-2.5 py-1 text-xs font-semibold text-[var(--foreground)] hover:bg-[var(--safir-soft)]"
+            className="inline-flex min-h-11 items-center gap-1 rounded-lg bg-[var(--surface-muted)] px-2.5 py-1 text-xs font-semibold text-[var(--foreground)] hover:bg-[var(--safir-soft)]"
             aria-expanded={open}
             aria-haspopup="menu"
             aria-controls={menuId}
@@ -113,8 +113,8 @@ export function TezgahFocusedChrome({
                           aria-current={selected ? "true" : undefined}
                           className={
                             selected
-                              ? "inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-2.5 py-1.5 text-left text-xs font-semibold text-white"
-                              : "inline-flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-left text-xs font-semibold text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
+                              ? "inline-flex min-h-11 items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-2.5 py-1.5 text-left text-xs font-semibold text-white"
+                              : "inline-flex min-h-11 items-center gap-2 rounded-xl px-2.5 py-1.5 text-left text-xs font-semibold text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
                           }
                           onClick={() => {
                             setOpen(false);

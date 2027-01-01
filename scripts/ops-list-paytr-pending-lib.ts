@@ -3,7 +3,7 @@
  * Yaş, `PAYTR_PENDING_TIMEOUT_MS` tavanına göre sınıflandırılır. Yazma yok.
  */
 
-import { PAYTR_PENDING_TIMEOUT_MS } from "@/lib/kernel/payments/paytr/reconcile";
+import { PAYTR_PENDING_TIMEOUT_MS } from "@/lib/kernel/payments/paytr/pending-window";
 
 export type PaytrPendingRow = {
   merchantOid: string;

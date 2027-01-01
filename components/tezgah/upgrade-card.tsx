@@ -178,7 +178,7 @@ export function TezgahUpgradeCard({ focusTool }: { focusTool?: string }) {
         <h2 className="mt-1 text-lg font-semibold text-[var(--foreground)]">{headline}</h2>
         {tetkikFocus ? (
           <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
-            Tezgâh Pro web site analizine ek hak açmaz. Yeni analiz için doğrudan {creditLabel}
+            Tezgâh Pro, Web Site Analizi için ek hak açmaz. Yeni analiz için doğrudan {creditLabel}
             &apos;lu Üretim Kredisi Paketi&apos;ni seç.
           </p>
         ) : null}

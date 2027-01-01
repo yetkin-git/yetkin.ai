@@ -94,6 +94,8 @@ export const HTTP_RATE_LIMITS = {
   leadIp: { keyPrefix: "kurumsal-lead", limit: 5, windowMs: TEN_MINUTES_MS },
   /** Ücretsiz araç lead yakalama — IP başına. */
   publicLeadIp: { keyPrefix: "public-lead-ip", limit: 5, windowMs: TEN_MINUTES_MS },
+  /** Anonim dönüşüm sayacı — DB upsert patlamasını keser; kova anahtarı ham IP değil tuzlu özetdir. */
+  metricsEventIpHash: { keyPrefix: "metrics-event-ip-hash", limit: 120, windowMs: TEN_MINUTES_MS },
   /** Kurumsal ilan oluşturma — IP+userId (O-03 / F2.8). */
   kurumsalIlanUser: { keyPrefix: "kurumsal-ilan-user", limit: 8, windowMs: TEN_MINUTES_MS },
   /** Kurumsal başvuru — IP+userId (O-03 / F2.8). */
@@ -258,6 +260,7 @@ export function matchEdgeRateLimit(
   if (path === "/api/public-lead" && verb === "POST") {
     return HTTP_RATE_LIMITS.publicLeadIp;
   }
+  // `/api/metrics/event` kenarda ham IP kovası açmaz; route içinde tuzlu özetle sınırlanır.
   if (isKurumsalMutationPath(path) && verb !== "GET" && verb !== "HEAD") {
     if (path === "/api/lead") {
       return HTTP_RATE_LIMITS.leadIp;

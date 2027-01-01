@@ -28,6 +28,7 @@ describe("Merchant akademi lab yüzeyi", () => {
 
     const t3 = readSrc("scripts/ops-t3-academy-loop.ts");
     expect(t3).toContain("computePaytrWebhookHash");
+    expect(t3).toContain("assertLoopPaymentsRegistry");
     expect(t3).not.toContain("PAYTR_ALLOW_MOCK_CHECKOUT=true");
     expect(t3).not.toContain("LOCAL_MOCK_AUTH");
 

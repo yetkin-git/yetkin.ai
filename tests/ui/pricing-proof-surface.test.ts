@@ -133,7 +133,7 @@ describe("fiyatlandırma karşılaştırma matrisi", () => {
       "Pazaryeri Entegrasyonu",
       "Hibe Dosyası",
       "YetkinCV Pasaportu",
-      "Web Site Analizi (tetkik)",
+      "Web Site Analizi",
       "Canlı site yayını",
       "Öncelikli Destek",
     ]) {

@@ -2078,7 +2078,7 @@ export function TezgahWorkbench({
         setCatalog(null);
         setReklamFiles(null);
         setQuota({ remaining: data.remaining, limit: data.limit, guest: data.guest === true });
-        keepGuestOutput(data.url || "Web site analizi", encodeTetkikArchive(data));
+        keepGuestOutput(data.url || "Web Site Analizi", encodeTetkikArchive(data));
         rotateProductionKey();
         return;
       }
@@ -2441,11 +2441,11 @@ export function TezgahWorkbench({
             <p className="mb-2 text-sm leading-6 text-[var(--foreground)]" data-tezgah-start="">
               {TEZGAH_START_LINE}
             </p>
-            <div className="space-y-3" data-tezgah-groups="">
+            <div className="space-y-2" data-tezgah-groups="">
               {TEZGAH_DESK_GROUPS.map((group) => (
-                <div key={group.id}>
-                  <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">{group.label}</p>
-                  <div role="tablist" aria-label={group.label} className="flex flex-wrap gap-2">
+                <div key={group.id} className="flex items-center gap-2">
+                  <p className="hidden w-24 shrink-0 text-xs font-semibold uppercase leading-4 tracking-wide text-[var(--muted)] sm:block">{group.label}</p>
+                  <div role="tablist" aria-label={group.label} className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
                     {group.tools.map((id) => {
                       const item = tezgahToolById(id);
                       if (!item) {
@@ -2464,8 +2464,8 @@ export function TezgahWorkbench({
                           onClick={() => selectTool(item.id)}
                           className={
                             selected
-                              ? "inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-3 py-1.5 text-xs font-semibold tracking-tight text-white shadow-md ring-2 ring-blue-400/60"
-                              : "inline-flex items-center gap-1.5 rounded-xl bg-[var(--surface-muted)] px-3 py-1.5 text-xs font-semibold tracking-tight text-[var(--foreground)] hover:bg-[var(--safir-soft)]"
+                              ? "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-3 py-1.5 text-xs font-semibold tracking-tight text-white shadow-md ring-2 ring-blue-400/60"
+                              : "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-[var(--surface-muted)] px-3 py-1.5 text-xs font-semibold tracking-tight text-[var(--foreground)] hover:bg-[var(--safir-soft)]"
                           }
                         >
                           <span
@@ -2497,16 +2497,6 @@ export function TezgahWorkbench({
           {guestLimitNote}
         </p>
       ) : null}
-      <TezgahHistoryDrawer
-        items={history}
-        nextCursor={historyCursor}
-        signedIn={signedIn}
-        onOpenTool={(id) => selectTool(id)}
-        onReplay={(id, fields) => {
-          selectTool(id);
-          setValues((current) => ({ ...current, ...fields }));
-        }}
-      />
 
       {showGuestCard ? (
         <div className="print:hidden" data-tezgah-guest-convert="">
@@ -2994,6 +2984,7 @@ export function TezgahWorkbench({
                 <div className="flex flex-wrap items-center gap-2">
                   <Button
                     type="submit"
+                    size="lg"
                     disabled={pending}
                     aria-disabled={quotaBlocked || !fieldsReady || undefined}
                     className={
@@ -3508,6 +3499,17 @@ export function TezgahWorkbench({
         )}
         </div>
       </div>
+      <TezgahHistoryDrawer
+        items={history}
+        nextCursor={historyCursor}
+        signedIn={signedIn}
+        onOpenTool={(id) => selectTool(id)}
+        onReplay={(id, fields) => {
+          selectTool(id);
+          setValues((current) => ({ ...current, ...fields }));
+        }}
+      />
+
       {markdown || report || shop || catalog || pro || studio ? (
         active.id === "proposal" ? null : (
           <TezgahOutputBridge toolId={active.id} outputId={outputId} signedIn={signedIn} />

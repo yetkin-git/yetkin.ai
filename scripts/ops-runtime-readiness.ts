@@ -15,7 +15,8 @@
  * limit = limit × örnek olur. Test ve geliştirme ortamları bu kapıdan etkilenmez.
  * DEVLABS_KEY_PEPPER donmuş oda; üretim bloğu değildir.
  * Geliştirmede tablo basılır, çıkış 0. DATABASE_URL transaction pooler :6543,
- * DIRECT_URL Direct :5432 ve GET /api/health Inngest sicili simüle edilir; canlı DB ping atılmaz.
+ * DIRECT_URL Direct :5432 ve Super Admin health ile aynı Inngest env sicili simüle edilir;
+ * kamu /api/health bileşen basmaz, canlı DB ping atılmaz.
  */
 
 import { resolve } from "node:path";

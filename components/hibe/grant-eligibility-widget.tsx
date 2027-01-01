@@ -300,6 +300,7 @@ export function GrantEligibilityWidget({ dossierHref }: { dossierHref: Route }) 
         </p>
         <Button
           type="submit"
+          size="lg"
           disabled={pending}
           className="!bg-[var(--safir)] !text-white shadow-md hover:!bg-[var(--safir-deep)] disabled:opacity-70"
         >
