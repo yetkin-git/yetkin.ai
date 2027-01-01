@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { PrismaClient } from "@/generated/prisma/client";
 import { getPrisma } from "@/lib/kernel/db";
 import { isPrismaUniqueViolation } from "@/lib/kernel/db-errors";
 import { logEvent } from "@/lib/kernel/observability/log";
@@ -227,12 +228,15 @@ export async function sealCommerceTrialConsumption(
  * Mağaza üzerinden mühür. CLEARED kancası fatura künyesini taşımaz; mühür storeId ile
  * atılır ki terk edilmiş kilit (TTL sonrası) ikinci bir deneme açamasın.
  */
+export type CommerceTrialConsumptionWriteDb = Pick<PrismaClient, "commerceTrialConsumption">;
+
 export async function sealCommerceTrialConsumptionForStore(
   storeId: string,
   now: Date = new Date(),
+  db?: CommerceTrialConsumptionWriteDb,
 ): Promise<void> {
   try {
-    await getPrisma().commerceTrialConsumption.updateMany({
+    await (db ?? getPrisma()).commerceTrialConsumption.updateMany({
       where: { storeId, sealedAt: null },
       data: { sealedAt: now },
     });

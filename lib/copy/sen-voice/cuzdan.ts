@@ -68,7 +68,11 @@ export const CUZDAN_SEN = {
     "Kart bilgisi PayTR’nin güvenli ödeme penceresinde girilir. Bu sayfa oturum çerezi istemez; kısa ömürlü ödeme bağlantısı yeter.",
   kasaInvalid:
     "Bu ödeme bağlantısı geçersiz veya süresi doldu. Uygulamaya dönüp yeniden dene.",
-  kasaInvalidCta: "Panele dön",
+  kasaInvalidRecovery:
+    "Ödeme bağlantısı kısa ömürlüdür. Paket sayfasına dönüp yeni bağlantı aç; oturumun kapalıysa önce giriş yap.",
+  kasaInvalidCta: "Fiyatlandırmaya dön",
+  kasaInvalidCommerceCta: "E-ticaret paketlerine git",
+  kasaInvalidLoginCta: "Giriş yap",
   kasaReturnMetaDescription: "Ödeme sonucu. Bakiye ve paket, banka onayından sonra hesabına yansır.",
   // P0-01: "onaylandı" yalnız sunucuda doğrulanmış ödeme emrinde gösterilir.
   kasaReturnVerified: "Ödemen onaylandı. Çalışma masana yönlendiriliyorsun.",

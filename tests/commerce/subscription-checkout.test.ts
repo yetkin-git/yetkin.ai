@@ -167,7 +167,7 @@ describe("Commerce checkout confirmed offer", () => {
 
     expect((await request(PAID_REQUEST)).status).toBe(200);
     expect(mocks.createOrder).toHaveBeenCalledWith({ data: expect.objectContaining({ amountMinor: PRICE }) });
-    expect(mocks.beginCheckout).toHaveBeenCalledWith(expect.objectContaining({ paymentAmountMinor: PRICE, storeCard: false }));
+    expect(mocks.beginCheckout).toHaveBeenCalledWith(expect.objectContaining({ paymentAmountMinor: PRICE, storeCard: true }));
     expect(mocks.reserveTrial).not.toHaveBeenCalled();
   });
 
@@ -343,7 +343,7 @@ describe("Commerce checkout confirmed offer", () => {
     expect(mocks.createOrder).toHaveBeenCalledWith({ data: expect.objectContaining({ amountMinor: paidAmount }) });
     expect(mocks.beginCheckout).toHaveBeenCalledWith(expect.objectContaining({
       paymentAmountMinor: paidAmount,
-      storeCard: false,
+      storeCard: true,
     }));
     expect(mocks.reserveTrial).not.toHaveBeenCalled();
   });

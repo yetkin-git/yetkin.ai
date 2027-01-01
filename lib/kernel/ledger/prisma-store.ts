@@ -2,7 +2,7 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 import type { PrismaClient } from "@/generated/prisma/client";
-import { getPrisma } from "@/lib/kernel/db";
+import { getPrisma, markPrismaBoundStore } from "@/lib/kernel/db";
 import { toAmountMinor } from "@/lib/kernel/money/amount-minor";
 import { parseCurrencyCode } from "@/lib/kernel/money/currency";
 import type {
@@ -60,7 +60,7 @@ async function selectWalletForUpdate(
 }
 
 export function bindLedgerStore(db: LedgerWriteDb): LedgerStore {
-  return {
+  const store: LedgerStore = {
     async lockWallet(userId, currencyCode) {
       const locked = await selectWalletForUpdate(db, userId, currencyCode);
       if (locked) {
@@ -157,6 +157,7 @@ export function bindLedgerStore(db: LedgerWriteDb): LedgerStore {
       }
     },
   };
+  return markPrismaBoundStore(store, db);
 }
 
 /**

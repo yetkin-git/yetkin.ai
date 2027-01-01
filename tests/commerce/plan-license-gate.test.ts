@@ -21,6 +21,8 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/kernel/db", () => ({
+  markPrismaBoundStore: <T extends object>(store: T) => store,
+  prismaBoundStoreDatabase: () => null,
   getPrisma: () => ({
     commerceStore: {
       findFirst: mocks.storeFindFirst,
@@ -117,6 +119,13 @@ describe("B1 — lisanssız mağaza ücretli özellik alamaz", () => {
     });
   });
 
+  it("hiç mağazası yoksa ilk mağaza lisans şartına takılmaz", async () => {
+    mocks.storeFindMany.mockResolvedValue([]);
+    const { guardAdditionalStore } = await import("@/lib/commerce/plan-guard");
+    expect(await guardAdditionalStore(OWNER)).toEqual({ ok: true });
+    expect(mocks.subscriptionFindUnique).not.toHaveBeenCalled();
+  });
+
   it("sahibin hiç açık lisansı yoksa ikinci mağaza açılmaz", async () => {
     mocks.storeFindMany.mockResolvedValue([{ id: STORE, planCode: "STARTER" }]);
     mocks.subscriptionFindUnique.mockResolvedValue(null);
@@ -124,7 +133,7 @@ describe("B1 — lisanssız mağaza ücretli özellik alamaz", () => {
     expect(await guardAdditionalStore(OWNER)).toMatchObject({ ok: false, status: 403 });
   });
 
-  it("açık GROWTH lisansıyla ilk mağaza açılabilir, ikinci reddedilir", async () => {
+  it("açık GROWTH lisansıyla ikinci mağaza açılabilir, dördüncü reddedilir", async () => {
     mocks.subscriptionFindUnique.mockResolvedValue(subscriptionRow());
     const { guardAdditionalStore } = await import("@/lib/commerce/plan-guard");
 
@@ -149,6 +158,7 @@ describe("B1 — STARTER varsayılanı ve fail-closed kod çözümü", () => {
     expect(created.ok).toBe(true);
     const store = await repo.findStoreForOwner(OWNER, (created.ok ? created.data.store.id : "") as string);
     expect(store?.planCode).toBe("STARTER");
+    expect(store?.status).toBe("DRAFT");
   });
 
   it("normalizeCommercePlan bilinmeyen kodu STARTER sayar", async () => {

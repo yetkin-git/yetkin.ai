@@ -530,6 +530,26 @@ export async function withPrismaTransientRetry<T>(work: () => Promise<T>): Promi
   throw lastError;
 }
 
+const PRISMA_BOUND_DATABASE = Symbol.for("yetkin.prisma.bound-database");
+
+/** Prisma transaction istemcisi metadata'sı; store arayüzlerini genişletmeden taşınır. */
+export function markPrismaBoundStore<T extends object>(store: T, db: unknown): T {
+  Object.defineProperty(store, PRISMA_BOUND_DATABASE, {
+    value: db,
+    enumerable: false,
+    configurable: false,
+    writable: false,
+  });
+  return store;
+}
+
+export function prismaBoundStoreDatabase(store: unknown): unknown {
+  if (store == null || (typeof store !== "object" && typeof store !== "function")) {
+    return null;
+  }
+  return (store as Record<PropertyKey, unknown>)[PRISMA_BOUND_DATABASE] ?? null;
+}
+
 function kickPrismaEngineWarmup(client: PrismaClient, slot: KernelDbGlobal): void {
   if (slot.engineOk || slot.engineReady || isPrismaWarmupCircuitOpen()) {
     return;

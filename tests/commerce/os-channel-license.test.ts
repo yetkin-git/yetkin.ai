@@ -17,6 +17,8 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/kernel/db", () => ({
+  markPrismaBoundStore: <T extends object>(store: T) => store,
+  prismaBoundStoreDatabase: () => null,
   getPrisma: () => ({
     commerceSubscription: { findUnique: mocks.subscriptionFindUnique },
     salesChannel: {
@@ -66,7 +68,7 @@ beforeEach(() => {
   vi.stubEnv("COMMERCE_CREDENTIAL_ENCRYPTION_KEY", Buffer.alloc(32, 7).toString("base64"));
   mocks.subscriptionFindUnique.mockReset();
   mocks.salesChannelUpsert.mockReset().mockResolvedValue({});
-  mocks.salesChannelFindMany.mockReset();
+  mocks.salesChannelFindMany.mockReset().mockResolvedValue([]);
   mocks.salesChannelUpdateMany.mockReset().mockResolvedValue({ count: 0 });
   mocks.listingUpdateMany.mockReset().mockResolvedValue({ count: 0 });
   mocks.credentialUpsert.mockReset().mockResolvedValue({});

@@ -40,11 +40,23 @@ export default async function DronKasaPage({
           <PaytrCheckoutIframe src={iframe} title={CUZDAN_SEN.topUpTitle} />
         </>
       ) : (
-        <div className="mt-4 space-y-4">
-          <p className="text-sm text-[var(--foreground)]">{WALLET_CHECKOUT_PASSPORT_INVALID}</p>
-          <LinkButton href="/dashboard" variant="secondary" size="sm">
-            {CUZDAN_SEN.kasaInvalidCta}
-          </LinkButton>
+        <div
+          className="mt-4 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm"
+          data-kasa-recovery-card=""
+        >
+          <p className="text-sm font-medium text-[var(--foreground)]">{WALLET_CHECKOUT_PASSPORT_INVALID}</p>
+          <p className="mt-2 text-sm leading-6 text-[var(--muted)]">{CUZDAN_SEN.kasaInvalidRecovery}</p>
+          <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+            <LinkButton href="/fiyatlandirma" size="sm">
+              {CUZDAN_SEN.kasaInvalidCta}
+            </LinkButton>
+            <LinkButton href="/e-ticaret#eticaret-planlar" variant="secondary" size="sm">
+              {CUZDAN_SEN.kasaInvalidCommerceCta}
+            </LinkButton>
+            <LinkButton href="/login" variant="outline" size="sm">
+              {CUZDAN_SEN.kasaInvalidLoginCta}
+            </LinkButton>
+          </div>
         </div>
       )}
     </div>

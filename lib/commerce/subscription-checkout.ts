@@ -368,7 +368,7 @@ export async function placeCommerceSubscriptionOrder(input: {
       userName: paytrUser.userName,
       userAddress: paytrUser.userAddress,
       userPhone: paytrUser.userPhone,
-      storeCard: trial,
+      storeCard: input.consent.autoRenewalAccepted === true,
     });
     if (!checkout.ok || checkout.mockCheckout) {
       failureReason = "iframe_not_opened";

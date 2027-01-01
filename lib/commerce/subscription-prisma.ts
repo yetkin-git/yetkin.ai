@@ -1,6 +1,7 @@
 import "server-only";
 
-import { getPrisma } from "@/lib/kernel/db";
+import type { PrismaClient } from "@/generated/prisma/client";
+import { getPrisma, markPrismaBoundStore } from "@/lib/kernel/db";
 import type { CommerceSubscriptionRow, CommerceSubscriptionStore } from "@/lib/commerce/subscription";
 
 function fromRow(row: {
@@ -51,9 +52,12 @@ function writeData(row: CommerceSubscriptionRow) {
   };
 }
 
-export function createPrismaCommerceSubscriptionStore(): CommerceSubscriptionStore {
-  const db = getPrisma();
-  return {
+export type CommerceSubscriptionWriteDb = Pick<PrismaClient, "commerceSubscription">;
+
+export function createPrismaCommerceSubscriptionStore(
+  db: CommerceSubscriptionWriteDb = getPrisma(),
+): CommerceSubscriptionStore {
+  return markPrismaBoundStore({
     async findByStoreId(storeId) {
       const row = await db.commerceSubscription.findUnique({ where: { storeId } });
       return row ? fromRow(row) : null;
@@ -72,5 +76,5 @@ export function createPrismaCommerceSubscriptionStore(): CommerceSubscriptionSto
       });
       return fromRow(saved);
     },
-  };
+  }, db);
 }

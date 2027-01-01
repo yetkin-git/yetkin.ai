@@ -16,6 +16,7 @@ import type { CommerceSubscriptionStatusName } from "@/lib/commerce/subscription
 const prismaMocks = vi.hoisted(() => ({
   subscriptionFindUnique: vi.fn(),
   salesChannelUpsert: vi.fn(),
+  salesChannelFindMany: vi.fn(),
   credentialUpsert: vi.fn(),
   credentialDeleteMany: vi.fn(),
   sellerBindingFindUnique: vi.fn(),
@@ -23,9 +24,11 @@ const prismaMocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/kernel/db", () => ({
+  markPrismaBoundStore: <T extends object>(store: T) => store,
+  prismaBoundStoreDatabase: () => null,
   getPrisma: () => ({
     commerceSubscription: { findUnique: prismaMocks.subscriptionFindUnique },
-    salesChannel: { upsert: prismaMocks.salesChannelUpsert },
+    salesChannel: { upsert: prismaMocks.salesChannelUpsert, findMany: prismaMocks.salesChannelFindMany },
     commerceMarketplaceCredential: {
       upsert: prismaMocks.credentialUpsert,
       deleteMany: prismaMocks.credentialDeleteMany,
@@ -103,6 +106,7 @@ beforeEach(() => {
   vi.stubEnv("COMMERCE_SELLER_BINDING_HMAC_SECRET", ENV.COMMERCE_SELLER_BINDING_HMAC_SECRET ?? "");
   prismaMocks.subscriptionFindUnique.mockReset();
   prismaMocks.salesChannelUpsert.mockReset().mockResolvedValue({});
+  prismaMocks.salesChannelFindMany.mockReset().mockResolvedValue([]);
   prismaMocks.credentialUpsert.mockReset().mockResolvedValue({});
   prismaMocks.credentialDeleteMany.mockReset().mockResolvedValue({ count: 0 });
   prismaMocks.sellerBindingFindUnique.mockReset().mockResolvedValue(null);

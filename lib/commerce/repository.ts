@@ -24,6 +24,7 @@ export type CommerceRepository = {
   updateStore(row: StoreRow): Promise<StoreRow>;
   listProducts(storeId: string): Promise<Array<{ product: ProductRow; variants: VariantRow[] }>>;
   findProduct(storeId: string, productId: string): Promise<{ product: ProductRow; variants: VariantRow[] } | null>;
+  countVariants(storeId: string): Promise<number>;
   insertProduct(row: ProductRow): Promise<ProductRow>;
   updateProduct(row: ProductRow): Promise<ProductRow>;
   findVariant(storeId: string, variantId: string): Promise<VariantRow | null>;

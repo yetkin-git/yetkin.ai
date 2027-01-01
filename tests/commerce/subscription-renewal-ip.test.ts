@@ -7,7 +7,12 @@ const mocks = vi.hoisted(() => ({
   findMany: vi.fn(),
   update: vi.fn(),
   userFindUnique: vi.fn(),
+  paymentOrderFindUnique: vi.fn(),
+  paymentOrderCreate: vi.fn(),
   charge: vi.fn(),
+  clearPaymentOrder: vi.fn(),
+  failPaymentOrder: vi.fn(),
+  fulfillLicense: vi.fn(),
   logEvent: vi.fn(),
 }));
 
@@ -15,11 +20,46 @@ vi.mock("@/lib/kernel/db", () => ({
   getPrisma: () => ({
     commerceSubscription: { findMany: mocks.findMany, update: mocks.update },
     user: { findUnique: mocks.userFindUnique },
+    paymentOrder: { findUnique: mocks.paymentOrderFindUnique, create: mocks.paymentOrderCreate },
   }),
 }));
 
 vi.mock("@/lib/commerce/paytr-stored-card", () => ({
   chargeStoredPaytrCard: mocks.charge,
+}));
+
+vi.mock("@/lib/kernel/payments/clearing", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/kernel/payments/clearing")>();
+  return {
+    ...actual,
+    clearSuccessfulPaymentOrder: mocks.clearPaymentOrder,
+    failPaymentOrder: mocks.failPaymentOrder,
+  };
+});
+
+vi.mock("@/lib/kernel/payments/prisma-order-store", () => ({
+  createPrismaClearingPorts: () => ({}),
+  createPrismaPaymentOrderStore: () => ({}),
+}));
+
+vi.mock("@/lib/commerce/paytr-license-bridge", () => ({
+  fulfillCommerceLicenseFromClearedOrder: mocks.fulfillLicense,
+}));
+
+vi.mock("@/lib/commerce/prisma-repository", () => ({
+  createPrismaCommerceRepository: () => ({}),
+}));
+
+vi.mock("@/lib/commerce/subscription-prisma", () => ({
+  createPrismaCommerceSubscriptionStore: () => ({}),
+}));
+
+vi.mock("@/lib/kernel/ledger/prisma-store", () => ({
+  createPrismaLedgerStore: () => ({}),
+}));
+
+vi.mock("@/lib/kernel/pricing/prisma-catalog-store", () => ({
+  createPrismaPriceCatalogStore: () => ({}),
 }));
 
 vi.mock("@/lib/kernel/observability/log", () => ({
@@ -34,7 +74,7 @@ const ENDED = new Date("2026-11-22T09:00:00Z");
 function dueRow(over: Record<string, unknown> = {}) {
   return {
     id: "sub-1",
-    storeId: "store-1",
+    storeId: "11111111-1111-4111-8111-111111111111",
     ownerUserId: "user-1",
     status: "ACTIVE",
     listPriceMinor: 9900,
@@ -48,6 +88,20 @@ function dueRow(over: Record<string, unknown> = {}) {
     paytrCtoken: "ctok-1",
     dunningAttempts: 0,
     lastDunningAt: null,
+    store: { planCode: "STARTER" },
+    ...over,
+  };
+}
+
+function paymentOrderRow(over: Record<string, unknown> = {}) {
+  return {
+    id: "po-renewal-1",
+    userId: "user-1",
+    merchantOid: "CMplaceholder",
+    purpose: "commerce-license:starter",
+    amountMinor: 9900,
+    currencyCode: "TRY",
+    status: "PENDING",
     ...over,
   };
 }
@@ -58,7 +112,33 @@ beforeEach(() => {
   mocks.findMany.mockReset().mockResolvedValue([dueRow()]);
   mocks.update.mockReset().mockResolvedValue({});
   mocks.userFindUnique.mockReset().mockResolvedValue({ email: "owner@example.com" });
+  mocks.paymentOrderFindUnique.mockReset().mockResolvedValue(null);
+  mocks.paymentOrderCreate.mockReset().mockImplementation(async ({ data }) =>
+    paymentOrderRow({
+      userId: data.userId,
+      merchantOid: data.merchantOid,
+      purpose: data.purpose,
+      amountMinor: data.amountMinor,
+      currencyCode: data.currencyCode,
+      status: data.status,
+    }),
+  );
   mocks.charge.mockReset().mockResolvedValue({ ok: true });
+  mocks.clearPaymentOrder.mockReset().mockImplementation(async (_ports, merchantOid: string) => ({
+    order: paymentOrderRow({ merchantOid, status: "CLEARED" }),
+    applied: true,
+    awaitingClaim: false,
+    becameCleared: true,
+  }));
+  mocks.failPaymentOrder.mockReset().mockImplementation(async (_orders, merchantOid: string) => ({
+    order: paymentOrderRow({ merchantOid, status: "FAILED" }),
+    applied: true,
+  }));
+  mocks.fulfillLicense.mockReset().mockResolvedValue({
+    applied: true,
+    expiresAt: "2026-12-22T10:00:00.000Z",
+    reason: "extended",
+  });
   mocks.logEvent.mockReset();
   vi.stubEnv("PAYTR_MERCHANT_ID", "merchant-1");
   vi.stubEnv("PAYTR_MERCHANT_KEY", "merchant-key");
@@ -85,7 +165,28 @@ describe("abonelik yenileme: çıkış IP'si ve alıcı e-postası", () => {
       ctoken: "ctok-1",
     });
     expect(result).toEqual({ scanned: 1, charged: 1, pastDue: 0, canceled: 0, blockedConfig: 0 });
-    expect(mocks.update.mock.calls[0]?.[0]).toMatchObject({ where: { id: "sub-1" }, data: { status: "ACTIVE" } });
+    expect(mocks.paymentOrderCreate).toHaveBeenCalledTimes(1);
+    const createdOrder = mocks.paymentOrderCreate.mock.calls[0]?.[0] as {
+      data: Record<string, unknown>;
+    };
+    expect(createdOrder.data).toMatchObject({
+      userId: "user-1",
+      provider: "paytr",
+      purpose: "commerce-license:starter",
+      orderPurpose: "COMMERCE_LICENSE",
+      amountMinor: 9900,
+      currencyCode: "TRY",
+      status: "PENDING",
+      autoRenewalAccepted: true,
+    });
+    expect(String(createdOrder.data.merchantOid)).toMatch(/^CM[0-9a-f]{32}[0-9A-F]{12}$/);
+    expect(mocks.paymentOrderCreate.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.charge.mock.invocationCallOrder[0] ?? Number.POSITIVE_INFINITY,
+    );
+    expect(mocks.clearPaymentOrder).toHaveBeenCalledTimes(1);
+    expect(mocks.fulfillLicense).toHaveBeenCalledTimes(1);
+    expect(mocks.fulfillLicense.mock.calls[0]?.[6]).toEqual({ renewal: true });
+    expect(mocks.update).not.toHaveBeenCalled();
     expect(mocks.logEvent.mock.calls.some((call) => call[0]?.reason === "blocked_config")).toBe(false);
   });
 
@@ -155,11 +256,47 @@ describe("abonelik yenileme: çıkış IP'si ve alıcı e-postası", () => {
     expect(mocks.charge).not.toHaveBeenCalled();
   });
 
-  it("çekim reddedilirse abonelik gecikir ve sayaç artar", async () => {
+  it("çekim reddedilirse paymentOrder FAILED olur, abonelik gecikir ve sayaç artar", async () => {
     vi.stubEnv("OUTBOUND_PUBLIC_IP", "85.105.141.10");
     mocks.charge.mockResolvedValue({ ok: false, reason: "provider_rejected" });
     const result = await runCommerceSubscriptionRenewalScan(NOW);
     expect(result).toEqual({ scanned: 1, charged: 0, pastDue: 1, canceled: 0, blockedConfig: 0 });
+    expect(mocks.paymentOrderCreate).toHaveBeenCalledTimes(1);
+    expect(mocks.failPaymentOrder).toHaveBeenCalledTimes(1);
+    expect(mocks.clearPaymentOrder).not.toHaveBeenCalled();
+    expect(mocks.fulfillLicense).not.toHaveBeenCalled();
+    expect(mocks.update.mock.calls[0]?.[0]).toMatchObject({ data: { status: "PAST_DUE", dunningAttempts: 1 } });
+  });
+
+  it("CLEARED renewal emri replay'de CAPI'ye çıkmaz; ikinci çekim ve çift uzatma üretmez", async () => {
+    vi.stubEnv("OUTBOUND_PUBLIC_IP", "85.105.141.10");
+    mocks.paymentOrderFindUnique.mockImplementation(async ({ where }: { where: { merchantOid: string } }) =>
+      paymentOrderRow({ merchantOid: where.merchantOid, status: "CLEARED" }),
+    );
+    mocks.fulfillLicense.mockResolvedValue({ applied: false, expiresAt: null, reason: "already_settled" });
+    const result = await runCommerceSubscriptionRenewalScan(NOW);
+    expect(result).toEqual({ scanned: 1, charged: 1, pastDue: 0, canceled: 0, blockedConfig: 0 });
+    expect(mocks.charge).not.toHaveBeenCalled();
+    expect(mocks.paymentOrderCreate).not.toHaveBeenCalled();
+    expect(mocks.clearPaymentOrder).toHaveBeenCalledTimes(1);
+    expect(mocks.fulfillLicense).toHaveBeenCalledTimes(1);
+    expect(mocks.fulfillLicense.mock.calls[0]?.[6]).toEqual({ renewal: true });
+    expect(mocks.update).not.toHaveBeenCalled();
+  });
+
+  it("başka iş parçacığının açtığı PENDING renewal emrinde ikinci CAPI denemesi yapılmaz", async () => {
+    vi.stubEnv("OUTBOUND_PUBLIC_IP", "85.105.141.10");
+    mocks.paymentOrderFindUnique.mockImplementation(async ({ where }: { where: { merchantOid: string } }) =>
+      paymentOrderRow({ merchantOid: where.merchantOid, status: "PENDING" }),
+    );
+    const result = await runCommerceSubscriptionRenewalScan(NOW);
+    expect(result).toEqual({ scanned: 1, charged: 0, pastDue: 0, canceled: 0, blockedConfig: 0 });
+    expect(mocks.charge).not.toHaveBeenCalled();
+    expect(mocks.update).not.toHaveBeenCalled();
+    expect(mocks.clearPaymentOrder).not.toHaveBeenCalled();
+    expect(mocks.logEvent).toHaveBeenCalledWith(
+      expect.objectContaining({ reason: "payment_order_pending", action: "charge_skipped" }),
+    );
   });
 
   it.each([

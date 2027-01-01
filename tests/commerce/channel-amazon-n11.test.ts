@@ -16,14 +16,17 @@ import { connectChannel } from "@/lib/commerce/os-service";
 const mocks = vi.hoisted(() => ({
   subscriptionFindUnique: vi.fn(),
   salesChannelUpsert: vi.fn(),
+  salesChannelFindMany: vi.fn(),
   credentialUpsert: vi.fn(),
   credentialDeleteMany: vi.fn(),
 }));
 
 vi.mock("@/lib/kernel/db", () => ({
+  markPrismaBoundStore: <T extends object>(store: T) => store,
+  prismaBoundStoreDatabase: () => null,
   getPrisma: () => ({
     commerceSubscription: { findUnique: mocks.subscriptionFindUnique },
-    salesChannel: { upsert: mocks.salesChannelUpsert },
+    salesChannel: { upsert: mocks.salesChannelUpsert, findMany: mocks.salesChannelFindMany },
     commerceMarketplaceCredential: {
       upsert: mocks.credentialUpsert,
       deleteMany: mocks.credentialDeleteMany,
@@ -73,6 +76,7 @@ beforeEach(() => {
   vi.stubEnv("COMMERCE_CREDENTIAL_ENCRYPTION_KEY", Buffer.alloc(32, 7).toString("base64"));
   mocks.subscriptionFindUnique.mockReset().mockResolvedValue(subscriptionRow());
   mocks.salesChannelUpsert.mockReset().mockResolvedValue({});
+  mocks.salesChannelFindMany.mockReset().mockResolvedValue([]);
   mocks.credentialUpsert.mockReset().mockResolvedValue({});
   mocks.credentialDeleteMany.mockReset().mockResolvedValue({ count: 0 });
 });

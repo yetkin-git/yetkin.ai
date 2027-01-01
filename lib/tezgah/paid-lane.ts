@@ -15,7 +15,7 @@ import {
 } from "@/lib/kernel/ai/paid-command";
 import { getPrisma } from "@/lib/kernel/db";
 import { appendLedgerEntry } from "@/lib/kernel/ledger/engine";
-import { bindLedgerStore, createPrismaLedgerStore } from "@/lib/kernel/ledger/prisma-store";
+import { bindLedgerStore } from "@/lib/kernel/ledger/prisma-store";
 import { toAmountMinor, toPositiveAmountMinor } from "@/lib/kernel/money/amount-minor";
 import { SETTLEMENT_CURRENCY } from "@/lib/kernel/money/currency";
 import { isInsufficientBalanceError } from "@/lib/kernel/money/insufficient-balance";
@@ -304,44 +304,89 @@ export async function beginTezgahCreditHold(input: {
   requestHash: string;
   unitMinor: number;
   now: Date;
-}): Promise<{ ok: true; hold: TezgahCreditHold } | { ok: false; error: string; status: 400 | 429 }> {
+}): Promise<{ ok: true; hold: TezgahCreditHold } | { ok: false; error: string; status: 400 | 402 | 429 }> {
   if (testRuntime()) {
     return { ok: false, error: "Ücretli hat test sürecinde kapalı.", status: 429 };
   }
   const prisma = getPrisma();
   const scope = TEZGAH_GENERATE_SCOPE;
+  const where = {
+    userId_scope_commandKey: {
+      userId: input.userId,
+      scope,
+      commandKey: input.commandKey,
+    },
+  };
+  type ReservationRow = NonNullable<Awaited<ReturnType<typeof prisma.paidCommandReservation.findUnique>>>;
+  let existing: ReservationRow | null = null;
+  let created = false;
+  let noCredit = false;
   try {
-    await prisma.paidCommandReservation.create({
-      data: {
-        userId: input.userId,
-        scope,
-        commandKey: input.commandKey,
-        requestHash: input.requestHash,
-        status: "RESERVED",
-        estimatedMinor: input.unitMinor,
-        currencyCode: SETTLEMENT_CURRENCY,
-        createdAt: input.now,
-        updatedAt: input.now,
-      },
+    const outcome = await prisma.$transaction(async (tx) => {
+      const current = await tx.paidCommandReservation.findUnique({ where });
+      if (current && current.requestHash === input.requestHash && current.status !== "FAILED") {
+        return { kind: "existing" as const, existing: current };
+      }
+      if (current && current.requestHash !== input.requestHash) {
+        return { kind: "existing" as const, existing: current };
+      }
+      const decremented = await tx.tezgahCreditBalance.updateMany({
+        where: { userId: input.userId, remaining: { gt: 0 }, unitMinor: input.unitMinor },
+        data: { remaining: { decrement: 1 } },
+      });
+      if (decremented.count !== 1) {
+        return { kind: "no-credit" as const };
+      }
+      if (current) {
+        const reopened = await tx.paidCommandReservation.updateMany({
+          where: {
+            userId: input.userId,
+            scope,
+            commandKey: input.commandKey,
+            status: "FAILED",
+          },
+          data: { status: "RESERVED", updatedAt: input.now, settledAt: null },
+        });
+        if (reopened.count !== 1) {
+          throw new Error("Üretim rezervi yeniden açılamadı.");
+        }
+      } else {
+        await tx.paidCommandReservation.create({
+          data: {
+            userId: input.userId,
+            scope,
+            commandKey: input.commandKey,
+            requestHash: input.requestHash,
+            status: "RESERVED",
+            estimatedMinor: input.unitMinor,
+            currencyCode: SETTLEMENT_CURRENCY,
+            createdAt: input.now,
+            updatedAt: input.now,
+          },
+        });
+      }
+      return { kind: "created" as const };
     });
-    return {
-      ok: true,
-      hold: { commandKey: input.commandKey, unitMinor: input.unitMinor, replay: false },
-    };
+    created = outcome.kind === "created";
+    noCredit = outcome.kind === "no-credit";
+    if (outcome.kind === "existing") {
+      existing = outcome.existing;
+    }
   } catch (error) {
     if (!isUniqueViolation(error)) {
       return { ok: false, error: "Üretim rezervi yazılamadı.", status: 429 };
     }
+    existing = await prisma.paidCommandReservation.findUnique({ where });
   }
-  const existing = await prisma.paidCommandReservation.findUnique({
-    where: {
-      userId_scope_commandKey: {
-        userId: input.userId,
-        scope,
-        commandKey: input.commandKey,
-      },
-    },
-  });
+  if (noCredit) {
+    return { ok: false, error: "Üretim kredisi kalmadı.", status: 402 };
+  }
+  if (created) {
+    return {
+      ok: true,
+      hold: { commandKey: input.commandKey, unitMinor: input.unitMinor, replay: false },
+    };
+  }
   if (!existing) {
     return { ok: false, error: "Üretim rezervi kilitlenemedi.", status: 429 };
   }
@@ -358,10 +403,9 @@ export async function beginTezgahCreditHold(input: {
     },
   };
 }
-
 /**
  * Başarısız üretimde kredi hold'unu serbest bırakır.
- * `RESERVED` → `FAILED`. Bakiye henüz düşmediği için sayaç yazılmaz.
+ * Rezerv `FAILED` olur ve düşülen kredi aynı transaction içinde iade edilir.
  */
 export async function releaseTezgahCredit(input: {
   userId: string;
@@ -377,21 +421,32 @@ export async function releaseTezgahCredit(input: {
   const now = input.now ?? new Date();
   const prisma = getPrisma();
   try {
-    await prisma.paidCommandReservation.updateMany({
-      where: {
-        userId: input.userId,
-        scope: TEZGAH_GENERATE_SCOPE,
-        commandKey: input.hold.commandKey,
-        status: { in: ["RESERVED", "PROVIDER_DONE"] },
-      },
-      data: { status: "FAILED", updatedAt: now },
+    await prisma.$transaction(async (tx) => {
+      const released = await tx.paidCommandReservation.updateMany({
+        where: {
+          userId: input.userId,
+          scope: TEZGAH_GENERATE_SCOPE,
+          commandKey: input.hold.commandKey,
+          status: { in: ["RESERVED", "PROVIDER_DONE"] },
+        },
+        data: { status: "FAILED", updatedAt: now },
+      });
+      if (released.count !== 1) {
+        return;
+      }
+      const restored = await tx.tezgahCreditBalance.updateMany({
+        where: { userId: input.userId, unitMinor: input.hold.unitMinor },
+        data: { remaining: { increment: 1 } },
+      });
+      if (restored.count !== 1) {
+        throw new Error("Üretim kredisi iade satırı bulunamadı.");
+      }
     });
     return { ok: true };
   } catch {
     return { ok: false, error: "Üretim rezervi serbest bırakılamadı." };
   }
 }
-
 export async function commitTezgahCredit(input: {
   userId: string;
   hold: TezgahCreditHold;
@@ -410,73 +465,57 @@ export async function commitTezgahCredit(input: {
       commandKey: input.hold.commandKey,
     },
   };
-  const current = await prisma.paidCommandReservation.findUnique({ where });
-  if (!current || current.userId !== input.userId) {
-    return { ok: false, error: "Üretim rezervi bulunamadı.", status: 402 };
-  }
-  if (current.status === "SETTLED") {
-    return { ok: true };
-  }
-  if (current.status === "RESERVED") {
-    const held = await prisma.$transaction(async (tx) => {
-      const fresh = await tx.paidCommandReservation.findUnique({ where });
-      if (!fresh || fresh.status !== "RESERVED") {
-        return fresh?.status ?? "missing";
-      }
-      const decremented = await tx.tezgahCreditBalance.updateMany({
-        where: { userId: input.userId, remaining: { gt: 0 }, unitMinor: input.hold.unitMinor },
-        data: { remaining: { decrement: 1 } },
-      });
-      if (decremented.count !== 1) {
-        return "no-credit";
-      }
-      await tx.paidCommandReservation.update({
-        where,
-        data: { status: "PROVIDER_DONE", updatedAt: now },
-      });
-      return "held";
-    });
-    if (held === "no-credit") {
-      return { ok: false, error: "Üretim kredisi kalmadı.", status: 402 };
-    }
-  }
   try {
-    await appendLedgerEntry(createPrismaLedgerStore(), {
-      userId: input.userId,
-      currencyCode: "TRY",
-      amountMinor: toPositiveAmountMinor(input.hold.unitMinor),
-      direction: "DEBIT",
-      label: "Tezgâh üretim kredisi",
-      purpose: TEZGAH_GENERATE_DEBIT_PURPOSE,
-      idempotencyKey: `${TEZGAH_GENERATE_DEBIT_PURPOSE}:${input.userId}:${input.hold.commandKey}`,
+    const outcome = await prisma.$transaction(async (tx) => {
+      const current = await tx.paidCommandReservation.findUnique({ where });
+      if (!current || current.userId !== input.userId) {
+        return "missing" as const;
+      }
+      if (current.status === "SETTLED") {
+        return "settled" as const;
+      }
+      if (current.status !== "RESERVED" && current.status !== "PROVIDER_DONE") {
+        return "closed" as const;
+      }
+      const claimed = await tx.paidCommandReservation.updateMany({
+        where: {
+          userId: input.userId,
+          scope,
+          commandKey: input.hold.commandKey,
+          status: { in: ["RESERVED", "PROVIDER_DONE"] },
+        },
+        data: { status: "SETTLED", settledAt: now, updatedAt: now },
+      });
+      if (claimed.count !== 1) {
+        const after = await tx.paidCommandReservation.findUnique({ where });
+        return after?.status === "SETTLED" ? ("settled" as const) : ("closed" as const);
+      }
+      await appendLedgerEntry(bindLedgerStore(tx), {
+        userId: input.userId,
+        currencyCode: "TRY",
+        amountMinor: toPositiveAmountMinor(input.hold.unitMinor),
+        direction: "DEBIT",
+        label: "Tezgâh üretim kredisi",
+        purpose: TEZGAH_GENERATE_DEBIT_PURPOSE,
+        idempotencyKey: `${TEZGAH_GENERATE_DEBIT_PURPOSE}:${input.userId}:${input.hold.commandKey}`,
+      });
+      return "settled" as const;
     });
+    if (outcome === "missing") {
+      return { ok: false, error: "Üretim rezervi bulunamadı.", status: 402 };
+    }
+    if (outcome === "closed") {
+      return { ok: false, error: "Üretim rezervi kapandı.", status: 402 };
+    }
+    return { ok: true };
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
     if (isInsufficientBalanceError(message)) {
-      await prisma.$transaction(async (tx) => {
-        await tx.tezgahCreditBalance.updateMany({
-          where: { userId: input.userId },
-          data: { remaining: { increment: 1 } },
-        });
-        await tx.paidCommandReservation.updateMany({
-          where: {
-            userId: input.userId,
-            scope,
-            commandKey: input.hold.commandKey,
-            status: "PROVIDER_DONE",
-          },
-          data: { status: "RESERVED", updatedAt: now },
-        });
-      });
+      await releaseTezgahCredit({ userId: input.userId, hold: input.hold, now });
       return { ok: false, error: "Cüzdan bakiyesi bu üretim için yetmiyor.", status: 402 };
     }
     throw error;
   }
-  await prisma.paidCommandReservation.update({
-    where,
-    data: { status: "SETTLED", settledAt: now, updatedAt: now },
-  });
-  return { ok: true };
 }
 
 export function tezgahProExpiry(current: Date | null, now: Date): Date {

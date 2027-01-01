@@ -53,6 +53,7 @@ import {
   syncApprovedStockFromVariants,
 } from "@/lib/commerce/stock-sync";
 import { commerceLicenseActive } from "@/lib/commerce/subscription";
+import { assertMarketplaceCapacity, normalizeCommercePlan, planGateFailure } from "@/lib/commerce/plan-gates";
 import { createPrismaCommerceSubscriptionStore } from "@/lib/commerce/subscription-prisma";
 import { commerceFail, type CommerceResult } from "@/lib/commerce/types";
 import { invokeLlm } from "@/lib/kernel/ai/llm-gateway";
@@ -592,6 +593,22 @@ export async function connectChannel(
   const subscription = await createPrismaCommerceSubscriptionStore().findByStoreId(storeId);
   if (!commerceLicenseActive(subscription, new Date())) {
     return commerceFail(403, "Kanal bağlamak için aktif lisans gerekir.");
+  }
+  if (isMarketplaceChannel(kind)) {
+    const store = await repo.findStoreById(storeId);
+    if (!store) {
+      return commerceFail(404, MISSING);
+    }
+    const rows = await db.salesChannel.findMany({
+      where: { storeId, status: "CONNECTED" },
+      select: { kind: true },
+    });
+    const connected = new Set(rows.map((row) => row.kind).filter((rowKind) => rowKind !== "OWN_STORE"));
+    connected.delete(kind);
+    const capacity = assertMarketplaceCapacity(normalizeCommercePlan(store.planCode), connected.size);
+    if (!capacity.ok) {
+      return planGateFailure(capacity);
+    }
   }
   const credential = readChannelCredential(
     kind,

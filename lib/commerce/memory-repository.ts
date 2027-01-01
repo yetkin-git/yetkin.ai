@@ -124,6 +124,9 @@ function bind(
           .map((variant) => clone(variant)),
       };
     },
+    async countVariants(storeId) {
+      return state.variants.filter((variant) => variant.storeId === storeId).length;
+    },
     async insertProduct(row) {
       state.products.push(clone(row));
       return clone(row);

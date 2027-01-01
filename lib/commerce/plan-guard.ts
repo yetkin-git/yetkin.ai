@@ -74,9 +74,10 @@ export async function enforcePlanFeature(
 }
 
 /**
- * İkinci mağaza kapısı. Sahibin **en yüksek açık lisansı** mağaza sayısını belirler.
- * Lisansı açık mağaza yoksa sahip yeni mağaza açamaz (aksi hâlde "sınırsız mağaza"
- * tek ödeme ile çoğaltılırdı).
+ * Mağaza açma kapısı. İlk mağaza taslağı lisans satın alma yolunun ön şartıdır;
+ * ikinci ve sonraki mağazada sahibin **en yüksek açık lisansı** mağaza sayısını
+ * belirler. Lisansı açık mağaza yoksa ek mağaza açılmaz (aksi hâlde "sınırsız
+ * mağaza" tek ödeme ile çoğaltılırdı).
  */
 export async function guardAdditionalStore(
   userId: string,
@@ -86,6 +87,9 @@ export async function guardAdditionalStore(
     where: { ownerUserId: userId },
     select: { id: true, planCode: true },
   });
+  if (stores.length === 0) {
+    return { ok: true };
+  }
   const licensed: Array<{ planCode: string | null }> = [];
   for (const store of stores) {
     if (await readStoreLicenseActive(store.id, now)) {

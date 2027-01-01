@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { inventoryDirectionMatches, movementAllowed, sellableQty } from "@/lib/commerce/inventory-gate";
 import { isInventoryIdempotencyRace } from "@/lib/commerce/inventory-sql";
+import { assertSkuCapacity, normalizeCommercePlan } from "@/lib/commerce/plan-gates";
 import { CommerceRollback, CommerceWriteConflict, type CommerceRepository } from "@/lib/commerce/repository";
 import { applyBundleMemberPlans } from "@/lib/commerce/set-stock";
 import { channelListingSaleMinor } from "@/lib/commerce/listing-price";
@@ -103,7 +104,7 @@ function movementJson(movement: MovementRow, variant: VariantRow): Record<string
   };
 }
 
-function rollback(status: 400 | 404 | 409 | 422, error: string): never {
+function rollback(status: 400 | 403 | 404 | 409 | 422, error: string): never {
   throw new CommerceRollback(commerceFail(status, error));
 }
 
@@ -178,6 +179,13 @@ async function placeVariant(
 ): Promise<VariantRow> {
   if (input.mode === "active" && input.store.status !== "ACTIVE") {
     rollback(422, "Aktif kart için mağaza açık olmalıdır.");
+  }
+  const skuGate = assertSkuCapacity(
+    normalizeCommercePlan(input.store.planCode),
+    await repo.countVariants(input.store.id),
+  );
+  if (!skuGate.ok) {
+    rollback(skuGate.status, skuGate.message);
   }
   const sku = await uniqueDraftSku(repo, input.store.id, input.sku);
   if (input.barcode && (await repo.barcodeTaken(input.store.id, input.barcode))) {

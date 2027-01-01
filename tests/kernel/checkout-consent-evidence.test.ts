@@ -89,8 +89,10 @@ describe("kasa rızası delil sicili", () => {
     expect(checkout).toContain("autoRenewalAccepted: renewalStamp.autoRenewalAccepted");
     expect(checkout).toContain("autoRenewalConsentAt: renewalStamp.autoRenewalConsentAt");
     expect(checkout).toContain("consentedAt: input.consent.autoRenewalConsentAt");
-    expect(bridge).toContain("autoRenewalAccepted: existing?.autoRenewalAccepted ?? false");
-    expect(bridge).toContain("autoRenewalConsentAt: existing?.autoRenewalConsentAt ?? null");
+    expect(checkout).toContain("storeCard: input.consent.autoRenewalAccepted === true");
+    expect(checkout).not.toContain("storeCard: trial");
+    expect(bridge).toContain("autoRenewalAccepted: current?.autoRenewalAccepted ?? false");
+    expect(bridge).toContain("autoRenewalConsentAt: current?.autoRenewalConsentAt ?? null");
   });
 
   it("cüzdan yükleme ve akademi satın alma rızayı kalıcı yazar; yalnız logEvent yetmez", () => {

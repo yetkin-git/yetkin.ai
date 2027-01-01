@@ -5,7 +5,7 @@ import {
   INVENTORY_MOVE_SQL,
   type InventoryMoveSqlRow,
 } from "@/lib/commerce/inventory-sql";
-import { getPrisma } from "@/lib/kernel/db";
+import { getPrisma, markPrismaBoundStore } from "@/lib/kernel/db";
 import { CommerceWriteConflict, type CommerceRepository } from "@/lib/commerce/repository";
 import type {
   CatalogAttribute,
@@ -24,7 +24,7 @@ import type {
   VariantStatus,
 } from "@/lib/commerce/types";
 
-type CommerceDb = {
+export type CommerceDb = {
   commerceStore: PrismaClient["commerceStore"];
   commerceProduct: PrismaClient["commerceProduct"];
   commerceVariant: PrismaClient["commerceVariant"];
@@ -285,6 +285,10 @@ function bindPrisma(db: CommerceDb, nested: boolean): CommerceRepository {
       }
       return { product: productFrom(row), variants: row.variants.map(variantFrom) };
     },
+    async countVariants(storeId) {
+      await db.$queryRawUnsafe("SELECT id FROM commerce_stores WHERE id = $1 FOR UPDATE", storeId);
+      return db.commerceVariant.count({ where: { storeId } });
+    },
     async insertProduct(row) {
       const created = await db.commerceProduct.create({
         data: {
@@ -382,6 +386,6 @@ function bindPrisma(db: CommerceDb, nested: boolean): CommerceRepository {
   return repo;
 }
 
-export function createPrismaCommerceRepository(): CommerceRepository {
-  return bindPrisma(getPrisma(), false);
+export function createPrismaCommerceRepository(db: CommerceDb = getPrisma()): CommerceRepository {
+  return markPrismaBoundStore(bindPrisma(db, false), db);
 }

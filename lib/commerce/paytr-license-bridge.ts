@@ -1,7 +1,10 @@
 import "server-only";
 
 import { randomUUID } from "node:crypto";
+import type { Prisma } from "@/generated/prisma/client";
+import { prismaBoundStoreDatabase } from "@/lib/kernel/db";
 import { appendLedgerEntry } from "@/lib/kernel/ledger/engine";
+import { bindLedgerStore } from "@/lib/kernel/ledger/prisma-store";
 import type { LedgerStore } from "@/lib/kernel/ledger/types";
 import { toPositiveAmountMinor } from "@/lib/kernel/money/amount-minor";
 import { isInsufficientBalanceError } from "@/lib/kernel/money/insufficient-balance";
@@ -9,12 +12,16 @@ import { isOwnedPaymentOrder, type OrderPaymentSnapshot, type PaymentOrderSnapsh
 import { classifyPaymentOrderPurpose, PAYMENT_ORDER_PURPOSE } from "@/lib/kernel/payments/order-purpose";
 import { logEvent } from "@/lib/kernel/observability/log";
 import type { PriceCatalogStore } from "@/lib/kernel/pricing/catalog";
+import { createPrismaCommerceRepository } from "@/lib/commerce/prisma-repository";
 import type { CommerceRepository } from "@/lib/commerce/repository";
 import { commerceTrialWindow } from "@/lib/commerce/subscription-lifecycle";
 import { commerceOrderMatchesIntroPrice } from "@/lib/commerce/intro-pricing";
-import { sealCommerceTrialConsumptionForStore } from "@/lib/commerce/trial-reservation";
+import {
+  sealCommerceTrialConsumptionForStore,
+  type CommerceTrialConsumptionWriteDb,
+} from "@/lib/commerce/trial-reservation";
 import { resolveCommerceLicenseCharge } from "@/lib/commerce/plan-offer";
-import type { CommercePlanCode } from "@/lib/commerce/plan-gates";
+import { normalizeCommercePlan, type CommercePlanCode } from "@/lib/commerce/plan-gates";
 import {
   COMMERCE_MONTHLY_MODULE,
   COMMERCE_MONTHLY_UNIT,
@@ -23,6 +30,7 @@ import {
   type CommerceSubscriptionRow,
   type CommerceSubscriptionStore,
 } from "@/lib/commerce/subscription";
+import { createPrismaCommerceSubscriptionStore } from "@/lib/commerce/subscription-prisma";
 
 /** PayTR sipariş niyeti. Düz cüzdan yüklemesi paket açmaz. */
 export const COMMERCE_LICENSE_ORDER_PURPOSE = "commerce-license:monthly" as const;
@@ -52,6 +60,10 @@ export type CommerceLicenseFulfillResult = {
     | "store"
     | "already_settled"
     | "extended";
+};
+
+export type CommerceLicenseFulfillOptions = {
+  renewal?: boolean;
 };
 
 export async function readCommerceMonthlyAmount(catalog: PriceCatalogStore): Promise<number | null> {
@@ -112,6 +124,7 @@ async function fulfillCommerceTrial(
   already: boolean,
   planCode: CommercePlanCode,
   now: Date,
+  trialConsumptionDb?: CommerceTrialConsumptionWriteDb,
 ): Promise<CommerceLicenseFulfillResult> {
   try {
     await appendLedgerEntry(ledger, {
@@ -134,20 +147,24 @@ async function fulfillCommerceTrial(
     }
     throw error;
   }
-  if (already) {
+  const current = await subscriptions.findByStoreId(existing.storeId);
+  if (!current) {
+    throw new Error("Commerce abonelik satırı fulfillment sırasında kayboldu.");
+  }
+  if (current.appliedMerchantOids.includes(order.merchantOid)) {
     return {
       applied: false,
-      expiresAt: existing.expiresAt?.toISOString() ?? null,
+      expiresAt: current.expiresAt?.toISOString() ?? null,
       reason: "already_settled",
     };
   }
   // CLEARED mühürü: deneme hakkı burada gerçekten tükenir (ödeme penceresi kilidi değil).
-  await sealCommerceTrialConsumptionForStore(existing.storeId, now);
+  await sealCommerceTrialConsumptionForStore(current.storeId, now, trialConsumptionDb);
   const window = commerceTrialWindow(now);
   const saved: CommerceSubscriptionRow = {
-    ...existing,
+    ...current,
     status: "TRIALING",
-    appliedMerchantOids: [...existing.appliedMerchantOids, order.merchantOid],
+    appliedMerchantOids: [...current.appliedMerchantOids, order.merchantOid],
     expiresAt: window.trialEndsAt,
     trialEndsAt: window.trialEndsAt,
     currentPeriodEnd: window.currentPeriodEnd,
@@ -158,7 +175,7 @@ async function fulfillCommerceTrial(
     updatedAt: now,
   };
   await subscriptions.save(saved);
-  await stampStorePlan(commerce, existing.storeId, planCode, now);
+  await stampStorePlan(commerce, current.storeId, planCode, now);
   logEvent({
     level: "info",
     event: "commerce.license.trial_started",
@@ -170,6 +187,19 @@ async function fulfillCommerceTrial(
     applied: true,
   });
   return { applied: true, expiresAt: window.trialEndsAt.toISOString(), reason: "extended" };
+}
+
+type PrismaTransactionRoot = {
+  $transaction<T>(fn: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T>;
+};
+
+function prismaTransactionRoot(db: unknown): PrismaTransactionRoot | null {
+  if (db == null || typeof db !== "object") {
+    return null;
+  }
+  return typeof (db as { $transaction?: unknown }).$transaction === "function"
+    ? (db as PrismaTransactionRoot)
+    : null;
 }
 
 /**
@@ -186,6 +216,45 @@ export async function fulfillCommerceLicenseFromClearedOrder(
   order: PaymentOrderSnapshot,
   ledger: LedgerStore,
   now: Date = new Date(),
+  options: CommerceLicenseFulfillOptions = {},
+): Promise<CommerceLicenseFulfillResult> {
+  const commerceDb = prismaBoundStoreDatabase(commerce);
+  const subscriptionDb = prismaBoundStoreDatabase(subscriptions);
+  const ledgerDb = prismaBoundStoreDatabase(ledger);
+  const boundCount = [commerceDb, subscriptionDb, ledgerDb].filter((db) => db != null).length;
+  if (boundCount === 0) {
+    return fulfillCommerceLicenseWithStores(commerce, subscriptions, catalog, order, ledger, now, options);
+  }
+  if (!commerceDb || commerceDb !== subscriptionDb || commerceDb !== ledgerDb) {
+    throw new Error("Commerce lisans fulfillment store'ları aynı Prisma bağlantısına bağlı değil.");
+  }
+  const prisma = prismaTransactionRoot(commerceDb);
+  if (!prisma) {
+    throw new Error("Commerce lisans fulfillment Prisma transaction kökü bulunamadı.");
+  }
+  return prisma.$transaction((tx) =>
+    fulfillCommerceLicenseWithStores(
+      createPrismaCommerceRepository(tx),
+      createPrismaCommerceSubscriptionStore(tx),
+      catalog,
+      order,
+      bindLedgerStore(tx),
+      now,
+      options,
+      tx,
+    ),
+  );
+}
+
+async function fulfillCommerceLicenseWithStores(
+  commerce: CommerceRepository,
+  subscriptions: CommerceSubscriptionStore,
+  catalog: PriceCatalogStore,
+  order: PaymentOrderSnapshot,
+  ledger: LedgerStore,
+  now: Date,
+  options: CommerceLicenseFulfillOptions = {},
+  trialConsumptionDb?: CommerceTrialConsumptionWriteDb,
 ): Promise<CommerceLicenseFulfillResult> {
   if (!isCommerceLicenseOrder(order.purpose)) {
     return { applied: false, expiresAt: null, reason: "not_commerce" };
@@ -213,9 +282,11 @@ export async function fulfillCommerceLicenseFromClearedOrder(
     return { applied: false, expiresAt: null, reason: "store" };
   }
   const already = existing?.appliedMerchantOids.includes(order.merchantOid) ?? false;
-  const charge = await resolveCommerceLicenseCharge(catalog, order.purpose ?? "");
-  const planCode = charge?.planCode ?? "GROWTH";
+  const renewal = options.renewal === true;
+  const charge = renewal ? null : await resolveCommerceLicenseCharge(catalog, order.purpose ?? "");
+  const planCode = renewal ? normalizeCommercePlan(store.planCode) : charge?.planCode ?? "GROWTH";
   if (
+    !renewal &&
     existing?.trialPending &&
     charge &&
     commerceOrderMatchesIntroPrice({
@@ -224,30 +295,36 @@ export async function fulfillCommerceLicenseFromClearedOrder(
       amountMinor: order.amountMinor,
     })
   ) {
-    return fulfillCommerceTrial(commerce, subscriptions, order, ledger, existing, already, planCode, now);
+    return fulfillCommerceTrial(commerce, subscriptions, order, ledger, existing, already, planCode, now, trialConsumptionDb);
   }
-  if (charge == null) {
-    return { applied: false, expiresAt: null, reason: "catalog" };
-  }
-  // Katalog sonradan kapandıysa charge tutarı yalnız plan açılış tutarıdır; ödeme
-  // ise sipariş kurulurken sunucuda doğrulanmış order.amountMinor alanıdır. Yeni
-  // satış checkout'ta catalog_closed ile kapalı kalır, fakat daha önce açılmış
-  // pending/CLEARED emir sırf katalog kapandı diye mutabakatsız düşmez.
-  const amountMatches = charge.honesty === "planned" || charge.amountMinor === order.amountMinor;
-  if (!amountMatches) {
-    return { applied: false, expiresAt: null, reason: "amount" };
-  }
-  if (charge.honesty === "planned") {
-    logEvent({
-      level: "warn",
-      event: "commerce.license.catalog_fallback",
-      action: "settle_existing_order",
-      reason: "catalog_closed",
-      merchantOid: order.merchantOid,
-    });
-  }
-  if (existing && existing.status !== "ACTIVE" && existing.listPriceMinor !== order.amountMinor) {
-    return { applied: false, expiresAt: null, reason: "amount" };
+  if (renewal) {
+    if (!existing || existing.listPriceMinor !== order.amountMinor) {
+      return { applied: false, expiresAt: null, reason: "amount" };
+    }
+  } else {
+    if (charge == null) {
+      return { applied: false, expiresAt: null, reason: "catalog" };
+    }
+    // Katalog sonradan kapandıysa charge tutarı yalnız plan açılış tutarıdır; ödeme
+    // ise sipariş kurulurken sunucuda doğrulanmış order.amountMinor alanıdır. Yeni
+    // satış checkout'ta catalog_closed ile kapalı kalır, fakat daha önce açılmış
+    // pending/CLEARED emir sırf katalog kapandı diye mutabakatsız düşmez.
+    const amountMatches = charge.honesty === "planned" || charge.amountMinor === order.amountMinor;
+    if (!amountMatches) {
+      return { applied: false, expiresAt: null, reason: "amount" };
+    }
+    if (charge.honesty === "planned") {
+      logEvent({
+        level: "warn",
+        event: "commerce.license.catalog_fallback",
+        action: "settle_existing_order",
+        reason: "catalog_closed",
+        merchantOid: order.merchantOid,
+      });
+    }
+    if (existing && existing.status !== "ACTIVE" && existing.listPriceMinor !== order.amountMinor) {
+      return { applied: false, expiresAt: null, reason: "amount" };
+    }
   }
   try {
     await appendLedgerEntry(ledger, {
@@ -270,37 +347,42 @@ export async function fulfillCommerceLicenseFromClearedOrder(
     }
     throw error;
   }
-  if (already && existing) {
+  const fresh = await subscriptions.findByStoreId(store.id);
+  if (fresh && fresh.ownerUserId !== order.userId) {
+    throw new Error("Commerce abonelik sahibi fulfillment sırasında değişti.");
+  }
+  const current = fresh ?? existing;
+  if (current?.appliedMerchantOids.includes(order.merchantOid)) {
     return {
       applied: false,
-      expiresAt: existing.expiresAt?.toISOString() ?? null,
+      expiresAt: current.expiresAt?.toISOString() ?? null,
       reason: "already_settled",
     };
   }
   const expiresAt = addCommerceLicenseMonth(
-    commerceRenewalBase(existing, now) ?? now,
+    commerceRenewalBase(current, now) ?? now,
   );
   const saved: CommerceSubscriptionRow = {
-    id: existing?.id ?? randomUUID(),
+    id: current?.id ?? randomUUID(),
     storeId: store.id,
     ownerUserId: store.ownerUserId,
     status: "ACTIVE",
     listPriceMinor: order.amountMinor,
-    appliedMerchantOids: [...(existing?.appliedMerchantOids ?? []), order.merchantOid],
+    appliedMerchantOids: [...(current?.appliedMerchantOids ?? []), order.merchantOid],
     expiresAt,
-    trialEndsAt: existing?.trialEndsAt ?? null,
+    trialEndsAt: current?.trialEndsAt ?? null,
     currentPeriodEnd: expiresAt,
     cancelAtPeriodEnd: false,
-    paytrUtoken: existing?.paytrUtoken ?? "",
-    paytrCtoken: existing?.paytrCtoken ?? "",
-    autoRenewalAccepted: existing?.autoRenewalAccepted ?? false,
-    autoRenewalConsentAt: existing?.autoRenewalConsentAt ?? null,
+    paytrUtoken: current?.paytrUtoken ?? "",
+    paytrCtoken: current?.paytrCtoken ?? "",
+    autoRenewalAccepted: current?.autoRenewalAccepted ?? false,
+    autoRenewalConsentAt: current?.autoRenewalConsentAt ?? null,
     dunningAttempts: 0,
     lastDunningAt: null,
     trialPending: false,
-    trialQuestionsUsed: existing?.trialQuestionsUsed ?? 0,
-    trialOptimizationsUsed: existing?.trialOptimizationsUsed ?? 0,
-    createdAt: existing?.createdAt ?? now,
+    trialQuestionsUsed: current?.trialQuestionsUsed ?? 0,
+    trialOptimizationsUsed: current?.trialOptimizationsUsed ?? 0,
+    createdAt: current?.createdAt ?? now,
     updatedAt: now,
   };
   await subscriptions.save(saved);
@@ -318,6 +400,6 @@ export async function fulfillCommerceLicenseFromClearedOrder(
   return {
     applied: true,
     expiresAt: expiresAt.toISOString(),
-    reason: existing?.status === "ACTIVE" ? "extended" : "extended",
+    reason: current?.status === "ACTIVE" ? "extended" : "extended",
   };
 }
