@@ -90,6 +90,16 @@ describe("proxy.ts kenar mühürleri", () => {
     expectNonceCsp(response);
   });
 
+  it("bariz exploit probe yolları uygulamaya düşmeden gerçek 404 döner", async () => {
+    for (const path of ["/.env", "/.env.local", "/wp-login.php", "/.git/config"]) {
+      const response = await proxy(request(path));
+      expect(response.status, path).toBe(404);
+      expect(response.headers.get("content-type"), path).toContain("text/html");
+      expect(response.headers.get("x-robots-tag"), path).toBe("noindex");
+      expectNonceCsp(response);
+    }
+  });
+
   it("/login istemci stillerine unsafe-inline basar; script nonce kalır", async () => {
     const response = await proxy(request("/login"));
     expect(response.status).toBe(200);

@@ -5,7 +5,11 @@ import { toAmountMinor } from "@/lib/kernel/money/amount-minor";
 import { SETTLEMENT_CURRENCY } from "@/lib/kernel/money/currency";
 import { formatMinorCompact } from "@/lib/kernel/money/format";
 import { createPrismaPriceCatalogStore } from "@/lib/kernel/pricing/prisma-catalog-store";
-import { PRICING_VITRINE_CACHE_TAG, type PriceCatalogStore } from "@/lib/kernel/pricing/catalog";
+import {
+  PRICING_VITRINE_CACHE_TAG,
+  PRICING_VITRINE_REVALIDATE_SECONDS,
+  type PriceCatalogStore,
+} from "@/lib/kernel/pricing/catalog";
 import { PUBLIC_PREORDER_LABEL, type PriceHonesty } from "@/lib/pricing/showcase-price";
 import { KURUMSAL_SCREENING_MODULE, KURUMSAL_SCREENING_UNIT } from "@/lib/sales/kurumsal-screening";
 
@@ -61,7 +65,7 @@ async function liveOffer(
  * Ekip rozeti, ajans lisansı ve YetkinCV: kasa yok, ön talep. Aday eleme: katalog varsa canlı.
  *
  * Faz 3 / tedavi §1: kamu `/kurumsal` ve vitrin bunu istek başına okuyordu.
- * 180 sn'lik `unstable_cache` (`pricing-vitrine` etiketi) Prisma SELECT'ini
+ * Zaman sigortalı `unstable_cache` (`pricing-vitrine` etiketi) Prisma SELECT'ini
  * veri katmanına taşır; Super Admin katalog PATCH'i etiketle anında düşürür.
  */
 export async function loadKurumsalOfferPricesUncached(
@@ -80,7 +84,7 @@ export async function loadKurumsalOfferPricesUncached(
 const cachedKurumsalOfferPrices = unstable_cache(loadKurumsalOfferPricesUncached, [
   "kurumsal-offer-prices",
 ], {
-  revalidate: 180,
+  revalidate: PRICING_VITRINE_REVALIDATE_SECONDS,
   tags: [PRICING_VITRINE_CACHE_TAG],
 });
 

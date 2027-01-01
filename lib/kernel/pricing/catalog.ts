@@ -12,6 +12,14 @@ export type PriceCatalogUnitType = "MINOR" | "BPS";
  */
 export const PRICING_VITRINE_CACHE_TAG = "pricing-vitrine";
 
+/**
+ * Katalog yazısı etiketle anında düşer; TTL yalnız ops-script sigortasıdır.
+ * 180 sn agresif zaman bazlı revalidate, DB bağlantısı titrediğinde bot trafiğiyle
+ * birleşip serverless CPU'yu boşa yakar. 15 dk sigorta için yeterli, saldırı/scan
+ * trafiğinde ise beş kat daha az yeniden bağlanma demektir.
+ */
+export const PRICING_VITRINE_REVALIDATE_SECONDS = 900;
+
 export type PriceCatalogEntrySnapshot = {
   id: string;
   moduleKey: string;

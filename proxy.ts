@@ -25,6 +25,7 @@ import {
   createEdgeNonce,
   hasSupabaseAuthCookieHint,
   decideEdgeAction,
+  isObviousExploitProbePath,
   RAIL_PATHNAME_HEADER,
   RAIL_REQUEST_METHOD_HEADER,
   RAIL_SEARCH_HEADER,
@@ -120,6 +121,20 @@ export async function proxy(request: NextRequest) {
   }
   const nonce = createEdgeNonce();
   const v1 = isApiV1Pathname(pathname);
+
+  // `/.env`, PHP/WordPress ve VCS taramaları uygulama ağacına hiç düşmez.
+  // Erken kesme custom-domain DB okumasını, oturum/JWT işini ve RSC render'ını atlar.
+  if (isObviousExploitProbePath(pathname)) {
+    const missing = new NextResponse(renderNotFoundHtml(), {
+      status: 404,
+      headers: {
+        "content-type": "text/html; charset=utf-8",
+        "x-robots-tag": "noindex",
+      },
+    });
+    applyEdgeSecurityHeaders(missing, { nonce, pathname });
+    return missing;
+  }
 
   const maintenanceEnv = readProcessSiteMaintenanceEnv();
   const hostname = resolveRequestHostname(request);

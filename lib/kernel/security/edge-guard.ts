@@ -193,6 +193,66 @@ export function normalizePathname(pathname: string): string {
   return pathname;
 }
 
+const BOT_PROBE_DOT_SEGMENTS = new Set([".git", ".svn", ".hg", ".aws", ".ssh"]);
+const BOT_PROBE_PATH_PREFIXES = [
+  "/wp-admin",
+  "/wp-content",
+  "/wp-includes",
+  "/wordpress",
+  "/phpmyadmin",
+  "/adminer",
+  "/cgi-bin",
+  "/vendor/phpunit",
+] as const;
+const BOT_PROBE_EXACT_PATHS = new Set([
+  "/composer.json",
+  "/composer.lock",
+  "/package.json",
+  "/package-lock.json",
+  "/server-status",
+]);
+
+function hasPathPrefix(path: string, prefix: string): boolean {
+  return path === prefix || path.startsWith(`${prefix}/`);
+}
+
+/**
+ * Next uygulamasında hiç var olmayan klasik exploit taraması. Bu adresler
+ * RSC/not-found akışına düşmeden kenarda 404 olur; `.well-known` gibi meşru
+ * nokta segmentleri bilinçli olarak kapsam dışındadır.
+ */
+export function isObviousExploitProbePath(pathname: string): boolean {
+  let path = normalizePathname(pathname).toLowerCase();
+  for (let round = 0; round < 2; round += 1) {
+    try {
+      const decoded = decodeURIComponent(path);
+      if (decoded === path) {
+        break;
+      }
+      path = decoded;
+    } catch {
+      // Bozuk yüzde kodlaması o turdaki ham haliyle değerlendirilir.
+      break;
+    }
+  }
+  const segments = path.split("/").filter(Boolean);
+  if (
+    segments.some(
+      (segment) =>
+        segment === ".env" ||
+        segment.startsWith(".env.") ||
+        BOT_PROBE_DOT_SEGMENTS.has(segment) ||
+        segment.endsWith(".php"),
+    )
+  ) {
+    return true;
+  }
+  return (
+    BOT_PROBE_EXACT_PATHS.has(path) ||
+    BOT_PROBE_PATH_PREFIXES.some((prefix) => hasPathPrefix(path, prefix))
+  );
+}
+
 export function isMuseumPath(pathname: string): boolean {
   const path = normalizePathname(pathname);
   return path === "/yetkin.ai" || path.startsWith("/yetkin.ai/");

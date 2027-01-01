@@ -364,4 +364,58 @@ describe("public purchase next steps", () => {
     expect(html).toContain('data-pricing-intent="try_free_while_planned"');
     expect(html).not.toContain('data-pricing-intent="buy"');
   });
+
+  it("eşzamanlı soğuk vitrin okumaları tek katalog sorgusunu paylaşır", async () => {
+    delete (globalThis as { __yetkinPublicPricingVitrine?: unknown }).__yetkinPublicPricingVitrine;
+    let releaseRows!: (rows: PriceCatalogEntrySnapshot[]) => void;
+    stubs.listActiveEntriesByKeys.mockImplementation(
+      () => new Promise<PriceCatalogEntrySnapshot[]>((resolve) => {
+        releaseRows = resolve;
+      }),
+    );
+
+    const firstPromise = loadPublicPricingVitrine();
+    const secondPromise = loadPublicPricingVitrine();
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(stubs.listActiveEntriesByKeys).toHaveBeenCalledTimes(1);
+
+    releaseRows([]);
+    const [first, second] = await Promise.all([firstPromise, secondPromise]);
+    expect(first).toBe(second);
+  });
+
+  it("DB connection timeout'ta son canlı katalog anlık görüntüsünü korur", async () => {
+    delete (globalThis as { __yetkinPublicPricingVitrine?: unknown }).__yetkinPublicPricingVitrine;
+    const seeded = await loadPublicPricingVitrine();
+    expect(seeded.commercePlans[0]?.honesty).toBe("live");
+    expect(stubs.listActiveEntriesByKeys).toHaveBeenCalledTimes(1);
+
+    stubs.listActiveEntriesByKeys.mockRejectedValue(
+      new Error("Connection terminated due to connection timeout"),
+    );
+    const degraded = await loadPublicPricingVitrine();
+    expect(degraded).toBe(seeded);
+    expect(degraded.commercePlans[0]?.honesty).toBe("live");
+    expect(stubs.listActiveEntriesByKeys).toHaveBeenCalledTimes(2);
+
+    const backedOff = await loadPublicPricingVitrine();
+    expect(backedOff).toBe(seeded);
+    expect(stubs.listActiveEntriesByKeys).toHaveBeenCalledTimes(2);
+  });
+
+  it("DB connection timeout'ta fiyat uydurmadan planned fallback basar ve backoff'ta DB'yi tekrar zorlamaz", async () => {
+    delete (globalThis as { __yetkinPublicPricingVitrine?: unknown }).__yetkinPublicPricingVitrine;
+    stubs.listActiveEntriesByKeys.mockRejectedValue(
+      new Error("Connection terminated due to connection timeout"),
+    );
+
+    const first = await loadPublicPricingVitrine();
+    expect(first.tezgahPro).toMatchObject({ honesty: "planned", href: null, amountMinor: null });
+    expect(first.commercePlans.map((plan) => plan.honesty)).toEqual(["planned", "planned", "planned"]);
+    expect(stubs.listActiveEntriesByKeys).toHaveBeenCalledTimes(1);
+
+    const second = await loadPublicPricingVitrine();
+    expect(second.tezgahPro).toMatchObject({ honesty: "planned", href: null, amountMinor: null });
+    expect(stubs.listActiveEntriesByKeys).toHaveBeenCalledTimes(1);
+  });
 });

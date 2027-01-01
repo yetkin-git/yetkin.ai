@@ -18,6 +18,7 @@ import {
   EDGE_JUNIOR_PERMISSIONS_POLICY_VALUE,
   EDGE_PERMISSIONS_POLICY_VALUE,
   isJuniorMicrophonePath,
+  isObviousExploitProbePath,
   hasEdgeSessionHint,
   hasSupabaseAuthCookieHint,
   isProtectedCitizenPath,
@@ -74,6 +75,38 @@ describe("kenar oturum ipucu", () => {
         { name: "sb-abcdef-auth-token.0", value: "chunk" },
       ]),
     ).toBe(true);
+  });
+});
+
+describe("bariz exploit taraması", () => {
+  it("dotenv, VCS, PHP ve WordPress probe adreslerini tanır", () => {
+    for (const path of [
+      "/.env",
+      "/.env.local",
+      "/api/.env.production",
+      "/%2eenv",
+      "/%252eenv",
+      "/.git/config",
+      "/wp-login.php",
+      "/wp-admin/users.php",
+      "/wordpress/wp-content/themes",
+      "/phpmyadmin/index.php",
+      "/vendor/phpunit/phpunit/src/Util/PHP/eval-stdin.php",
+    ]) {
+      expect(isObviousExploitProbePath(path), path).toBe(true);
+    }
+  });
+
+  it("meşru uygulama ve well-known yollarını probe saymaz", () => {
+    for (const path of [
+      "/",
+      "/fiyatlandirma",
+      "/.well-known/security.txt",
+      "/rehber/php-guvenligi",
+      "/environment",
+    ]) {
+      expect(isObviousExploitProbePath(path), path).toBe(false);
+    }
   });
 });
 

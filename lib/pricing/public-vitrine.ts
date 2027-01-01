@@ -4,9 +4,11 @@ import { unstable_cache } from "next/cache";
 import { toAmountMinor, type AmountMinor } from "@/lib/kernel/money/amount-minor";
 import { SETTLEMENT_CURRENCY } from "@/lib/kernel/money/currency";
 import { formatMinorCompact } from "@/lib/kernel/money/format";
+import { isPrismaUnavailableError } from "@/lib/kernel/db-errors";
 import { createPrismaPriceCatalogStore } from "@/lib/kernel/pricing/prisma-catalog-store";
 import {
   PRICING_VITRINE_CACHE_TAG,
+  PRICING_VITRINE_REVALIDATE_SECONDS,
   type PriceCatalogEntryKey,
   type PriceCatalogEntrySnapshot,
 } from "@/lib/kernel/pricing/catalog";
@@ -219,15 +221,15 @@ function catalogItem(input: {
  * Tutarlar `PriceCatalogEntry` satırından okunur. Satır yoksa tutar uydurulmaz.
  *
  * Faz 3 / tedavi §1: gövde istek başına ~13 katalog okuması yapıyordu; artık
- * `unstable_cache` (180 sn, `pricing-vitrine` etiketi) arkasında. Etiket
+ * `unstable_cache` (900 sn, `pricing-vitrine` etiketi) arkasında. Etiket
  * Super Admin katalog PATCH'iyle `revalidateTag` üzerinden anında düşer.
  * Faz 2B-2 / canlı log §6: cache yenilemesi bile serverless `max: 1` havuzunda
  * 13 paralel SELECT açmaz; aktif satırlar tek `findMany` ile alınır ve ürün
  * çözücüleri bu anlık görüntüden beslenir.
  */
-async function loadPublicPricingVitrineUncached(): Promise<PublicPricingVitrine> {
-  const catalog = createPrismaPriceCatalogStore();
-  const rows = await catalog.listActiveEntriesByKeys(PUBLIC_VITRINE_CATALOG_KEYS);
+async function buildPublicPricingVitrine(
+  rows: readonly PriceCatalogEntrySnapshot[],
+): Promise<PublicPricingVitrine> {
   const entries = new Map<string, PriceCatalogEntrySnapshot>();
   for (const row of rows) {
     entries.set(pricingVitrineKey(row.moduleKey, row.unitKey), row);
@@ -555,16 +557,126 @@ async function loadPublicPricingVitrineUncached(): Promise<PublicPricingVitrine>
   };
 }
 
+type PublicPricingVitrineRuntimeState = {
+  lastGood?: PublicPricingVitrine;
+  failureUntil?: number;
+  inflight?: Promise<PublicPricingVitrine>;
+};
+
+const PUBLIC_PRICING_VITRINE_FAILURE_BACKOFF_MS = 120_000;
+const PUBLIC_PRICING_VITRINE_BACKOFF_ERROR = "pricing_vitrine_db_backoff";
+
+const pricingVitrineGlobal = globalThis as typeof globalThis & {
+  __yetkinPublicPricingVitrine?: PublicPricingVitrineRuntimeState;
+};
+
+function pricingVitrineRuntime(): PublicPricingVitrineRuntimeState {
+  if (!pricingVitrineGlobal.__yetkinPublicPricingVitrine) {
+    pricingVitrineGlobal.__yetkinPublicPricingVitrine = {};
+  }
+  return pricingVitrineGlobal.__yetkinPublicPricingVitrine;
+}
+
+function pricingVitrineErrorName(error: unknown): string {
+  if (!(error instanceof Error)) {
+    return "unknown";
+  }
+  const name = error.name || "Error";
+  if (/connection terminated/i.test(error.message)) {
+    return `${name}:CONNECTION_TERMINATED`;
+  }
+  if (/timeout/i.test(error.message)) {
+    return `${name}:TIMEOUT`;
+  }
+  return name;
+}
+
+function warnPublicPricingVitrineDegraded(error: unknown, mode: "last_good" | "empty_fallback"): void {
+  console.warn(
+    JSON.stringify({
+      event: "pricing.vitrine.db_degraded",
+      mode,
+      errorName: pricingVitrineErrorName(error),
+      backoffMs: PUBLIC_PRICING_VITRINE_FAILURE_BACKOFF_MS,
+    }),
+  );
+}
+
+async function readPublicPricingVitrineFromCatalog(): Promise<PublicPricingVitrine> {
+  const catalog = createPrismaPriceCatalogStore();
+  const rows = await catalog.listActiveEntriesByKeys(PUBLIC_VITRINE_CATALOG_KEYS);
+  return buildPublicPricingVitrine(rows);
+}
+
 /**
- * Katalog satırları insan hızında değişir; 180 sn'lik veri cache'i istek
- * başına Prisma SELECT maliyetini `/fiyatlandirma`, `/e-ticaret`, `/hibe`,
- * `/kurumsal` ve `/llms.txt` TTFB'sinden siler. `revalidate: false` değil:
- * etiket invalidate'i birincil yol, TTL ops-script yazımlarının sigortasıdır.
+ * DB kopuşunda vitrin düşmez. İzolatta daha önce okunmuş canlı anlık görüntü
+ * varsa onu döndürmek fiyat uydurmaktan daha güvenlidir; yoksa çağıran katman
+ * satın alma bağlantısı olmayan "liste hazırlanıyor" yedeğine iner. Boş yedek
+ * `unstable_cache`e yazılmaz; kısa backoff yalnız DB denemesini keser.
+ */
+async function loadPublicPricingVitrineUncached(): Promise<PublicPricingVitrine> {
+  const runtime = pricingVitrineRuntime();
+  const now = Date.now();
+  if (runtime.failureUntil != null && now < runtime.failureUntil) {
+    if (runtime.lastGood) {
+      return runtime.lastGood;
+    }
+    throw new Error(PUBLIC_PRICING_VITRINE_BACKOFF_ERROR);
+  }
+  if (runtime.inflight) {
+    return runtime.inflight;
+  }
+  const flight = (async () => {
+    try {
+      const vitrine = await readPublicPricingVitrineFromCatalog();
+      runtime.lastGood = vitrine;
+      runtime.failureUntil = undefined;
+      return vitrine;
+    } catch (error) {
+      if (!isPrismaUnavailableError(error)) {
+        throw error;
+      }
+      runtime.failureUntil = Date.now() + PUBLIC_PRICING_VITRINE_FAILURE_BACKOFF_MS;
+      if (runtime.lastGood) {
+        warnPublicPricingVitrineDegraded(error, "last_good");
+        return runtime.lastGood;
+      }
+      warnPublicPricingVitrineDegraded(error, "empty_fallback");
+      throw error;
+    }
+  })();
+  runtime.inflight = flight;
+  try {
+    return await flight;
+  } finally {
+    if (runtime.inflight === flight) {
+      runtime.inflight = undefined;
+    }
+  }
+}
+
+function isPublicPricingVitrineBackoffError(error: unknown): boolean {
+  return error instanceof Error && error.message === PUBLIC_PRICING_VITRINE_BACKOFF_ERROR;
+}
+
+function isPublicPricingVitrineDegradedError(error: unknown): boolean {
+  return isPrismaUnavailableError(error) || isPublicPricingVitrineBackoffError(error);
+}
+
+async function degradedPublicPricingVitrine(): Promise<PublicPricingVitrine> {
+  return pricingVitrineRuntime().lastGood ?? buildPublicPricingVitrine([]);
+}
+
+/**
+ * Katalog satırları insan hızında değişir; veri cache'i istek başına Prisma
+ * SELECT maliyetini `/fiyatlandirma`, `/e-ticaret`, `/hibe`, `/kurumsal` ve
+ * `/llms.txt` TTFB'sinden siler. `revalidate: false` değil: etiket invalidate'i
+ * birincil yol, 900 sn'lik TTL ops-script yazımlarının sigortasıdır.
  */
 const cachedPublicPricingVitrine = unstable_cache(loadPublicPricingVitrineUncached, [
   "public-pricing-vitrine",
 ], {
-  revalidate: 180,
+  revalidate: PRICING_VITRINE_REVALIDATE_SECONDS,
   tags: [PRICING_VITRINE_CACHE_TAG],
 });
 
@@ -580,10 +692,22 @@ function isMissingIncrementalCache(error: unknown): boolean {
 
 export async function loadPublicPricingVitrine(): Promise<PublicPricingVitrine> {
   try {
-    return await cachedPublicPricingVitrine();
+    const vitrine = await cachedPublicPricingVitrine();
+    pricingVitrineRuntime().lastGood = vitrine;
+    return vitrine;
   } catch (error) {
     if (isMissingIncrementalCache(error)) {
-      return loadPublicPricingVitrineUncached();
+      try {
+        return await loadPublicPricingVitrineUncached();
+      } catch (uncachedError) {
+        if (isPublicPricingVitrineDegradedError(uncachedError)) {
+          return degradedPublicPricingVitrine();
+        }
+        throw uncachedError;
+      }
+    }
+    if (isPublicPricingVitrineDegradedError(error)) {
+      return degradedPublicPricingVitrine();
     }
     throw error;
   }
